@@ -81,7 +81,7 @@ export function BotProviderSettings({
     else if (request.operation === "provider.accounts.list") {
       const value = providerAccounts(result.value);
       setAccounts(value);
-      if (!value) setError(gt("This engine returned unsupported account settings."));
+      if (!value) setError(gt`This engine returned unsupported account settings.`);
     } else {
       if (request.operation === "agent.update") setDraft(null);
       agentsQuery.refresh();
@@ -100,7 +100,7 @@ export function BotProviderSettings({
   const assigned =
     accounts?.agents.find((agent) => agent.agentId === agentId)?.accountId ?? "default";
   return (
-    <section aria-label={gt("Bot provider settings")} className="space-y-3 rounded-lg border p-4">
+    <section aria-label={gt`Bot provider settings`} className="space-y-3 rounded-lg border p-4">
       <h4 className="text-sm font-medium">
         <T>Provider and model</T>
       </h4>
@@ -137,8 +137,8 @@ export function BotProviderSettings({
       ) : (
         <p className="text-sm text-muted-foreground">
           {agentsQuery.isPending || modelsQuery.isPending || statusQuery.isPending
-            ? gt("Loading provider settings…")
-            : gt("Provider settings are unavailable. Refresh before editing.")}
+            ? gt`Loading provider settings…`
+            : gt`Provider settings are unavailable. Refresh before editing.`}
         </p>
       )}
       <Button
@@ -168,7 +168,7 @@ export function BotProviderSettings({
           <>
             <p className="text-sm text-muted-foreground">
               <T>
-                Accounts belong to <Var>{current?.provider ?? gt("this provider")}</Var>. Manage
+                Accounts belong to <Var>{current?.provider ?? gt`this provider`}</Var>. Manage
                 sign-ins from Provider setup.
               </T>
             </p>

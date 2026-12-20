@@ -92,7 +92,7 @@ export function BotGroupsRoute({
   const navigation = useNavigation();
   const { environmentId, hostId, channelId, create } = route.params;
   return (
-    <SettingsScreen title={create ? gt("New group chat") : gt("Group chats")}>
+    <SettingsScreen title={create ? gt`New group chat` : gt`Group chats`}>
       <ScreenScrollView contentContainerClassName="gap-3 px-5 py-4">
         <BotChannels
           environmentId={environmentId}
@@ -138,13 +138,9 @@ export function BotGroupChat(props: Group) {
     <View style={{ flex: 1, paddingTop: insets.top, backgroundColor: palette.canvas }}>
       <NativeStackScreenOptions options={{ headerShown: false }} />
       <BotHeaderRow>
-        <BotIconButton label={gt("Go back")} icon="chevron.left" onPress={navigation.goBack} />
-        <Text style={{ color: palette.text }}>{props.name ?? gt("Group chat")}</Text>
-        <BotIconButton
-          label={gt("Retry connection")}
-          icon="arrow.clockwise"
-          onPress={host.refresh}
-        />
+        <BotIconButton label={gt`Go back`} icon="chevron.left" onPress={navigation.goBack} />
+        <Text style={{ color: palette.text }}>{props.name ?? gt`Group chat`}</Text>
+        <BotIconButton label={gt`Retry connection`} icon="arrow.clockwise" onPress={host.refresh} />
       </BotHeaderRow>
       {host.data?.state === "ready" ? (
         <Text accessibilityRole="alert" style={{ padding: 20, color: palette.muted }}>
@@ -348,11 +344,11 @@ function GroupConversation({ environmentId, hostId, channelId, name }: Group) {
       <NativeStackScreenOptions options={{ headerShown: false }} />
       <BotHeaderRow>
         <BotGlass>
-          <BotIconButton label={gt("Go back")} icon="chevron.left" onPress={navigation.goBack} />
+          <BotIconButton label={gt`Go back`} icon="chevron.left" onPress={navigation.goBack} />
         </BotGlass>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={gt("Group info and tasks")}
+          accessibilityLabel={gt`Group info and tasks`}
           onPress={openInfo}
           style={{
             flex: 1,
@@ -367,26 +363,26 @@ function GroupConversation({ environmentId, hostId, channelId, name }: Group) {
             numberOfLines={1}
             style={{ color: palette.text, flexShrink: 1, fontSize: 16, fontWeight: "600" }}
           >
-            {c.channel?.name ?? name ?? gt("Group chat")}
+            {c.channel?.name ?? name ?? gt`Group chat`}
           </Text>
         </Pressable>
         <BotCodeButton onPress={returnToCode} />
         <Menu
           actions={[
-            { id: "info", title: gt("Group info and tasks") },
-            { id: "refresh", title: gt("Refresh conversation"), attributes: { disabled: c.busy } },
+            { id: "info", title: gt`Group info and tasks` },
+            { id: "refresh", title: gt`Refresh conversation`, attributes: { disabled: c.busy } },
             ...(c.canManage && c.channel
               ? [
                   {
                     id: c.channel.archived ? "restore" : "archive",
-                    title: c.channel.archived ? gt("Restore chat") : gt("Delete chat"),
+                    title: c.channel.archived ? gt`Restore chat` : gt`Delete chat`,
                     attributes: { destructive: !c.channel.archived, disabled: c.busy },
                   },
                 ]
               : []),
             {
               id: "read",
-              title: gt("Mark read"),
+              title: gt`Mark read`,
               attributes: { disabled: !c.canSettings || !c.throughSequence || c.busy },
             },
           ]}
@@ -397,9 +393,9 @@ function GroupConversation({ environmentId, hostId, channelId, name }: Group) {
               void c.act({ operation: "channel.restore", channelId });
             if (nativeEvent.event === "archive")
               Dialog.confirm({
-                title: gt("Delete this group chat?"),
-                message: gt("You can restore it from Deleted chats."),
-                confirmText: gt("Delete chat"),
+                title: gt`Delete this group chat?`,
+                message: gt`You can restore it from Deleted chats.`,
+                confirmText: gt`Delete chat`,
                 destructive: true,
                 onConfirm: () => void c.act({ operation: "channel.archive", channelId }),
               });
@@ -412,7 +408,7 @@ function GroupConversation({ environmentId, hostId, channelId, name }: Group) {
           }}
         >
           <BotGlass>
-            <BotIconButton label={gt("Group menu")} icon="ellipsis" />
+            <BotIconButton label={gt`Group menu`} icon="ellipsis" />
           </BotGlass>
         </Menu>
       </BotHeaderRow>
@@ -460,10 +456,10 @@ function GroupConversation({ environmentId, hostId, channelId, name }: Group) {
         ListEmptyComponent={
           <Text style={{ textAlign: "center", color: palette.muted, marginTop: 32 }}>
             {c.loading
-              ? gt("Loading conversation…")
+              ? gt`Loading conversation…`
               : c.channel
-                ? gt("Start a conversation")
-                : gt("This group is unavailable.")}
+                ? gt`Start a conversation`
+                : gt`This group is unavailable.`}
           </Text>
         }
         renderItem={({ item: entry }) => {
@@ -499,7 +495,7 @@ function GroupConversation({ environmentId, hostId, channelId, name }: Group) {
                   showMessageActionButtons &&
                   !streaming && (
                     <BotIconButton
-                      label={gt("Message actions")}
+                      label={gt`Message actions`}
                       icon="ellipsis"
                       onPress={() => setActionsId(entry.id)}
                     />
@@ -535,7 +531,7 @@ function GroupConversation({ environmentId, hostId, channelId, name }: Group) {
                   >
                     <Text style={{ color: palette.muted, fontSize: 12 }}>
                       {author.name}
-                      {entry.superseded ? gt(" · Earlier attempt") : ""}
+                      {entry.superseded ? gt` · Earlier attempt` : ""}
                     </Text>
                     {author.kind === "agent" && appearance.showActivity && !!message.trace && (
                       <BotMessageActivity
@@ -688,7 +684,7 @@ function GroupConversation({ environmentId, hostId, channelId, name }: Group) {
               >
                 <Text numberOfLines={1} style={{ color: palette.muted }}>
                   <T>
-                    Replying to <Var>{reply?.author.name ?? gt("an earlier message")}</Var> · Cancel
+                    Replying to <Var>{reply?.author.name ?? gt`an earlier message`}</Var> · Cancel
                   </T>
                 </Text>
               </Pressable>
@@ -704,7 +700,7 @@ function GroupConversation({ environmentId, hostId, channelId, name }: Group) {
                   <Pressable
                     key={attachment.id}
                     accessibilityRole="button"
-                    accessibilityLabel={gt("Remove attachment {name}", { name: attachment.name })}
+                    accessibilityLabel={gt`Remove attachment ${{ name: attachment.name }}`}
                     disabled={attachments.busy || Boolean(attachments.attempt)}
                     onPress={() => attachments.remove(attachment.id)}
                     style={{
@@ -728,9 +724,9 @@ function GroupConversation({ environmentId, hostId, channelId, name }: Group) {
               <View style={{ flexDirection: "row", alignItems: "flex-end", gap: 8 }}>
                 <Menu
                   actions={[
-                    { id: "files", title: gt("Files") },
-                    { id: "photos", title: gt("Photos") },
-                    { id: "camera", title: gt("Camera") },
+                    { id: "files", title: gt`Files` },
+                    { id: "photos", title: gt`Photos` },
+                    { id: "camera", title: gt`Camera` },
                   ]}
                   onPressAction={({ nativeEvent }) => {
                     const source = nativeEvent.event;
@@ -746,7 +742,7 @@ function GroupConversation({ environmentId, hostId, channelId, name }: Group) {
                 >
                   <BotGlass>
                     <BotIconButton
-                      label={gt("Add to group message")}
+                      label={gt`Add to group message`}
                       icon="plus"
                       disabled={disabled || !attachments.canAttach || !attachmentRecipientAvailable}
                     />
@@ -754,7 +750,7 @@ function GroupConversation({ environmentId, hostId, channelId, name }: Group) {
                 </Menu>
                 <Menu
                   actions={[
-                    { id: "auto", title: gt("Auto"), state: c.recipient ? "off" : "on" },
+                    { id: "auto", title: gt`Auto`, state: c.recipient ? "off" : "on" },
                     ...members.flatMap(({ agentId }) => {
                       const agent = c.agents.find((candidate) => candidate.id === agentId);
                       return agent
@@ -779,16 +775,14 @@ function GroupConversation({ environmentId, hostId, channelId, name }: Group) {
                 >
                   <BotGlass>
                     <BotIconButton
-                      label={
-                        recipient ? "Send to " + recipient.name : gt("Choose recipient · Auto")
-                      }
+                      label={recipient ? "Send to " + recipient.name : gt`Choose recipient · Auto`}
                       icon="person.2"
                       disabled={attachments.busy || attachments.files.length > 0}
                     />
                   </BotGlass>
                 </Menu>
                 <BotMessageComposer
-                  label={gt("Message to group")}
+                  label={gt`Message to group`}
                   text={c.text}
                   onChangeText={c.setText}
                   editable={!disabled && !attachments.attempt && !voice.freezesEditor}
@@ -808,7 +802,7 @@ function GroupConversation({ environmentId, hostId, channelId, name }: Group) {
                     !attachments.attempt &&
                     !attachments.files.length
                   }
-                  voiceLabel={live.available ? gt("Start voice conversation") : undefined}
+                  voiceLabel={live.available ? gt`Start voice conversation` : undefined}
                   onDictate={
                     live.available
                       ? () => void live.start()

@@ -105,7 +105,7 @@ export function BotMessageFiles({
     });
     if (settled._tag === "Failure") {
       const cause = squashAtomCommandFailure(settled);
-      setError(cause instanceof Error ? cause.message : gt("Could not open this file."));
+      setError(cause instanceof Error ? cause.message : gt`Could not open this file.`);
     }
     setBusy(null);
   };
@@ -125,13 +125,13 @@ export function BotMessageFiles({
           >
             <span className="block truncate text-sm font-medium">{file.name}</span>
             <span className="text-xs text-muted-foreground">
-              {busy === file.id ? gt("Opening…") : formatAttachmentSize(file.size)}
+              {busy === file.id ? gt`Opening…` : formatAttachmentSize(file.size)}
             </span>
           </button>
           <Button
             size="icon-sm"
             variant="ghost"
-            aria-label={gt("Download {name}", { name: file.name })}
+            aria-label={gt`Download ${{ name: file.name }}`}
             disabled={!canRead || busy !== null}
             onClick={() => void open(file.id, true)}
           >

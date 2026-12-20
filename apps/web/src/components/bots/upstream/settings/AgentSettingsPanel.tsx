@@ -113,7 +113,7 @@ function AgentSettingsContents({
       });
       if (settled._tag === "Failure" && !disposed.current) {
         const cause = squashAtomCommandFailure(settled);
-        setError(cause instanceof Error ? cause.message : gt("Could not save the agent settings."));
+        setError(cause instanceof Error ? cause.message : gt`Could not save the agent settings.`);
       }
       active.current = null;
     }
@@ -200,7 +200,7 @@ function AgentSettingsContents({
     <>
       {(layout === "panel" || current) && (
         <SettingsPanelHeader
-          title={current?.label ?? gt("Bot settings")}
+          title={current?.label ?? gt`Bot settings`}
           onBack={current ? back : undefined}
           onClose={close}
           paneRoot={!current}
@@ -245,7 +245,7 @@ function AgentSettingsContents({
                     <input
                       id={`${id}-name`}
                       className="ui-input"
-                      aria-label={gt("Agent name")}
+                      aria-label={gt`Agent name`}
                       maxLength={80}
                       value={fields.name}
                       readOnly={!onUpdateAgent}
@@ -260,8 +260,8 @@ function AgentSettingsContents({
                     <input
                       id={`${id}-title`}
                       className="ui-input"
-                      aria-label={gt("Agent title")}
-                      placeholder={gt("Describe what your agent does")}
+                      aria-label={gt`Agent title`}
+                      placeholder={gt`Describe what your agent does`}
                       maxLength={120}
                       value={fields.title}
                       readOnly={!onUpdateAgent}
@@ -274,12 +274,12 @@ function AgentSettingsContents({
                       <T>Description</T>
                     </span>
                     <ResizableTextarea
-                      resizeLabel={gt("Resize description")}
+                      resizeLabel={gt`Resize description`}
                       id={`${id}-description`}
                       className="ui-textarea settings-instructions-input settings-description-input"
                       rows={3}
-                      aria-label={gt("Agent description")}
-                      placeholder={gt("What this agent is for")}
+                      aria-label={gt`Agent description`}
+                      placeholder={gt`What this agent is for`}
                       aria-invalid={fields.description.length > 2000}
                       value={fields.description}
                       readOnly={!onUpdateAgent}
@@ -304,7 +304,7 @@ function AgentSettingsContents({
                   backupModels ||
                   sections.some((section) => section.group === "Brain")) && (
                   <SettingsLinkGroup
-                    title={gt("Brain")}
+                    title={gt`Brain`}
                     inset
                     className="agent-settings-runtime-rows"
                   >

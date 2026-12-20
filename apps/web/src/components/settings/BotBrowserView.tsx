@@ -31,10 +31,7 @@ export function BotBrowserView({
   const [attempt, setAttempt] = useState(0);
   const [viewport, setViewport] = useState<{ width: number; height: number } | undefined>();
   return (
-    <section
-      aria-label={gt("Live bot browser")}
-      className={source ? "browser-live-view" : undefined}
-    >
+    <section aria-label={gt`Live bot browser`} className={source ? "browser-live-view" : undefined}>
       {!source && (
         <div className="mb-3 flex flex-wrap items-center gap-2">
           <Button variant="ghost" size="sm" onClick={() => setAttempt((value) => value + 1)}>
@@ -43,7 +40,7 @@ export function BotBrowserView({
           <label className="ml-auto flex items-center gap-2 text-xs text-muted-foreground">
             <T>Page size</T>
             <select
-              aria-label={gt("Browser viewport")}
+              aria-label={gt`Browser viewport`}
               className="rounded-md border bg-background px-2 py-1.5"
               value={viewport?.width ?? "host"}
               onChange={(event) => {
@@ -302,11 +299,9 @@ function BrowserStream({
       send({ type: "copy" });
       await write;
       if (cut && control.current && peer === socket.current) send({ type: "cut", text: selected });
-      setStatus(
-        cut ? gt("Selection cut to your clipboard") : gt("Selection copied to your clipboard"),
-      );
+      setStatus(cut ? gt`Selection cut to your clipboard` : gt`Selection copied to your clipboard`);
     } catch {
-      setStatus(gt("Clipboard access failed. Check browser permissions and reconnect if needed."));
+      setStatus(gt`Clipboard access failed. Check browser permissions and reconnect if needed.`);
     }
     setCopying(false);
   }
@@ -316,11 +311,11 @@ function BrowserStream({
       const text = await navigator.clipboard.readText();
       if (control.current && peer === socket.current) send({ type: "paste", text });
     } catch {
-      setStatus(gt("Allow clipboard access to paste into the page."));
+      setStatus(gt`Allow clipboard access to paste into the page.`);
     }
   }
   return (
-    <section aria-label={gt("Browser page")} className={source ? "browser-live-view" : "space-y-2"}>
+    <section aria-label={gt`Browser page`} className={source ? "browser-live-view" : "space-y-2"}>
       <p
         role="status"
         className={source ? "browser-live-status" : undefined}
@@ -364,7 +359,7 @@ function BrowserStream({
             <T>Tab in page</T>
           </Button>
           {features?.clipboard && (
-            <div className="flex flex-wrap gap-2" aria-label={gt("Page clipboard")}>
+            <div className="flex flex-wrap gap-2" aria-label={gt`Page clipboard`}>
               <Button
                 variant="outline"
                 size="sm"
@@ -396,7 +391,7 @@ function BrowserStream({
       {menu && interactive && (
         <div
           role="group"
-          aria-label={gt("Page context menu")}
+          aria-label={gt`Page context menu`}
           className={source ? "ui-action-menu browser-source-context-menu" : "flex flex-wrap gap-2"}
         >
           {menu.items.map((item) => (
@@ -429,7 +424,7 @@ function BrowserStream({
                   if (text)
                     void navigator.clipboard
                       .writeText(text)
-                      .catch(() => setStatus(gt("Clipboard access failed.")));
+                      .catch(() => setStatus(gt`Clipboard access failed.`));
                 }
                 setMenu(null);
               }}
@@ -444,7 +439,7 @@ function BrowserStream({
       )}
       <img
         ref={image}
-        alt={gt("Live browser page; focus to type and click to interact")}
+        alt={gt`Live browser page; focus to type and click to interact`}
         tabIndex={0}
         className={source ? "browser-live-image" : "max-w-full focus:outline -outline-offset-2"}
         draggable={false}

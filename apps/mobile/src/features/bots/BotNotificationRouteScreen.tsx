@@ -31,7 +31,7 @@ export function BotNotificationRouteScreen({ route }: StaticScreenProps<Params>)
   });
   if (Option.isNone(decoded) || botNotificationDeepLink(decoded.value) === null)
     return (
-      <SettingsScreen title={gt("Bot notification")}>
+      <SettingsScreen title={gt`Bot notification`}>
         <Text accessibilityRole="alert">
           <T>This notification target is invalid.</T>
         </Text>
@@ -52,15 +52,13 @@ function Destination({ target }: { target: OpenbotNotificationTarget }) {
   const agent = agents.data?.find((item) => item.id === target.agentId);
   if (host.data?.state !== "ready" || host.data.hostId !== target.hostId || !agent)
     return (
-      <SettingsScreen title={gt("Bot notification")}>
+      <SettingsScreen title={gt`Bot notification`}>
         <Text accessibilityRole="status">
           {host.isPending || agents.isPending
-            ? gt("Connecting to the notification’s bot…")
+            ? gt`Connecting to the notification’s bot…`
             : host.error ||
               agents.error ||
-              gt(
-                "This bot or host is unavailable. Reconnect its environment to review the notification.",
-              )}
+              gt`This bot or host is unavailable. Reconnect its environment to review the notification.`}
         </Text>
       </SettingsScreen>
     );

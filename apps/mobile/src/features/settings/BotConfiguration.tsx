@@ -44,14 +44,14 @@ export function BotConfiguration({
     else {
       const value = permissionView(permissionResult.value);
       setPermissions(value);
-      if (value === null) setError(gt("This host returned unsupported permission settings."));
+      if (value === null) setError(gt`This host returned unsupported permission settings.`);
     }
     if (instructionResult._tag === "Failure")
       setError(String(squashAtomCommandFailure(instructionResult)));
     else {
       const value = instructionView(instructionResult.value);
       setInstructions(value);
-      if (value === null) setError(gt("This host returned unsupported instructions."));
+      if (value === null) setError(gt`This host returned unsupported instructions.`);
       else {
         setText(value.text);
         setRevision((value) => value + 1);
@@ -68,11 +68,11 @@ export function BotConfiguration({
     else if (input.operation === "agent.permissions.update") {
       const value = permissionView(result.value);
       setPermissions(value);
-      if (value === null) setError(gt("Reload settings before making another change."));
+      if (value === null) setError(gt`Reload settings before making another change.`);
     } else if (input.operation === "agent.instructions.save") {
       const value = instructionView(result.value);
       setInstructions(value);
-      if (value === null) setError(gt("Reload instructions before making another change."));
+      if (value === null) setError(gt`Reload instructions before making another change.`);
     }
     setBusy(false);
   };
@@ -83,7 +83,7 @@ export function BotConfiguration({
         <T>Permissions and instructions</T>
       </Text>
       <Button
-        label={gt("Load settings")}
+        label={gt`Load settings`}
         size="compact"
         disabled={busy || !canAdmin}
         onPress={() => void load()}
@@ -100,10 +100,10 @@ export function BotConfiguration({
               Access:<Var> </Var>
               <Var>
                 {permissions.access === "workspace"
-                  ? gt("Workspace only")
+                  ? gt`Workspace only`
                   : permissions.autoApprove
-                    ? gt("Full access")
-                    : gt("Ask first")}
+                    ? gt`Full access`
+                    : gt`Ask first`}
               </Var>
             </T>
           </Text>
@@ -118,10 +118,10 @@ export function BotConfiguration({
                 key={level}
                 label={
                   level === "workspace"
-                    ? gt("Workspace only")
+                    ? gt`Workspace only`
                     : level === "ask"
-                      ? gt("Ask first")
-                      : gt("Full access")
+                      ? gt`Ask first`
+                      : gt`Full access`
                 }
                 size="compact"
                 tone="secondary"
@@ -147,7 +147,7 @@ export function BotConfiguration({
           </Text>
           <AppTextInput
             key={revision}
-            accessibilityLabel={gt("Bot instructions")}
+            accessibilityLabel={gt`Bot instructions`}
             defaultValue={text}
             onChangeText={setText}
             multiline
@@ -157,7 +157,7 @@ export function BotConfiguration({
             className="min-h-32 rounded-xl bg-grouped-card p-3"
           />
           <Button
-            label={gt("Save instructions")}
+            label={gt`Save instructions`}
             disabled={busy || !canAdmin || text === instructions.text}
             onPress={() =>
               void update({

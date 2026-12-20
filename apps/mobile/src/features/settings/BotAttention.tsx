@@ -45,8 +45,8 @@ export function BotAttention({
       {(!snapshot || snapshot.state !== "ready") && (
         <Text accessibilityLiveRegion="polite" className="text-foreground-muted">
           {snapshot?.state === "disconnected"
-            ? gt("Bot requests are unavailable while the engine is offline.")
-            : gt("Connecting to live bot requests…")}
+            ? gt`Bot requests are unavailable while the engine is offline.`
+            : gt`Connecting to live bot requests…`}
         </Text>
       )}
       {snapshot?.state === "ready" && !snapshot.complete && (
@@ -139,12 +139,12 @@ function AttentionRequest({
         {request.kind === "approval"
           ? `${request.approvalKind ?? "Action"} approval`
           : request.kind === "prompt"
-            ? gt("Question")
-            : gt("Browser help")}
+            ? gt`Question`
+            : gt`Browser help`}
       </Text>
       {(busy || submitted) && (
         <Text accessibilityLiveRegion="polite" textRole="footnote">
-          {busy ? gt("Sending response…") : gt("Response sent. Waiting for the bot…")}
+          {busy ? gt`Sending response…` : gt`Response sent. Waiting for the bot…`}
         </Text>
       )}
       {error && (
@@ -187,11 +187,11 @@ function AttentionRequest({
               {approval.permissions && (
                 <Text selectable>
                   <T>
-                    Read: <Var>{approval.permissions.fileSystem.read.join(", ") || gt("None")}</Var>
+                    Read: <Var>{approval.permissions.fileSystem.read.join(", ") || gt`None`}</Var>
                     <Var>{"\n"}</Var>Write:{" "}
-                    <Var>{approval.permissions.fileSystem.write.join(", ") || gt("None")}</Var>
+                    <Var>{approval.permissions.fileSystem.write.join(", ") || gt`None`}</Var>
                     <Var>{"\n"}</Var>Network:{" "}
-                    <Var>{approval.permissions.network ? gt("Allowed") : gt("Not requested")}</Var>
+                    <Var>{approval.permissions.network ? gt`Allowed` : gt`Not requested`}</Var>
                   </T>
                 </Text>
               )}
@@ -211,7 +211,7 @@ function AttentionRequest({
           )}
           <View className="flex-row flex-wrap gap-2">
             <Button
-              label={gt("Approve once")}
+              label={gt`Approve once`}
               disabled={unavailable || !approval || approval.truncated}
               onPress={() =>
                 void respond({
@@ -222,7 +222,7 @@ function AttentionRequest({
               }
             />
             <Button
-              label={gt("Decline")}
+              label={gt`Decline`}
               disabled={unavailable}
               onPress={() =>
                 void respond({
@@ -239,7 +239,7 @@ function AttentionRequest({
         <View className="gap-3">
           {request.questions?.map((question) => (
             <View key={question.id} className="gap-2">
-              <Text textRole="headline">{question.header || gt("Question")}</Text>
+              <Text textRole="headline">{question.header || gt`Question`}</Text>
               <Text selectable>{question.question}</Text>
               {!question.isSecret && question.options?.length ? (
                 <View className="gap-2">
@@ -292,14 +292,14 @@ function AttentionRequest({
           ))}
           <View className="flex-row flex-wrap gap-2">
             <Button
-              label={gt("Send answer")}
+              label={gt`Send answer`}
               disabled={unavailable || !answer}
               onPress={() => {
                 if (answer) void respond(answer);
               }}
             />
             <Button
-              label={gt("Cancel request")}
+              label={gt`Cancel request`}
               disabled={unavailable}
               onPress={() =>
                 void respond({
@@ -316,29 +316,27 @@ function AttentionRequest({
         <>
           <Text>
             {request.takeoverReason === "sign-in-blocked"
-              ? gt(
-                  "The website blocked sign-in. Finish signing in using the bot’s browser on its host.",
-                )
-              : gt("This bot needs you to finish a step in its browser on the host.")}
+              ? gt`The website blocked sign-in. Finish signing in using the bot’s browser on its host.`
+              : gt`This bot needs you to finish a step in its browser on the host.`}
           </Text>
           {request.browserSecret && (
             <Text textRole="footnote" className="text-foreground-muted">
               {request.browserSecret.origin} ·{" "}
               {request.browserSecret.method === "password"
-                ? gt("Password required")
-                : gt("Verification code required")}
+                ? gt`Password required`
+                : gt`Verification code required`}
             </Text>
           )}
           {tabId && (
             <Button
-              label={gt("Show tab on host")}
+              label={gt`Show tab on host`}
               disabled={unavailable}
               onPress={() => void respond({ operation: "browser.activate", tabId })}
             />
           )}
           <View className="flex-row items-center gap-3">
             <ThemedSwitch
-              accessibilityLabel={gt("I finished the browser step on the host")}
+              accessibilityLabel={gt`I finished the browser step on the host`}
               value={reviewed}
               disabled={unavailable}
               onValueChange={setReviewed}
@@ -351,7 +349,7 @@ function AttentionRequest({
           </View>
           <View className="flex-row flex-wrap gap-2">
             <Button
-              label={gt("Resume bot")}
+              label={gt`Resume bot`}
               disabled={unavailable || !reviewed}
               onPress={() =>
                 void respond({
@@ -362,7 +360,7 @@ function AttentionRequest({
               }
             />
             <Button
-              label={gt("Cancel request")}
+              label={gt`Cancel request`}
               disabled={unavailable}
               onPress={() =>
                 void respond({

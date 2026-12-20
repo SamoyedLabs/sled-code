@@ -62,7 +62,7 @@ export function BotTurnSteps({
   initialTraceOpen?: boolean;
 }) {
   const gt = useGT();
-  const sourceLabel = rawSourceLabel ?? gt("Bot turn");
+  const sourceLabel = rawSourceLabel ?? gt`Bot turn`;
   const [stepsOpen, setStepsOpen] = useState(false);
   const [stepLimit, setStepLimit] = useState(50);
   const [traceOpen, setTraceOpen] = useState(initialTraceOpen);
@@ -107,7 +107,7 @@ export function BotTurnSteps({
   const stepList = stepsOpen ? (
     <section
       id={panelId}
-      aria-label={gt("Agent steps")}
+      aria-label={gt`Agent steps`}
       tabIndex={0}
       className="max-h-[220px] overflow-y-auto border-l border-border pl-3"
     >
@@ -127,7 +127,7 @@ export function BotTurnSteps({
             <PuzzleIcon className="mt-0.5 size-3 shrink-0" />
             <div className="min-w-0">
               {stopped && pending(tool)
-                ? gt("{title} stopped before a result was reported.", { title: title(tool) })
+                ? gt`${{ title: title(tool) }} stopped before a result was reported.`
                 : progress(tool)}
               {showToolDetails &&
                 typeof tool.input === "object" &&
@@ -168,7 +168,7 @@ export function BotTurnSteps({
               <Button
                 variant="ghost-muted"
                 size="icon-xs"
-                aria-label={stepsOpen ? gt("Hide agent steps") : gt("Show agent steps")}
+                aria-label={stepsOpen ? gt`Hide agent steps` : gt`Show agent steps`}
                 aria-expanded={stepsOpen}
                 aria-controls={stepsOpen ? panelId : undefined}
                 onClick={() => setStepsOpen(!stepsOpen)}
@@ -187,7 +187,7 @@ export function BotTurnSteps({
               size="xs"
               className="-ml-2"
               ref={opener}
-              aria-label={stepsOpen ? gt("Collapse agent steps") : gt("Open turn trace")}
+              aria-label={stepsOpen ? gt`Collapse agent steps` : gt`Open turn trace`}
               aria-controls={stepsOpen ? panelId : undefined}
               aria-haspopup={stepsOpen ? undefined : "dialog"}
               aria-expanded={stepsOpen ? true : undefined}
@@ -267,7 +267,7 @@ export function BotTurnSteps({
                       <T>Duration</T>
                     </span>
                     <p className="mt-1 text-lg font-medium tabular-nums">
-                      {duration !== null ? seconds(duration) : gt("Not reported")}
+                      {duration !== null ? seconds(duration) : gt`Not reported`}
                     </p>
                   </div>
                   <div>
@@ -275,7 +275,7 @@ export function BotTurnSteps({
                       <T>LLM calls</T>
                     </span>
                     <p className="mt-1 text-lg font-medium tabular-nums">
-                      {llmCalls ?? gt("Not reported")}
+                      {llmCalls ?? gt`Not reported`}
                     </p>
                   </div>
                   <div>
@@ -294,8 +294,8 @@ export function BotTurnSteps({
                 <div className="flex items-center gap-3">
                   <SearchIcon className="size-4 shrink-0 text-muted-foreground" />
                   <Input
-                    aria-label={gt("Search trace")}
-                    placeholder={gt("Search trace…")}
+                    aria-label={gt`Search trace`}
+                    placeholder={gt`Search trace…`}
                     value={query}
                     onChange={(event) => setQuery(event.target.value)}
                   />
@@ -335,7 +335,7 @@ export function BotTurnSteps({
                           <button
                             type="button"
                             className="flex min-w-0 items-center gap-2 text-left hover:underline"
-                            aria-label={gt("Show step: {title}", { title: title(tool) })}
+                            aria-label={gt`Show step: ${{ title: title(tool) }}`}
                             onClick={() => {
                               setTraceOpen(false);
                               setStepsOpen(true);
@@ -370,7 +370,7 @@ export function BotTurnSteps({
                             )}
                           </div>
                           <span className="text-right tabular-nums text-muted-foreground">
-                            {length !== null ? seconds(length) : stopped ? gt("Stopped") : "n/a"}
+                            {length !== null ? seconds(length) : stopped ? gt`Stopped` : "n/a"}
                           </span>
                         </div>
                       );

@@ -44,18 +44,18 @@ export function SledToolsConnection({ environmentId }: { environmentId: Environm
       </Text>
       <Text>
         {query.isPending
-          ? gt("Checking connection…")
+          ? gt`Checking connection…`
           : status?.state === "connected"
-            ? gt("Connected")
+            ? gt`Connected`
             : status?.state === "expired"
-              ? gt("Access expired. Reconnect to renew it.")
+              ? gt`Access expired. Reconnect to renew it.`
               : status?.state === "host-unavailable"
-                ? gt("Start the bot engine to connect.")
+                ? gt`Start the bot engine to connect.`
                 : status?.state === "revocation-pending"
-                  ? gt("Access revocation is pending. Retry disconnect to complete it.")
+                  ? gt`Access revocation is pending. Retry disconnect to complete it.`
                   : status?.state === "cleanup-pending"
-                    ? gt("Upstream configuration cleanup is pending.")
-                    : gt("Not connected")}
+                    ? gt`Upstream configuration cleanup is pending.`
+                    : gt`Not connected`}
       </Text>
       {status?.access && (
         <Text>
@@ -97,20 +97,20 @@ export function SledToolsConnection({ environmentId }: { environmentId: Environm
         </Text>
       )}
       <Button
-        label={status?.state === "connected" ? gt("Update connection") : gt("Connect Sled tools")}
+        label={status?.state === "connected" ? gt`Update connection` : gt`Connect Sled tools`}
         loading={busy}
         disabled={!allowed || status?.state === "host-unavailable" || query.isPending}
         onPress={() => void act(false)}
       />
       {status?.state !== "disconnected" && (
         <Button
-          label={gt("Disconnect")}
+          label={gt`Disconnect`}
           disabled={busy || !allowed || !status}
           onPress={() => void act(true)}
         />
       )}
       <Button
-        label={gt("Refresh connection")}
+        label={gt`Refresh connection`}
         size="compact"
         tone="text"
         onPress={query.refresh}

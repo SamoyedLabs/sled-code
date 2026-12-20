@@ -54,7 +54,7 @@ export function AgentFoldersPage({ api }: { api: AgentSettingsApi }) {
     return (
       <HostFolderPicker
         api={api}
-        title={picker.kind === "add" ? gt("Add folder") : gt("Exclude folder")}
+        title={picker.kind === "add" ? gt`Add folder` : gt`Exclude folder`}
         onCancel={() => setPicker(null)}
         onChoose={async (path) => {
           await change(picker.kind, path, picker.replace);
@@ -72,12 +72,12 @@ export function AgentFoldersPage({ api }: { api: AgentSettingsApi }) {
       />
       {c.value && (
         <>
-          <SettingsLinkGroup inset title={gt("Always available")}>
+          <SettingsLinkGroup inset title={gt`Always available`}>
             <FolderRow path={c.value.workspace} name="Workspace" />
             <FolderRow path={c.value.shared} name="Shared folder" />
           </SettingsLinkGroup>
           <div className="agent-folders-drop-target">
-            <SettingsLinkGroup inset title={gt("Added folders")}>
+            <SettingsLinkGroup inset title={gt`Added folders`}>
               {c.value.folders.map((folder) => (
                 <FolderRow
                   key={folder.path}
@@ -103,7 +103,7 @@ export function AgentFoldersPage({ api }: { api: AgentSettingsApi }) {
               </SourceButton>
             </SettingsLinkGroup>
           </div>
-          <SettingsLinkGroup inset title={gt("Excluded folders")}>
+          <SettingsLinkGroup inset title={gt`Excluded folders`}>
             {c.value.excluded.map((path) => (
               <FolderRow
                 key={path}
@@ -159,7 +159,7 @@ function FolderRow({
         <span className="agent-folders-name">{name ?? basename(path)}</span>
         <span className="agent-folders-path">
           {path}
-          {missing ? gt(" · Missing") : ""}
+          {missing ? gt` · Missing` : ""}
         </span>
       </span>
       {missing && onLocate && (

@@ -28,7 +28,7 @@ export function useAgentSettingsValue<T>(load: () => Promise<T>, key: string) {
       if (generation.current === current) setValue(settled.value);
     } else if (generation.current === current) {
       const cause = squashAtomCommandFailure(settled);
-      setError(cause instanceof Error ? cause.message : gt("The setting could not be read."));
+      setError(cause instanceof Error ? cause.message : gt`The setting could not be read.`);
     }
     if (generation.current === current) setBusy(false);
   });
@@ -50,7 +50,7 @@ export function useAgentSettingsValue<T>(load: () => Promise<T>, key: string) {
     });
     if (settled._tag === "Failure") {
       const cause = squashAtomCommandFailure(settled);
-      setError(cause instanceof Error ? cause.message : gt("The setting could not be saved."));
+      setError(cause instanceof Error ? cause.message : gt`The setting could not be saved.`);
     }
     lock.current = false;
     setBusy(false);

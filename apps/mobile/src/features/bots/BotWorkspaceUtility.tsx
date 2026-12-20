@@ -47,17 +47,15 @@ export function BotScheduleRoute({ route }: StaticScreenProps<Host>) {
   if (status.data?.state === "ready" && status.data.hostId === hostId)
     return <BotWorkspaceUtility page="routines" environmentId={environmentId} hostId={hostId} />;
   return (
-    <SettingsScreen title={gt("Routines")}>
+    <SettingsScreen title={gt`Routines`}>
       <ScreenScrollView contentContainerClassName="gap-3 px-5 py-4">
         <Text className="text-foreground-muted">
           {status.error ??
             (status.isPending
-              ? gt("Connecting to the bot computer…")
-              : gt("This bot computer is unavailable."))}
+              ? gt`Connecting to the bot computer…`
+              : gt`This bot computer is unavailable.`)}
         </Text>
-        {!status.isPending && (
-          <Button label={gt("Retry")} size="compact" onPress={status.refresh} />
-        )}
+        {!status.isPending && <Button label={gt`Retry`} size="compact" onPress={status.refresh} />}
       </ScreenScrollView>
     </SettingsScreen>
   );
@@ -69,12 +67,12 @@ function BotWorkspaceUtility({ page, environmentId, hostId, agent }: Utility) {
     <SettingsScreen
       title={
         page === "marketplace"
-          ? gt("Marketplace")
+          ? gt`Marketplace`
           : page === "routines"
-            ? gt("Routines")
+            ? gt`Routines`
             : agent
               ? `${agent.name} usage`
-              : gt("Usage")
+              : gt`Usage`
       }
     >
       <ScreenScrollView
@@ -224,9 +222,9 @@ function BotWorkspaceUsage({
       {report === null ? (
         <View className="gap-2 px-2 py-3">
           <Text accessibilityRole={usage.error ? "alert" : "status"}>
-            {usage.error ?? (usage.isPending ? gt("Loading usage…") : gt("Usage is unavailable."))}
+            {usage.error ?? (usage.isPending ? gt`Loading usage…` : gt`Usage is unavailable.`)}
           </Text>
-          {usage.error && <Button label={gt("Retry")} tone="secondary" onPress={usage.refresh} />}
+          {usage.error && <Button label={gt`Retry`} tone="secondary" onPress={usage.refresh} />}
         </View>
       ) : (
         <>
@@ -235,11 +233,11 @@ function BotWorkspaceUsage({
           </Text>
           <View className="flex-row gap-3">
             <UsageTotal
-              label={gt("Tokens without cache reads")}
+              label={gt`Tokens without cache reads`}
               value={number.format(analyticsTokens(report.totals))}
             />
             <UsageTotal
-              label={gt("Estimated cost")}
+              label={gt`Estimated cost`}
               value={
                 report.totals.estimatedCostUsd === null
                   ? "Unavailable"
@@ -248,24 +246,24 @@ function BotWorkspaceUsage({
             />
           </View>
           <UsageDaily report={report} />
-          <SettingsSection title={gt("Activity")}>
-            <UsageRow label={gt("Sessions")} value={summarize(report.totals.sessions)} />
-            <UsageRow label={gt("User messages")} value={summarize(report.totals.userMessages)} />
+          <SettingsSection title={gt`Activity`}>
+            <UsageRow label={gt`Sessions`} value={summarize(report.totals.sessions)} />
+            <UsageRow label={gt`User messages`} value={summarize(report.totals.userMessages)} />
             <UsageRow
-              label={gt("Assistant messages")}
+              label={gt`Assistant messages`}
               value={summarize(report.totals.assistantMessages)}
             />
           </SettingsSection>
-          <SettingsSection title={gt("Token breakdown")}>
-            <UsageRow label={gt("Uncached input")} value={summarize(report.totals.uncachedInput)} />
-            <UsageRow label={gt("Cache reads")} value={summarize(report.totals.cachedInput)} />
-            <UsageRow label={gt("Cache writes")} value={summarize(report.totals.cacheCreation)} />
-            <UsageRow label={gt("Output")} value={summarize(report.totals.output)} />
+          <SettingsSection title={gt`Token breakdown`}>
+            <UsageRow label={gt`Uncached input`} value={summarize(report.totals.uncachedInput)} />
+            <UsageRow label={gt`Cache reads`} value={summarize(report.totals.cachedInput)} />
+            <UsageRow label={gt`Cache writes`} value={summarize(report.totals.cacheCreation)} />
+            <UsageRow label={gt`Output`} value={summarize(report.totals.output)} />
           </SettingsSection>
           {!agent && (
-            <SettingsSection title={gt("Agents")}>
+            <SettingsSection title={gt`Agents`}>
               {report.agents.length === 0 && (
-                <UsageRow label={gt("No usage recorded for agents")} value="" />
+                <UsageRow label={gt`No usage recorded for agents`} value="" />
               )}
               {[...report.agents]
                 .sort((a, b) => analyticsTokens(b) - analyticsTokens(a))
@@ -322,15 +320,15 @@ function BotWorkspaceUsage({
                 })}
             </SettingsSection>
           )}
-          <SettingsSection title={gt("Models")}>
+          <SettingsSection title={gt`Models`}>
             {report.models.length === 0 && (
-              <UsageRow label={gt("No model usage recorded")} value="" />
+              <UsageRow label={gt`No model usage recorded`} value="" />
             )}
             {[...report.models]
               .sort((a, b) => analyticsTokens(b) - analyticsTokens(a))
               .map((model) => (
                 <View key={`${model.provider}:${model.model}`} className="gap-1 px-4 py-3">
-                  <Text>{model.model || gt("Unknown model")}</Text>
+                  <Text>{model.model || gt`Unknown model`}</Text>
                   <Text className="text-xs text-foreground-muted">
                     {model.provider} · {summarize(analyticsTokens(model))} tokens
                     {model.estimatedCostUsd !== null
@@ -375,7 +373,7 @@ function UsageDaily({ report }: { report: UsageReport }) {
   );
   const measure = day ? (metric === "cost" ? day.estimatedCostUsd : analyticsTokens(day)) : null;
   return (
-    <SettingsSection title={gt("Daily usage")}>
+    <SettingsSection title={gt`Daily usage`}>
       <View className="gap-3 p-4">
         <SegmentedControl
           options={chartMetrics}
@@ -392,7 +390,7 @@ function UsageDaily({ report }: { report: UsageReport }) {
             metric === "tokens" ? compactTokens(value) : amount.format(value)
           }
           formatDate={(value) => dateFormatter.format(localDay(value)).toUpperCase()}
-          label={metric === "cost" ? gt("Daily estimated cost chart") : gt("Daily tokens chart")}
+          label={metric === "cost" ? gt`Daily estimated cost chart` : gt`Daily tokens chart`}
           value={
             day
               ? `${dateFormatter.format(localDay(day.date))}, ${measure === null ? "Unavailable" : amount.format(measure)}`
@@ -413,7 +411,7 @@ function UsageDaily({ report }: { report: UsageReport }) {
                 <View className="size-2 rounded-full" style={{ backgroundColor: series.color }} />
                 <Text className="flex-1 text-xs">{series.key}</Text>
                 <Text className="text-xs text-foreground-muted">
-                  {value == null ? gt("Unavailable") : amount.format(value)}
+                  {value == null ? gt`Unavailable` : amount.format(value)}
                 </Text>
               </View>
             );

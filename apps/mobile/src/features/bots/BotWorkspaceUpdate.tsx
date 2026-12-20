@@ -53,7 +53,7 @@ function DownloadedUpdate({ updateId }: { updateId: string }) {
     try {
       await runAppUpdateCheck({ applyMode: "immediate", onFailure: setError });
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : gt("Could not install the update."));
+      setError(cause instanceof Error ? cause.message : gt`Could not install the update.`);
     }
     setInstalling(false);
   }
@@ -127,12 +127,12 @@ function DownloadedUpdate({ updateId }: { updateId: string }) {
         }}
       >
         <UpdateButton
-          label={installing ? gt("Updating…") : gt("Update")}
+          label={installing ? gt`Updating…` : gt`Update`}
           onPress={() => void install()}
           primary
           disabled={installing}
         />
-        <UpdateButton label={gt("Later")} onPress={later} disabled={installing} />
+        <UpdateButton label={gt`Later`} onPress={later} disabled={installing} />
       </View>
     </View>
   );

@@ -73,8 +73,8 @@ export function BotServerStorage(scope: Scope) {
   if (!settingsCapabilities(compatibility.data).includes("storage-v1")) return null;
   return (
     <>
-      <SettingsSection title={gt("Storage")}>
-        <ListRow icon="internaldrive" label={gt("Server storage")} onPress={() => setOpen(true)} />
+      <SettingsSection title={gt`Storage`}>
+        <ListRow icon="internaldrive" label={gt`Server storage`} onPress={() => setOpen(true)} />
       </SettingsSection>
       {open && <StorageSheet {...scope} onClose={() => setOpen(false)} />}
     </>
@@ -155,7 +155,7 @@ function StorageSheet({ environmentId, hostId, name, onClose }: Scope & { onClos
     })()
       .catch((cause) => {
         if (!controller.signal.aborted)
-          setError(cause instanceof Error ? cause.message : gt("Storage measurement failed."));
+          setError(cause instanceof Error ? cause.message : gt`Storage measurement failed.`);
       })
       .finally(() => {
         if (active.current === controller) {
@@ -199,9 +199,9 @@ function StorageSheet({ environmentId, hostId, name, onClose }: Scope & { onClos
   );
   const confirmClear = (category: Clearable) => {
     Dialog.confirm({
-      title: category === "caches" ? gt("Clear server caches?") : gt("Clear server logs?"),
-      message: gt("This removes the selected data from this bot server."),
-      confirmText: gt("Clear"),
+      title: category === "caches" ? gt`Clear server caches?` : gt`Clear server logs?`,
+      message: gt`This removes the selected data from this bot server.`,
+      confirmText: gt`Clear`,
       destructive: true,
       onConfirm: () => void measure(true, { category }),
     });
@@ -218,7 +218,7 @@ function StorageSheet({ environmentId, hostId, name, onClose }: Scope & { onClos
   const confirmDelete = (file: StoredFileRow) => {
     if (!file.deletable || !canDelete) return;
     Dialog.confirm({
-      title: gt("Delete this stored file?"),
+      title: gt`Delete this stored file?`,
       message: file.name,
       confirmText: "Delete",
       destructive: true,
@@ -227,13 +227,13 @@ function StorageSheet({ environmentId, hostId, name, onClose }: Scope & { onClos
   };
   return (
     <>
-      <Sheet title={detail ? gt("Stored files") : gt("Storage")} onClose={onClose}>
+      <Sheet title={detail ? gt`Stored files` : gt`Storage`} onClose={onClose}>
         <ScreenScrollView
           contentInsetAdjustmentBehavior="automatic"
           contentContainerClassName="gap-4 px-5 pb-6 pt-4"
         >
           {detail && (
-            <Button tone="text" label={gt("Back to Storage")} onPress={() => setDetail(false)} />
+            <Button tone="text" label={gt`Back to Storage`} onPress={() => setDetail(false)} />
           )}
           {!operationalConnection && (
             <Text>
@@ -243,7 +243,7 @@ function StorageSheet({ environmentId, hostId, name, onClose }: Scope & { onClos
           {error && <Text accessibilityRole="alert">{error}</Text>}
           {!detail && (
             <Button
-              label={busy ? gt("Measuring…") : gt("Measure again")}
+              label={busy ? gt`Measuring…` : gt`Measure again`}
               icon="arrow.clockwise"
               loading={busy && Boolean(operationalConnection)}
               disabled={!operationalConnection}
@@ -266,12 +266,12 @@ function StorageSheet({ environmentId, hostId, name, onClose }: Scope & { onClos
                       segments={groups}
                       selected={focused?.key ?? null}
                       value={size(focused?.bytes ?? total)}
-                      caption={focused?.label ?? gt("Used")}
-                      label={gt("Storage by type: {value}", {
+                      caption={focused?.label ?? gt`Used`}
+                      label={gt`Storage by type: ${{
                         value: groups
                           .map((group) => `${group.label} ${size(group.bytes)}`)
                           .join(", "),
-                      })}
+                      }}`}
                     />
                     {groups.map((group) => (
                       <RowPressable
@@ -300,46 +300,39 @@ function StorageSheet({ environmentId, hostId, name, onClose }: Scope & { onClos
                     ))}
                   </>
                 ) : (
-                  <ListRowLayout label={gt("No measured storage")} />
+                  <ListRowLayout label={gt`No measured storage`} />
                 )}
               </SettingsSection>
               {sortedAgents.length > 0 && (
-                <SettingsSection title={gt("Storage by agent")}>
+                <SettingsSection title={gt`Storage by agent`}>
                   {sortedAgents.map((agent) => (
                     <ListRowLayout
                       key={agent.agentId}
                       icon="person.crop.circle"
-                      label={agentsById.get(agent.agentId) ?? gt("Removed agent")}
-                      description={gt("{fileCount} files · {conversationCount} chats", {
-                        fileCount: agent.fileCount,
-                        conversationCount: agent.conversationCount,
-                      })}
+                      label={agentsById.get(agent.agentId) ?? gt`Removed agent`}
+                      description={gt`${{ fileCount: agent.fileCount }} files · ${{ conversationCount: agent.conversationCount }} chats`}
                       detail={size(agent.bytes)}
                     />
                   ))}
                 </SettingsSection>
               )}
               {largest.length > 0 && (
-                <SettingsSection title={gt("Largest chats")}>
+                <SettingsSection title={gt`Largest chats`}>
                   {largest.map((chat) => (
                     <ListRowLayout
                       key={JSON.stringify([chat.agentId, chat.id])}
                       label={chat.title}
-                      description={gt("{value} · {messageCount} messages · {fileCount} files", {
-                        value: agentsById.get(chat.agentId) ?? "Removed agent",
-                        messageCount: chat.messageCount,
-                        fileCount: chat.fileCount,
-                      })}
+                      description={gt`${{ value: agentsById.get(chat.agentId) ?? "Removed agent" }} · ${{ messageCount: chat.messageCount }} messages · ${{ fileCount: chat.fileCount }} files`}
                       detail={size(chat.bytes)}
                     />
                   ))}
                 </SettingsSection>
               )}
               {files.length > 0 && (
-                <SettingsSection title={gt("Files")}>
+                <SettingsSection title={gt`Files`}>
                   <ListRow
                     icon="doc"
-                    label={gt("All stored files")}
+                    label={gt`All stored files`}
                     description={`${files.length} files`}
                     detail={size(files.reduce((sum, item) => sum + item.size, 0))}
                     onPress={() => setDetail(true)}
@@ -347,12 +340,12 @@ function StorageSheet({ environmentId, hostId, name, onClose }: Scope & { onClos
                 </SettingsSection>
               )}
               {canClear && clearable.length > 0 && (
-                <SettingsSection title={gt("Clean up")}>
+                <SettingsSection title={gt`Clean up`}>
                   {clearable.map((item) => (
                     <ListRow
                       key={item.category}
                       icon="trash"
-                      label={item.category === "caches" ? gt("Clear caches") : gt("Clear logs")}
+                      label={item.category === "caches" ? gt`Clear caches` : gt`Clear logs`}
                       detail={size(item.bytes)}
                       disabled={busy || !operationalConnection}
                       onPress={() => confirmClear(item.category)}
@@ -364,7 +357,7 @@ function StorageSheet({ environmentId, hostId, name, onClose }: Scope & { onClos
           )}
           {detail && (
             <SettingsSection
-              title={gt("{length} stored files", { length: files.length })}
+              title={gt`${{ length: files.length }} stored files`}
               footer={
                 usage?.truncated
                   ? "The inventory is limited to the storage records this server lists."
@@ -386,12 +379,12 @@ function StorageSheet({ environmentId, hostId, name, onClose }: Scope & { onClos
                     key={JSON.stringify([file.agentId, file.id])}
                     shouldOpenOnLongPress
                     actions={[
-                      { id: "open", title: gt("Preview"), attributes: { disabled: !viewable } },
+                      { id: "open", title: gt`Preview`, attributes: { disabled: !viewable } },
                       ...(deletable
                         ? [
                             {
                               id: "delete",
-                              title: gt("Delete file"),
+                              title: gt`Delete file`,
                               attributes: { destructive: true },
                             },
                           ]
@@ -414,7 +407,7 @@ function StorageSheet({ environmentId, hostId, name, onClose }: Scope & { onClos
               })}
               {files.length > fileLimit && (
                 <ListRow
-                  label={gt("Show more files")}
+                  label={gt`Show more files`}
                   onPress={() => setFileLimit((count) => count + 100)}
                 />
               )}

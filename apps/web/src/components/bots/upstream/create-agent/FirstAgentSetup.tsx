@@ -242,7 +242,7 @@ export function FirstAgentSetup(props: {
           </div>
           {(props.error || !props.canCreate) && (
             <p className="first-agent-error" role="alert">
-              {props.error ?? gt("You do not have permission to create an agent on this host.")}
+              {props.error ?? gt`You do not have permission to create an agent on this host.`}
             </p>
           )}
           {props.onOpenCreated && (

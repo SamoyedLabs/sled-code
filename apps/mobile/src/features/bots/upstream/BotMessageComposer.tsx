@@ -25,7 +25,7 @@ export function BotScrollToLatest({ onPress }: { onPress: () => void }) {
   return (
     <View style={{ position: "absolute", top: -46, alignSelf: "center", zIndex: 3 }}>
       <BotGlass>
-        <BotIconButton label={gt("Scroll to latest")} icon="arrow.down" onPress={onPress} />
+        <BotIconButton label={gt`Scroll to latest`} icon="arrow.down" onPress={onPress} />
       </BotGlass>
     </View>
   );
@@ -58,7 +58,7 @@ export function BotMessageComposer({
   sendLabel?: string;
 }) {
   const gt = useGT();
-  const sendLabel = rawSendLabel ?? gt("Send message");
+  const sendLabel = rawSendLabel ?? gt`Send message`;
   const p = useBotPalette();
   const navigation = useNavigation();
   const { fontScale } = useWindowDimensions();
@@ -93,7 +93,7 @@ export function BotMessageComposer({
         <AnimatedComposerField
           ref={input}
           accessibilityLabel={label}
-          placeholder={gt("Message…")}
+          placeholder={gt`Message…`}
           placeholderTextColor={p.muted}
           multiline
           maxLength={100_000}
@@ -123,14 +123,14 @@ export function BotMessageComposer({
         />
         {showVoiceControl && action === "send" && actionDisabled && !text.trim() ? (
           <BotIconButton
-            label={voiceLabel ?? (onDictate ? gt("Dictate message") : gt("Voice settings"))}
+            label={voiceLabel ?? (onDictate ? gt`Dictate message` : gt`Voice settings`)}
             icon="mic"
             onPress={onDictate ?? openVoiceSettings}
             onLongPress={onDictate ? openVoiceSettings : undefined}
           />
         ) : (
           <BotIconButton
-            label={action === "stop" ? gt("Stop turn") : sendLabel}
+            label={action === "stop" ? gt`Stop turn` : sendLabel}
             icon={action === "stop" ? "stop.fill" : "arrow.up"}
             filled={!actionDisabled}
             disabled={actionDisabled}

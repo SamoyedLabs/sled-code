@@ -48,7 +48,7 @@ function useController(execute: McpExecute) {
     } catch (cause) {
       return {
         ok: false,
-        error: cause instanceof Error ? cause.message : gt("Could not update the connection."),
+        error: cause instanceof Error ? cause.message : gt`Could not update the connection.`,
       };
     }
   });
@@ -249,11 +249,11 @@ function useGithub(props: Props) {
                     ))}
                   </output>
                   <SourceButton
-                    aria-label={gt("Copy code")}
+                    aria-label={gt`Copy code`}
                     onClick={() =>
                       void navigator.clipboard
                         .writeText(state.userCode ?? "")
-                        .catch(() => c.setError(gt("Could not copy the code.")))
+                        .catch(() => c.setError(gt`Could not copy the code.`))
                     }
                   >
                     <Copy />
@@ -264,8 +264,8 @@ function useGithub(props: Props) {
               ) : (
                 <p role="status">
                   {c.busy
-                    ? gt("Requesting a code…")
-                    : (state?.error ?? c.error ?? gt("Sign-in has ended."))}
+                    ? gt`Requesting a code…`
+                    : (state?.error ?? c.error ?? gt`Sign-in has ended.`)}
                 </p>
               )}
             </div>
@@ -321,27 +321,27 @@ function GithubPage({
         status={state && !state.available ? "unavailable" : status}
         statusLabel={
           !state
-            ? gt("Loading connection…")
+            ? gt`Loading connection…`
             : !state.available
-              ? gt("Unavailable")
+              ? gt`Unavailable`
               : status === "connected"
-                ? gt("Connected")
+                ? gt`Connected`
                 : status === "connecting"
-                  ? gt("Connecting")
+                  ? gt`Connecting`
                   : status === "attention"
-                    ? gt("Needs attention")
-                    : gt("Not connected")
+                    ? gt`Needs attention`
+                    : gt`Not connected`
         }
         actions={
           allowed && state?.available && state.state !== "connected" ? (
             <SourceButton variant="default" disabled={c.busy} onClick={() => void connect()}>
-              {state.state === "expired" ? gt("Reconnect") : gt("Connect GitHub")}
+              {state.state === "expired" ? gt`Reconnect` : gt`Connect GitHub`}
             </SourceButton>
           ) : null
         }
       />
       <Failure
-        error={!allowed ? gt("You do not have permission to manage this connection.") : c.error}
+        error={!allowed ? gt`You do not have permission to manage this connection.` : c.error}
         retry={() => void refresh()}
       />
       {state && !state.available && (
@@ -373,10 +373,8 @@ function GithubPage({
               <input
                 className="ui-input"
                 type="search"
-                aria-label={gt("Filter repositories")}
-                placeholder={gt("Filter {value} repositories", {
-                  value: c.state.repositories?.total ?? 0,
-                })}
+                aria-label={gt`Filter repositories`}
+                placeholder={gt`Filter ${{ value: c.state.repositories?.total ?? 0 }} repositories`}
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
               />
@@ -399,7 +397,7 @@ function GithubPage({
             ) : (
               <p className="integration-card-note">
                 {query
-                  ? gt("No repository matches “{query}”.", { query })
+                  ? gt`No repository matches “${{ query }}”.`
                   : t("connector.github.noRepositories")}
               </p>
             )}
@@ -407,7 +405,7 @@ function GithubPage({
         </SettingsSection>
       )}
       {state && (state.state === "connected" || state.state === "expired") && (
-        <SettingsSection title={gt("Danger zone")}>
+        <SettingsSection title={gt`Danger zone`}>
           <SettingsCard>
             <SettingsRow
               title={t("connector.github.disconnectTitle")}
@@ -522,12 +520,12 @@ function useMessaging(props: Props, platform: BotMessagingPlatform) {
           status={status}
           statusLabel={
             !rows
-              ? gt("Connection unknown")
+              ? gt`Connection unknown`
               : status === "attention"
-                ? gt("Needs attention")
+                ? gt`Needs attention`
                 : status === "connected"
-                  ? gt("Connected")
-                  : gt("Not connected")
+                  ? gt`Connected`
+                  : gt`Not connected`
           }
           actions={
             rows && props.allowed ? (
@@ -539,7 +537,7 @@ function useMessaging(props: Props, platform: BotMessagingPlatform) {
         />
         <Failure
           error={
-            !props.allowed ? gt("You do not have permission to manage this connection.") : c.error
+            !props.allowed ? gt`You do not have permission to manage this connection.` : c.error
           }
           retry={() => void refresh()}
         />
@@ -554,18 +552,18 @@ function useMessaging(props: Props, platform: BotMessagingPlatform) {
             <SettingsSection
               title={
                 platform === "telegram"
-                  ? gt("Chats")
+                  ? gt`Chats`
                   : platform === "discord"
-                    ? gt("Servers")
-                    : gt("Workspaces")
+                    ? gt`Servers`
+                    : gt`Workspaces`
               }
               actions={
                 <SourceButton disabled={!props.allowed || c.busy} onClick={() => void connect()}>
                   {platform === "telegram"
-                    ? gt("Add chat")
+                    ? gt`Add chat`
                     : platform === "discord"
-                      ? gt("Add server")
-                      : gt("Add workspace")}
+                      ? gt`Add server`
+                      : gt`Add workspace`}
                 </SourceButton>
               }
             >
@@ -576,13 +574,9 @@ function useMessaging(props: Props, platform: BotMessagingPlatform) {
                     title={row.workspaceName}
                     description={
                       row.missingScopes.length
-                        ? gt("Missing permissions: {value}", {
-                            value: row.missingScopes.join(", "),
-                          })
+                        ? gt`Missing permissions: ${{ value: row.missingScopes.join(", ") }}`
                         : row.retryAt
-                          ? gt("Retry at {value}", {
-                              value: new Date(row.retryAt).toLocaleTimeString(),
-                            })
+                          ? gt`Retry at ${{ value: new Date(row.retryAt).toLocaleTimeString() }}`
                           : platform === "telegram"
                             ? row.workspaceId.startsWith("-")
                               ? t("connector.telegram.groupDescription")
@@ -594,7 +588,7 @@ function useMessaging(props: Props, platform: BotMessagingPlatform) {
                       disabled={!props.allowed || c.busy}
                       onClick={() => void toggle(row.workspaceId, !row.enabled)}
                     >
-                      {row.enabled ? gt("Pause") : gt("Resume")}
+                      {row.enabled ? gt`Pause` : gt`Resume`}
                     </SourceButton>
                     {!["connected", "paused"].includes(row.state) && (
                       <SourceButton
@@ -630,7 +624,7 @@ function useMessaging(props: Props, platform: BotMessagingPlatform) {
                     <SettingsRow
                       key={entry.agent!.id}
                       title={entry.agent!.name}
-                      description={gt("{name} Orchestrator", { name })}
+                      description={gt`${{ name }} Orchestrator`}
                     />
                   ))}
                 {missing && (
@@ -664,13 +658,11 @@ function useMessaging(props: Props, platform: BotMessagingPlatform) {
                 execute={props.execute}
               />
             )}
-            <SettingsSection title={gt("Danger zone")}>
+            <SettingsSection title={gt`Danger zone`}>
               <SettingsCard>
                 <SettingsRow
                   title={t(`${prefix}.disconnectAllTitle`)}
-                  description={gt(
-                    "Disconnecting removes every linked place. An orchestrator used by no remaining place is also deleted.",
-                  )}
+                  description={gt`Disconnecting removes every linked place. An orchestrator used by no remaining place is also deleted.`}
                 >
                   <SourceButton
                     variant="destructive-ghost"
@@ -691,7 +683,7 @@ function useMessaging(props: Props, platform: BotMessagingPlatform) {
     if (!page?.nonce || platform === "telegram") return;
     const request = botMessagingGrant(platform, callback, page.nonce);
     if (!request) {
-      c.setError(gt("Paste the return link for this pending connection."));
+      c.setError(gt`Paste the return link for this pending connection.`);
       return;
     }
     setCallback("");
@@ -747,8 +739,8 @@ function useMessaging(props: Props, platform: BotMessagingPlatform) {
                 </li>
                 <li>
                   {platform === "telegram"
-                    ? gt("Choose the chat and add OpenBot.")
-                    : gt("Allow OpenBot to join your workspace.")}
+                    ? gt`Choose the chat and add OpenBot.`
+                    : gt`Allow OpenBot to join your workspace.`}
                 </li>
                 <li>
                   <T>Return here to finish the connection.</T>
@@ -809,12 +801,9 @@ function useMessaging(props: Props, platform: BotMessagingPlatform) {
       )}
       <SourceConfirmDialog
         open={removing !== null}
-        title={gt("Disconnect {name}?", { name })}
-        description={gt(
-          "This removes the selected connections from {hostName}. If no other linked place uses an orchestrator, that agent is also deleted. Active work may need to finish first.",
-          { hostName: props.hostName },
-        )}
-        confirmLabel={gt("Disconnect")}
+        title={gt`Disconnect ${{ name }}?`}
+        description={gt`This removes the selected connections from ${{ hostName: props.hostName }}. If no other linked place uses an orchestrator, that agent is also deleted. Active work may need to finish first.`}
+        confirmLabel={gt`Disconnect`}
         pending={c.busy}
         error={c.error}
         onCancel={() => setRemoving(null)}
@@ -854,7 +843,7 @@ export function useBuiltinApps(props: Props) {
           name="WhatsApp"
           logo={<WhatsAppMark />}
           status="unavailable"
-          statusLabel={gt("Unavailable on a joined host")}
+          statusLabel={gt`Unavailable on a joined host`}
           subtitle={t("connector.whatsapp.description")}
         />
         <div className="ui-alert" data-tone="warning" role="status">

@@ -60,7 +60,7 @@ export function useMarketplace(
     }
     if (!supported) {
       setBusy(false);
-      setError(gt("This host does not expose Marketplace browsing."));
+      setError(gt`This host does not expose Marketplace browsing.`);
       return;
     }
     setBusy(true);
@@ -109,7 +109,7 @@ export function useMarketplace(
     });
     if (settled._tag === "Failure" && version === generation.current) {
       const cause = squashAtomCommandFailure(settled);
-      setError(cause instanceof Error ? cause.message : gt("The Marketplace could not be loaded."));
+      setError(cause instanceof Error ? cause.message : gt`The Marketplace could not be loaded.`);
     }
     if (version === generation.current) setBusy(false);
   });
@@ -129,7 +129,7 @@ export function useMarketplace(
       if (result.status === "fulfilled") next[result.value.id] = result.value.skills;
       else
         setSkillError(
-          gt("Some agents’ skills could not be read. Retry before changing their skills."),
+          gt`Some agents’ skills could not be read. Retry before changing their skills.`,
         );
     }
     setInstalled(next);

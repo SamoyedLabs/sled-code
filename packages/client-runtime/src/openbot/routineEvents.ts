@@ -6,7 +6,7 @@ import {
   OpenbotRoutineTriggerInput,
   type OpenbotEventAdminRequest,
 } from "@t3tools/contracts";
-import { mFallback, msg } from "gt-i18n";
+import { mSource, msg } from "gt-i18n";
 
 const decodeInput = Schema.decodeUnknownResult(OpenbotEventRoutineInput);
 const decodeCanvas = Schema.decodeUnknownResult(OpenbotRoutineFlowCanvas);
@@ -76,8 +76,8 @@ export function routineRows(value: unknown): readonly Record<string, unknown>[] 
 }
 export function routineTriggerDescription(value: unknown) {
   const result = decodeTrigger(value);
-  if (!Result.isSuccess(result)) return mFallback(msg("Unsupported trigger"));
+  if (!Result.isSuccess(result)) return mSource(msg("Unsupported trigger"));
   return result.success.kind === "webhook"
-    ? mFallback(msg("Webhook: {value}", { value: result.success.eventType ?? "any event" }))
-    : mFallback(msg("Schedule: {value}", { value: JSON.stringify(result.success.schedule) }));
+    ? mSource(msg`Webhook: ${{ value: result.success.eventType ?? "any event" }}`)
+    : mSource(msg`Schedule: ${{ value: JSON.stringify(result.success.schedule) }}`);
 }

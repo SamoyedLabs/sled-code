@@ -54,7 +54,7 @@ function ConversationBody({ environmentId, hostId, agentId, taskId = null }: Pro
           taskId={taskId}
         />
       )}
-      <Button label={gt("Refresh conversation")} onPress={c.refresh} />
+      <Button label={gt`Refresh conversation`} onPress={c.refresh} />
       {c.loading && (
         <Text>
           <T>Loading conversation…</T>
@@ -64,25 +64,25 @@ function ConversationBody({ environmentId, hostId, agentId, taskId = null }: Pro
       {taskId && (
         <View className="gap-2">
           <AppTextInput
-            accessibilityLabel={gt("Thread title")}
+            accessibilityLabel={gt`Thread title`}
             maxLength={120}
             value={title}
             onChangeText={setTitle}
           />
           <Button
-            label={gt("Rename thread")}
+            label={gt`Rename thread`}
             disabled={disabled || !title.trim()}
             onPress={() => void c.act({ operation: "thread.rename", agentId, taskId, title })}
           />
           <Button
-            label={gt("Delete thread")}
+            label={gt`Delete thread`}
             disabled={disabled}
             onPress={() =>
               Dialog.alert(
-                gt("Delete bot thread?"),
-                gt("This removes the thread and its conversation."),
+                gt`Delete bot thread?`,
+                gt`This removes the thread and its conversation.`,
                 [
-                  { text: gt("Cancel"), style: "cancel" },
+                  { text: gt`Cancel`, style: "cancel" },
                   {
                     text: "Delete",
                     style: "destructive",
@@ -95,11 +95,7 @@ function ConversationBody({ environmentId, hostId, agentId, taskId = null }: Pro
         </View>
       )}
       {c.hasOlder && !taskId && (
-        <Button
-          label={gt("Load older messages")}
-          disabled={c.busy}
-          onPress={() => void c.older()}
-        />
+        <Button label={gt`Load older messages`} disabled={c.busy} onPress={() => void c.older()} />
       )}
       {c.messages.map((message) => (
         <View key={message.id} className="gap-2 border-b border-border pb-3">
@@ -131,7 +127,7 @@ function ConversationBody({ environmentId, hostId, agentId, taskId = null }: Pro
             }}
             onLinkPress={(url) => {
               const quote = botQuoteReference(url);
-              if (quote) Dialog.alert(gt("Quoted passage"), quote.text);
+              if (quote) Dialog.alert(gt`Quoted passage`, quote.text);
               else void tryOpenExternalUrl(url, "markdown-link");
             }}
           />
@@ -148,9 +144,9 @@ function ConversationBody({ environmentId, hostId, agentId, taskId = null }: Pro
             disabled={disabled}
             respond={c.act}
           />
-          <Button label={gt("Reply")} disabled={disabled} onPress={() => c.setReply(message.id)} />
+          <Button label={gt`Reply`} disabled={disabled} onPress={() => c.setReply(message.id)} />
           <Button
-            label={gt("Branch here")}
+            label={gt`Branch here`}
             disabled={
               disabled ||
               (message.author !== "assistant" && message.author !== "agent") ||
@@ -162,7 +158,7 @@ function ConversationBody({ environmentId, hostId, agentId, taskId = null }: Pro
           {!taskId && (
             <>
               <Button
-                label={gt("React 👍")}
+                label={gt`React 👍`}
                 disabled={disabled}
                 onPress={() =>
                   void c.act({
@@ -174,7 +170,7 @@ function ConversationBody({ environmentId, hostId, agentId, taskId = null }: Pro
                 }
               />
               <Button
-                label={gt("Clear reaction")}
+                label={gt`Clear reaction`}
                 disabled={disabled}
                 onPress={() =>
                   void c.act({
@@ -199,12 +195,12 @@ function ConversationBody({ environmentId, hostId, agentId, taskId = null }: Pro
       {taskId && (
         <View className="gap-2">
           <Button
-            label={gt("Close thread")}
+            label={gt`Close thread`}
             disabled={disabled}
             onPress={() => void c.act({ operation: "task.close", agentId, taskId })}
           />
           <Button
-            label={gt("Reopen thread")}
+            label={gt`Reopen thread`}
             disabled={disabled}
             onPress={() => void c.act({ operation: "task.reopen", agentId, taskId })}
           />
@@ -218,7 +214,7 @@ function ConversationBody({ environmentId, hostId, agentId, taskId = null }: Pro
       )}
       {c.messages.length > 0 && (
         <Button
-          label={gt("Mark read")}
+          label={gt`Mark read`}
           disabled={disabled}
           onPress={() => {
             const throughMessageId = c.messages.at(-1)!.id;
@@ -232,14 +228,14 @@ function ConversationBody({ environmentId, hostId, agentId, taskId = null }: Pro
       )}
       {!taskId && (
         <Button
-          label={gt("Mark unread")}
+          label={gt`Mark unread`}
           disabled={disabled}
           onPress={() => void c.act({ operation: "conversation.markUnread", agentId })}
         />
       )}
       {c.reply && (
         <Button
-          label={gt("Cancel reply to {reply}", { reply: c.reply })}
+          label={gt`Cancel reply to ${{ reply: c.reply }}`}
           onPress={() => c.setReply(null)}
         />
       )}
@@ -250,7 +246,7 @@ function ConversationBody({ environmentId, hostId, agentId, taskId = null }: Pro
         </T>
       </Text>
       <Button
-        label={gt("No file")}
+        label={gt`No file`}
         disabled={c.busy || Boolean(c.fileAttempt)}
         onPress={() => c.setSelectedDraftId(null)}
       />
@@ -268,7 +264,7 @@ function ConversationBody({ environmentId, hostId, agentId, taskId = null }: Pro
       ))}
       <AppTextInput
         editable={!c.fileAttempt && !voice.freezesEditor}
-        accessibilityLabel={gt("Message to bot")}
+        accessibilityLabel={gt`Message to bot`}
         multiline
         maxLength={100000}
         value={c.text}
@@ -276,7 +272,7 @@ function ConversationBody({ environmentId, hostId, agentId, taskId = null }: Pro
       />
       <BotDictation voice={voice} disabled={c.busy || Boolean(c.fileAttempt) || !c.permission} />
       <Button
-        label={gt("Send")}
+        label={gt`Send`}
         disabled={
           c.busy ||
           voice.blocksSubmission ||
@@ -286,7 +282,7 @@ function ConversationBody({ environmentId, hostId, agentId, taskId = null }: Pro
       />
       {c.snapshot?.activeTurnId && (
         <Button
-          label={gt("Stop turn")}
+          label={gt`Stop turn`}
           disabled={disabled}
           onPress={() =>
             void c.act(

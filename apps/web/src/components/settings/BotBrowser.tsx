@@ -28,7 +28,7 @@ export function BotBrowser(props: Props) {
   const [expanded, setExpanded] = useState(props.initiallyExpanded ?? false);
   const id = useId();
   return (
-    <section aria-label={gt("Bot browser")} className="space-y-3">
+    <section aria-label={gt`Bot browser`} className="space-y-3">
       {!props.workspace && (
         <Button
           variant="outline"
@@ -37,7 +37,7 @@ export function BotBrowser(props: Props) {
           aria-controls={id}
           onClick={() => setExpanded(!expanded)}
         >
-          {expanded ? gt("Close browser") : gt("Browser")}
+          {expanded ? gt`Close browser` : gt`Browser`}
         </Button>
       )}
       <div id={id}>
@@ -88,7 +88,7 @@ function BrowserPanel({
     if (workspace && browser.canControl) refresh();
   }, [workspace, browser.canControl, refresh]);
   return (
-    <section aria-label={gt("Browser workspace")} aria-busy={browser.busy} className="space-y-4">
+    <section aria-label={gt`Browser workspace`} aria-busy={browser.busy} className="space-y-4">
       {workspace && (
         <div>
           <h2 className="text-lg font-semibold">
@@ -123,7 +123,7 @@ function BrowserPanel({
         }}
       >
         <Input
-          aria-label={gt("Browser address")}
+          aria-label={gt`Browser address`}
           value={url}
           onChange={(event) => setUrl(event.target.value)}
           maxLength={2048}
@@ -140,7 +140,7 @@ function BrowserPanel({
         </p>
       )}
       {workspace && (
-        <nav aria-label={gt("Browser tabs")} className="flex gap-1 overflow-x-auto border-b pb-2">
+        <nav aria-label={gt`Browser tabs`} className="flex gap-1 overflow-x-auto border-b pb-2">
           {browser.display?.tabs.map((tab) => (
             <Button
               key={tab.id}
@@ -151,7 +151,7 @@ function BrowserPanel({
               onClick={() => setViewTab(tab.id)}
             >
               <GlobeIcon className="size-4" />
-              <span className="max-w-44 truncate">{tab.title || gt("Untitled tab")}</span>
+              <span className="max-w-44 truncate">{tab.title || gt`Untitled tab`}</span>
             </Button>
           ))}
         </nav>
@@ -169,13 +169,13 @@ function BrowserPanel({
             className="rounded-xl border p-4 space-y-2"
           >
             <p className="break-words font-medium">
-              {tab.title || gt("Untitled tab")}
-              {browser.display?.activeTabId === tab.id ? gt(" · Active") : ""}
+              {tab.title || gt`Untitled tab`}
+              {browser.display?.activeTabId === tab.id ? gt` · Active` : ""}
             </p>
             <p className="break-all text-sm">{tab.url}</p>
             <p className="text-sm">
-              {tab.userControl ? gt("Human control") : gt("Bot control")}
-              {tab.ownerAgentId === agentId ? gt(" · This bot") : ""}
+              {tab.userControl ? gt`Human control` : gt`Bot control`}
+              {tab.ownerAgentId === agentId ? gt` · This bot` : ""}
             </p>
             <div className="flex flex-wrap gap-2">
               <Button
@@ -184,7 +184,7 @@ function BrowserPanel({
                 disabled={!canView}
                 onClick={() => setViewTab(viewTab === tab.id ? null : tab.id)}
               >
-                {viewTab === tab.id ? gt("Close view") : gt("View page")}
+                {viewTab === tab.id ? gt`Close view` : gt`View page`}
               </Button>
               {browserTabActions(tab).map((request) => (
                 <Button
@@ -243,7 +243,7 @@ function BrowserPanel({
                       });
                   }}
                 >
-                  {kind === "shared" ? gt("Use shared profile") : gt("Use bot-only profile")}
+                  {kind === "shared" ? gt`Use shared profile` : gt`Use bot-only profile`}
                 </Button>
               ))}
             </div>
@@ -323,9 +323,7 @@ function BrowserPanel({
                           });
                       }}
                     >
-                      {profile.agentIds.includes(agentId)
-                        ? gt("Assigned to bot")
-                        : gt("Assign to bot")}
+                      {profile.agentIds.includes(agentId) ? gt`Assigned to bot` : gt`Assign to bot`}
                     </Button>
                   )}
                 </div>
@@ -340,7 +338,7 @@ function BrowserPanel({
             }}
           >
             <Input
-              aria-label={gt("Profile name for create or rename")}
+              aria-label={gt`Profile name for create or rename`}
               value={profileName}
               maxLength={60}
               onChange={(event) => setProfileName(event.target.value)}

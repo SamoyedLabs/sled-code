@@ -230,7 +230,8 @@ const make = Effect.gen(function* () {
     const environmentId = input.environmentId;
     if (input.interactionMode !== "default")
       return yield* new CodingPolicyError({ reason: "destination" });
-    if (!(yield* links.enabled)) return yield* new CodingPolicyError({ reason: "destination" });
+    if (links.disabled !== undefined)
+      return yield* new CodingPolicyError({ reason: "destination" });
     const link = yield* links
       .get(environmentId)
       .pipe(Effect.mapError((cause) => new CodingPolicyError({ reason: "destination", cause })));

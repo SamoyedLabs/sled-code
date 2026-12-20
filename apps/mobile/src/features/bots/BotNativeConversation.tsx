@@ -331,7 +331,7 @@ function ConversationBody({
         taskId,
       );
       if (!source) {
-        Dialog.alert(gt("Quoted attachment unavailable"), text);
+        Dialog.alert(gt`Quoted attachment unavailable`, text);
         return;
       }
       await attachmentPreview.open(agentId, source);
@@ -339,7 +339,7 @@ function ConversationBody({
     }
     const y = positions.current.get(id);
     if (y === undefined) {
-      Dialog.alert(gt("Quoted passage"), text);
+      Dialog.alert(gt`Quoted passage`, text);
       return;
     }
     followLatest.current = false;
@@ -443,7 +443,7 @@ function ConversationBody({
       hostId,
       agentId,
       taskId: branch.taskId,
-      title: taskTitlesById.get(branch.taskId) || gt("Thread"),
+      title: taskTitlesById.get(branch.taskId) || gt`Thread`,
       name: name ?? "Bot",
       avatarSeed,
       avatarHue,
@@ -480,8 +480,8 @@ function ConversationBody({
     });
     if (!ok) {
       Dialog.alert(
-        gt("Could not delete message"),
-        gt("The host refused the request or the message is still running."),
+        gt`Could not delete message`,
+        gt`The host refused the request or the message is still running.`,
       );
     }
   };
@@ -499,8 +499,8 @@ function ConversationBody({
       draft = await fileUpload.pick(agentId, source);
     } catch {
       Dialog.alert(
-        gt("Could not attach the file"),
-        gt("Try a supported file and check the host connection."),
+        gt`Could not attach the file`,
+        gt`Try a supported file and check the host connection.`,
       );
       return;
     }
@@ -681,7 +681,7 @@ function ConversationBody({
                   showMessageActionButtons &&
                   !streaming && (
                     <BotIconButton
-                      label={gt("Message actions")}
+                      label={gt`Message actions`}
                       icon="ellipsis"
                       onPress={() => setActionsId(message.id)}
                     />
@@ -737,7 +737,7 @@ function ConversationBody({
                         {(
                           c.messages.find((m) => m.id === message.replyToMessageId) ??
                           c.references[message.replyToMessageId]
-                        )?.text.slice(0, 200) ?? gt("Reply")}
+                        )?.text.slice(0, 200) ?? gt`Reply`}
                       </Text>
                     )}
                     {streaming && !message.text && <BotTypingBubble />}
@@ -830,7 +830,7 @@ function ConversationBody({
                       <Pressable
                         key={branch.taskId}
                         accessibilityRole="link"
-                        accessibilityLabel={gt("Open branch {label}", { label })}
+                        accessibilityLabel={gt`Open branch ${{ label }}`}
                         onPress={() => openExistingBranch(branch)}
                         style={({ pressed }) => ({
                           flexDirection: "row",
@@ -939,7 +939,7 @@ function ConversationBody({
         />
         {anchor && (
           <Button
-            label={gt("Back to latest messages")}
+            label={gt`Back to latest messages`}
             onPress={() => {
               followLatest.current = true;
               setHighlightedQuote(null);
@@ -1012,7 +1012,7 @@ function ConversationBody({
                     <Pressable
                       key={attachment.id}
                       accessibilityRole="button"
-                      accessibilityLabel={gt("Remove attachment {name}", { name: attachment.name })}
+                      accessibilityLabel={gt`Remove attachment ${{ name: attachment.name }}`}
                       disabled={Boolean(c.fileAttempt) || c.busy || fileUpload.busy}
                       onPress={() => c.toggleDraft(attachment.id)}
                       style={{
@@ -1038,49 +1038,45 @@ function ConversationBody({
                   actions={[
                     {
                       id: "attach-files",
-                      title: gt("Files"),
+                      title: gt`Files`,
                       attributes: { disabled: !canAttach },
                     },
                     {
                       id: "attach-photos",
-                      title: gt("Photos"),
+                      title: gt`Photos`,
                       attributes: { disabled: !canAttach },
                     },
                     {
                       id: "attach-camera",
-                      title: gt("Camera"),
+                      title: gt`Camera`,
                       attributes: { disabled: !canAttach },
                     },
-                    ...(onFiles ? [{ id: "files", title: gt("Browse bot files") }] : []),
+                    ...(onFiles ? [{ id: "files", title: gt`Browse bot files` }] : []),
                     ...(hasContextActions
                       ? [
                           {
                             id: "context",
                             title: usage
-                              ? gt("Context · {value}% used", {
-                                  value: Math.round(contextShare * 100),
-                                })
-                              : gt("Context"),
+                              ? gt`Context · ${{ value: Math.round(contextShare * 100) }}% used`
+                              : gt`Context`,
                           },
                         ]
                       : []),
                     {
                       id: "queue",
-                      title: toolsOpen
-                        ? gt("Hide attachments and queue")
-                        : gt("Attachments and queue"),
+                      title: toolsOpen ? gt`Hide attachments and queue` : gt`Attachments and queue`,
                     },
-                    { id: "refresh", title: gt("Refresh conversation") },
+                    { id: "refresh", title: gt`Refresh conversation` },
                     {
                       id: "read",
-                      title: gt("Mark read"),
+                      title: gt`Mark read`,
                       attributes: { disabled: disabled || !c.messages.length },
                     },
                     ...(!taskId
-                      ? [{ id: "unread", title: gt("Mark unread"), attributes: { disabled } }]
+                      ? [{ id: "unread", title: gt`Mark unread`, attributes: { disabled } }]
                       : []),
                     ...(voice.isAvailable
-                      ? [{ id: "dictate", title: gt("Dictate message"), attributes: { disabled } }]
+                      ? [{ id: "dictate", title: gt`Dictate message`, attributes: { disabled } }]
                       : []),
                   ]}
                   onPressAction={({ nativeEvent }) => {
@@ -1113,7 +1109,7 @@ function ConversationBody({
                   }}
                 >
                   <BotGlass>
-                    <BotIconButton label={gt("Add to message")} icon="plus" />
+                    <BotIconButton label={gt`Add to message`} icon="plus" />
                     {contextWarning && (
                       <View
                         pointerEvents="none"
@@ -1131,7 +1127,7 @@ function ConversationBody({
                   </BotGlass>
                 </Menu>
                 <BotMessageComposer
-                  label={gt("Message to bot")}
+                  label={gt`Message to bot`}
                   text={c.text}
                   onChangeText={c.setText}
                   editable={!c.fileAttempt && !voice.freezesEditor}
@@ -1141,7 +1137,7 @@ function ConversationBody({
                   showVoiceControl={
                     !voice.isBusy && !disabled && !fileUpload.busy && !c.selectedDraftId
                   }
-                  voiceLabel={live.available ? gt("Start voice conversation") : undefined}
+                  voiceLabel={live.available ? gt`Start voice conversation` : undefined}
                   onDictate={
                     live.available
                       ? () => void live.start()

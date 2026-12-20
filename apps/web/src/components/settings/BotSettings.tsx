@@ -54,15 +54,15 @@ export function BotSettings({
     );
   return (
     <section
-      aria-label={agentId ? gt("Bot settings") : gt("Host settings")}
+      aria-label={agentId ? gt`Bot settings` : gt`Host settings`}
       className="grid min-w-0 gap-6 md:grid-cols-[196px_minmax(0,1fr)] md:gap-8"
     >
       <aside className="min-w-0">
         <p className="mb-3 px-3 text-xs font-medium text-muted-foreground">
-          {agentId ? gt("Bot settings") : gt("Host settings")}
+          {agentId ? gt`Bot settings` : gt`Host settings`}
         </p>
         <nav
-          aria-label={agentId ? gt("Bot settings sections") : gt("Host settings sections")}
+          aria-label={agentId ? gt`Bot settings sections` : gt`Host settings sections`}
           className="flex gap-1 overflow-x-auto md:flex-col"
         >
           {sections.map((section) => {
@@ -186,7 +186,7 @@ function BotSettingForm({
       ) : value === undefined ? (
         <div className="rounded-xl bg-muted/30 p-4">
           <p role="status" className="text-sm text-muted-foreground">
-            {c.busy ? gt("Loading settings…") : gt("Settings haven’t loaded.")}
+            {c.busy ? gt`Loading settings…` : gt`Settings haven’t loaded.`}
           </p>
           {!c.busy && (
             <div className="mt-3">
@@ -242,7 +242,7 @@ function BotSettingForm({
                         value={
                           typeof fieldValue(field) === "string" ? String(fieldValue(field)) : ""
                         }
-                        placeholder={gt("System default")}
+                        placeholder={gt`System default`}
                         onChange={(event) =>
                           change(event.target.value || (field.nullable ? null : ""))
                         }
@@ -267,7 +267,7 @@ function BotSettingForm({
                           aria-label={field.label}
                           aria-describedby={`${fieldId}-description`}
                         >
-                          <SelectValue placeholder={gt("No options available")} />
+                          <SelectValue placeholder={gt`No options available`} />
                         </SelectTrigger>
                         <SelectPopup>
                           {options.map((option) => (
@@ -309,10 +309,10 @@ function BotSettingForm({
               void load();
             }}
           >
-            {dirty ? gt("Discard changes") : gt("Reload")}
+            {dirty ? gt`Discard changes` : gt`Reload`}
           </Button>
           <Button size="sm" disabled={c.busy || !dirty || !canSave} onClick={() => void update()}>
-            {c.busy ? gt("Working…") : gt("Save changes")}
+            {c.busy ? gt`Working…` : gt`Save changes`}
           </Button>
         </div>
       )}

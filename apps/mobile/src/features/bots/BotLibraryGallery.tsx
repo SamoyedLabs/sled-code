@@ -188,12 +188,12 @@ function GalleryPage({
         </ScrollView>
       ) : front && original.streamed && !original.pending ? (
         <View style={{ alignSelf: "center" }}>
-          <Button label={gt("Retry loading photo")} onPress={original.retry} />
+          <Button label={gt`Retry loading photo`} onPress={original.retry} />
         </View>
       ) : !download || fetched ? (
         <View style={{ alignSelf: "center" }}>
           <Button
-            label={fetched ? gt("Retry loading photo") : gt("Download photo")}
+            label={fetched ? gt`Retry loading photo` : gt`Download photo`}
             onPress={() => {
               setFetched(null);
               setDownload(true);
@@ -201,7 +201,7 @@ function GalleryPage({
           />
         </View>
       ) : (
-        <ActivityIndicator color="white" accessibilityLabel={gt("Loading photo")} />
+        <ActivityIndicator color="white" accessibilityLabel={gt`Loading photo`} />
       )}
     </View>
   );
@@ -247,8 +247,7 @@ export function BotLibraryGallery({
     setSharing(true);
     void share(active, controller.signal)
       .catch(() => {
-        if (!controller.signal.aborted)
-          Dialog.alert(gt("Could not share this file"), gt("Try again."));
+        if (!controller.signal.aborted) Dialog.alert(gt`Could not share this file`, gt`Try again.`);
       })
       .finally(() => {
         if (sharingAbort.current !== controller) return;
@@ -306,7 +305,7 @@ export function BotLibraryGallery({
           }}
         >
           <BotGlass>
-            <BotIconButton label={gt("Close gallery")} icon="xmark" onPress={close} />
+            <BotIconButton label={gt`Close gallery`} icon="xmark" onPress={close} />
           </BotGlass>
           <BotGlass style={{ flexShrink: 1, borderRadius: 22 }}>
             <Text
@@ -319,7 +318,7 @@ export function BotLibraryGallery({
           </BotGlass>
           <BotGlass>
             <BotIconButton
-              label={gt("Share photo")}
+              label={gt`Share photo`}
               icon="square.and.arrow.up"
               disabled={!canShare || sharing}
               onPress={openShare}

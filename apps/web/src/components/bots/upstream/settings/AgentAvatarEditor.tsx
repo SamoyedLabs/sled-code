@@ -75,7 +75,7 @@ export function AgentAvatarEditor({
     const settled = await settlePromise(action);
     if (settled._tag === "Failure") {
       const cause = squashAtomCommandFailure(settled);
-      setError(cause instanceof Error ? cause.message : gt("Could not save the agent avatar."));
+      setError(cause instanceof Error ? cause.message : gt`Could not save the agent avatar.`);
     }
     lock.current = false;
     setBusy(false);
@@ -101,18 +101,18 @@ export function AgentAvatarEditor({
   return (
     <div className="agent-settings-avatar-picker">
       <Popover.Root>
-        <Popover.Trigger className="agent-settings-avatar" aria-label={gt("Edit agent avatar")}>
+        <Popover.Trigger className="agent-settings-avatar" aria-label={gt`Edit agent avatar`}>
           <Avatar seed={agent.avatarSeed} hue={agent.avatarHue} url={agent.avatarUrl} />
           <span className="agent-settings-avatar-badge" aria-hidden="true">
             <Pencil className="agent-settings-avatar-badge-icon" />
           </span>
         </Popover.Trigger>
-        <AvatarEditorPopup title={gt("Avatar editor")}>
+        <AvatarEditorPopup title={gt`Avatar editor`}>
           <input
             ref={input}
             type="file"
             hidden
-            aria-label={gt("Attach files")}
+            aria-label={gt`Attach files`}
             accept="image/png,image/jpeg,image/gif,image/webp"
             onChange={(event) => {
               const file = event.target.files?.[0];
@@ -150,7 +150,7 @@ export function AgentAvatarEditor({
               )}
             </span>
             <span>
-              <strong>{agent.avatarUrl ? gt("Replace image") : gt("Upload image")}</strong>
+              <strong>{agent.avatarUrl ? gt`Replace image` : gt`Upload image`}</strong>
               <small>
                 <T>PNG, JPEG, GIF or WebP · square crop</T>
               </small>
@@ -165,7 +165,7 @@ export function AgentAvatarEditor({
               {agent.avatarSeed !== agent.id && (
                 <SourceButton
                   disabled={busy || !onUpdate}
-                  aria-label={gt("Reset to ID")}
+                  aria-label={gt`Reset to ID`}
                   onClick={() => void act(() => generated(agent.id))}
                 >
                   <RotateCcw aria-hidden="true" />
@@ -173,20 +173,20 @@ export function AgentAvatarEditor({
               )}
               <SourceButton
                 disabled={busy || !onUpdate}
-                aria-label={gt("Random face")}
+                aria-label={gt`Random face`}
                 onClick={() => void act(() => generated(avatarSeedForFace(agent.id, randomFace())))}
               >
                 <Shuffle aria-hidden="true" />
               </SourceButton>
             </div>
           </div>
-          <fieldset className="avatar-face-grid avatar-shape-grid" aria-label={gt("Avatar shapes")}>
+          <fieldset className="avatar-face-grid avatar-shape-grid" aria-label={gt`Avatar shapes`}>
             {shapeSeeds.map(({ shape, seed }, index) => (
               <SourceButton
                 key={shape}
                 variant="ghost"
                 className={`avatar-face-choice${!agent.avatarUrl && face.shape === shape ? " avatar-choice-selected" : ""}`}
-                aria-label={gt("Shape {value}", { value: index + 1 })}
+                aria-label={gt`Shape ${{ value: index + 1 }}`}
                 aria-pressed={!agent.avatarUrl && face.shape === shape}
                 disabled={busy || !onUpdate}
                 onClick={() => void act(() => generated(seed))}
@@ -201,13 +201,13 @@ export function AgentAvatarEditor({
               <T>Eyes</T>
             </span>
           </div>
-          <fieldset className="avatar-face-grid avatar-eyes-grid" aria-label={gt("Avatar eyes")}>
+          <fieldset className="avatar-face-grid avatar-eyes-grid" aria-label={gt`Avatar eyes`}>
             {expressionSeeds.map(({ expression, seed }, index) => (
               <SourceButton
                 key={expression}
                 variant="ghost"
                 className={`avatar-face-choice${!agent.avatarUrl && face.expression === expression ? " avatar-choice-selected" : ""}`}
-                aria-label={gt("Eyes {value}", { value: index + 1 })}
+                aria-label={gt`Eyes ${{ value: index + 1 }}`}
                 aria-pressed={!agent.avatarUrl && face.expression === expression}
                 disabled={busy || !onUpdate}
                 onClick={() => void act(() => generated(seed))}
@@ -222,11 +222,11 @@ export function AgentAvatarEditor({
               <T>Color</T>
             </span>
           </div>
-          <fieldset className="avatar-color-grid" aria-label={gt("Avatar color")}>
+          <fieldset className="avatar-color-grid" aria-label={gt`Avatar color`}>
             <SourceButton
               variant="ghost"
               className={`avatar-color-choice${agent.avatarHue === null ? " avatar-choice-selected" : ""}`}
-              aria-label={gt("Automatic avatar color")}
+              aria-label={gt`Automatic avatar color`}
               aria-pressed={agent.avatarHue === null}
               disabled={busy || !onUpdate}
               onClick={() => void act(async () => onUpdate?.({ avatarHue: null }))}
@@ -242,7 +242,7 @@ export function AgentAvatarEditor({
                   key={option.hue}
                   variant="ghost"
                   className={`avatar-color-choice${selected ? " avatar-choice-selected" : ""}`}
-                  aria-label={gt("{label} avatar color", { label: option.label })}
+                  aria-label={gt`${{ label: option.label }} avatar color`}
                   aria-pressed={selected}
                   disabled={busy || !onUpdate}
                   onClick={() => void act(async () => onUpdate?.({ avatarHue: option.hue }))}

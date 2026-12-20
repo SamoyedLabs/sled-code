@@ -388,7 +388,7 @@ export function BotComposerEditor({
       attributes: {
         class: `ob-chat-editor-surface ${COMPOSER_PROMPT_SURFACE}`,
         role: "textbox",
-        "aria-label": gt("Message to bot"),
+        "aria-label": gt`Message to bot`,
         "aria-multiline": "true",
         "data-placeholder": placeholder,
       },
@@ -557,7 +557,7 @@ export function BotComposerEditor({
                 className="ob-chat-mention-picker-list"
                 role="listbox"
                 id={listId}
-                aria-label={mention?.trigger === "$" ? gt("Skills") : gt("Mention")}
+                aria-label={mention?.trigger === "$" ? gt`Skills` : gt`Mention`}
               >
                 {options.map((option, index) => (
                   <div

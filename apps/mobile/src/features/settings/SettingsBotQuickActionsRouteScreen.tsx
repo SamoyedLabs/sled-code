@@ -15,7 +15,7 @@ export function SettingsBotQuickActionsRouteScreen() {
   const choices = useBotQuickActionChoices();
   const [failed, setFailed] = useState(false);
   return (
-    <SettingsScreen title={gt("Quick actions")}>
+    <SettingsScreen title={gt`Quick actions`}>
       <ScreenScrollView
         contentInsetAdjustmentBehavior="automatic"
         contentContainerClassName="gap-5 px-5 py-4"
@@ -26,7 +26,7 @@ export function SettingsBotQuickActionsRouteScreen() {
           </Text>
         )}
         <SettingsSection
-          title={gt("App icon")}
+          title={gt`App icon`}
           footer="Touch and hold the Sled app icon to use these shortcuts. iOS shows up to four."
         >
           {BOT_QUICK_ACTIONS.map(({ kind, title }) => {

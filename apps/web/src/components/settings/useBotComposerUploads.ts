@@ -164,7 +164,7 @@ export function useBotComposerUploads(props: {
     add: (files: File[]) => {
       if (!available || !files.length) return;
       if (props.selectedCount + jobs.current.size + files.length > 10) {
-        setError(gt("Choose up to 10 files per message."));
+        setError(gt`Choose up to 10 files per message.`);
         return;
       }
       setError(null);

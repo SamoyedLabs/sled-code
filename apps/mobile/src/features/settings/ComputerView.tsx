@@ -18,7 +18,7 @@ export function ComputerView({ id, url }: { id: string; url: string }) {
     try {
       target.injectJavaScript(computerInputScript(id, command));
     } catch {
-      setInputError(gt("This input could not be sent."));
+      setInputError(gt`This input could not be sent.`);
     }
   };
   const target = new URL(url);
@@ -27,7 +27,7 @@ export function ComputerView({ id, url }: { id: string; url: string }) {
     <View className="gap-3">
       <View className="flex-row flex-wrap gap-2">
         <Button
-          label={mode === "pointAndDrag" ? gt("Tap selected") : gt("Tap")}
+          label={mode === "pointAndDrag" ? gt`Tap selected` : gt`Tap`}
           disabled={state !== "connected"}
           onPress={() => {
             setMode("pointAndDrag");
@@ -35,7 +35,7 @@ export function ComputerView({ id, url }: { id: string; url: string }) {
           }}
         />
         <Button
-          label={mode === "mouseRelative" ? gt("Trackpad selected") : gt("Trackpad")}
+          label={mode === "mouseRelative" ? gt`Trackpad selected` : gt`Trackpad`}
           disabled={state !== "connected"}
           onPress={() => {
             setMode("mouseRelative");
@@ -47,8 +47,8 @@ export function ComputerView({ id, url }: { id: string; url: string }) {
         <T>Tap a field on the computer, then send text or a key.</T>
       </Text>
       <TextInput
-        accessibilityLabel={gt("Text for focused computer field")}
-        placeholder={gt("Text for focused computer field")}
+        accessibilityLabel={gt`Text for focused computer field`}
+        placeholder={gt`Text for focused computer field`}
         value={text}
         onChangeText={setText}
         maxLength={64}
@@ -58,22 +58,22 @@ export function ComputerView({ id, url }: { id: string; url: string }) {
       />
       <View className="flex-row flex-wrap gap-2">
         <Button
-          label={gt("Send computer text")}
+          label={gt`Send computer text`}
           disabled={state !== "connected" || !text}
           onPress={() => send({ kind: "text", text })}
         />
         <Button
-          label={gt("Type keys")}
+          label={gt`Type keys`}
           disabled={state !== "connected" || !/^[a-zA-Z0-9 ]{1,64}$/u.test(text)}
           onPress={() => send({ kind: "keys", text })}
         />
         <Button
-          label={gt("Return key")}
+          label={gt`Return key`}
           disabled={state !== "connected"}
           onPress={() => send({ kind: "key", key: "Enter" })}
         />
         <Button
-          label={gt("Backspace key")}
+          label={gt`Backspace key`}
           disabled={state !== "connected"}
           onPress={() => send({ kind: "key", key: "Backspace" })}
         />
@@ -106,7 +106,7 @@ export function ComputerView({ id, url }: { id: string; url: string }) {
             const reply = parseInputReply(event.nativeEvent.data, id);
             if (reply) {
               setInputError(
-                reply.ok ? null : gt("Computer input is unavailable. Reconnect the viewer."),
+                reply.ok ? null : gt`Computer input is unavailable. Reconnect the viewer.`,
               );
               if (reply.ok && (reply.kind === "text" || reply.kind === "keys")) setText("");
             }

@@ -130,7 +130,7 @@ export function useBotGptVoice(input: {
           run.connectionTimeout = setTimeout(() => {
             if (active.current === run) close("The voice connection could not reconnect.");
           }, 15_000);
-          setState({ phase: "starting", caption: gt("Reconnecting…") });
+          setState({ phase: "starting", caption: gt`Reconnecting…` });
           return;
         }
         if (peerState === "connected") {

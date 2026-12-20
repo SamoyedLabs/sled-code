@@ -135,7 +135,7 @@ export function HostSettingsPage({
   if (embeddedSection) return panels[embeddedSection] ?? null;
   return (
     <SettingsPage
-      label={gt("Server settings")}
+      label={gt`Server settings`}
       initialSection={initialSection}
       sections={sections.flatMap((section) =>
         panels[section.id] === undefined ? [] : [{ ...section, content: panels[section.id] }],

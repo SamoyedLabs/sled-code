@@ -122,7 +122,7 @@ export function BotUiBlock({
   return (
     <View className="gap-2 rounded border border-border p-3">
       <Text>
-        {spec.title ?? gt("Choose a reply")} · {block.state.status}
+        {spec.title ?? gt`Choose a reply`} · {block.state.status}
       </Text>
       {block.state.outcome && <Text>{block.state.outcome}</Text>}
       {spec.type === "confirm" && (
@@ -170,7 +170,7 @@ export function BotUiBlock({
           <View key={f.id}>
             <Text>
               {f.label ?? f.id}
-              {f.required ? gt(" (required)") : ""}
+              {f.required ? gt` (required)` : ""}
             </Text>
             {"options" in f ? (
               f.options.map((v) => (
@@ -189,7 +189,7 @@ export function BotUiBlock({
                 secureTextEntry={"secret" in f && f.secret}
                 autoComplete="off"
                 maxLength={8000}
-                placeholder={f.kind === "date" ? gt("YYYY-MM-DD") : ""}
+                placeholder={f.kind === "date" ? gt`YYYY-MM-DD` : ""}
                 value={String(values[f.id] ?? "")}
                 onChangeText={(v) => update(f.id, v)}
               />
@@ -202,7 +202,7 @@ export function BotUiBlock({
             <T>Reply in your own words</T>
           </Text>
           <AppTextInput
-            accessibilityLabel={gt("Reply in your own words")}
+            accessibilityLabel={gt`Reply in your own words`}
             value={replyText}
             maxLength={8000}
             editable={!frozen}
@@ -213,7 +213,7 @@ export function BotUiBlock({
             hostId={hostId}
             command={command("_text")}
             disabled={frozen || !replyText.trim()}
-            label={gt("Send reply")}
+            label={gt`Send reply`}
             onPress={() => void send("_text")}
           />
         </View>
@@ -222,7 +222,7 @@ export function BotUiBlock({
         ? spec.actions
         : spec.type === "quick_replies"
           ? spec.options
-          : [{ id: "submit", label: spec.submit ?? gt("Submit") }]
+          : [{ id: "submit", label: spec.submit ?? gt`Submit` }]
       ).map((a) => {
         const c = command(a.id);
         return (

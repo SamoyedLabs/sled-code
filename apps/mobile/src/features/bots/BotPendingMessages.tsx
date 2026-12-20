@@ -77,7 +77,7 @@ export function BotPendingMessages({
                 </Text>
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel={gt("Cancel queued message edit")}
+                  accessibilityLabel={gt`Cancel queued message edit`}
                   disabled={saving || picking}
                   onPress={() => {
                     outbox.endEdit(entry.id);
@@ -94,7 +94,7 @@ export function BotPendingMessages({
                 <Pressable
                   key={file.id}
                   accessibilityRole="button"
-                  accessibilityLabel={gt("Remove queued attachment {name}", { name: file.name })}
+                  accessibilityLabel={gt`Remove queued attachment ${{ name: file.name }}`}
                   disabled={saving || picking}
                   onPress={() => {
                     setKeep((current) => new Set([...current].filter((id) => id !== file.id)));
@@ -121,9 +121,9 @@ export function BotPendingMessages({
                 {canAttach && (
                   <Menu
                     actions={[
-                      { id: "files", title: gt("Files") },
-                      { id: "photos", title: gt("Photos") },
-                      { id: "camera", title: gt("Camera") },
+                      { id: "files", title: gt`Files` },
+                      { id: "photos", title: gt`Photos` },
+                      { id: "camera", title: gt`Camera` },
                     ]}
                     onPressAction={async ({ nativeEvent }) => {
                       const source = nativeEvent.event;
@@ -141,7 +141,7 @@ export function BotPendingMessages({
                   >
                     <BotGlass>
                       <BotIconButton
-                        label={gt("Add to queued message")}
+                        label={gt`Add to queued message`}
                         icon="plus"
                         disabled={saving || picking || files.length >= 10}
                       />
@@ -150,8 +150,8 @@ export function BotPendingMessages({
                 )}
                 <BotMessageComposer
                   action="send"
-                  label={gt("Edit queued message")}
-                  sendLabel={gt("Save changes")}
+                  label={gt`Edit queued message`}
+                  sendLabel={gt`Save changes`}
                   text={text}
                   onChangeText={setText}
                   editable={!saving}
@@ -197,16 +197,12 @@ export function BotPendingMessages({
                 accessibilityLiveRegion="polite"
                 style={{ color: palette.muted, fontSize: 12, flex: 1 }}
               >
-                {sending
-                  ? gt("Sending…")
-                  : failed
-                    ? gt("Delivery unconfirmed")
-                    : gt("Waiting to send")}
+                {sending ? gt`Sending…` : failed ? gt`Delivery unconfirmed` : gt`Waiting to send`}
               </Text>
               {canEdit && (
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel={gt("Edit queued message")}
+                  accessibilityLabel={gt`Edit queued message`}
                   onPress={() => {
                     if (!outbox.beginEdit(entry.id)) return;
                     setText(entry.text);
@@ -231,7 +227,7 @@ export function BotPendingMessages({
               {!sending && snapshot.editing !== entry.id && (
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel={gt("Remove queued message")}
+                  accessibilityLabel={gt`Remove queued message`}
                   onPress={() => void outbox.cancel(entry.id)}
                 >
                   <Text style={{ color: palette.text }}>

@@ -48,7 +48,7 @@ export function createBotScribeCapture(onStatus: (status: VoiceRecorderStatus) =
     async prepareToRecordAsync() {
       if (!active || !speechNative?.startCapture) throw new Error("Dictation is unavailable.");
     },
-    record({ forDuration }) {
+    record() {
       const capture = active;
       const native = speechNative;
       if (!capture || !native?.startCapture) throw new Error("Dictation is unavailable.");
@@ -66,10 +66,13 @@ export function createBotScribeCapture(onStatus: (status: VoiceRecorderStatus) =
           else capture.settleNative?.();
         }),
       );
-      capture.limit = setTimeout(() => {
-        if (active === capture && !capture.finishing)
-          onStatus({ isFinished: true, hasError: false, error: null, url: capture.uri });
-      }, forDuration * 1000);
+      capture.limit = setTimeout(
+        () => {
+          if (active === capture && !capture.finishing)
+            onStatus({ isFinished: true, hasError: false, error: null, url: capture.uri });
+        },
+        5 * 60 * 1000,
+      );
       void native.startCapture("stream").catch(() => {
         fail(capture, "Could not open the microphone.");
       });

@@ -46,7 +46,7 @@ export function BotRoutineFlows(props: Props) {
       </div>
     );
   return (
-    <RoutineDisclosure label={gt("Inter-agent routine flows")}>
+    <RoutineDisclosure label={gt`Inter-agent routine flows`}>
       <CanvasPicker key={`${props.environmentId}:${props.hostId}`} {...props} />
     </RoutineDisclosure>
   );
@@ -63,10 +63,10 @@ function CanvasPicker(props: Props) {
       <RoutineText>
         <T>Choose a bot to view its routines and connect answers to another bot.</T>
       </RoutineText>
-      <RoutineAction label={gt("Refresh bots")} onClick={discovery.refresh} />
+      <RoutineAction label={gt`Refresh bots`} onClick={discovery.refresh} />
       {discovery.error && <RoutineText alert>{discovery.error}</RoutineText>}
       <RoutineChoice
-        label={gt("Bot")}
+        label={gt`Bot`}
         value={agentId}
         options={discovery.agents.map((agent) => ({ id: agent.id, name: agent.name }))}
         disabled={false}
@@ -129,11 +129,11 @@ function FlowPanel({
           <Var>{agentName(agentId)}</Var> routine flows
         </T>
       </RoutineHeading>
-      <RoutineAction label={gt("Refresh canvas")} onClick={c.refresh} disabled={c.busy} />
+      <RoutineAction label={gt`Refresh canvas`} onClick={c.refresh} disabled={c.busy} />
       {c.error && <RoutineText alert>{c.error}</RoutineText>}
       {!canvas && (
         <RoutineText>
-          {c.loading ? gt("Loading routine flows…") : gt("No routine flows available.")}
+          {c.loading ? gt`Loading routine flows…` : gt`No routine flows available.`}
         </RoutineText>
       )}
       {canvas && (
@@ -171,8 +171,7 @@ function FlowPanel({
           />
           <RoutineText>
             <T>
-              Placed bots:{" "}
-              <Var>{canvas.placedAgentIds.map(agentName).join(", ") || gt("None")}</Var>
+              Placed bots: <Var>{canvas.placedAgentIds.map(agentName).join(", ") || gt`None`}</Var>
             </T>
           </RoutineText>
           {canvas.routines.length === 0 && (
@@ -181,7 +180,7 @@ function FlowPanel({
             </RoutineText>
           )}
           <RoutineChoice
-            label={gt("Routine")}
+            label={gt`Routine`}
             value={routineId}
             options={canvas.routines.map((flow) => ({
               id: flow.routine.id,
@@ -197,28 +196,28 @@ function FlowPanel({
             }}
           />
           <RoutineChoice
-            label={gt("Send answer from")}
+            label={gt`Send answer from`}
             value={from}
             options={agents}
             disabled={c.busy}
             onChange={setFrom}
           />
           <RoutineChoice
-            label={gt("Send answer to")}
+            label={gt`Send answer to`}
             value={to}
             options={agents.filter((agent) => agent.id !== from)}
             disabled={c.busy}
             onChange={setTo}
           />
           <RoutineField
-            label={gt("Handoff instructions")}
+            label={gt`Handoff instructions`}
             value={instruction}
             onChange={setInstruction}
             multiline
             disabled={disabled}
           />
           <RoutineAction
-            label={gt("Connect answer handoff")}
+            label={gt`Connect answer handoff`}
             disabled={
               disabled ||
               !selected ||
@@ -259,14 +258,14 @@ function FlowPanel({
           {canvas.routines.map((flow) => (
             <RoutineGroup key={flow.routine.id}>
               <RoutineText>
-                {flow.routine.name || gt("Untitled routine")} ·{" "}
-                {flow.routine.active ? gt("Active") : gt("Paused")} ·{" "}
+                {flow.routine.name || gt`Untitled routine`} ·{" "}
+                {flow.routine.active ? gt`Active` : gt`Paused`} ·{" "}
                 {routineTriggerDescription(flow.routine.trigger)}
               </RoutineText>
               <RoutineText>
                 <T>
                   Upcoming:{" "}
-                  <Var>{flow.upcomingRuns.slice(0, 5).join(", ") || gt("None scheduled")}</Var>
+                  <Var>{flow.upcomingRuns.slice(0, 5).join(", ") || gt`None scheduled`}</Var>
                 </T>
               </RoutineText>
               {flow.recentRuns.length === 0 && (
@@ -289,12 +288,12 @@ function FlowPanel({
                   </RoutineText>
                   <RoutineText>
                     <T>
-                      Input: <Var>{step.input || gt("No input")}</Var>
+                      Input: <Var>{step.input || gt`No input`}</Var>
                     </T>
                   </RoutineText>
                   <RoutineText>
                     <T>
-                      Answer: <Var>{step.output ?? gt("Pending")}</Var>
+                      Answer: <Var>{step.output ?? gt`Pending`}</Var>
                     </T>
                   </RoutineText>
                   {step.error && <RoutineText alert>{step.error}</RoutineText>}
@@ -302,10 +301,10 @@ function FlowPanel({
               ))}
             </RoutineGroup>
           ))}
-          <RoutineDisclosure label={gt("Canvas positions")}>
+          <RoutineDisclosure label={gt`Canvas positions`}>
             <RoutineGroup>
               <RoutineChoice
-                label={gt("Position a bot or routine")}
+                label={gt`Position a bot or routine`}
                 value={nodeKey}
                 options={nodeOptions}
                 disabled={c.busy}
@@ -317,13 +316,13 @@ function FlowPanel({
                 }}
               />
               <RoutineField
-                label={gt("Horizontal position")}
+                label={gt`Horizontal position`}
                 value={x}
                 onChange={setX}
                 disabled={disabled}
               />
               <RoutineField
-                label={gt("Vertical position")}
+                label={gt`Vertical position`}
                 value={y}
                 onChange={setY}
                 disabled={disabled}
@@ -334,7 +333,7 @@ function FlowPanel({
                 </RoutineText>
               )}
               <RoutineAction
-                label={gt("Save position")}
+                label={gt`Save position`}
                 disabled={
                   disabled || !positionValid || !nodeOptions.some((option) => option.id === nodeKey)
                 }
@@ -349,7 +348,7 @@ function FlowPanel({
                 }
               />
               <RoutineAction
-                label={gt("Remove saved position")}
+                label={gt`Remove saved position`}
                 disabled={
                   disabled || !canvas.positions.some((position) => position.nodeKey === nodeKey)
                 }
@@ -381,21 +380,21 @@ function AnswerLink({
     <RoutineGroup>
       <RoutineText>{name}</RoutineText>
       <RoutineField
-        label={gt("Instructions for {name}", { name })}
+        label={gt`Instructions for ${{ name }}`}
         value={text}
         onChange={setText}
         multiline
         disabled={disabled}
       />
       <RoutineAction
-        label={gt("Save handoff from {name}", { name })}
+        label={gt`Save handoff from ${{ name }}`}
         disabled={disabled || text === link.instruction}
         onClick={() =>
           void act({ operation: "routineFlow.updateLink", linkId: link.id, instruction: text })
         }
       />
       <RoutineAction
-        label={gt("Disconnect {name}", { name })}
+        label={gt`Disconnect ${{ name }}`}
         disabled={disabled}
         onClick={() => void act({ operation: "routineFlow.disconnect", linkId: link.id })}
       />

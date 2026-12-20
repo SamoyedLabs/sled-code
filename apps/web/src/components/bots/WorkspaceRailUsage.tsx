@@ -38,7 +38,7 @@ export function WorkspaceRailUsage() {
           <button
             type="button"
             className="workspace-rail-usage-fallback"
-            aria-label={gt("Usage")}
+            aria-label={gt`Usage`}
             onClick={openUsage}
           />
         }
@@ -52,7 +52,7 @@ export function WorkspaceRailUsage() {
   );
   return (
     <TooltipProvider>
-      <div className="openbot-react workspace-rail-usage" aria-label={gt("Provider usage")}>
+      <div className="openbot-react workspace-rail-usage" aria-label={gt`Provider usage`}>
         {environmentId && hostId ? (
           <OpenbotAccountUsageRail
             environmentId={environmentId}

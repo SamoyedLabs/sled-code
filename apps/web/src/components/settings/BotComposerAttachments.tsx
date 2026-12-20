@@ -38,7 +38,7 @@ export function BotComposerAttachments(props: {
           role="group"
           aria-label={
             canReorder
-              ? gt("{name}. Use Alt and arrow keys to move this attachment.", { name: file.name })
+              ? gt`${{ name: file.name }}. Use Alt and arrow keys to move this attachment.`
               : file.name
           }
           aria-keyshortcuts={canReorder ? "Alt+ArrowLeft Alt+ArrowRight" : undefined}
@@ -93,7 +93,7 @@ export function BotComposerAttachments(props: {
           <button
             type="button"
             className="ob-chat-attachment-remove"
-            aria-label={gt("Remove {name}", { name: file.name })}
+            aria-label={gt`Remove ${{ name: file.name }}`}
             disabled={props.disabled}
             onClick={() => props.onRemove(file.id)}
           >
@@ -114,21 +114,21 @@ export function BotComposerAttachments(props: {
             ) : (
               <LoaderCircleIcon
                 className="ob-chat-spinner"
-                aria-label={gt("Uploading {name}", { name: upload.name })}
+                aria-label={gt`Uploading ${{ name: upload.name }}`}
               />
             )}
           </span>
           <span className="ob-chat-attachment-copy">
             <strong>{upload.name}</strong>
             <small>
-              {upload.removing ? gt("Removing…") : (upload.error ?? sizeLabel(upload.size))}
+              {upload.removing ? gt`Removing…` : (upload.error ?? sizeLabel(upload.size))}
             </small>
           </span>
           {upload.error && (
             <button
               type="button"
               className="ob-chat-upload-retry"
-              aria-label={gt("Retry {name}", { name: upload.name })}
+              aria-label={gt`Retry ${{ name: upload.name }}`}
               disabled={upload.removing || props.disabled}
               onClick={() => props.onRetry(upload.key)}
             >
@@ -138,7 +138,7 @@ export function BotComposerAttachments(props: {
           <button
             type="button"
             className="ob-chat-attachment-remove"
-            aria-label={gt("Remove {name}", { name: upload.name })}
+            aria-label={gt`Remove ${{ name: upload.name }}`}
             disabled={upload.removing || props.disabled}
             onClick={() => props.onRemoveUpload(upload.key)}
           >

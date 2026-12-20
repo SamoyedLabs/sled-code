@@ -18,7 +18,7 @@ export function BotComputer({
   const gt = useGT();
   const [expanded, setExpanded] = useState(false);
   return (
-    <section aria-label={gt("Host computer")} className="space-y-3">
+    <section aria-label={gt`Host computer`} className="space-y-3">
       {!workspace && (
         <Button
           variant="outline"

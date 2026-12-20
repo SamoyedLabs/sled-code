@@ -42,16 +42,14 @@ export function useBotSettings(actions: SettingsActions) {
         [latestParametersKey]: parameters,
       }));
       if (!settingIsRead(request))
-        setNotice(gt("Saved on the selected host. Refresh to read the current setting."));
+        setNotice(gt`Saved on the selected host. Refresh to read the current setting.`);
       return result;
     })()
       .catch(() => {
         setNotice(
           settingIsRead(request)
-            ? gt("This setting could not be read. Check host support and access.")
-            : gt(
-                "The connection ended before confirmation. Refresh this setting before changing it again.",
-              ),
+            ? gt`This setting could not be read. Check host support and access.`
+            : gt`The connection ended before confirmation. Refresh this setting before changing it again.`,
         );
         return null;
       })

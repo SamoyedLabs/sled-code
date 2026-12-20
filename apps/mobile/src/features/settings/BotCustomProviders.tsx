@@ -67,7 +67,7 @@ export function BotCustomProviders({
         : customAcpAgents(result.value);
       if (rows === null) {
         setError(
-          gt("This engine returned unsupported custom provider settings. Reload before editing."),
+          gt`This engine returned unsupported custom provider settings. Reload before editing.`,
         );
         break;
       }
@@ -85,12 +85,12 @@ export function BotCustomProviders({
   };
   const remove = (kind: "endpoint" | "acp", id: string, name: string) =>
     Dialog.alert(
-      gt("Remove {name}?", { name }),
-      gt("Bots using it will move to another available provider."),
+      gt`Remove ${{ name }}?`,
+      gt`Bots using it will move to another available provider.`,
       [
-        { text: gt("Cancel"), style: "cancel" },
+        { text: gt`Cancel`, style: "cancel" },
         {
-          text: gt("Remove"),
+          text: gt`Remove`,
           style: "destructive",
           onPress: () =>
             void execute([
@@ -111,9 +111,7 @@ export function BotCustomProviders({
         : customAcpRequest(draft.value);
     if (!request) {
       setError(
-        gt(
-          "Complete the required fields. Use one model or argument per line; model labels follow |. Check the field limits and endpoint URL.",
-        ),
+        gt`Complete the required fields. Use one model or argument per line; model labels follow |. Check the field limits and endpoint URL.`,
       );
       return;
     }
@@ -134,7 +132,7 @@ export function BotCustomProviders({
       </Text>
       <View className="flex-row flex-wrap gap-2">
         <Button
-          label={gt("Load custom providers")}
+          label={gt`Load custom providers`}
           tone="secondary"
           size="compact"
           disabled={!allowed || busy}
@@ -146,7 +144,7 @@ export function BotCustomProviders({
           }
         />
         <Button
-          label={gt("Add endpoint")}
+          label={gt`Add endpoint`}
           tone="secondary"
           size="compact"
           disabled={!allowed || busy || draft !== null}
@@ -158,7 +156,7 @@ export function BotCustomProviders({
           }
         />
         <Button
-          label={gt("Add ACP agent")}
+          label={gt`Add ACP agent`}
           tone="secondary"
           size="compact"
           disabled={!allowed || busy || draft !== null}
@@ -193,11 +191,11 @@ export function BotCustomProviders({
             <T>
               <Var>{endpoint.baseUrl}</Var> · <Var>{endpoint.models.length}</Var> models ·{" "}
               <Var>{endpoint.harness}</Var>
-              <Var>{endpoint.hasApiKey ? gt(" · Key saved") : ""}</Var>
+              <Var>{endpoint.hasApiKey ? gt` · Key saved` : ""}</Var>
             </T>
           </Text>
           <Button
-            label={gt("Remove {name}", { name: endpoint.name })}
+            label={gt`Remove ${{ name: endpoint.name }}`}
             tone="secondary"
             size="compact"
             disabled={!allowed || busy || draft !== null}
@@ -223,11 +221,11 @@ export function BotCustomProviders({
           <Text>{agent.name}</Text>
           <Text selectable className="text-foreground-muted">
             {agent.command} ·{" "}
-            {agent.resolvedCommand ? gt("Command found") : gt("Command not found on host")}
+            {agent.resolvedCommand ? gt`Command found` : gt`Command not found on host`}
           </Text>
           <View className="flex-row flex-wrap gap-2">
             <Button
-              label={gt("Edit {name}", { name: agent.name })}
+              label={gt`Edit ${{ name: agent.name }}`}
               tone="secondary"
               size="compact"
               disabled={!allowed || busy || draft !== null}
@@ -248,7 +246,7 @@ export function BotCustomProviders({
               }
             />
             <Button
-              label={gt("Remove {name}", { name: agent.name })}
+              label={gt`Remove ${{ name: agent.name }}`}
               tone="secondary"
               size="compact"
               disabled={!allowed || busy || draft !== null}
@@ -261,10 +259,10 @@ export function BotCustomProviders({
         <View className="gap-3">
           <Text>
             {draft.kind === "endpoint"
-              ? gt("New endpoint")
+              ? gt`New endpoint`
               : draft.editing
-                ? gt("Edit ACP agent")
-                : gt("New ACP agent")}
+                ? gt`Edit ACP agent`
+                : gt`New ACP agent`}
           </Text>
           <Field
             label="ID"
@@ -274,7 +272,7 @@ export function BotCustomProviders({
             onChange={(id) => editIdentity("id", id)}
           />
           <Field
-            label={gt("Display name")}
+            label={gt`Display name`}
             value={draft.value.name}
             maxLength={80}
             disabled={busy}
@@ -283,14 +281,14 @@ export function BotCustomProviders({
           {draft.kind === "endpoint" ? (
             <>
               <Field
-                label={gt("Base URL")}
+                label={gt`Base URL`}
                 value={draft.value.baseUrl}
                 maxLength={2048}
                 disabled={busy}
                 onChange={(baseUrl) => setDraft({ ...draft, value: { ...draft.value, baseUrl } })}
               />
               <Field
-                label={gt("API key (optional)")}
+                label={gt`API key (optional)`}
                 value={draft.value.apiKey}
                 maxLength={4096}
                 disabled={busy}
@@ -298,7 +296,7 @@ export function BotCustomProviders({
                 onChange={(apiKey) => setDraft({ ...draft, value: { ...draft.value, apiKey } })}
               />
               <Field
-                label={gt("Models · one ID | display name per line")}
+                label={gt`Models · one ID | display name per line`}
                 value={draft.value.models}
                 maxLength={22000}
                 disabled={busy}
@@ -322,14 +320,14 @@ export function BotCustomProviders({
           ) : (
             <>
               <Field
-                label={gt("Command on host")}
+                label={gt`Command on host`}
                 value={draft.value.command}
                 maxLength={1024}
                 disabled={busy}
                 onChange={(command) => setDraft({ ...draft, value: { ...draft.value, command } })}
               />
               <Field
-                label={gt("Arguments · one literal argument per line")}
+                label={gt`Arguments · one literal argument per line`}
                 value={draft.value.args}
                 maxLength={32799}
                 disabled={busy}
@@ -339,7 +337,7 @@ export function BotCustomProviders({
                 }
               />
               <Field
-                label={gt("Usage command (optional)")}
+                label={gt`Usage command (optional)`}
                 value={draft.value.usagePrompt}
                 maxLength={256}
                 disabled={busy}
@@ -365,14 +363,12 @@ export function BotCustomProviders({
           )}
           <View className="flex-row flex-wrap gap-2">
             <Button
-              label={gt("Save {value}", {
-                value: draft.kind === "endpoint" ? "endpoint" : "ACP agent",
-              })}
+              label={gt`Save ${{ value: draft.kind === "endpoint" ? "endpoint" : "ACP agent" }}`}
               disabled={!allowed || busy}
               onPress={save}
             />
             <Button
-              label={gt("Cancel")}
+              label={gt`Cancel`}
               tone="secondary"
               disabled={busy}
               onPress={() => {
@@ -453,7 +449,7 @@ function SecretEntries({
             }
           />
           <View className="gap-1">
-            <Text>{entry.value === null ? gt("Keep saved value") : gt("Value")}</Text>
+            <Text>{entry.value === null ? gt`Keep saved value` : gt`Value`}</Text>
             <AppTextInput
               accessibilityLabel={`${kind} ${index + 1} value`}
               value={entry.value ?? ""}
@@ -465,13 +461,13 @@ function SecretEntries({
               secureTextEntry
               autoCapitalize="none"
               autoCorrect={false}
-              placeholder={entry.value === null ? gt("Keep saved value") : gt("Value")}
+              placeholder={entry.value === null ? gt`Keep saved value` : gt`Value`}
             />
           </View>
           <View className="flex-row flex-wrap gap-2">
             {entry.value === null && (
               <Button
-                label={gt("Use empty value")}
+                label={gt`Use empty value`}
                 tone="secondary"
                 size="compact"
                 disabled={disabled}
@@ -483,10 +479,7 @@ function SecretEntries({
               />
             )}
             <Button
-              label={gt("Remove {value} {value2}", {
-                value: kind.toLowerCase(),
-                value2: index + 1,
-              })}
+              label={gt`Remove ${{ value: kind.toLowerCase() }} ${{ value2: index + 1 }}`}
               tone="secondary"
               size="compact"
               disabled={disabled}
@@ -496,7 +489,7 @@ function SecretEntries({
         </View>
       ))}
       <Button
-        label={gt("Add {value}", { value: kind.toLowerCase() })}
+        label={gt`Add ${{ value: kind.toLowerCase() }}`}
         tone="secondary"
         size="compact"
         disabled={disabled || values.length >= limit}

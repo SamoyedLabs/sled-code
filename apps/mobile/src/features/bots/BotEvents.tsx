@@ -44,8 +44,8 @@ export function RoutineDisclosure({ label, children }: { label: string; children
   return (
     <View className="gap-3">
       <Button
-        label={expanded ? gt("Close {value}", { value: label.toLowerCase() }) : label}
-        accessibilityHint={expanded ? gt("Expanded") : gt("Collapsed")}
+        label={expanded ? gt`Close ${{ value: label.toLowerCase() }}` : label}
+        accessibilityHint={expanded ? gt`Expanded` : gt`Collapsed`}
         onPress={() => setExpanded(!expanded)}
       />
       {expanded && children}
@@ -136,7 +136,7 @@ type Props = { environmentId: EnvironmentId; hostId: string };
 export function BotEvents(props: Props) {
   const gt = useGT();
   return (
-    <RoutineDisclosure label={gt("Event routines and recovery")}>
+    <RoutineDisclosure label={gt`Event routines and recovery`}>
       <EventPanel key={`${props.environmentId}:${props.hostId}`} {...props} />
     </RoutineDisclosure>
   );
@@ -230,14 +230,10 @@ export function EventPanel({
           <T>Settings access is required to manage event routines.</T>
         </RoutineText>
       )}
-      <RoutineAction
-        label={gt("Refresh bots and channels")}
-        onClick={c.refresh}
-        disabled={c.busy}
-      />
+      <RoutineAction label={gt`Refresh bots and channels`} onClick={c.refresh} disabled={c.busy} />
       {c.error && <RoutineText alert>{c.error}</RoutineText>}
       <RoutineChoice
-        label={gt("Routine owner type")}
+        label={gt`Routine owner type`}
         value={c.owner.kind}
         options={[
           { id: "agent", name: "Bot" },
@@ -247,7 +243,7 @@ export function EventPanel({
         onChange={(kind) => c.selectOwner(kind === "channel" ? "channel" : "agent", "")}
       />
       <RoutineChoice
-        label={c.owner.kind === "agent" ? gt("Bot") : gt("Channel")}
+        label={c.owner.kind === "agent" ? gt`Bot` : gt`Channel`}
         value={c.owner.id}
         options={c.owners}
         disabled={c.busy}
@@ -262,14 +258,14 @@ export function EventPanel({
         </RoutineText>
       )}
       <RoutineAction
-        label={gt("Load routines")}
+        label={gt`Load routines`}
         disabled={disabled || !c.ownerAvailable}
         onClick={() =>
           void c.act({ operation: "events.list", owner: c.owner }, c.routineId || undefined)
         }
       />
       <RoutineChoice
-        label={gt("Routine")}
+        label={gt`Routine`}
         value={c.routineId}
         options={c.rows.map((row) => ({
           id: String(row.id),
@@ -279,17 +275,17 @@ export function EventPanel({
         onChange={c.selectRoutine}
       />
       <RoutineAction
-        label={gt("New scheduled routine")}
+        label={gt`New scheduled routine`}
         disabled={disabled || !c.ownerAvailable}
         onClick={() => c.newRoutine("schedule")}
       />
       <RoutineAction
-        label={gt("New webhook routine")}
+        label={gt`New webhook routine`}
         disabled={disabled || !c.ownerAvailable}
         onClick={() => c.newRoutine("webhook")}
       />
       <RoutineHeading>
-        {c.routineId ? gt("Edit {selectedName}", { selectedName }) : gt("New routine")}
+        {c.routineId ? gt`Edit ${{ selectedName }}` : gt`New routine`}
       </RoutineHeading>
       {c.readOnly && (
         <RoutineText alert>
@@ -302,32 +298,32 @@ export function EventPanel({
       {!c.readOnly && (
         <RoutineGroup>
           <RoutineField
-            label={gt("Routine name")}
+            label={gt`Routine name`}
             value={form.name}
             onChange={(name) => c.patch({ name })}
             disabled={editable}
           />
           <RoutineField
-            label={gt("Instructions")}
+            label={gt`Instructions`}
             value={form.instruction}
             onChange={(instruction) => c.patch({ instruction })}
             multiline
             disabled={editable}
           />
           <RoutineToggle
-            label={gt("Routine active")}
+            label={gt`Routine active`}
             value={form.active}
             onChange={(active) => c.patch({ active })}
             disabled={editable}
           />
           <RoutineField
-            label={gt("Time zone")}
+            label={gt`Time zone`}
             value={form.timezone}
             onChange={(timezone) => c.patch({ timezone })}
             disabled={editable}
           />
           <RoutineChoice
-            label={gt("Trigger")}
+            label={gt`Trigger`}
             value={form.trigger.kind}
             options={[
               { id: "schedule", name: "Schedule" },
@@ -346,7 +342,7 @@ export function EventPanel({
           {trigger?.kind === "webhook" && (
             <RoutineGroup>
               <RoutineField
-                label={gt("Event type (leave empty for any event)")}
+                label={gt`Event type (leave empty for any event)`}
                 value={trigger.eventType ?? ""}
                 onChange={(eventType) =>
                   c.patch({ trigger: { ...trigger, eventType: eventType || null } })
@@ -365,7 +361,7 @@ export function EventPanel({
           {schedule && (
             <RoutineGroup>
               <RoutineChoice
-                label={gt("Schedule")}
+                label={gt`Schedule`}
                 value={commonKind}
                 options={[
                   ...(commonKind === "preserve"
@@ -384,7 +380,7 @@ export function EventPanel({
                 schedule.kind === "weekdays" ||
                 schedule.kind === "weekly") && (
                 <RoutineField
-                  label={gt("Time (24-hour HH:MM)")}
+                  label={gt`Time (24-hour HH:MM)`}
                   value={schedule.time}
                   onChange={(time) => patchSchedule({ time })}
                   disabled={editable}
@@ -392,7 +388,7 @@ export function EventPanel({
               )}
               {schedule.kind === "weekly" && (
                 <RoutineChoice
-                  label={gt("Day")}
+                  label={gt`Day`}
                   value={String(schedule.weekday)}
                   options={[
                     "Sunday",
@@ -410,13 +406,13 @@ export function EventPanel({
               {schedule.kind === "interval" && (
                 <RoutineGroup>
                   <RoutineField
-                    label={gt("Repeat every")}
+                    label={gt`Repeat every`}
                     value={String(schedule.amount)}
                     onChange={(amount) => patchSchedule({ amount: Number(amount) })}
                     disabled={editable}
                   />
                   <RoutineChoice
-                    label={gt("Interval unit")}
+                    label={gt`Interval unit`}
                     value={schedule.unit}
                     options={[
                       { id: "minutes", name: "Minutes" },
@@ -430,7 +426,7 @@ export function EventPanel({
                       })
                     }
                   />
-                  <RoutineDisclosure label={gt("Interval start time")}>
+                  <RoutineDisclosure label={gt`Interval start time`}>
                     <RoutineText>
                       <T>
                         The first occurrence is retained when you edit the interval. Change it only
@@ -438,7 +434,7 @@ export function EventPanel({
                       </T>
                     </RoutineText>
                     <RoutineField
-                      label={gt("First occurrence (ISO date and time)")}
+                      label={gt`First occurrence (ISO date and time)`}
                       value={schedule.anchorAt}
                       onChange={(anchorAt) => patchSchedule({ anchorAt })}
                       disabled={editable}
@@ -448,7 +444,7 @@ export function EventPanel({
               )}
               {schedule.kind === "custom" && (
                 <RoutineField
-                  label={gt("Cron expression")}
+                  label={gt`Cron expression`}
                   value={schedule.expression}
                   onChange={(expression) => patchSchedule({ expression })}
                   disabled={editable}
@@ -457,7 +453,7 @@ export function EventPanel({
             </RoutineGroup>
           )}
           <RoutineChoice
-            label={gt("When a scheduled occurrence was missed")}
+            label={gt`When a scheduled occurrence was missed`}
             value={form.missedPolicy ?? ""}
             options={[
               { id: "", name: "Use engine default" },
@@ -473,7 +469,7 @@ export function EventPanel({
             }
           />
           <RoutineChoice
-            label={gt("When the bot is at its work limit")}
+            label={gt`When the bot is at its work limit`}
             value={form.limitPolicy ?? ""}
             options={[
               { id: "", name: "Use engine default" },
@@ -491,7 +487,7 @@ export function EventPanel({
         </RoutineGroup>
       )}
       <RoutineDisclosure
-        label={c.readOnly ? gt("Preserved configuration") : gt("Advanced configuration")}
+        label={c.readOnly ? gt`Preserved configuration` : gt`Advanced configuration`}
       >
         <RoutineText>
           <T>
@@ -500,7 +496,7 @@ export function EventPanel({
           </T>
         </RoutineText>
         <RoutineField
-          label={gt("Complete routine configuration")}
+          label={gt`Complete routine configuration`}
           value={c.draft}
           onChange={c.updateDraft}
           multiline
@@ -510,14 +506,12 @@ export function EventPanel({
       {!request && !c.readOnly && (
         <RoutineText alert>
           {c.ownerAvailable
-            ? gt(
-                "Configuration is invalid, or its identity differs from the selected routine. Correct the advanced configuration or start a new draft.",
-              )
-            : gt("Choose a visible bot or channel before editing a routine.")}
+            ? gt`Configuration is invalid, or its identity differs from the selected routine. Correct the advanced configuration or start a new draft.`
+            : gt`Choose a visible bot or channel before editing a routine.`}
         </RoutineText>
       )}
       <RoutineAction
-        label={c.routineId ? gt("Save changes") : gt("Create routine")}
+        label={c.routineId ? gt`Save changes` : gt`Create routine`}
         disabled={
           editable || !c.canRun || !request || !form.name.trim() || !form.instruction.trim()
         }
@@ -531,26 +525,26 @@ export function EventPanel({
         </RoutineText>
       )}
       <RoutineAction
-        label={gt("Run selected routine now")}
+        label={gt`Run selected routine now`}
         disabled={selectedDisabled}
         onClick={() => void c.act({ operation: "events.test", owner: c.owner, id: c.routineId })}
       />
       <RoutineAction
-        label={gt("Send signed webhook test")}
+        label={gt`Send signed webhook test`}
         disabled={selectedDisabled || trigger?.kind !== "webhook" || c.service?.connected === false}
         onClick={() =>
           void c.act({ operation: "events.sendTest", owner: c.owner, id: c.routineId })
         }
       />
       <RoutineAction
-        label={gt("Rotate webhook secret")}
+        label={gt`Rotate webhook secret`}
         disabled={selectedReadDisabled || trigger?.kind !== "webhook"}
         onClick={() =>
           void c.act({ operation: "events.rotateSecret", owner: c.owner, id: c.routineId })
         }
       />
       <RoutineAction
-        label={gt("Load activity and receipts")}
+        label={gt`Load activity and receipts`}
         disabled={selectedReadDisabled}
         onClick={() =>
           void c.act({
@@ -562,7 +556,7 @@ export function EventPanel({
         }
       />
       <RoutineAction
-        label={gt("Load runs and recovery")}
+        label={gt`Load runs and recovery`}
         disabled={selectedReadDisabled}
         onClick={() =>
           void c.act({
@@ -574,7 +568,7 @@ export function EventPanel({
         }
       />
       <RoutineAction
-        label={gt("Delete selected routine")}
+        label={gt`Delete selected routine`}
         disabled={selectedDisabled}
         onClick={() =>
           confirmDelete(
@@ -597,7 +591,7 @@ export function EventPanel({
         </RoutineText>
       )}
       <RoutineAction
-        label={gt("Check event service")}
+        label={gt`Check event service`}
         disabled={disabled}
         onClick={() => void c.act({ operation: "events.status" })}
       />
@@ -610,26 +604,26 @@ export function EventPanel({
           <RoutineText>
             <T>
               <Var>{c.configuration.name}</Var> ·{" "}
-              <Var>{c.owner.kind === "agent" ? gt("Bot") : gt("Channel")}</Var>:{" "}
+              <Var>{c.owner.kind === "agent" ? gt`Bot` : gt`Channel`}</Var>:{" "}
               <Var>{c.ownerName}</Var>. Store this configuration privately before dismissing it.
             </T>
           </RoutineText>
           <RoutineAction
-            label={c.revealed ? gt("Hide configuration") : gt("Reveal configuration")}
+            label={c.revealed ? gt`Hide configuration` : gt`Reveal configuration`}
             onClick={() => c.setRevealed(!c.revealed)}
           />
           <RoutineAction
-            label={gt("Copy private configuration")}
+            label={gt`Copy private configuration`}
             onClick={() => {
               void copyPrivate(JSON.stringify(c.configuration?.value, null, 2)).then((ok) =>
-                setNotice(ok ? gt("Configuration copied.") : gt("Could not copy configuration.")),
+                setNotice(ok ? gt`Configuration copied.` : gt`Could not copy configuration.`),
               );
             }}
           />
           {c.revealed && (
             <RoutineText>{JSON.stringify(c.configuration.value, null, 2)}</RoutineText>
           )}
-          <RoutineAction label={gt("Dismiss configuration")} onClick={c.dismissConfiguration} />
+          <RoutineAction label={gt`Dismiss configuration`} onClick={c.dismissConfiguration} />
         </RoutineGroup>
       )}
       {notice && <RoutineText>{notice}</RoutineText>}
@@ -647,10 +641,10 @@ function EventResult({ value, kind }: { value: unknown; kind: string | null }) {
     <RoutineGroup>
       <RoutineHeading>
         {kind === "events.runs"
-          ? gt("Recent runs")
+          ? gt`Recent runs`
           : kind === "events.activity"
-            ? gt("Event activity")
-            : gt("Request result")}
+            ? gt`Event activity`
+            : gt`Request result`}
       </RoutineHeading>
       {Array.isArray(value) && rows.length === 0 && (
         <RoutineText>
@@ -678,17 +672,15 @@ function EventResult({ value, kind }: { value: unknown; kind: string | null }) {
       ))}
       {kind === "events.status" && status && (
         <RoutineText>
-          {status.supported ? gt("Events supported") : gt("Events unavailable")} ·{" "}
-          {status.connected ? gt("Connected") : gt("Disconnected")}
+          {status.supported ? gt`Events supported` : gt`Events unavailable`} ·{" "}
+          {status.connected ? gt`Connected` : gt`Disconnected`}
         </RoutineText>
       )}
       {kind === "events.sendTest" && status && (
         <RoutineText>
           {status.status === "started"
-            ? gt("Webhook accepted and work started.")
-            : gt("Webhook ignored: {String}", {
-                String: String(status.reason ?? "no matching trigger"),
-              })}
+            ? gt`Webhook accepted and work started.`
+            : gt`Webhook ignored: ${{ String: String(status.reason ?? "no matching trigger") }}`}
         </RoutineText>
       )}
       {kind === "events.test" && (
@@ -696,7 +688,7 @@ function EventResult({ value, kind }: { value: unknown; kind: string | null }) {
           <T>Test request accepted. Load recent runs to follow its outcome.</T>
         </RoutineText>
       )}
-      <RoutineDisclosure label={gt("Detailed response")}>
+      <RoutineDisclosure label={gt`Detailed response`}>
         <RoutineText>{JSON.stringify(value, null, 2)}</RoutineText>
       </RoutineDisclosure>
     </RoutineGroup>

@@ -44,13 +44,13 @@ export function UnifiedUsagePage() {
     void navigate({ to: "/usage", search: { ...search, view: value } });
   };
   return (
-    <AppRouteModal label={gt("Usage")}>
+    <AppRouteModal label={gt`Usage`}>
       <header className="flex min-h-14 shrink-0 items-center gap-4 border-b px-5 pe-2">
         <h1 className="text-sm font-semibold">
           <T>Usage</T>
         </h1>
         <nav
-          aria-label={gt("Usage views")}
+          aria-label={gt`Usage views`}
           className="flex items-center gap-1 rounded-lg bg-muted/50 p-1"
         >
           {views.map((value) => (
@@ -63,7 +63,7 @@ export function UnifiedUsagePage() {
                 changeView(value);
               }}
             >
-              {value === "bots" ? gt("Bots") : value === "threads" ? gt("Threads") : gt("Limits")}
+              {value === "bots" ? gt`Bots` : value === "threads" ? gt`Threads` : gt`Limits`}
             </button>
           ))}
         </nav>
@@ -75,7 +75,7 @@ export function UnifiedUsagePage() {
               if (value) void navigate({ to: "/usage", search: { view: "bots", machine: value } });
             }}
           >
-            <SelectTrigger aria-label={gt("Bot usage environment")} size="compact" variant="ghost">
+            <SelectTrigger aria-label={gt`Bot usage environment`} size="compact" variant="ghost">
               <SelectValue />
             </SelectTrigger>
             <SelectPopup>
@@ -139,8 +139,8 @@ function BotUsagePanel({
       ) : (
         <p className="p-6 text-sm text-muted-foreground">
           {host.isPending
-            ? gt("Loading bot usage…")
-            : (host.error ?? gt("Connect a bot host to see its usage."))}
+            ? gt`Loading bot usage…`
+            : (host.error ?? gt`Connect a bot host to see its usage.`)}
         </p>
       )}
     </div>

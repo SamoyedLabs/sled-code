@@ -326,7 +326,7 @@ export const layer = Layer.effect(
             if (input.environmentId) {
               if (!row.remote_linked_at) {
                 const link = yield* links.get(input.environmentId);
-                if (!(yield* links.enabled) || Option.isNone(link))
+                if (links.disabled !== undefined || Option.isNone(link))
                   return yield* new ChannelCodingError({ reason: "authority" });
                 const linkedAt = DateTime.formatIso(link.value.linkedAt);
                 yield* sql`UPDATE openbot_channel_coding_tasks SET remote_linked_at=${linkedAt} WHERE binding_key=${row.binding_key}`;
@@ -753,7 +753,12 @@ export const layer = Layer.effect(
       );
       yield* applicationEvents.streamApplicationEvents({ afterSequence: 0 }).pipe(
         Stream.runForEach(() => serialized.pipe(Effect.ignore)),
-        Effect.retry({ schedule: Schedule.spaced("10 seconds") }),
+        Effect.retry({ schedule: Schedule.spaced("10 seconds"), times: 5 }),
+        Effect.catch(() =>
+          Effect.logWarning(
+            "OpenBot channel event stream stopped. Periodic reconciliation is still active.",
+          ),
+        ),
         Effect.forkScoped,
       );
     });

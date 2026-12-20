@@ -86,7 +86,7 @@ export function ListingRow({
       <SourceButton
         variant="ghost"
         className="marketplace-app-row-hit"
-        aria-label={gt("Open {name}", { name: item.name })}
+        aria-label={gt`Open ${{ name: item.name }}`}
         onClick={onOpen}
       />
       {listing.kind === "agent" ? (
@@ -131,7 +131,7 @@ export function FeaturedCard({
       <SourceButton
         variant="ghost"
         className="marketplace-hitarea"
-        aria-label={gt("Open {name}", { name: item.name })}
+        aria-label={gt`Open ${{ name: item.name }}`}
         onClick={onOpen}
       />
       {listing.kind === "skill" ? (
@@ -173,10 +173,7 @@ export function FeaturedCard({
           {listing.kind === "agent"
             ? `${listing.value.skillCount} skills${listing.value.routineCount ? ` · ${listing.value.routineCount} routines` : ""}`
             : showInstalls
-              ? gt("{creatorName} · {value} installs", {
-                  creatorName: item.creatorName,
-                  value: item.installs.toLocaleString(),
-                })
+              ? gt`${{ creatorName: item.creatorName }} · ${{ value: item.installs.toLocaleString() }} installs`
               : item.creatorName}
         </span>
       </div>
@@ -192,7 +189,7 @@ export function Information({
 }) {
   const gt = useGT();
   return (
-    <SettingsSection title={gt("Information")}>
+    <SettingsSection title={gt`Information`}>
       <SettingsCard>
         <div className="integration-card-body">
           <p className="ui-text" data-variant="body-sm">

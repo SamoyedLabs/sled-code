@@ -178,10 +178,10 @@ export function BotOfflineHistory({
         style={{ color: p.muted, padding: 14, textAlign: "center", fontSize: 13 }}
       >
         {connecting
-          ? gt("Connecting…")
+          ? gt`Connecting…`
           : rows?.length
-            ? gt("Offline · Saved messages")
-            : gt("Waiting for connection")}
+            ? gt`Offline · Saved messages`
+            : gt`Waiting for connection`}
       </Text>
       <ScrollView
         ref={scroll}
@@ -239,7 +239,7 @@ export function BotOfflineHistory({
                     <Pressable
                       key={file.id}
                       accessibilityRole="button"
-                      accessibilityLabel={gt("Remove attachment {name}", { name: file.name })}
+                      accessibilityLabel={gt`Remove attachment ${{ name: file.name }}`}
                       disabled={saving}
                       onPress={() =>
                         setFiles((current) => current.filter(({ id }) => id !== file.id))
@@ -262,9 +262,9 @@ export function BotOfflineHistory({
                 {mayAttach && (
                   <Menu
                     actions={[
-                      { id: "files", title: gt("Files") },
-                      { id: "photos", title: gt("Photos") },
-                      { id: "camera", title: gt("Camera") },
+                      { id: "files", title: gt`Files` },
+                      { id: "photos", title: gt`Photos` },
+                      { id: "camera", title: gt`Camera` },
                     ]}
                     onPressAction={async ({ nativeEvent }) => {
                       const source = nativeEvent.event;
@@ -285,7 +285,7 @@ export function BotOfflineHistory({
                   >
                     <BotGlass>
                       <BotIconButton
-                        label={gt("Attach to queued message")}
+                        label={gt`Attach to queued message`}
                         icon="plus"
                         disabled={saving || picking || files.length >= 10}
                       />
@@ -293,7 +293,7 @@ export function BotOfflineHistory({
                   </Menu>
                 )}
                 <BotMessageComposer
-                  label={chat.kind === "group" ? gt("Message to group") : gt("Message to bot")}
+                  label={chat.kind === "group" ? gt`Message to group` : gt`Message to bot`}
                   text={text}
                   onChangeText={setText}
                   editable={!saving && snapshot.ready}

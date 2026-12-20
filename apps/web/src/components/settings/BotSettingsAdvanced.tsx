@@ -116,7 +116,7 @@ export function BotSettingsAdvanced({
                   disabled={c.busy || !canRead}
                   onClick={() => void activate(read, section)}
                 >
-                  {loaded ? gt("Reload") : c.busy ? gt("Loading…") : gt("Retry")}
+                  {loaded ? gt`Reload` : c.busy ? gt`Loading…` : gt`Retry`}
                 </Button>
               )}
             </div>
@@ -127,8 +127,8 @@ export function BotSettingsAdvanced({
             ) : !loaded ? (
               <p role="status" className="rounded-xl bg-muted/30 p-4 text-sm text-muted-foreground">
                 {c.busy
-                  ? gt("Loading settings…")
-                  : gt("This section hasn’t loaded. Try again to read it from the host.")}
+                  ? gt`Loading settings…`
+                  : gt`This section hasn’t loaded. Try again to read it from the host.`}
               </p>
             ) : (
               <div className="space-y-3 rounded-xl bg-muted/30 p-4">

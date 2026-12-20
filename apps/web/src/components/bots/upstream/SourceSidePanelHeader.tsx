@@ -73,7 +73,7 @@ export function SourceSidePanelHeader({
                   <button
                     type="button"
                     className="sidebar-icon-button"
-                    aria-label={gt("Add side panel")}
+                    aria-label={gt`Add side panel`}
                   />
                 }
               >
@@ -95,7 +95,7 @@ export function SourceSidePanelHeader({
           <button
             type="button"
             className="sidebar-icon-button"
-            aria-label={maximized ? gt("Restore side panel") : gt("Maximize side panel")}
+            aria-label={maximized ? gt`Restore side panel` : gt`Maximize side panel`}
             aria-pressed={maximized}
             onClick={onMaximize}
           >
@@ -105,7 +105,7 @@ export function SourceSidePanelHeader({
             <button
               type="button"
               className="sidebar-icon-button"
-              aria-label={gt("Close side panel")}
+              aria-label={gt`Close side panel`}
               onClick={onCollapse}
             >
               <PanelRight />

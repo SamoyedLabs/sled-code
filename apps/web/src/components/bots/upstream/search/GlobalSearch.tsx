@@ -158,7 +158,7 @@ function Filters({
   }, [value]);
   return (
     <div className="global-search-filters">
-      <div ref={list} role="tablist" aria-label={gt("Search filters")}>
+      <div ref={list} role="tablist" aria-label={gt`Search filters`}>
         <span
           ref={pill}
           className="global-search-filter-pill"
@@ -421,14 +421,14 @@ function SearchContent(props: GlobalSearchProps) {
         <input
           ref={input}
           className="global-search-input"
-          aria-label={gt("Search OpenBot")}
+          aria-label={gt`Search OpenBot`}
           role="combobox"
           aria-expanded="true"
           aria-controls={id}
           autoComplete="off"
           autoCapitalize="none"
           spellCheck={false}
-          placeholder={gt("Search")}
+          placeholder={gt`Search`}
           value={query}
           onChange={(event) => {
             setQuery(event.target.value);
@@ -479,7 +479,7 @@ function SearchContent(props: GlobalSearchProps) {
         <div ref={body} className="global-search-results-body">
           <div
             role="listbox"
-            aria-label={gt("Search results")}
+            aria-label={gt`Search results`}
             id={id}
             data-list={`${tab} ${value}`}
             style={{ height: top }}

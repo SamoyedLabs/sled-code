@@ -2,7 +2,7 @@ import { createMemoryHistory } from "@tanstack/react-router";
 import { DEFAULT_CLIENT_SETTINGS } from "@t3tools/contracts/settings";
 import type * as Context from "effect/Context";
 import { expect, it, vi } from "vite-plus/test";
-import { commands, page } from "vite-plus/test/browser";
+import { page } from "vite-plus/test/browser";
 
 import "~/index.css";
 
@@ -16,7 +16,7 @@ import {
   threadWithHistory,
   type FakeDriver,
 } from "./fakeEnvironment";
-import { startCounting, stopCounting } from "./renderCounter";
+
 import { render } from "./render";
 
 // The socket is the only fake layer: client-runtime's driver hands every connection the
@@ -30,13 +30,6 @@ vi.mock("../../../packages/client-runtime/src/connection/driver.ts", async (impo
   ]);
   return { ...actual, layer: Layer.succeed(actual.ConnectionDriver, fakeDriver) };
 });
-
-// The fake server leaves most requests unanswered, which would raise the slow-request toast
-// 15s of wall clock after each one, at a different point in every run.
-vi.mock(import("~/rpc/requestLatencyState"), async (original) => ({
-  ...(await original()),
-  trackRpcRequestSent: () => {},
-}));
 
 const thread = threadWithHistory("workspace-mode-thread", 3);
 installFakeEnvironment([thread]);
@@ -61,7 +54,7 @@ it("retains the actual sidebar and shared mode controls across Bots and Threads 
   const pill = header.querySelector(".workspace-view-indicator");
   const sidebar = container.querySelector("[data-app-sidebar]");
   const width = header.getBoundingClientRect().width;
-  startCounting();
+
   await page.getByRole("button", { name: "Bots", exact: true }).click();
   await expect.element(page.getByRole("complementary", { name: "Bot chats" })).toBeVisible();
   const botSidebar = page.getByRole("complementary", { name: "Bot chats" }).element();
@@ -69,26 +62,9 @@ it("retains the actual sidebar and shared mode controls across Bots and Threads 
   expect(container.querySelector(".workspace-sidebar-header")).toBe(header);
   expect(header.querySelector(".workspace-view-indicator")).toBe(pill);
   expect(container.querySelector("[data-app-sidebar]")).toBe(sidebar);
-  await commands.writeRenderReport(
-    "workspace-mode-bots",
-    JSON.stringify({
-      width,
-      botsWidth: botSidebar.getBoundingClientRect().width,
-      sharedHeader: true,
-      retainedThreadSidebar: true,
-      renders: stopCounting(),
-    }),
-  );
+
   await page.getByRole("button", { name: "Threads", exact: true }).click();
   await expect.element(page.getByText(`Answer 2 for ${thread.id}.`)).toBeVisible();
   expect(header.querySelector(".workspace-view-indicator")).toBe(pill);
   expect(container.querySelector("[data-app-sidebar]")).toBe(sidebar);
-  await commands.writeRenderReport(
-    "workspace-mode-threads",
-    JSON.stringify({
-      width: header.getBoundingClientRect().width,
-      sharedHeader: true,
-      retainedThreadSidebar: true,
-    }),
-  );
 });

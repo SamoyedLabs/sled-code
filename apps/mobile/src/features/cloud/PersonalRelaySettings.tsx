@@ -21,7 +21,7 @@ export function PersonalRelaySettings() {
     setError(null);
     setPending(true);
     if (!config.clerk.publishableKey) {
-      setError(gt("Sled sign-in is not configured in this build."));
+      setError(gt`Sled sign-in is not configured in this build.`);
       setPending(false);
       return;
     }
@@ -33,7 +33,7 @@ export function PersonalRelaySettings() {
           reportFailure: false,
         });
         if (result._tag !== "Success") {
-          setError(gt("Could not disconnect the previous relay. Try again."));
+          setError(gt`Could not disconnect the previous relay. Try again.`);
           setPending(false);
           return;
         }
@@ -41,15 +41,15 @@ export function PersonalRelaySettings() {
       savePersonalRelayUrl(url);
       await reloadAppAsync();
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : gt("Could not save the relay."));
+      setError(cause instanceof Error ? cause.message : gt`Could not save the relay.`);
       setPending(false);
     }
   };
   return (
     <View className="gap-3 px-6 py-4">
-      <Text className="text-base text-clerk-foreground">{gt("Your Sled Connect relay")}</Text>
+      <Text className="text-base text-clerk-foreground">{gt`Your Sled Connect relay`}</Text>
       <TextInput
-        accessibilityLabel={gt("Sled Connect relay address")}
+        accessibilityLabel={gt`Sled Connect relay address`}
         value={address}
         onChangeText={setAddress}
         autoCapitalize="none"
@@ -60,14 +60,12 @@ export function PersonalRelaySettings() {
       />
       {userId ? (
         <Text selectable className="text-sm text-clerk-foreground-muted">
-          {gt("Your Sled user ID:")}
+          {gt`Your Sled user ID:`}
           {userId}
         </Text>
       ) : null}
       <Text className="text-sm text-clerk-foreground-muted">
-        {gt(
-          "Changing relays reconnects this app. Background push notifications are not available yet.",
-        )}
+        {gt`Changing relays reconnects this app. Background push notifications are not available yet.`}
       </Text>
       {error ? (
         <Text accessibilityRole="alert" className="text-sm text-destructive">
@@ -82,7 +80,7 @@ export function PersonalRelaySettings() {
         className="py-3"
       >
         <Text className="text-base font-semibold text-clerk-foreground">
-          {pending ? gt("Checking relay…") : gt("Save and reconnect")}
+          {pending ? gt`Checking relay…` : gt`Save and reconnect`}
         </Text>
       </Pressable>
     </View>

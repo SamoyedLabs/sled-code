@@ -79,7 +79,7 @@ export function SidebarDeleteDialog({
                   onClick={() => void onConfirm()}
                 >
                   <Trash2Icon aria-hidden="true" />
-                  {pending ? gt("Deleting…") : "Delete"}
+                  {pending ? gt`Deleting…` : "Delete"}
                 </button>
               </footer>
             </AlertDialog.Popup>

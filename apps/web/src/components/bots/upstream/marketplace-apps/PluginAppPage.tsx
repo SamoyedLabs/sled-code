@@ -71,16 +71,16 @@ export function PluginAppPage(props: {
           <>
             <SourceButton
               variant="ghost"
-              aria-label={gt("Copy link")}
+              aria-label={gt`Copy link`}
               onClick={() =>
                 void navigator.clipboard
                   .writeText(p.shareUrl)
                   .then(() => setCopied(true))
-                  .catch(() => setError(gt("Could not copy the link.")))
+                  .catch(() => setError(gt`Could not copy the link.`))
               }
             >
               <Copy />
-              {copied ? gt("Copied") : gt("Copy link")}
+              {copied ? gt`Copied` : gt`Copy link`}
             </SourceButton>
             {props.status !== "connected" && (
               <SourceButton
@@ -120,7 +120,7 @@ export function PluginAppPage(props: {
                 <SourceButton
                   variant="ghost"
                   className="ui-icon-button"
-                  aria-label={gt("Ask {name}: {text}", { name: p.name, text: prompt.text })}
+                  aria-label={gt`Ask ${{ name: p.name }}: ${{ text: prompt.text }}`}
                   disabled={!props.onPrompt || props.status !== "connected"}
                   onClick={() => props.onPrompt?.(prompt.text)}
                 >
@@ -134,16 +134,16 @@ export function PluginAppPage(props: {
       <Information
         description={p.description}
         facts={[
-          { label: gt("Developer"), value: p.creatorName },
-          { label: gt("Category"), value: p.category },
-          { label: gt("Version"), value: p.version },
-          { label: gt("Website"), value: link(p.websiteUrl, "Website") },
-          { label: gt("Privacy"), value: link(p.privacyPolicyUrl, "Privacy policy") },
-          { label: gt("Terms"), value: link(p.termsUrl, "Terms of service") },
+          { label: gt`Developer`, value: p.creatorName },
+          { label: gt`Category`, value: p.category },
+          { label: gt`Version`, value: p.version },
+          { label: gt`Website`, value: link(p.websiteUrl, "Website") },
+          { label: gt`Privacy`, value: link(p.privacyPolicyUrl, "Privacy policy") },
+          { label: gt`Terms`, value: link(p.termsUrl, "Terms of service") },
         ].filter((f) => f.value !== null)}
       />
       <SettingsSection
-        title={gt("Connection")}
+        title={gt`Connection`}
         actions={
           props.canAddAccount
             ? p.apps
@@ -175,10 +175,10 @@ export function PluginAppPage(props: {
                   title={row.name}
                   description={
                     row.needsSignIn
-                      ? gt("Sign in again to restore access")
+                      ? gt`Sign in again to restore access`
                       : row.enabled
-                        ? gt("Connected")
-                        : gt("Disabled")
+                        ? gt`Connected`
+                        : gt`Disabled`
                   }
                 >
                   {row.account && (
@@ -217,13 +217,13 @@ export function PluginAppPage(props: {
                           setError(
                             cause instanceof Error
                               ? cause.message
-                              : gt("Could not update connection."),
+                              : gt`Could not update connection.`,
                           ),
                         )
                         .finally(() => setBusy(false));
                     }}
                   >
-                    {row.enabled ? gt("Disable") : gt("Enable")}
+                    {row.enabled ? gt`Disable` : gt`Enable`}
                   </SourceButton>
                 </SettingsRow>
               ))
@@ -244,9 +244,9 @@ export function PluginAppPage(props: {
       <SourceConfirmDialog
         open={rename !== null}
         tone="default"
-        title={gt("Rename account")}
-        description={gt("Use this name to refer to the account in messages.")}
-        confirmLabel={gt("Save")}
+        title={gt`Rename account`}
+        description={gt`Use this name to refer to the account in messages.`}
+        confirmLabel={gt`Save`}
         pending={busy}
         error={error}
         onCancel={() => setRename(null)}
@@ -259,7 +259,7 @@ export function PluginAppPage(props: {
           });
           if (settled._tag === "Failure") {
             const cause = squashAtomCommandFailure(settled);
-            setError(cause instanceof Error ? cause.message : gt("Could not rename account."));
+            setError(cause instanceof Error ? cause.message : gt`Could not rename account.`);
           }
           setBusy(false);
         }}
@@ -280,9 +280,9 @@ export function PluginAppPage(props: {
       </SourceConfirmDialog>
       <SourceConfirmDialog
         open={removeAccount !== null}
-        title={gt("Remove account?")}
-        description={gt("Agents will no longer have access to this account.")}
-        confirmLabel={gt("Remove account")}
+        title={gt`Remove account?`}
+        description={gt`Agents will no longer have access to this account.`}
+        confirmLabel={gt`Remove account`}
         pending={busy}
         error={error}
         onCancel={() => setRemoveAccount(null)}
@@ -295,20 +295,18 @@ export function PluginAppPage(props: {
           });
           if (settled._tag === "Failure") {
             const cause = squashAtomCommandFailure(settled);
-            setError(cause instanceof Error ? cause.message : gt("Could not remove account."));
+            setError(cause instanceof Error ? cause.message : gt`Could not remove account.`);
           }
           setBusy(false);
         }}
       />
 
       {rows.length > 0 && (
-        <SettingsSection title={gt("Danger zone")}>
+        <SettingsSection title={gt`Danger zone`}>
           <SettingsCard>
             <SettingsRow
-              title={gt("Disconnect {name}", { name: p.name })}
-              description={gt(
-                "Remove this app’s connections from the host. Agents will no longer have access.",
-              )}
+              title={gt`Disconnect ${{ name: p.name }}`}
+              description={gt`Remove this app’s connections from the host. Agents will no longer have access.`}
             >
               <SourceButton
                 variant="destructive-ghost"
@@ -323,9 +321,9 @@ export function PluginAppPage(props: {
       )}
       <SourceConfirmDialog
         open={confirm}
-        title={gt("Disconnect {name}?", { name: p.name })}
-        description={gt("This removes the app connections from the host.")}
-        confirmLabel={gt("Disconnect")}
+        title={gt`Disconnect ${{ name: p.name }}?`}
+        description={gt`This removes the app connections from the host.`}
+        confirmLabel={gt`Disconnect`}
         pending={busy}
         error={error}
         onCancel={() => setConfirm(false)}
@@ -338,7 +336,7 @@ export function PluginAppPage(props: {
           });
           if (settled._tag === "Failure") {
             const cause = squashAtomCommandFailure(settled);
-            setError(cause instanceof Error ? cause.message : gt("Could not disconnect."));
+            setError(cause instanceof Error ? cause.message : gt`Could not disconnect.`);
           }
           setBusy(false);
         }}

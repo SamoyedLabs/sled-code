@@ -29,14 +29,14 @@ export function BotChannels(props: Props) {
     props.initiallyExpanded ?? props.initialChannelId !== undefined,
   );
   return (
-    <section aria-label={gt("Bot channels")} className="space-y-3">
+    <section aria-label={gt`Bot channels`} className="space-y-3">
       <Button
         variant="outline"
         size="sm"
         aria-expanded={expanded}
         onClick={() => setExpanded(!expanded)}
       >
-        {expanded ? gt("Close channels") : gt("Channels")}
+        {expanded ? gt`Close channels` : gt`Channels`}
       </Button>
       {expanded && <ChannelsPanel key={`${props.environmentId}:${props.hostId}`} {...props} />}
     </section>
@@ -98,7 +98,7 @@ function ChannelSettings({ controller }: { controller: Controller }) {
   return (
     <div className="space-y-3">
       <h3 className="text-base font-medium">
-        {edit.update ? gt("Channel settings") : gt("New channel")}
+        {edit.update ? gt`Channel settings` : gt`New channel`}
       </h3>
       <label className="block space-y-1 text-sm">
         <span>
@@ -170,14 +170,14 @@ function ChannelSettings({ controller }: { controller: Controller }) {
         <p className="text-sm text-muted-foreground">
           <T>
             <Var>{unavailable.length}</Var> unlisted{" "}
-            <Var>{unavailable.length === 1 ? gt("member is") : gt("members are")}</Var>
+            <Var>{unavailable.length === 1 ? gt`member is` : gt`members are`}</Var>
             <Var> </Var>
             retained. Changing visible members keeps them in this channel.
           </T>
         </p>
       )}
       <Choice
-        label={gt("Lead bot")}
+        label={gt`Lead bot`}
         value={edit.value.leadAgentId}
         empty="No lead"
         options={edit.value.members.map((member) => ({
@@ -211,7 +211,7 @@ function ChannelSettings({ controller }: { controller: Controller }) {
           disabled={disabled || controller.conflict || !edit.value.name.trim()}
           onClick={controller.save}
         >
-          {edit.update ? gt("Save settings") : gt("Create channel")}
+          {edit.update ? gt`Save settings` : gt`Create channel`}
         </Button>
         <Button
           variant="outline"
@@ -241,8 +241,8 @@ function TaskRow({ controller, task }: { controller: Controller; task: OpenbotCh
       <p className="text-sm font-medium">
         {task.ownerAgentId
           ? (controller.agents.find((agent) => agent.id === task.ownerAgentId)?.name ??
-            gt("Unlisted bot"))
-          : gt("Waiting for assignment")}{" "}
+            gt`Unlisted bot`)
+          : gt`Waiting for assignment`}{" "}
         · {task.state}
       </p>
       <p className="whitespace-pre-wrap break-words text-sm">{task.instruction}</p>
@@ -298,9 +298,7 @@ function TaskRow({ controller, task }: { controller: Controller; task: OpenbotCh
             disabled={disabled}
             onClick={() => {
               void confirm(
-                gt(
-                  "Cancel this task's run and all of its delegated tasks? The conversation stays available.",
-                ),
+                gt`Cancel this task's run and all of its delegated tasks? The conversation stays available.`,
               ).then((approved) => {
                 if (approved)
                   void controller.act({
@@ -319,7 +317,7 @@ function TaskRow({ controller, task }: { controller: Controller; task: OpenbotCh
       {actions.includes("reassign") && (
         <div className="space-y-2">
           <Choice
-            label={gt("Reassign task to")}
+            label={gt`Reassign task to`}
             value={assignee}
             options={options}
             empty="Choose a bot"
@@ -426,7 +424,7 @@ function ChannelsPanel({ environmentId, hostId, initialChannelId, initialTaskId 
       </ul>
       {controller.channels?.filter((item) => item.archived === archived).length === 0 && (
         <p className="text-sm text-muted-foreground">
-          {archived ? gt("No archived channels.") : gt("No channels yet.")}
+          {archived ? gt`No archived channels.` : gt`No channels yet.`}
         </p>
       )}
       <ChannelSettings controller={controller} />
@@ -443,7 +441,7 @@ function ChannelsPanel({ environmentId, hostId, initialChannelId, initialTaskId 
           )}
           <h3 className="text-base font-medium">
             {channel.name}
-            {channel.archived ? gt(" · archived") : ""}
+            {channel.archived ? gt` · archived` : ""}
           </h3>
           {channel.title && <p className="text-sm">{channel.title}</p>}
           {channel.instructions && (
@@ -477,7 +475,7 @@ function ChannelsPanel({ environmentId, hostId, initialChannelId, initialTaskId 
                 size="sm"
                 disabled={disabled || Boolean(controller.edit)}
                 onClick={() => {
-                  void confirm(gt("Archive this channel? Running work will pause.")).then(
+                  void confirm(gt`Archive this channel? Running work will pause.`).then(
                     (approved) => {
                       if (approved)
                         void controller.act({
@@ -496,12 +494,12 @@ function ChannelsPanel({ environmentId, hostId, initialChannelId, initialTaskId 
               size="sm"
               disabled={disabled || Boolean(controller.edit)}
               onClick={() => {
-                void confirm(
-                  gt("Delete this channel and its history? Active work will stop."),
-                ).then((approved) => {
-                  if (approved)
-                    void controller.act({ operation: "channel.delete", channelId: channel.id });
-                });
+                void confirm(gt`Delete this channel and its history? Active work will stop.`).then(
+                  (approved) => {
+                    if (approved)
+                      void controller.act({ operation: "channel.delete", channelId: channel.id });
+                  },
+                );
               }}
             >
               <T>Delete channel</T>
@@ -542,7 +540,7 @@ function ChannelsPanel({ environmentId, hostId, initialChannelId, initialTaskId 
               <li key={message.id} className="space-y-1">
                 <p className="text-xs text-muted-foreground">
                   {message.author.name} · {message.message.status}
-                  {message.superseded ? gt(" · earlier attempt") : ""}
+                  {message.superseded ? gt` · earlier attempt` : ""}
                 </p>
                 <p className="whitespace-pre-wrap break-words text-sm">{message.message.text}</p>
                 {message.message.attachments?.map((attachment) => (
@@ -571,7 +569,7 @@ function ChannelsPanel({ environmentId, hostId, initialChannelId, initialTaskId 
                   <Var>
                     {controller.messages
                       .find((message) => message.id === controller.reply)
-                      ?.message.text.slice(0, 160) ?? gt("an earlier message")}
+                      ?.message.text.slice(0, 160) ?? gt`an earlier message`}
                   </Var>
                 </T>
               </p>
@@ -581,7 +579,7 @@ function ChannelsPanel({ environmentId, hostId, initialChannelId, initialTaskId 
             </div>
           )}
           <Choice
-            label={gt("Send to")}
+            label={gt`Send to`}
             value={controller.recipient}
             options={members}
             empty="Lead or @mentions"

@@ -36,7 +36,7 @@ export function HostGeneralSettings({
       {capabilities.some((capability) =>
         ["host-timezone-v1", "agent-memory-limit-v1", "memory-review-v1"].includes(capability),
       ) && (
-        <SettingsSection title={gt("Bot defaults")}>
+        <SettingsSection title={gt`Bot defaults`}>
           <SettingsCard>
             {capabilities.includes("host-timezone-v1") && <TimezoneSetting actions={actions} />}
             {capabilities.includes("agent-memory-limit-v1") && <MemorySetting actions={actions} />}
@@ -63,7 +63,7 @@ function useSetting<T>(
       if (lock.current) return;
       const request = settingRequest(next, parameters);
       if (!request || !actions.can(request)) {
-        setError(gt("You need permission to manage this server setting."));
+        setError(gt`You need permission to manage this server setting.`);
         return;
       }
       lock.current = true;
@@ -75,7 +75,7 @@ function useSetting<T>(
       });
       if (settled._tag === "Failure") {
         const cause = squashAtomCommandFailure(settled);
-        setError(cause instanceof Error ? cause.message : gt("Could not load the server setting."));
+        setError(cause instanceof Error ? cause.message : gt`Could not load the server setting.`);
       }
       lock.current = false;
       setBusy(false);
@@ -99,11 +99,11 @@ function TimezoneSetting({ actions }: { actions: SettingsActions }) {
   if (c.value?.timezone && !zones.includes(c.value.timezone)) zones.unshift(c.value.timezone);
   return (
     <SettingsRow
-      title={gt("Timezone")}
+      title={gt`Timezone`}
       id={id}
       description={
         c.error ??
-        gt("New routines use this timezone when the message does not give the sender's timezone.")
+        gt`New routines use this timezone when the message does not give the sender's timezone.`
       }
     >
       {c.value && (
@@ -150,9 +150,9 @@ function MemorySetting({ actions }: { actions: SettingsActions }) {
   const choices = c.value ? [...new Set([c.value.limit, ...c.value.choices])] : [];
   return (
     <SettingsRow
-      title={gt("Memories per agent")}
+      title={gt`Memories per agent`}
       id={id}
-      description={c.error ?? gt("How many memories each agent on this server can keep.")}
+      description={c.error ?? gt`How many memories each agent on this server can keep.`}
     >
       {c.value && (
         <select
@@ -191,11 +191,11 @@ function MemoryReviewSetting({ actions }: { actions: SettingsActions }) {
   const choices = c.value ? [...new Set([c.value.interval, ...c.value.choices])] : [];
   return (
     <SettingsRow
-      title={gt("Memory review")}
+      title={gt`Memory review`}
       id={id}
       description={
         c.error ??
-        gt("How often agents on this server save lasting facts from their chats in the background.")
+        gt`How often agents on this server save lasting facts from their chats in the background.`
       }
     >
       {c.value && (
@@ -212,8 +212,8 @@ function MemoryReviewSetting({ actions }: { actions: SettingsActions }) {
           {choices.map((value) => (
             <option key={value} value={value}>
               {value === 0
-                ? gt("Off")
-                : gt("Every {value} {value2}", { value, value2: value === 1 ? "turn" : "turns" })}
+                ? gt`Off`
+                : gt`Every ${{ value }} ${{ value2: value === 1 ? "turn" : "turns" }}`}
             </option>
           ))}
         </select>

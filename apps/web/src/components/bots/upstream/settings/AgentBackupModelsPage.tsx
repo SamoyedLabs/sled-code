@@ -80,14 +80,12 @@ export function AgentBackupModelsPage({
           <p className="ui-text backup-models-intro" data-variant="body-sm" data-tone="secondary">
             <T>
               When <Var>{ownProvider}</Var> reaches its usage limit
-              <Var>{automatic ? gt(" or fails with a provider error") : ""}</Var> before{" "}
+              <Var>{automatic ? gt` or fails with a provider error` : ""}</Var> before{" "}
               <Var>{agentName}</Var> starts to write,<Var> </Var>
               <Var>
                 {automatic
-                  ? gt("{agentName} switches to the first available model in the order.", {
-                      agentName,
-                    })
-                  : gt("{agentName} asks you which model to use.", { agentName })}
+                  ? gt`${{ agentName }} switches to the first available model in the order.`
+                  : gt`${{ agentName }} asks you which model to use.`}
               </Var>
             </T>
           </p>
@@ -100,14 +98,14 @@ export function AgentBackupModelsPage({
                 <T>Ask before switching</T>
               </span>
               <SourceSwitch
-                label={gt("Ask before switching")}
+                label={gt`Ask before switching`}
                 checked={!automatic}
                 disabled={c.busy}
                 onChange={(ask) => void save(!ask, order)}
               />
             </div>
           </SettingsLinkGroup>
-          <SettingsLinkGroup title={gt("Order")} inset className="agent-settings-runtime-rows">
+          <SettingsLinkGroup title={gt`Order`} inset className="agent-settings-runtime-rows">
             {order.length === 0 ? (
               <p className="ui-text backup-models-empty" data-variant="body-sm" data-tone="muted">
                 <T>
@@ -115,7 +113,7 @@ export function AgentBackupModelsPage({
                 </T>
               </p>
             ) : (
-              <ol className="backup-models-list" aria-label={gt("Backup models, in order")}>
+              <ol className="backup-models-list" aria-label={gt`Backup models, in order`}>
                 {order.map((choice, index) => {
                   const model = models.find(
                     (model) => model.provider === choice.provider && model.id === choice.model,
@@ -147,7 +145,7 @@ export function AgentBackupModelsPage({
                         <SourceButton
                           variant="ghost"
                           size="xs"
-                          aria-label={gt("Move {model} up", { model: choice.model })}
+                          aria-label={gt`Move ${{ model: choice.model }} up`}
                           disabled={c.busy || index === 0}
                           onClick={() => move(index, -1)}
                         >
@@ -156,7 +154,7 @@ export function AgentBackupModelsPage({
                         <SourceButton
                           variant="ghost"
                           size="xs"
-                          aria-label={gt("Move {model} down", { model: choice.model })}
+                          aria-label={gt`Move ${{ model: choice.model }} down`}
                           disabled={c.busy || index === order.length - 1}
                           onClick={() => move(index, 1)}
                         >
@@ -165,7 +163,7 @@ export function AgentBackupModelsPage({
                         <SourceButton
                           variant="ghost"
                           size="xs"
-                          aria-label={gt("Remove {model}", { model: choice.model })}
+                          aria-label={gt`Remove ${{ model: choice.model }}`}
                           disabled={c.busy}
                           onClick={() =>
                             void save(
@@ -184,7 +182,7 @@ export function AgentBackupModelsPage({
             )}
             <select
               className="ui-native-select"
-              aria-label={gt("Add backup model")}
+              aria-label={gt`Add backup model`}
               value=""
               disabled={c.busy || order.length >= 8 || models.length === 0}
               onChange={(event) => {

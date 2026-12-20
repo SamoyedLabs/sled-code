@@ -226,11 +226,9 @@ export function BotUsageLimitsButton({
       <BotGlass>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={gt("Plan limits, {value}", {
-            value: rows.map((row) => `${providerName(row.id)} ${row.remaining}% left`).join(", "),
-          })}
+          accessibilityLabel={gt`Plan limits, ${{ value: rows.map((row) => `${providerName(row.id)} ${row.remaining}% left`).join(", ") }}`}
           accessibilityState={{ disabled: offline }}
-          accessibilityHint={offline ? gt("Last reading before the host disconnected") : undefined}
+          accessibilityHint={offline ? gt`Last reading before the host disconnected` : undefined}
           disabled={offline}
           onPress={() => setShowDetails(true)}
           className="h-11 min-w-11 flex-row items-center justify-center gap-0.5 px-1 active:opacity-60"
@@ -242,7 +240,7 @@ export function BotUsageLimitsButton({
         </Pressable>
       </BotGlass>
       {!offline && showDetails && (
-        <Sheet title={gt("Plan limits")} onClose={() => setShowDetails(false)}>
+        <Sheet title={gt`Plan limits`} onClose={() => setShowDetails(false)}>
           <ScreenScrollView
             contentInsetAdjustmentBehavior="automatic"
             contentContainerClassName="px-5 py-4"
@@ -276,7 +274,7 @@ function PlanLimitList({ rows, showTitle = true }: { rows: LimitRow[]; showTitle
   });
   return (
     <SettingsSection
-      title={showTitle ? gt("Plan limits") : undefined}
+      title={showTitle ? gt`Plan limits` : undefined}
       footer="Current provider limits are independent of the report dates."
     >
       {rows.map((row) => (
@@ -306,11 +304,7 @@ function PlanLimitList({ rows, showTitle = true }: { rows: LimitRow[]; showTitle
                   className="h-1.5 justify-center"
                   accessible
                   accessibilityRole="progressbar"
-                  accessibilityLabel={gt("{label}, {remaining}% left{value}", {
-                    label: window.label,
-                    remaining,
-                    value: pace === null ? "" : `, even pace ${Math.round(pace)}%`,
-                  })}
+                  accessibilityLabel={gt`${{ label: window.label }}, ${{ remaining }}% left${{ value: pace === null ? "" : `, even pace ${Math.round(pace)}%` }}`}
                   accessibilityValue={{ min: 0, max: 100, now: remaining }}
                 >
                   <View className="h-full overflow-hidden rounded-full">

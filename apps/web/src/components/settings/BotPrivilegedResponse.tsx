@@ -82,7 +82,7 @@ function ResponseForm({ scope, spec, available, current, execute }: Props) {
       values,
     });
     if (!response) {
-      setStatus(gt("Check the required fields."));
+      setStatus(gt`Check the required fields.`);
       return;
     }
     inFlight.current = true;
@@ -93,22 +93,22 @@ function ResponseForm({ scope, spec, available, current, execute }: Props) {
     let attempted = false;
     const settled = await settlePromise(async () => {
       if (!(await active.prepare())) {
-        setStatus(gt("This request is no longer available. Reopen the current request."));
+        setStatus(gt`This request is no longer available. Reopen the current request.`);
         return;
       }
       attempted = true;
       const result = await active.submit(response);
       setStatus(
         result?.status === "answered"
-          ? gt("Response delivered.")
-          : gt("Delivery is not confirmed. Check the result before taking further action."),
+          ? gt`Response delivered.`
+          : gt`Delivery is not confirmed. Check the result before taking further action.`,
       );
     });
     if (settled._tag === "Failure") {
       setStatus(
         attempted
-          ? gt("Delivery is not confirmed. Check the result before taking further action.")
-          : gt("This request is unavailable. Your fields were cleared."),
+          ? gt`Delivery is not confirmed. Check the result before taking further action.`
+          : gt`This request is unavailable. Your fields were cleared.`,
       );
     }
     inFlight.current = false;
@@ -121,7 +121,7 @@ function ResponseForm({ scope, spec, available, current, execute }: Props) {
       onValueChange={(value) => setValues((old) => ({ ...old, [id]: value ?? "" }))}
     >
       <SelectTrigger id={`${inputId}-${id}`} aria-label={label}>
-        <SelectValue placeholder={gt("Choose…")} />
+        <SelectValue placeholder={gt`Choose…`} />
       </SelectTrigger>
       <SelectContent>
         {entries.map((option) => (
@@ -134,7 +134,7 @@ function ResponseForm({ scope, spec, available, current, execute }: Props) {
   );
   return (
     <form
-      aria-label={gt("Secure response")}
+      aria-label={gt`Secure response`}
       className="flex min-w-0 max-w-lg flex-col gap-3 rounded-xl border border-border/60 bg-card p-4"
       onSubmit={send}
       autoComplete="off"
@@ -240,10 +240,10 @@ function ResponseForm({ scope, spec, available, current, execute }: Props) {
         )}
         <Button type="submit" disabled={disabled || (spec.type === "confirm" && !action)}>
           {phase === "submitting"
-            ? gt("Sending…")
+            ? gt`Sending…`
             : spec.type === "form"
-              ? (spec.submit ?? gt("Save securely"))
-              : gt("Confirm and submit")}
+              ? (spec.submit ?? gt`Save securely`)
+              : gt`Confirm and submit`}
         </Button>
       </div>
       <p className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
@@ -263,11 +263,11 @@ function ResponseForm({ scope, spec, available, current, execute }: Props) {
               .then((result) =>
                 setStatus(
                   result?.status === "answered"
-                    ? gt("Response delivered.")
-                    : gt("Delivery is not confirmed."),
+                    ? gt`Response delivered.`
+                    : gt`Delivery is not confirmed.`,
                 ),
               )
-              .catch(() => setStatus(gt("Result unavailable.")))
+              .catch(() => setStatus(gt`Result unavailable.`))
           }
         >
           <T>Check result</T>

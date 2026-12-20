@@ -43,9 +43,7 @@ export function BotIncomingShare({
     const result = await settlePromise(action);
     if (result._tag === "Failure") {
       setError(
-        gt(
-          "The last action did not complete. Your share is retained; follow the recovery status below.",
-        ),
+        gt`The last action did not complete. Your share is retained; follow the recovery status below.`,
       );
     }
     setBusy(false);
@@ -74,22 +72,22 @@ export function BotIncomingShare({
       {error && <AppText accessibilityRole="alert">{error}</AppText>}
       <View className="flex-row flex-wrap gap-2">
         <Button
-          label={gt("Stage attachments")}
+          label={gt`Stage attachments`}
           disabled={busy || !recovery.canStage}
           onPress={() => void act(controller.stage)}
         />
         <Button
-          label={gt("Send")}
+          label={gt`Send`}
           disabled={busy || !recovery.canSend}
           onPress={() => void act(controller.send)}
         />
         <Button
-          label={gt("Reconcile operation")}
+          label={gt`Reconcile operation`}
           disabled={busy || !recovery.canReconcile}
           onPress={() => void act(controller.reconcile)}
         />
         <Button
-          label={gt("Cancel staging")}
+          label={gt`Cancel staging`}
           disabled={
             busy ||
             recovery.reason === "session-mismatch" ||

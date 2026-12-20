@@ -39,12 +39,8 @@ export function useBotCatalog(actions: CatalogActions) {
       }
       setError(
         mutation
-          ? gt(
-              "Host outcome unknown. Refresh host status and installed agents before deciding whether to retry.",
-            )
-          : gt(
-              "Registry unavailable. Check host support for acp-registry-v1, host admin role and Sled permissions, then refresh.",
-            ),
+          ? gt`Host outcome unknown. Refresh host status and installed agents before deciding whether to retry.`
+          : gt`Registry unavailable. Check host support for acp-registry-v1, host admin role and Sled permissions, then refresh.`,
       );
     }
     lock.current = false;

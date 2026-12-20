@@ -10,7 +10,7 @@ export function BotChannelGrants(props: ChannelGrantsProps) {
   return (
     <section
       className="space-y-3 rounded-md border p-3"
-      aria-label={gt("Background coding permission")}
+      aria-label={gt`Background coding permission`}
       aria-busy={vm.busy}
     >
       <p className="text-sm font-medium">
@@ -38,7 +38,7 @@ export function BotChannelGrants(props: ChannelGrantsProps) {
             if (value === "routine" || value === "agent") vm.setKind(value);
           }}
         >
-          <SelectTrigger aria-label={gt("Request source")}>
+          <SelectTrigger aria-label={gt`Request source`}>
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -52,14 +52,14 @@ export function BotChannelGrants(props: ChannelGrantsProps) {
         </Select>
       </label>
       <label className="block space-y-1 text-sm">
-        <span>{vm.kind === "routine" ? gt("Channel routine") : gt("Requesting bot")}</span>
+        <span>{vm.kind === "routine" ? gt`Channel routine` : gt`Requesting bot`}</span>
         <Select
           value={vm.requester || "__none"}
           disabled={disabled}
           onValueChange={(value) => vm.setRequester(value === "__none" ? "" : (value ?? ""))}
         >
           <SelectTrigger
-            aria-label={vm.kind === "routine" ? gt("Channel routine") : gt("Requesting bot")}
+            aria-label={vm.kind === "routine" ? gt`Channel routine` : gt`Requesting bot`}
           >
             <SelectValue />
           </SelectTrigger>
@@ -106,8 +106,8 @@ export function BotChannelGrants(props: ChannelGrantsProps) {
           <p>
             {grant.requesterKind}: {grant.requesterId} ·{" "}
             {grant.revoked
-              ? gt("Revoked")
-              : gt("Expires {value}", { value: new Date(grant.expiresAt).toLocaleString() })}
+              ? gt`Revoked`
+              : gt`Expires ${{ value: new Date(grant.expiresAt).toLocaleString() }}`}
           </p>
           <p className="text-muted-foreground">
             <T>

@@ -51,12 +51,12 @@ export function useNewThreadAttachments(
   ) => {
     if (lock.current || (disabled && notify) || !canUpload || !files.length) return;
     if (selectedCount + files.length > 10) {
-      setError(gt("Choose up to 10 files for the first message."));
+      setError(gt`Choose up to 10 files for the first message.`);
       return;
     }
     const connection = readPreparedConnection(environmentId);
     if (!connection) {
-      setError(gt("Reconnect before adding files."));
+      setError(gt`Reconnect before adding files.`);
       return;
     }
     lock.current = true;
@@ -86,7 +86,7 @@ export function useNewThreadAttachments(
                 try: (signal) => {
                   const onAbort = () => abort.abort();
                   signal.addEventListener("abort", onAbort, { once: true });
-                  // @effect-diagnostics-next-line globalFetchInEffect:off
+                  // oxlint-disable-next-line effecttsgo/global-fetch-in-effect -- The browser sends the file directly to its signed upload URL.
                   return fetch(url, {
                     method: "POST",
                     body: file,
@@ -148,7 +148,7 @@ export function useNewThreadAttachments(
         setError(
           cause instanceof Error
             ? cause.message
-            : gt("The file upload could not be confirmed. Check Files before uploading again."),
+            : gt`The file upload could not be confirmed. Check Files before uploading again.`,
         );
     }
     lock.current = false;

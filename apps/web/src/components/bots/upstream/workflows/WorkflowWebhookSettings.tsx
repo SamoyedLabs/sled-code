@@ -139,7 +139,7 @@ function WebhookSettings({
           <code className="wfn-row-value wfn-row-code">{config.webhookUrl}</code>
           <button
             type="button"
-            aria-label={gt("Copy webhook address")}
+            aria-label={gt`Copy webhook address`}
             onClick={() => copy(config.webhookUrl!)}
           >
             <Copy size={13} />
@@ -159,12 +159,12 @@ function WebhookSettings({
       >
         <RefreshCw size={13} />
         {!savedGraph
-          ? gt("Save changes to manage webhook")
+          ? gt`Save changes to manage webhook`
           : busy
-            ? gt("Creating signing secret…")
+            ? gt`Creating signing secret…`
             : config?.configured
-              ? gt("Regenerate signing secret")
-              : gt("Create webhook")}
+              ? gt`Regenerate signing secret`
+              : gt`Create webhook`}
       </button>
       {secret && (
         <div className="wfn-settings-block">
@@ -172,12 +172,12 @@ function WebhookSettings({
             <T>Copy this signing secret now. It is shown once.</T>
           </p>
           <code>{secret}</code>
-          <button type="button" aria-label={gt("Copy signing secret")} onClick={() => copy(secret)}>
+          <button type="button" aria-label={gt`Copy signing secret`} onClick={() => copy(secret)}>
             <Copy size={13} />
           </button>
           <button
             type="button"
-            aria-label={gt("Dismiss signing secret")}
+            aria-label={gt`Dismiss signing secret`}
             onClick={() => setSecret(null)}
           >
             <X size={13} />

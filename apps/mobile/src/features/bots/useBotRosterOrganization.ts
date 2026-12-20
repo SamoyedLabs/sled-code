@@ -249,7 +249,7 @@ export function useBotRosterOrganization({ environmentId, hostId, online, cacheS
     try {
       await action();
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : gt("Could not update this roster."));
+      setError(cause instanceof Error ? cause.message : gt`Could not update this roster.`);
     }
     lock.current = false;
     setBusy(false);

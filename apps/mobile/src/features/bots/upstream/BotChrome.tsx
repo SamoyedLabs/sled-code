@@ -104,7 +104,7 @@ export function BotCodeButton({ onPress }: { onPress: () => void }) {
     <BotGlass>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={gt("Return to Code")}
+        accessibilityLabel={gt`Return to Code`}
         onPress={onPress}
         style={({ pressed }) => ({
           minHeight: 44,

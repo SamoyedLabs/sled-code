@@ -4,9 +4,9 @@ The Openbot integration is under development. It provides an opt-in managed host
 
 ## Enable a development host
 
-Use an isolated Sled development home, following [development setup](development.md). Set `T3CODE_OPENBOT_EXECUTABLE` in the backend environment to the absolute path of an Openbot executable. On macOS this is the executable inside the app bundle, rather than the `.app` directory. No executable is downloaded automatically.
+Use an isolated Sled development home, following [development setup](00_development.md). Set `T3CODE_OPENBOT_EXECUTABLE` in the backend environment to the absolute path of an Openbot executable. On macOS this is the executable inside the app bundle, rather than the `.app` directory. No executable is downloaded automatically.
 
-The launch and local Team API contracts target Openbot v0.60.0, commit `0c7753fa622c38419939cd230657f40e5883d098`. The packaged macOS arm64 release has been exercised with an isolated development profile. Other runtime platforms still require verification; Linux hosting retains upstream's Electron/display requirements.
+The verified baseline is Openbot v0.60.0. The [v2 integration](../../apps/server/src/openbot/upstream/integration/sled-integration-v2.json) targets v0.92.0 and uses the upstream Team API's protocol 9 compatibility mode. Keep this candidate on an isolated profile until packaged startup, upgrade and rollback checks pass. The v1 patch remains available for rebuilding the baseline. Linux hosting requires an Electron display.
 
 Sled places the engine profile and agent workspace beneath its own state directory at `openbot/profile` and `openbot/agents`. The owner credential is generated once in Sled's server secret store. Keep the profile and that credential together when moving or backing up development state. Do not point the engine at an existing Openbot profile.
 

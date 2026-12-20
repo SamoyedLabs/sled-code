@@ -22,14 +22,14 @@ export function BotUsageDateRange({
     <Host colorScheme={themeAppearance} matchContents={{ vertical: true }}>
       <VStack spacing={12}>
         <DatePicker
-          title={gt("Start date")}
+          title={gt`Start date`}
           selection={start}
           range={{ end: today }}
           onDateChange={onStart}
           modifiers={[datePickerStyle("compact")]}
         />
         <DatePicker
-          title={gt("End date")}
+          title={gt`End date`}
           selection={end}
           range={{ end: today }}
           onDateChange={onEnd}

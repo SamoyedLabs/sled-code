@@ -38,7 +38,7 @@ export function BotRoutineCanvas({
       .map((agent) => ({ key: `agent:${agent.id}`, label: agent.name, kind: "Bot" })),
     ...canvas.routines.map((flow) => ({
       key: `routine:${flow.routine.id}`,
-      label: flow.routine.name || gt("Untitled routine"),
+      label: flow.routine.name || gt`Untitled routine`,
       kind: flow.routine.active ? "Scheduled" : "Paused",
     })),
   ].map((node, index) => ({
@@ -80,7 +80,7 @@ export function BotRoutineCanvas({
     <div className="overflow-hidden rounded-xl border bg-muted/10">
       <svg
         role="group"
-        aria-label={gt("Routine canvas")}
+        aria-label={gt`Routine canvas`}
         viewBox={`${left} ${top} ${width} ${height}`}
         className="min-h-80 w-full touch-none"
       >
@@ -111,10 +111,7 @@ export function BotRoutineCanvas({
               key={node.key}
               role="button"
               tabIndex={0}
-              aria-label={gt("{kind}: {label}. Use arrow keys to move.", {
-                kind: node.kind,
-                label: node.label,
-              })}
+              aria-label={gt`${{ kind: node.kind }}: ${{ label: node.label }}. Use arrow keys to move.`}
               transform={`translate(${p.x} ${p.y})`}
               className="cursor-grab outline-none focus-visible:stroke-primary"
               onClick={() => onSelect(node.key)}
@@ -198,8 +195,8 @@ export function BotRoutineCanvas({
       </svg>
       <p className="border-t px-4 py-2 text-xs text-muted-foreground">
         {disabled
-          ? gt("View your routines and connected bots.")
-          : gt("Drag a card to arrange it. Select a card to edit its connections below.")}
+          ? gt`View your routines and connected bots.`
+          : gt`Drag a card to arrange it. Select a card to edit its connections below.`}
       </p>
     </div>
   );

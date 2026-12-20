@@ -59,9 +59,7 @@ export function useBotData(actions: DataActions) {
       }
     })().catch(() =>
       setError(
-        gt(
-          "The data request failed or returned unsupported data. Check host support, account and permissions; refresh before retrying.",
-        ),
+        gt`The data request failed or returned unsupported data. Check host support, account and permissions; refresh before retrying.`,
       ),
     );
     lock.current = false;
@@ -76,7 +74,7 @@ export function useBotData(actions: DataActions) {
     setPending,
     refreshTables: () => void run({ operation: "tables.list" }),
     refreshSites: () => void run({ operation: "sites.list" }),
-    openFailed: () => setError(gt("The device could not open this site link.")),
+    openFailed: () => setError(gt`The device could not open this site link.`),
     confirmDelete: () => {
       if (pending) void run(pending);
     },

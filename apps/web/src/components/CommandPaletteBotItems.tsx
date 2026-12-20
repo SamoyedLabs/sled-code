@@ -126,7 +126,7 @@ export function useBotCommandPaletteGroups(
   actions.splice(3, 0, {
     kind: "action",
     value: "bot-action:new-group",
-    title: gt("New group chat"),
+    title: gt`New group chat`,
     searchTerms: ["new", "group", "chat", "gc", "bots"],
     icon: <MessagesSquareIcon className="size-4" />,
     run: () => go("chats", { botCreate: "group" }),
@@ -136,7 +136,7 @@ export function useBotCommandPaletteGroups(
       kind: "action",
       value: `bot:${agent.id}`,
       title: agent.name,
-      description: gt("Bot conversation"),
+      description: gt`Bot conversation`,
       searchTerms: [agent.name, "bot", "chat"],
       icon: <SourceAgentAvatar agent={agent} size={24} />,
       run: () => go("chats", { botAgent: agent.id }),
@@ -145,7 +145,7 @@ export function useBotCommandPaletteGroups(
       kind: "action",
       value: `bot-channel:${channel.id}`,
       title: channel.name,
-      description: gt("Group conversation"),
+      description: gt`Group conversation`,
       searchTerms: [channel.name, "group", "chat", "bots"],
       icon: <MessagesSquareIcon className="size-4" />,
       run: () => go("chats", { botChannel: channel.id }),
@@ -156,10 +156,8 @@ export function useBotCommandPaletteGroups(
       ? messagePage.value.results.map((hit): CommandPaletteActionItem => ({
           kind: "action",
           value: `bot-message:${hit.agentId}:${hit.message.id}`,
-          title: hit.message.text.slice(0, 100) || gt("Bot message"),
-          description: gt("Bot message · {value}", {
-            value: agentList.find((agent) => agent.id === hit.agentId)?.name ?? "Conversation",
-          }),
+          title: hit.message.text.slice(0, 100) || gt`Bot message`,
+          description: gt`Bot message · ${{ value: agentList.find((agent) => agent.id === hit.agentId)?.name ?? "Conversation" }}`,
           searchTerms: [query, hit.message.text],
           icon: <MessagesSquareIcon className="size-4" />,
           run: () =>
@@ -175,7 +173,7 @@ export function useBotCommandPaletteGroups(
           kind: "action",
           value: `bot-file:${hit.agentId}:${hit.messageId}:${hit.attachment.id}`,
           title: hit.attachment.name,
-          description: gt("Bot attachment · Open source message"),
+          description: gt`Bot attachment · Open source message`,
           searchTerms: [query, hit.attachment.name],
           icon: <SearchIcon className="size-4" />,
           run: () =>
@@ -191,8 +189,8 @@ export function useBotCommandPaletteGroups(
           {
             kind: "action" as const,
             value: "bot-search-error",
-            title: gt("Some bot search results could not load"),
-            description: gt("Check the selected host connection and search permissions."),
+            title: gt`Some bot search results could not load`,
+            description: gt`Check the selected host connection and search permissions.`,
             searchTerms: [query],
             icon: <SearchIcon className="size-4" />,
             disabled: true,
@@ -202,17 +200,17 @@ export function useBotCommandPaletteGroups(
       : []),
   ];
   return [
-    { value: "bot-actions", label: gt("Bots"), items: actions },
+    { value: "bot-actions", label: gt`Bots`, items: actions },
     ...(routines.items.length
       ? [
           {
             value: "bot-routines",
-            label: gt("Bot routines"),
+            label: gt`Bot routines`,
             items: routines.items.map((routine) => ({
               kind: "action" as const,
               value: `bot-routine:${routine.agentId ?? routine.channelId}:${routine.id}`,
               title: routine.name,
-              description: gt("Routine · {detail}", { detail: routine.detail }),
+              description: gt`Routine · ${{ detail: routine.detail }}`,
               searchTerms: [routine.name, routine.detail, "routine", "schedule"],
               icon: <Repeat2Icon className="size-4" />,
               run: () =>
@@ -229,10 +227,10 @@ export function useBotCommandPaletteGroups(
         ]
       : []),
     ...(content.length
-      ? [{ value: "bot-content", label: gt("Bot messages & files"), items: content }]
+      ? [{ value: "bot-content", label: gt`Bot messages & files`, items: content }]
       : []),
     ...(conversations.length
-      ? [{ value: "bot-conversations", label: gt("Bot conversations"), items: conversations }]
+      ? [{ value: "bot-conversations", label: gt`Bot conversations`, items: conversations }]
       : []),
   ];
 }

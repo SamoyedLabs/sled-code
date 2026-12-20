@@ -9,8 +9,8 @@ export function RemoteDesktopRouteScreen() {
     <View className="flex-1 items-center justify-center bg-screen p-6">
       <AppText>
         {Platform.OS === "ios"
-          ? gt("Install a native build with remote desktop support.")
-          : gt("Remote desktop currently supports iPhone and iPad.")}
+          ? gt`Install a native build with remote desktop support.`
+          : gt`Remote desktop currently supports iPhone and iPad.`}
       </AppText>
     </View>
   );

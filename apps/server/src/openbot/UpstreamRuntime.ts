@@ -1,5 +1,5 @@
 import type { VerifiedCompatibilityEvidence } from "./CompatibilityEvidence.ts";
-// @effect-diagnostics nodeBuiltinImport:off -- Node crypto hashes streamed release artifacts without buffering them in memory.
+// oxlint-disable effecttsgo/node-builtin-import -- Node crypto hashes streamed release artifacts without buffering them in memory.
 import * as NodeCrypto from "node:crypto";
 import {
   OpenbotRuntimeVersion,
@@ -38,8 +38,8 @@ export class UpstreamRuntimeError extends Schema.TaggedError<UpstreamRuntimeErro
 
 const BASELINE_VERSION = "v0.60.0";
 const BASELINE_COMMIT = "0c7753fa622c38419939cd230657f40e5883d098";
-const API = "https://api.github.com/repos/nightly-labs/openbot";
-const REPOSITORY = "https://github.com/nightly-labs/openbot";
+const API = "https://api.github.com/repos/openbot-hub/openbot";
+const REPOSITORY = "https://github.com/openbot-hub/openbot";
 const MAX_JSON = 2_097_152;
 const MAX_ARTIFACT = 1_073_741_824;
 const Commit = Schema.String.check(Schema.isPattern(/^[a-f0-9]{40}$/));

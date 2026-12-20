@@ -139,9 +139,7 @@ export function useBotConversationPanel(
     setBusy(false);
     if (settled._tag === "Failure" || settled.value._tag === "Failure") {
       setError(
-        gt(
-          "The host refused the change or the connection was lost. Retry or release an uncertain edit before starting another.",
-        ),
+        gt`The host refused the change or the connection was lost. Retry or release an uncertain edit before starting another.`,
       );
       return null;
     }
@@ -162,7 +160,7 @@ export function useBotConversationPanel(
       : { operation: "conversation.markRead", agentId, throughMessageId };
     const result = await settlePromise(() => write({ environmentId, input: { hostId, request } }));
     if (result._tag === "Failure" || result.value._tag === "Failure") {
-      setError(gt("Could not update the read status. Use Mark read to retry."));
+      setError(gt`Could not update the read status. Use Mark read to retry.`);
       return false;
     }
     history.refresh();
@@ -187,9 +185,7 @@ export function useBotConversationPanel(
         : null;
     if (!delivery) {
       setError(
-        gt(
-          "The edit could not be confirmed. Retry its begin or release it before editing another message.",
-        ),
+        gt`The edit could not be confirmed. Retry its begin or release it before editing another message.`,
       );
       return null;
     }
@@ -227,7 +223,7 @@ export function useBotConversationPanel(
         return;
       }
       if (!draft || !selectableDraft(scope, target, draft)) {
-        setError(gt("Refresh Files to reconcile this draft before sending."));
+        setError(gt`Refresh Files to reconcile this draft before sending.`);
         return;
       }
       const ids = draft.batchAttachmentIds ?? selectedDraftIds;
@@ -239,7 +235,7 @@ export function useBotConversationPanel(
             ),
         )
       ) {
-        setError(gt("Refresh Files before selecting this batch."));
+        setError(gt`Refresh Files before selecting this batch.`);
         return;
       }
       const attempt = fileAttempt ?? {
@@ -280,9 +276,7 @@ export function useBotConversationPanel(
         setText("");
       } else
         setError(
-          gt(
-            "File acceptance is uncertain. Retry this same selection and original text, or reconcile in Files. Selection is not delivery.",
-          ),
+          gt`File acceptance is uncertain. Retry this same selection and original text, or reconcile in Files. Selection is not delivery.`,
         );
       return;
     }
@@ -410,7 +404,7 @@ export function useBotConversationPanel(
       }),
     );
     if (settled._tag === "Failure" || settled.value._tag === "Failure") {
-      setError(gt("Could not load older messages from the selected host."));
+      setError(gt`Could not load older messages from the selected host.`);
     } else {
       const value = botConversationPage(settled.value.value);
       if (value && latest && value.agentId === agentId && value.threadId === latest.threadId) {
@@ -494,10 +488,10 @@ export function useBotConversationPanel(
       history.error ??
       queueQuery.error ??
       (taskId && snapshot && queueQuery.data !== null && taskQueueChoices === null
-        ? gt("The task queue could not be matched to this conversation.")
+        ? gt`The task queue could not be matched to this conversation.`
         : null) ??
       (history.data !== null && !snapshot
-        ? gt("The host returned an unsupported conversation format.")
+        ? gt`The host returned an unsupported conversation format.`
         : null),
     readState: snapshot?.agentId === agentId ? snapshot.readState : undefined,
     references: Object.fromEntries(

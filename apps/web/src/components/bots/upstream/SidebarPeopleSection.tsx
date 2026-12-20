@@ -49,7 +49,7 @@ export function SidebarPeopleSection({
     <section
       className="sidebar-chat-group sidebar-section"
       data-section-id="people"
-      aria-label={gt("People")}
+      aria-label={gt`People`}
     >
       <header>
         <button

@@ -126,7 +126,7 @@ function HostStorage(props: SourceHostStorageProps) {
     if (settled._tag === "Failure") {
       const cause = squashAtomCommandFailure(settled);
       if (alive.current && currentScan())
-        setError(cause instanceof Error ? cause.message : gt("Could not measure storage."));
+        setError(cause instanceof Error ? cause.message : gt`Could not measure storage.`);
       throw cause;
     }
   };
@@ -213,7 +213,7 @@ function HostStorage(props: SourceHostStorageProps) {
       await fileAction(file, kind);
     } catch (cause) {
       if (alive.current)
-        setError(cause instanceof Error ? cause.message : gt("Could not open the file."));
+        setError(cause instanceof Error ? cause.message : gt`Could not open the file.`);
       if (kind === "delete") throw cause;
     }
   };
@@ -222,7 +222,7 @@ function HostStorage(props: SourceHostStorageProps) {
       <StorageOverview
         hostName={props.hostName ?? hostId}
         state={!canRead || error ? "error" : loading || !usage ? "scanning" : "ready"}
-        error={canRead ? error : gt("You do not have permission to view this host’s storage.")}
+        error={canRead ? error : gt`You do not have permission to view this host’s storage.`}
         usage={canRead ? usage : null}
         agents={agents}
         renderAvatar={(id) => {

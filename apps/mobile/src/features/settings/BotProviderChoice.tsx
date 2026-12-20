@@ -39,8 +39,8 @@ export function BotProviderChoice({
         <T>Provider</T>
       </Text>
       <Menu
-        title={gt("Bot provider")}
-        accessibilityLabel={gt("Choose bot provider")}
+        title={gt`Bot provider`}
+        accessibilityLabel={gt`Choose bot provider`}
         actions={options.map((option) => ({
           id: option.id,
           title: option.name,
@@ -54,7 +54,7 @@ export function BotProviderChoice({
       >
         <ControlPill
           label={
-            options.find((option) => option.id === value.provider)?.name ?? gt("Choose a provider")
+            options.find((option) => option.id === value.provider)?.name ?? gt`Choose a provider`
           }
           disabled={disabled || options.length === 0}
           variant="pill"
@@ -70,8 +70,8 @@ export function BotProviderChoice({
         <T>Model</T>
       </Text>
       <Menu
-        title={gt("Bot model")}
-        accessibilityLabel={gt("Choose bot model")}
+        title={gt`Bot model`}
+        accessibilityLabel={gt`Choose bot model`}
         actions={modelOptions.map((model) => ({
           id: model.id,
           title: model.name,
@@ -84,7 +84,7 @@ export function BotProviderChoice({
         }}
       >
         <ControlPill
-          label={selected?.name ?? gt("Choose a model")}
+          label={selected?.name ?? gt`Choose a model`}
           disabled={disabled || !value.provider || modelOptions.length === 0}
           variant="pill"
         />
@@ -103,14 +103,12 @@ export function BotProviderChoice({
             <T>Reasoning effort</T>
           </Text>
           <Menu
-            title={gt("Reasoning effort")}
-            accessibilityLabel={gt("Choose bot reasoning effort")}
+            title={gt`Reasoning effort`}
+            accessibilityLabel={gt`Choose bot reasoning effort`}
             actions={[
               {
                 id: HOST_DEFAULT,
-                title: gt("Host default ({defaultReasoningEffort})", {
-                  defaultReasoningEffort: selected.defaultReasoningEffort,
-                }),
+                title: gt`Host default (${{ defaultReasoningEffort: selected.defaultReasoningEffort }})`,
                 state: value.reasoningEffort === null ? "on" : undefined,
                 attributes: { disabled },
               },
@@ -133,9 +131,7 @@ export function BotProviderChoice({
             <ControlPill
               label={
                 value.reasoningEffort ??
-                gt("Host default ({defaultReasoningEffort})", {
-                  defaultReasoningEffort: selected.defaultReasoningEffort,
-                })
+                gt`Host default (${{ defaultReasoningEffort: selected.defaultReasoningEffort }})`
               }
               disabled={disabled}
               variant="pill"

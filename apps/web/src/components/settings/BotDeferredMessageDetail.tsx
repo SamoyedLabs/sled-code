@@ -63,7 +63,7 @@ export function BotDeferredMessageDetail({
       : null;
   return (
     <details onToggle={(event) => setExpanded(event.currentTarget.open)}>
-      <summary>{field === "text" ? gt("Read full message") : field}</summary>
+      <summary>{field === "text" ? gt`Read full message` : field}</summary>
       {query.error && (
         <div role="alert">
           <p>

@@ -9,9 +9,9 @@ import { SLED_PRODUCT_NAME, resolveMobileStageLabel } from "../lib/mobileBrandin
 
 const appVariant = Constants.expoConfig?.extra?.appVariant;
 const stageLabels = {
-  Dev: msg("Dev", { $context: "app release stage badge" }),
-  Nightly: msg("Nightly", { $context: "app release stage badge" }),
-  Beta: msg("Beta", { $context: "app release stage badge" }),
+  Dev: msg({ context: "app release stage badge" })`Dev`,
+  Nightly: msg({ context: "app release stage badge" })`Nightly`,
+  Beta: msg({ context: "app release stage badge" })`Beta`,
 };
 const DEFAULT_STAGE_LABEL = stageLabels[resolveMobileStageLabel(appVariant)];
 
@@ -19,7 +19,7 @@ export function BrandMark(props: { readonly compact?: boolean; readonly stageLab
   const m = useMessages();
   const compact = props.compact ?? false;
   const iconSize = compact ? 32 : 44;
-  const stageLabel = props.stageLabel ?? m(DEFAULT_STAGE_LABEL);
+  const stageLabel = props.stageLabel ?? (DEFAULT_STAGE_LABEL ? m(DEFAULT_STAGE_LABEL) : null);
 
   return (
     <View className="flex-row items-center gap-3">

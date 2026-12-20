@@ -29,8 +29,8 @@ export function useBotGroupAttachments(
       file = await upload.pick(recipient, source);
     } catch {
       Dialog.alert(
-        gt("Could not attach the file"),
-        gt("Try a supported file and check the host connection."),
+        gt`Could not attach the file`,
+        gt`Try a supported file and check the host connection.`,
       );
       return;
     }
@@ -69,10 +69,7 @@ export function useBotGroupAttachments(
         setAttempt(null);
         return true;
       }
-      Dialog.alert(
-        gt("Attachment delivery unconfirmed"),
-        gt("Tap Send to retry the same message."),
-      );
+      Dialog.alert(gt`Attachment delivery unconfirmed`, gt`Tap Send to retry the same message.`);
       return false;
     })().finally(() => {
       lock.current = false;

@@ -64,7 +64,7 @@ export function AccountLogo() {
       data-interactive="true"
       data-variant="production"
       viewBox={`0 0 ${APP_LOGO_SIZE} ${APP_LOGO_SIZE}`}
-      aria-label={gt("Animate OpenBot logo")}
+      aria-label={gt`Animate OpenBot logo`}
       role="button"
       tabIndex={0}
       onClick={click}

@@ -567,7 +567,7 @@ function Accounts({
     try {
       await action();
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : gt("Account change failed."));
+      setError(cause instanceof Error ? cause.message : gt`Account change failed.`);
     }
   };
   const name = (id: string) => providerAccountName(t, accounts, id);

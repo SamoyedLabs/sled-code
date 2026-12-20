@@ -84,13 +84,13 @@ export function RemoteDesktopComputerPicker(props: PickerProps) {
     }
   };
   const layouts = [
-    { value: "tiles", label: gt("Tiles") },
-    { value: "list", label: gt("List") },
+    { value: "tiles", label: gt`Tiles` },
+    { value: "list", label: gt`List` },
   ] as const;
   const sections: readonly { readonly id: PickerSection; readonly title: string }[] = [
-    { id: "sled", title: gt("Sled Connect") },
-    { id: "saved", title: gt("Saved computers") },
-    { id: "setup", title: gt("Needs setup") },
+    { id: "sled", title: gt`Sled Connect` },
+    { id: "saved", title: gt`Saved computers` },
+    { id: "setup", title: gt`Needs setup` },
   ];
 
   const content = (
@@ -103,7 +103,7 @@ export function RemoteDesktopComputerPicker(props: PickerProps) {
         <IconButton
           icon="xmark"
           variant="tonal"
-          accessibilityLabel={gt("Close computers")}
+          accessibilityLabel={gt`Close computers`}
           onPress={props.onClose}
         />
         <AppText
@@ -116,7 +116,7 @@ export function RemoteDesktopComputerPicker(props: PickerProps) {
         <IconButton
           icon="plus"
           variant="tonal"
-          accessibilityLabel={gt("Add computer")}
+          accessibilityLabel={gt`Add computer`}
           onPress={props.onAddComputer}
         />
       </View>
@@ -208,7 +208,7 @@ export function RemoteDesktopComputerPicker(props: PickerProps) {
       </ScrollView>
       {props.onDisconnect ? (
         <View className="flex-row px-5 pt-2 pb-3">
-          <Button label={gt("Disconnect")} size="compact" onPress={props.onDisconnect} />
+          <Button label={gt`Disconnect`} size="compact" onPress={props.onDisconnect} />
         </View>
       ) : null}
     </SafeAreaView>
@@ -232,15 +232,15 @@ function usePickerActionLabel(action: RemoteDesktopPickerAction | undefined): st
   const gt = useGT();
   switch (action) {
     case "connect":
-      return gt("Connect");
+      return gt`Connect`;
     case "select":
-      return gt("Select");
+      return gt`Select`;
     case "enable":
-      return gt("Enable");
+      return gt`Enable`;
     case "reconnect":
-      return gt("Reconnect");
+      return gt`Reconnect`;
     case "refreshAccess":
-      return gt("Refresh access");
+      return gt`Refresh access`;
     case undefined:
       return undefined;
   }

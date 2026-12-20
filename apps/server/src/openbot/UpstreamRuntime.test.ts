@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off -- Real loopback HTTP fixtures exercise bounded streaming downloads and isolated filesystem staging.
+// oxlint-disable effecttsgo/node-builtin-import -- Real loopback HTTP fixtures exercise bounded streaming downloads and isolated filesystem staging.
 import * as NodeCrypto from "node:crypto";
 import * as NodeHttp from "node:http";
 import * as NodeServices from "@effect/platform-node/NodeServices";
@@ -16,7 +16,7 @@ import * as RuntimeInstallation from "./RuntimeInstallation.ts";
 const fixtureBytes = new TextEncoder().encode("isolated release artifact fixture\n");
 const commit = "b".repeat(40);
 const digest = NodeCrypto.createHash("sha256").update(fixtureBytes).digest("hex");
-const repo = "https://github.com/nightly-labs/openbot";
+const repo = "https://github.com/openbot-hub/openbot";
 
 const fixture = Effect.fn("test.upstreamFixture")(function* (
   options: {
@@ -143,12 +143,12 @@ it.live(
       const names = yield* f.fs.readDirectory(f.path.join(f.stateDirectory, "openbot", "upstream"));
       expect(names.sort()).toEqual(["artifacts", "status.json"]);
       expect(f.requests).toContain(
-        `https://api.github.com/repos/nightly-labs/openbot/git/tags/${"a".repeat(40)}`,
+        `https://api.github.com/repos/openbot-hub/openbot/git/tags/${"a".repeat(40)}`,
       );
       expect(
         f.requests.every(
           (url) =>
-            url.startsWith("https://api.github.com/repos/nightly-labs/openbot/") ||
+            url.startsWith("https://api.github.com/repos/openbot-hub/openbot/") ||
             url.startsWith(`${repo}/releases/download/`),
         ),
       ).toBe(true);

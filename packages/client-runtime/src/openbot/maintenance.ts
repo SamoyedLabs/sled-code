@@ -1,19 +1,19 @@
 import type { OpenbotMaintenanceProposal } from "@t3tools/contracts";
-import { mFallback, msg } from "gt-i18n";
+import { mSource, msg } from "gt-i18n";
 
 export function openbotMaintenanceProgress(proposal: OpenbotMaintenanceProposal): string {
   switch (proposal.state) {
     case "proposed":
-      return mFallback(msg("Ready for source review"));
+      return mSource(msg("Ready for source review"));
     case "review-queued":
-      return mFallback(msg("Review launch needs confirmation"));
+      return mSource(msg("Review launch needs confirmation"));
     case "reviewing":
-      return mFallback(msg("Review in progress"));
+      return mSource(msg("Review in progress"));
     case "decision-required":
-      return mFallback(msg("Your decision is needed"));
+      return mSource(msg("Your decision is needed"));
     case "accepted":
-      return mFallback(msg("Review accepted"));
+      return mSource(msg("Review accepted"));
     case "rejected":
-      return mFallback(msg("Release rejected"));
+      return mSource(msg("Release rejected"));
   }
 }

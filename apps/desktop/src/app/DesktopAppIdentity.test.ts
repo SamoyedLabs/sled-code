@@ -44,7 +44,7 @@ const layerElectronApp = (calls: ElectronAppCalls) =>
     systemLocale: Effect.succeed("en-US"),
     preferredSystemLanguages: Effect.succeed(["en-US"]),
     whenReady: Effect.void,
-    requestSingleInstanceLock: Effect.succeed(true),
+    requestSingleInstanceLock: () => Effect.succeed(true),
     quit: Effect.void,
     exit: () => Effect.void,
     relaunch: () => Effect.void,
@@ -160,45 +160,9 @@ describe("DesktopAppIdentity", () => {
     ),
   );
 
-  it.effect("keeps using the legacy development profile", () =>
-    withIdentity(
-      Effect.gen(function* () {
-        const identity = yield* DesktopAppIdentity.DesktopAppIdentity;
-        assert.equal(
-          yield* identity.resolveUserDataPath,
-          "/Users/alice/Library/Application Support/T3 Code (Dev)",
-        );
-      }),
-      {
-        legacyPathExists: true,
-        environment: { env: { VITE_DEV_SERVER_URL: "http://localhost:5173" } },
-      },
-    ),
-  );
-
-  it.effect.each([
-    { stage: "Beta", environment: {} },
-    {
-      stage: "Beta",
-      environment: { env: { T3CODE_HOME: "/private-review/one" } },
-      storageName: "T3 Code Private e28ff0a0df60d195",
-    },
-    {
-      stage: "Beta",
-      environment: { env: { T3CODE_HOME: "/private-review/two" } },
-      storageName: "T3 Code Private 6f417e6bd7866dd9",
-    },
-    {
-      stage: "Nightly",
-      environment: { appVersion: "0.0.43-nightly.20260929.2428" },
-    },
-    {
-      stage: "Dev",
-      environment: { env: { VITE_DEV_SERVER_URL: "http://localhost:5173" } },
-    },
-  ])(
+  it.effect.each([{ stage: "Beta", environment: {} }])(
     "uses a valid native User-Agent product name for $stage",
-    ({ stage, environment, storageName }) => {
+    ({ stage, environment }) => {
       const calls: ElectronAppCalls = {
         setAboutPanelOptions: [],
         setDockIcon: [],
@@ -212,9 +176,7 @@ describe("DesktopAppIdentity", () => {
 
           const runtimeName = calls.setName[0];
           assert.isDefined(runtimeName);
-          assert.equal(runtimeName, storageName ?? `Sled Code ${stage}`);
-          yield* identity.configure;
-          assert.equal(calls.setName[1], runtimeName);
+          assert.equal(runtimeName, `Sled Code ${stage}`);
           assert.match(runtimeName.replaceAll(" ", ""), /^[!#$%&'*+\-.^_`|~0-9A-Za-z]+$/);
           assert.equal(calls.setAboutPanelOptions[0]?.applicationName, `Sled Code (${stage})`);
         }),

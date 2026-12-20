@@ -60,8 +60,8 @@ function HostToolSwitches({ api }: { api: AgentSettingsApi }) {
       {c.value && (
         <>
           <SettingToggle
-            label={gt("Computer Use")}
-            description={gt("Let this agent control apps on this computer")}
+            label={gt`Computer Use`}
+            description={gt`Let this agent control apps on this computer`}
             value={c.value.computerUse}
             disabled={c.busy}
             onChange={(computerUse) =>
@@ -74,10 +74,8 @@ function HostToolSwitches({ api }: { api: AgentSettingsApi }) {
             }
           />
           <SettingToggle
-            label={gt("Local scripts")}
-            description={gt(
-              "Let scripts on the host send messages, run routines, answer questions, and accept or decline approvals",
-            )}
+            label={gt`Local scripts`}
+            description={gt`Let scripts on the host send messages, run routines, answer questions, and accept or decline approvals`}
             value={c.value.allowAutomation}
             disabled={c.busy}
             onChange={(allowAutomation) =>
@@ -140,7 +138,7 @@ export function AgentPermissionsPage({ api }: { api: AgentSettingsApi }) {
               </span>
               <select
                 className="ui-native-select"
-                aria-label={gt("Agent access")}
+                aria-label={gt`Agent access`}
                 value={level}
                 disabled={
                   c.busy ||
@@ -171,16 +169,12 @@ export function AgentPermissionsPage({ api }: { api: AgentSettingsApi }) {
             data-tone="muted"
           >
             {value.autoApproveLocked
-              ? gt("Approval settings are locked by this host.")
+              ? gt`Approval settings are locked by this host.`
               : level === "workspace"
-                ? gt(
-                    "The agent works in its workspace and the folders you allow. Computer Use and the OpenBot browser are not limited; you can turn Computer Use off below.",
-                  )
+                ? gt`The agent works in its workspace and the folders you allow. Computer Use and the OpenBot browser are not limited; you can turn Computer Use off below.`
                 : level === "ask"
-                  ? gt(
-                      "The agent can work outside its workspace and asks before sensitive actions.",
-                    )
-                  : gt("The agent can work outside its workspace without asking for approval.")}
+                  ? gt`The agent can work outside its workspace and asks before sensitive actions.`
+                  : gt`The agent can work outside its workspace without asking for approval.`}
           </p>
         </>
       )}
@@ -269,7 +263,7 @@ function BusyMessage({ api }: { api: AgentSettingsApi }) {
           </span>
           <select
             className="ui-native-select"
-            aria-label={gt("Messages while the agent works")}
+            aria-label={gt`Messages while the agent works`}
             value={c.value.busyMessageMode ?? "default"}
             disabled={c.busy}
             onChange={(event) =>
@@ -284,7 +278,7 @@ function BusyMessage({ api }: { api: AgentSettingsApi }) {
             <option value="default">
               <T>
                 Host default ·{" "}
-                <Var>{c.value.defaultBusyMessageMode === "queue" ? gt("Queue") : gt("Steer")}</Var>
+                <Var>{c.value.defaultBusyMessageMode === "queue" ? gt`Queue` : gt`Steer`}</Var>
               </T>
             </option>
             <option value="queue">
@@ -319,7 +313,7 @@ function TaskLimit({ api }: { api: AgentSettingsApi }) {
           </span>
           <select
             className="ui-native-select"
-            aria-label={gt("Threads that run at the same time")}
+            aria-label={gt`Threads that run at the same time`}
             value={c.value.taskLimit ?? "default"}
             disabled={c.busy}
             onChange={(event) =>
@@ -359,10 +353,8 @@ export function AgentAdvancedPage({ api }: { api: AgentSettingsApi }) {
           read="settings.agent-new-chat.settings"
           update="settings.agent-new-chat.update"
           field="allowNewChat"
-          label={gt("Agent starts new chats")}
-          description={gt(
-            "Let the agent start a new chat when its chat gets long. It saves notes first.",
-          )}
+          label={gt`Agent starts new chats`}
+          description={gt`Let the agent start a new chat when its chat gets long. It saves notes first.`}
         />
       )}
       {api.capabilities.includes("agent-plan-card-v1") && (
@@ -371,10 +363,8 @@ export function AgentAdvancedPage({ api }: { api: AgentSettingsApi }) {
           read="settings.agent-plan-card.settings"
           update="settings.agent-plan-card.update"
           field="quickAcknowledgement"
-          label={gt("Show the plan before long tasks")}
-          description={gt(
-            "Before a long task, the agent shows its plan. It starts after 10 s, or when you press Start.",
-          )}
+          label={gt`Show the plan before long tasks`}
+          description={gt`Before a long task, the agent shows its plan. It starts after 10 s, or when you press Start.`}
         />
       )}
     </>
@@ -415,7 +405,7 @@ export function AgentInstructionsPage({
   return (
     <div className="agent-memories-view">
       <SettingsPanelHeader
-        title={gt("Instructions")}
+        title={gt`Instructions`}
         onBack={() => void back()}
         onClose={() => void close()}
       />
@@ -432,7 +422,7 @@ export function AgentInstructionsPage({
                 <>
                   <textarea
                     className="ui-textarea agent-instructions-input"
-                    aria-label={gt("Agent instructions")}
+                    aria-label={gt`Agent instructions`}
                     maxLength={32000}
                     value={draft.text}
                     disabled={c.busy}

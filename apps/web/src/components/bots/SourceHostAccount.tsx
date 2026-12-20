@@ -87,7 +87,7 @@ function HostAccount({
         return;
       const request = settingRequest(`settings.host-account.${action}`, parameters);
       if (!request || !actions.can(request)) {
-        setError(gt("Account-management permission is required on this host."));
+        setError(gt`Account-management permission is required on this host.`);
         return;
       }
       lock.current = true;
@@ -107,7 +107,7 @@ function HostAccount({
         setError(
           cause instanceof Error
             ? cause.message
-            : gt("The account request could not complete. Check its status before retrying."),
+            : gt`The account request could not complete. Check its status before retrying.`,
         );
       }
       lock.current = false;
@@ -145,7 +145,7 @@ function HostAccount({
   }, [state?.status, run]);
   if (!canRead)
     return (
-      <SettingsSection title={gt("OpenBot account")}>
+      <SettingsSection title={gt`OpenBot account`}>
         <p>
           <T>
             This host does not expose account settings, or account-management permission is missing.
@@ -270,7 +270,7 @@ function HostAccount({
                       event.preventDefault();
                       const query = accountCallbackQuery(callbackAddress, flow.callback!);
                       if (!query) {
-                        setError(gt("Use the exact return address from this sign-in page."));
+                        setError(gt`Use the exact return address from this sign-in page.`);
                         return;
                       }
                       void run("companyComplete", { flowId: flow.id, callbackQuery: query });

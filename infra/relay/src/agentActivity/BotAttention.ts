@@ -45,9 +45,8 @@ const isBotAttentionError = Schema.is(BotAttentionError);
 const decodePreferences = Schema.decodeOption(
   Schema.fromJsonString(RelayAgentAwarenessPreferences),
 );
-const make = Effect.gen(function* () {
+const make = Effect.fn("BotAttention.make")(function* (sql: SqlClient.Base) {
   const config = yield* Config.RelayConfiguration;
-  const sql = yield* SqlClient.SqlClient;
   const replay = yield* DpopProofs.DpopProofReplay;
   const links = yield* EnvironmentLinks.EnvironmentLinks;
   const devices = yield* LiveActivities.LiveActivities;
@@ -249,4 +248,6 @@ const make = Effect.gen(function* () {
     ),
   });
 });
-export const layer = Layer.effect(BotAttention, make);
+export const layerWithClient = <R>(client: Effect.Effect<SqlClient.Base, never, R>) =>
+  Layer.effect(BotAttention, client.pipe(Effect.flatMap(make)));
+export const layer = layerWithClient(SqlClient.SqlClient);

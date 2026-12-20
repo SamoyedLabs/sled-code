@@ -41,13 +41,12 @@ export function OpenbotContinuity({ environmentId }: { environmentId: Environmen
       {query.data && (
         <>
           <Text>
-            {query.data.enabled ? gt("Enabled for this session") : gt("Disabled for this session")}{" "}
-            ·{" "}
+            {query.data.enabled ? gt`Enabled for this session` : gt`Disabled for this session`} ·{" "}
             {query.data.transport === "configured"
-              ? gt("Relay configured")
+              ? gt`Relay configured`
               : query.data.transport === "unsupported"
-                ? gt("This relay does not support bot notifications")
-                : gt("A notification relay and linked account are required")}
+                ? gt`This relay does not support bot notifications`
+                : gt`A notification relay and linked account are required`}
           </Text>
           <Text>
             <T>
@@ -57,12 +56,12 @@ export function OpenbotContinuity({ environmentId }: { environmentId: Environmen
             </T>
           </Text>
           <Button
-            label={query.data.enabled ? gt("Disable notifications") : gt("Enable notifications")}
+            label={query.data.enabled ? gt`Disable notifications` : gt`Enable notifications`}
             disabled={busy || !allowed}
             onPress={() => void send({ action: "configure", enabled: !query.data?.enabled })}
           />
           <Button
-            label={gt("Retry pending")}
+            label={gt`Retry pending`}
             disabled={busy || !allowed}
             onPress={() => void send({ action: "retry" })}
           />
@@ -82,7 +81,7 @@ export function OpenbotContinuity({ environmentId }: { environmentId: Environmen
       )}
       {(error || query.error) && <Text accessibilityRole="alert">{error || query.error}</Text>}
       <Button
-        label={gt("Refresh notifications")}
+        label={gt`Refresh notifications`}
         onPress={query.refresh}
         disabled={query.isPending}
       />

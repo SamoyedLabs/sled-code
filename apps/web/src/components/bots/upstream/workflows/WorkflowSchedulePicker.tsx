@@ -50,7 +50,7 @@ export function WorkflowSchedulePicker({
       {row(
         "Repeat",
         <select
-          aria-label={gt("Repeat")}
+          aria-label={gt`Repeat`}
           className="wfn-row-value"
           disabled={disabled}
           value={draft.kind}
@@ -60,7 +60,7 @@ export function WorkflowSchedulePicker({
         >
           {["once", "hourly", "daily", "weekly", "monthly", "yearly", "custom"].map((kind) => (
             <option key={kind} value={kind}>
-              {kind === "once" ? gt("Once") : kind[0]?.toUpperCase() + kind.slice(1)}
+              {kind === "once" ? gt`Once` : kind[0]?.toUpperCase() + kind.slice(1)}
             </option>
           ))}
         </select>,

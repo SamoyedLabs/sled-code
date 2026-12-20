@@ -113,16 +113,16 @@ export function BotChatContextSheet({
       if (result._tag === "Success") {
         onChanged();
         if (clear) onClose();
-        else setStatus(gt("Compaction requested."));
-      } else setStatus(gt("The host could not update this context."));
+        else setStatus(gt`Compaction requested.`);
+      } else setStatus(gt`The host could not update this context.`);
     } catch {
-      setStatus(gt("The host could not update this context."));
+      setStatus(gt`The host could not update this context.`);
     }
     lock.current = false;
     setPending(false);
   };
   return (
-    <Sheet title={gt("Context")} onClose={onClose}>
+    <Sheet title={gt`Context`} onClose={onClose}>
       <ScreenScrollView
         contentInsetAdjustmentBehavior="automatic"
         contentContainerClassName="gap-4 px-5 py-4"
@@ -130,13 +130,13 @@ export function BotChatContextSheet({
         {usage && (
           <>
             <Text style={{ color: palette.muted }}>
-              {usage.estimated ? gt("About ") : ""}
+              {usage.estimated ? gt`About ` : ""}
               {tokens.format(usage.usedTokens)} of {tokens.format(usage.windowTokens)} tokens
             </Text>
             <View
               accessible
               accessibilityRole="progressbar"
-              accessibilityLabel={gt("Context usage")}
+              accessibilityLabel={gt`Context usage`}
               accessibilityValue={{ min: 0, max: 100, now: filled }}
               style={{
                 height: 7,
@@ -165,16 +165,16 @@ export function BotChatContextSheet({
         {compaction && (
           <Text accessibilityLiveRegion="polite">
             {compaction.status === "running"
-              ? gt("Compacting context…")
+              ? gt`Compacting context…`
               : compaction.status === "completed"
-                ? gt("Context compacted.")
-                : gt("Compaction failed.")}
+                ? gt`Context compacted.`
+                : gt`Compaction failed.`}
           </Text>
         )}
         {status && <Text accessibilityLiveRegion="polite">{status}</Text>}
         {usage && capabilities.includes("context-compact-v1") && (
           <Button
-            label={gt("Compact now")}
+            label={gt`Compact now`}
             disabled={disabled}
             onPress={() =>
               void act(
@@ -191,18 +191,16 @@ export function BotChatContextSheet({
         )}
         {!taskId && capabilities.includes("context-reset-v1") && (
           <Button
-            label={gt("Start a new chat")}
+            label={gt`Start a new chat`}
             disabled={disabled}
             onPress={() =>
               Dialog.alert(
-                gt("Start a new chat?"),
-                gt(
-                  "The agent starts with a fresh context. Existing messages stay in your history.",
-                ),
+                gt`Start a new chat?`,
+                gt`The agent starts with a fresh context. Existing messages stay in your history.`,
                 [
-                  { text: gt("Cancel"), style: "cancel" },
+                  { text: gt`Cancel`, style: "cancel" },
                   {
-                    text: gt("Start new chat"),
+                    text: gt`Start new chat`,
                     onPress: () =>
                       void act(
                         { operation: "settings.context-reset.clear", parameters: { agentId } },

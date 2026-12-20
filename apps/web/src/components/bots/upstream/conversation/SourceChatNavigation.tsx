@@ -34,7 +34,7 @@ export function UnreadMessagesBanner({
     <div
       className="unread-messages-banner"
       role="status"
-      aria-label={gt("{count} new messages", { count })}
+      aria-label={gt`${{ count }} new messages`}
     >
       <button type="button" className="ui-button unread-messages-jump" onClick={onJump}>
         <T>
@@ -48,7 +48,7 @@ export function UnreadMessagesBanner({
         onClick={onRead}
       >
         <span className="unread-messages-mark-read-label">
-          {busy ? gt("Marking…") : gt("Mark as read")}
+          {busy ? gt`Marking…` : gt`Mark as read`}
         </span>
       </button>
     </div>
@@ -58,7 +58,7 @@ export function UnreadMessagesDivider() {
   const gt = useGT();
   return (
     <div className="unread-messages-divider">
-      <hr aria-label={gt("Unread messages")} />
+      <hr aria-label={gt`Unread messages`} />
       <span>
         <T>New messages</T>
       </span>
@@ -71,7 +71,7 @@ export function ScrollToLatestButton({ count, onJump }: { count: number; onJump:
   return (
     <ScrollToEndButton
       bottom="calc(100% + 6px)"
-      summary={count > 0 ? gt("{count} new messages", { count }) : null}
+      summary={count > 0 ? gt`${{ count }} new messages` : null}
       onScrollToEnd={onJump}
     />
   );
@@ -289,7 +289,7 @@ export function SourceChatScrollRail({
       <nav
         ref={nav}
         className="chat-scroll-rail-nav"
-        aria-label={gt("Conversation outline")}
+        aria-label={gt`Conversation outline`}
         data-keyboard-focus={keyboardFocus ? "" : undefined}
         onFocusCapture={(event) => setKeyboardFocus(event.target.matches(":focus-visible"))}
         onBlurCapture={(event) => {

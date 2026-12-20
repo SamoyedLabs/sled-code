@@ -59,7 +59,7 @@ const policy: OpenbotMaintenancePolicy = {
 const release: OpenbotUpstreamRelease = {
   version: "v0.61.0",
   releaseCommit: "a".repeat(40),
-  releaseUrl: "https://github.com/nightly-labs/openbot/releases/tag/v0.61.0",
+  releaseUrl: "https://github.com/openbot-hub/openbot/releases/tag/v0.61.0",
   publishedAt: "2026-11-04T00:00:00Z",
   sourceLicenseUrl: "https://example.test/license",
   sourceNoticeUrl: "https://example.test/notice",
@@ -77,6 +77,7 @@ function harness() {
     projectId,
     title: "Integration",
     hasCustomTitle: false,
+    trackedFolders: [],
     workspaceRoot: "/tmp/integration-fixture",
     defaultModelSelection: null,
     defaultThreadEnvMode: null,

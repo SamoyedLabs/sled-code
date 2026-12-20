@@ -153,9 +153,9 @@ export function BotWorkflowFlow({
       <Menu
         shouldOpenOnLongPress
         actions={[
-          { id: "move", title: gt("Move step") },
-          { id: "duplicate", title: gt("Duplicate step") },
-          { id: "delete", title: gt("Delete step"), attributes: { destructive: true } },
+          { id: "move", title: gt`Move step` },
+          { id: "duplicate", title: gt`Duplicate step` },
+          { id: "delete", title: gt`Delete step`, attributes: { destructive: true } },
         ]}
         onPressAction={({ nativeEvent: { event } }) => {
           if (event === "delete") onRemove(id);
@@ -181,10 +181,10 @@ export function BotWorkflowFlow({
               accessibilityRole="button"
               accessibilityLabel={
                 place.kind === "edge"
-                  ? gt("Add step on connection")
+                  ? gt`Add step on connection`
                   : place.branch
-                    ? gt("Add step to {branch} path", { branch: place.branch })
-                    : gt("Add next step")
+                    ? gt`Add step to ${{ branch: place.branch }} path`
+                    : gt`Add next step`
               }
               onPress={() => onAdd(place)}
               style={{
@@ -213,7 +213,7 @@ export function BotWorkflowFlow({
             style={{ minHeight: 42, justifyContent: "center", paddingHorizontal: 10 }}
           >
             <Text style={{ color: palette.muted, fontSize: 12 }}>
-              {item.loop ? gt("Loop to") : gt("Go to")} {workflowNodeTitle(graph, item.to)}
+              {item.loop ? gt`Loop to` : gt`Go to`} {workflowNodeTitle(graph, item.to)}
             </Text>
           </Pressable>
         );
@@ -242,7 +242,7 @@ export function BotWorkflowFlow({
                 }}
               >
                 <Text style={{ color: palette.muted, fontSize: 12 }}>
-                  {path.branch === "yes" ? gt("Yes") : path.branch === "no" ? gt("No") : gt("Path")}
+                  {path.branch === "yes" ? gt`Yes` : path.branch === "no" ? gt`No` : gt`Path`}
                 </Text>
                 <View style={{ flexDirection: "row", alignItems: "center" }}>
                   {sequence(path.items, key)}
@@ -265,7 +265,7 @@ export function BotWorkflowFlow({
     >
       <ScrollView
         horizontal
-        accessibilityLabel={steps ? gt("Workflow run flow") : gt("Workflow flow")}
+        accessibilityLabel={steps ? gt`Workflow run flow` : gt`Workflow flow`}
         contentContainerStyle={{ gap: 18, padding: 14, minHeight: 132 }}
         keyboardShouldPersistTaps="handled"
       >

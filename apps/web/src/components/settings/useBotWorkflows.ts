@@ -98,7 +98,7 @@ export function useBotWorkflows(environmentId: EnvironmentId, hostId: string, ne
   const canManage = useAtomValue(
     openbot.adminToHost.permissionAtom(environmentId, {
       hostId,
-      request: { operation: "workflow.create", title: gt("Workflow") },
+      request: { operation: "workflow.create", title: gt`Workflow` },
     }),
   );
   const canRun = useAtomValue(
@@ -127,7 +127,7 @@ export function useBotWorkflows(environmentId: EnvironmentId, hostId: string, ne
     setError(null);
     setNotice(null);
     const result = await admin({ environmentId, input: { hostId, request } }).catch(() => null);
-    if (!result) setError(gt("The workflow request could not complete. Retry the same action."));
+    if (!result) setError(gt`The workflow request could not complete. Retry the same action.`);
     else if (result._tag === "Failure") setError(String(squashAtomCommandFailure(result)));
     else {
       if ("requestId" in request)
@@ -151,30 +151,26 @@ export function useBotWorkflows(environmentId: EnvironmentId, hostId: string, ne
           setVersionId(null);
           setBefore(undefined);
           setDraft(workflowDraft(created));
-        } else setError(gt("The engine returned an unsupported workflow."));
+        } else setError(gt`The engine returned an unsupported workflow.`);
       } else if (request.operation === "workflow.saveGraph" && draft) {
         const outcome = workflowSaveOutcome(draft, result.value);
         if (outcome?.state === "saved") {
           setDraft(null);
-          setNotice(gt("Workflow saved."));
+          setNotice(gt`Workflow saved.`);
         } else if (outcome?.state === "conflict") {
           setDraft(outcome.draft);
           setError(
-            gt(
-              "Another device changed this workflow. Your draft is retained; review the server version before saving.",
-            ),
+            gt`Another device changed this workflow. Your draft is retained; review the server version before saving.`,
           );
         } else
-          setError(
-            gt("The engine returned an unsupported save result. Reload before saving again."),
-          );
+          setError(gt`The engine returned an unsupported save result. Reload before saving again.`);
       } else if (request.operation === "workflow.delete") {
         setSelected(null);
         setDraft(null);
         setRunId(null);
       } else if (request.operation === "workflow.restoreVersion") {
         setDraft(null);
-        setNotice(gt("Version restored."));
+        setNotice(gt`Version restored.`);
       } else if (request.operation === "workflow.startRun") {
         const started = workflowRun(result.value);
         if (started) {

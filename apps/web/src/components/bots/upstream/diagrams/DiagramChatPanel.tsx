@@ -85,7 +85,7 @@ export function DiagramChatPanel({
       <SourceButton
         ref={launcher}
         className="diagram-chat-launcher"
-        aria-label={gt("Ask agent to change this flow")}
+        aria-label={gt`Ask agent to change this flow`}
         aria-expanded={open}
         aria-hidden={open || undefined}
         tabIndex={open ? -1 : 0}
@@ -104,7 +104,7 @@ export function DiagramChatPanel({
         <SourceAgentAvatar agent={agent} size={24} />
         <T>Ask agent</T>
       </SourceButton>
-      <section className="diagram-chat" aria-label={gt("Canvas assistant")} inert={!open}>
+      <section className="diagram-chat" aria-label={gt`Canvas assistant`} inert={!open}>
         <header
           className="diagram-chat-header"
           onPointerDown={(e) => {
@@ -118,7 +118,7 @@ export function DiagramChatPanel({
           <h2 className="diagram-chat-title">{agent.name}</h2>
           <SourceButton
             variant="ghost"
-            aria-label={gt("Collapse canvas assistant")}
+            aria-label={gt`Collapse canvas assistant`}
             onClick={() => setOpen(false)}
           >
             <Minimize2 />
@@ -186,8 +186,8 @@ export function DiagramChatPanel({
           <div className="composer-input-label">
             <textarea
               ref={input}
-              aria-label={gt("Message canvas assistant")}
-              placeholder={gt("Describe a change…")}
+              aria-label={gt`Message canvas assistant`}
+              placeholder={gt`Describe a change…`}
               value={draft}
               maxLength={100000}
               onChange={(e) => setDraft(e.target.value)}
@@ -202,7 +202,7 @@ export function DiagramChatPanel({
           <div className="composer-primary-actions">
             <SourceButton
               type="submit"
-              aria-label={gt("Send canvas request")}
+              aria-label={gt`Send canvas request`}
               disabled={!draft.trim() || c.working || !c.canSend}
             >
               <ArrowUp />

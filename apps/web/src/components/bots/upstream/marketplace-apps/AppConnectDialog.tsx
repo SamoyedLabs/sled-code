@@ -79,7 +79,7 @@ export function AppConnectDialog(props: {
     });
     if (settled._tag === "Failure") {
       const cause = squashAtomCommandFailure(settled);
-      setError(cause instanceof Error ? cause.message : gt("Could not connect the app."));
+      setError(cause instanceof Error ? cause.message : gt`Could not connect the app.`);
     }
     lock.current = false;
     setBusy(false);
@@ -119,11 +119,7 @@ export function AppConnectDialog(props: {
                 </header>
                 <div className="integration-wizard-body">
                   {(props.app.server.auth?.length ?? 0) > 1 && (
-                    <div
-                      className="ui-tabs-list"
-                      role="tablist"
-                      aria-label={gt("Connection method")}
-                    >
+                    <div className="ui-tabs-list" role="tablist" aria-label={gt`Connection method`}>
                       {props.app.server.auth?.map((choice) => (
                         <button
                           key={choice.id}
@@ -188,7 +184,7 @@ export function AppConnectDialog(props: {
                           </p>
                           {flow.docsUrl && (
                             <a href={flow.docsUrl} target="_blank" rel="noreferrer">
-                              {flow.docsLabel ?? gt("Setup instructions")}
+                              {flow.docsLabel ?? gt`Setup instructions`}
                             </a>
                           )}
                         </div>
@@ -199,7 +195,7 @@ export function AppConnectDialog(props: {
                               <label className="ui-field">
                                 <span className="ui-label">
                                   {field.label}
-                                  {field.optional ? gt(" (optional)") : ""}
+                                  {field.optional ? gt` (optional)` : ""}
                                 </span>
                                 <input
                                   className="ui-input"
@@ -228,7 +224,7 @@ export function AppConnectDialog(props: {
                               target="_blank"
                               rel="noreferrer"
                             >
-                              {flow.docsLabel ?? gt("Get your API key")}
+                              {flow.docsLabel ?? gt`Get your API key`}
                             </a>
                           )}
                           <p className="mcp-connect-row mcp-connect-privacy">
@@ -260,7 +256,7 @@ export function AppConnectDialog(props: {
                           variant="default"
                           disabled={busy || uncertain || flow?.kind === "local"}
                         >
-                          {busy ? gt("Connecting…") : gt("Connect")}
+                          {busy ? gt`Connecting…` : gt`Connect`}
                         </SourceButton>
                       </footer>
                     </form>

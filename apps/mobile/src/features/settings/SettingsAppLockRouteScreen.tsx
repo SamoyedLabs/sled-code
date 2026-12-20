@@ -90,7 +90,7 @@ export function SettingsAppLockRouteScreen() {
   };
   const disabled = busy || status !== "ready";
   return (
-    <SettingsScreen title={gt("App Lock")}>
+    <SettingsScreen title={gt`App Lock`}>
       <ScreenScrollView
         contentInsetAdjustmentBehavior="automatic"
         contentContainerClassName="gap-5 px-5 py-4"
@@ -100,13 +100,13 @@ export function SettingsAppLockRouteScreen() {
             {failure}
           </Text>
         )}
-        <SettingsSection title={gt("Unlock Sled")}>
+        <SettingsSection title={gt`Unlock Sled`}>
           <Pressable
             accessibilityRole="button"
             disabled={disabled}
             onPress={() => void act(() => setEdit(true))}
           >
-            <ListRowLayout label={config.pin ? gt("Change PIN") : gt("Set a PIN")} />
+            <ListRowLayout label={config.pin ? gt`Change PIN` : gt`Set a PIN`} />
           </Pressable>
           {!!config.pin && (
             <Pressable
@@ -115,19 +115,19 @@ export function SettingsAppLockRouteScreen() {
               onPress={() =>
                 void act(() =>
                   Dialog.confirm({
-                    title: gt("Remove PIN?"),
-                    confirmText: gt("Remove PIN"),
+                    title: gt`Remove PIN?`,
+                    confirmText: gt`Remove PIN`,
                     destructive: true,
                     onConfirm: () => void act(() => setMobileAppPin(null)),
                   }),
                 )
               }
             >
-              <ListRowLayout label={gt("Remove PIN")} />
+              <ListRowLayout label={gt`Remove PIN`} />
             </Pressable>
           )}
           <LockToggle
-            label={device ? gt("Unlock with {device}", { device }) : gt("Device authentication")}
+            label={device ? gt`Unlock with ${{ device }}` : gt`Device authentication`}
             checked={config.useDevice}
             disabled={disabled || (!device && !config.useDevice)}
             onPress={() =>
@@ -142,7 +142,7 @@ export function SettingsAppLockRouteScreen() {
           />
         </SettingsSection>
         {(config.pin || config.useDevice) && (
-          <SettingsSection title={gt("Automatic lock")}>
+          <SettingsSection title={gt`Automatic lock`}>
             <Menu
               actions={APP_LOCK_DELAYS.map((delay) => ({
                 id: String(delay),
@@ -155,12 +155,12 @@ export function SettingsAppLockRouteScreen() {
               }}
             >
               <ListRowLayout
-                label={gt("Lock after leaving")}
+                label={gt`Lock after leaving`}
                 description={delayNames[config.delay]}
               />
             </Menu>
             <LockToggle
-              label={gt("Lock when the phone locks")}
+              label={gt`Lock when the phone locks`}
               checked={config.lockWithPhone}
               disabled={disabled}
               onPress={() =>
@@ -198,7 +198,7 @@ function AppPinSheet({ onClose }: { onClose: () => void }) {
   };
   const inputStyle = "min-h-12 rounded-xl border border-border bg-card px-4 text-foreground";
   return (
-    <Sheet title={gt("App Lock PIN")} onClose={onClose}>
+    <Sheet title={gt`App Lock PIN`} onClose={onClose}>
       <ScreenScrollView
         contentInsetAdjustmentBehavior="automatic"
         contentContainerClassName="gap-4 px-5 py-4"
@@ -207,8 +207,8 @@ function AppPinSheet({ onClose }: { onClose: () => void }) {
           <T>Choose four digits and enter them again to confirm.</T>
         </Text>
         <TextInput
-          accessibilityLabel={gt("New PIN")}
-          placeholder={gt("New PIN")}
+          accessibilityLabel={gt`New PIN`}
+          placeholder={gt`New PIN`}
           className={inputStyle}
           value={pin}
           onChangeText={(value) => setPin(value.replace(/[^0-9]/gu, ""))}
@@ -217,8 +217,8 @@ function AppPinSheet({ onClose }: { onClose: () => void }) {
           maxLength={4}
         />
         <TextInput
-          accessibilityLabel={gt("Confirm PIN")}
-          placeholder={gt("Confirm PIN")}
+          accessibilityLabel={gt`Confirm PIN`}
+          placeholder={gt`Confirm PIN`}
           className={inputStyle}
           value={repeat}
           onChangeText={(value) => setRepeat(value.replace(/[^0-9]/gu, ""))}
@@ -232,7 +232,7 @@ function AppPinSheet({ onClose }: { onClose: () => void }) {
           </Text>
         )}
         <Button
-          label={gt("Save PIN")}
+          label={gt`Save PIN`}
           onPress={() => void submit()}
           disabled={busy || pin.length !== 4 || repeat.length !== 4}
         />

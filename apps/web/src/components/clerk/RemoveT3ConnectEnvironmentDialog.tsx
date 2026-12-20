@@ -51,7 +51,7 @@ export function RemoveT3ConnectEnvironmentDialog({
       <T>Sled Connect settings</T>
     </InlineButton>
   ) : (
-    gt("Sled Connect settings")
+    gt`Sled Connect settings`
   );
 
   return (
@@ -79,7 +79,7 @@ export function RemoveT3ConnectEnvironmentDialog({
                   <Var>{accountPageLink}</Var> to free it.
                 </T>
               ) : shown.registration === "unregistered" ? (
-                gt("It's no longer on your Sled Connect account.")
+                gt`It's no longer on your Sled Connect account.`
               ) : (
                 <T>
                   This doesn't change your Sled Connect account. To deregister it there, use{" "}

@@ -31,7 +31,7 @@ export function OpenbotMaintenance({ environmentId }: { environmentId: Environme
   return (
     <View className="gap-3">
       <Button
-        label={expanded ? gt("Close upstream maintenance") : gt("Upstream maintenance")}
+        label={expanded ? gt`Close upstream maintenance` : gt`Upstream maintenance`}
         onPress={() => setExpanded(!expanded)}
       />
       {expanded && <MaintenancePanel key={environmentId} environmentId={environmentId} />}
@@ -53,11 +53,7 @@ function MaintenancePanel({ environmentId }: { environmentId: EnvironmentId }) {
           staging; activation is separate.
         </T>
       </Text>
-      <Button
-        label={gt("Refresh maintenance")}
-        onPress={query.refresh}
-        disabled={query.isPending}
-      />
+      <Button label={gt`Refresh maintenance`} onPress={query.refresh} disabled={query.isPending} />
       {query.error && <Text accessibilityRole="alert">{query.error}</Text>}
       {query.data && (
         <MaintenanceForm
@@ -116,7 +112,7 @@ function MaintenanceForm({
     });
     if (Result.isFailure(decoded)) {
       setError(
-        gt("Choose a project, provider, model, platform and check interval from 1 to 720 hours."),
+        gt`Choose a project, provider, model, platform and check interval from 1 to 720 hours.`,
       );
       return;
     }
@@ -136,7 +132,7 @@ function MaintenanceForm({
         <T>Enable maintenance</T>
       </Text>
       <Switch
-        accessibilityLabel={gt("Enable maintenance")}
+        accessibilityLabel={gt`Enable maintenance`}
         value={enabled}
         onValueChange={setEnabled}
         disabled={locked}
@@ -170,7 +166,7 @@ function MaintenanceForm({
         <T>Integration base branch</T>
       </Text>
       <AppTextInput
-        accessibilityLabel={gt("Integration base branch")}
+        accessibilityLabel={gt`Integration base branch`}
         value={baseRef}
         onChangeText={setBaseRef}
         editable={!locked}
@@ -179,7 +175,7 @@ function MaintenanceForm({
         <T>Check every (hours)</T>
       </Text>
       <AppTextInput
-        accessibilityLabel={gt("Check every (hours)")}
+        accessibilityLabel={gt`Check every (hours)`}
         keyboardType="numeric"
         value={interval}
         onChangeText={setInterval}
@@ -210,15 +206,15 @@ function MaintenanceForm({
           implementation step. Reviews cannot authorize activation or profile changes.
         </T>
       </Text>
-      <Button label={gt("Save policy")} onPress={save} disabled={locked} />
+      <Button label={gt`Save policy`} onPress={save} disabled={locked} />
       <Button
-        label={gt("Check now")}
+        label={gt`Check now`}
         disabled={locked || !state.policy?.enabled}
         onPress={() => void send({ action: "check" })}
       />
       {state.policy && (
         <Button
-          label={gt("Disable and clear policy")}
+          label={gt`Disable and clear policy`}
           disabled={locked}
           onPress={() =>
             void send({ action: "configure", expectedRevision: state.revision, policy: null })
@@ -238,7 +234,7 @@ function MaintenanceForm({
         <T>Decision note</T>
       </Text>
       <AppTextInput
-        accessibilityLabel={gt("Decision note")}
+        accessibilityLabel={gt`Decision note`}
         value={note}
         onChangeText={setNote}
         editable={!locked}
@@ -261,14 +257,12 @@ function MaintenanceForm({
           <Text>
             <T>
               Compatibility: <Var>{p.compatibility}</Var>.{" "}
-              <Var>
-                {p.stagedAt ? gt("Staged {stagedAt}", { stagedAt: p.stagedAt }) : gt("Not staged")}
-              </Var>
+              <Var>{p.stagedAt ? gt`Staged ${{ stagedAt: p.stagedAt }}` : gt`Not staged`}</Var>
             </T>
           </Text>
           {p.reviewThreadId && (
             <Button
-              label={gt("Open review thread")}
+              label={gt`Open review thread`}
               onPress={() =>
                 navigation.dispatch(
                   StackActions.push("Thread", { environmentId, threadId: p.reviewThreadId }),
@@ -297,7 +291,7 @@ function MaintenanceForm({
           )}
           {(p.state === "proposed" || p.state === "review-queued") && (
             <Button
-              label={p.state === "proposed" ? gt("Review source") : gt("Retry review launch")}
+              label={p.state === "proposed" ? gt`Review source` : gt`Retry review launch`}
               disabled={locked || !state.policy?.enabled || state.policy.authority === "check"}
               onPress={() => void send({ action: "review", proposalId: p.id })}
             />
@@ -305,7 +299,7 @@ function MaintenanceForm({
           {p.state === "decision-required" && (
             <>
               <Button
-                label={gt("Accept review")}
+                label={gt`Accept review`}
                 disabled={locked || !note.trim()}
                 onPress={() =>
                   void send({
@@ -318,7 +312,7 @@ function MaintenanceForm({
                 }
               />
               <Button
-                label={gt("Reject release")}
+                label={gt`Reject release`}
                 disabled={locked || !note.trim()}
                 onPress={() =>
                   void send({
@@ -337,8 +331,8 @@ function MaintenanceForm({
               <Button
                 label={
                   p.preparationThreadId
-                    ? gt("Resume source preparation")
-                    : gt("Prepare source and patches")
+                    ? gt`Resume source preparation`
+                    : gt`Prepare source and patches`
                 }
                 disabled={locked || !state.policy?.enabled || state.policy.authority !== "stage"}
                 onPress={() => void send({ action: "prepare", proposalId: p.id })}
@@ -346,7 +340,7 @@ function MaintenanceForm({
               {p.preparationThreadId && (
                 <>
                   <Button
-                    label={gt("Open preparation thread")}
+                    label={gt`Open preparation thread`}
                     onPress={() =>
                       navigation.dispatch(
                         StackActions.push("Thread", {
@@ -357,7 +351,7 @@ function MaintenanceForm({
                     }
                   />
                   <Button
-                    label={gt("Run compatibility checks")}
+                    label={gt`Run compatibility checks`}
                     disabled={
                       locked || !state.policy?.enabled || state.policy.authority !== "stage"
                     }
@@ -369,7 +363,7 @@ function MaintenanceForm({
                 p.validationRunId &&
                 p.compatibility !== "validated" && (
                   <Button
-                    label={gt("Accept verified artifact")}
+                    label={gt`Accept verified artifact`}
                     disabled={
                       locked || !state.policy?.enabled || state.policy.authority !== "stage"
                     }
@@ -382,7 +376,7 @@ function MaintenanceForm({
           )}
           {p.validation?.state === "running" && (
             <Button
-              label={gt("Cancel compatibility checks")}
+              label={gt`Cancel compatibility checks`}
               disabled={locked}
               onPress={() => void send({ action: "cancel-validation", proposalId: p.id })}
             />
@@ -403,7 +397,7 @@ function MaintenanceForm({
           )}
           {p.state === "accepted" && !p.stagedAt && (
             <Button
-              label={gt("Stage reviewed release")}
+              label={gt`Stage reviewed release`}
               disabled={locked || !state.policy?.enabled || state.policy.authority !== "stage"}
               onPress={() => void send({ action: "stage", proposalId: p.id })}
             />

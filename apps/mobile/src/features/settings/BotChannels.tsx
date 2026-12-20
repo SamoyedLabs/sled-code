@@ -35,7 +35,7 @@ export function BotChannels(props: Props) {
   return (
     <View className="gap-3">
       <Button
-        label={expanded ? gt("Close channels") : gt("Channels")}
+        label={expanded ? gt`Close channels` : gt`Channels`}
         onPress={() => setExpanded(!expanded)}
       />
       {expanded && <ChannelsPanel key={`${props.environmentId}:${props.hostId}`} {...props} />}
@@ -90,14 +90,14 @@ function ChannelSettings({
   return (
     <View className="gap-3">
       <Text accessibilityRole="header" className="font-t3-medium">
-        {edit.update ? gt("Channel settings") : gt("New channel")}
+        {edit.update ? gt`Channel settings` : gt`New channel`}
       </Text>
       <View className="gap-2">
         <Text>
           <T>Channel name</T>
         </Text>
         <AppTextInput
-          accessibilityLabel={gt("Channel name")}
+          accessibilityLabel={gt`Channel name`}
           value={edit.value.name}
           maxLength={80}
           editable={!disabled}
@@ -110,7 +110,7 @@ function ChannelSettings({
           <T>Title</T>
         </Text>
         <AppTextInput
-          accessibilityLabel={gt("Title")}
+          accessibilityLabel={gt`Title`}
           value={edit.value.title}
           maxLength={120}
           editable={!disabled}
@@ -123,7 +123,7 @@ function ChannelSettings({
           <T>Shared instructions</T>
         </Text>
         <AppTextInput
-          accessibilityLabel={gt("Shared instructions")}
+          accessibilityLabel={gt`Shared instructions`}
           value={edit.value.instructions}
           multiline
           maxLength={2_000}
@@ -160,14 +160,14 @@ function ChannelSettings({
         <Text className="text-foreground-muted">
           <T>
             <Var>{unavailable.length}</Var> unlisted{" "}
-            <Var>{unavailable.length === 1 ? gt("member is") : gt("members are")}</Var>
+            <Var>{unavailable.length === 1 ? gt`member is` : gt`members are`}</Var>
             <Var> </Var>
             retained. Changing visible members keeps them in this channel.
           </T>
         </Text>
       )}
       <Choice
-        label={gt("Lead bot")}
+        label={gt`Lead bot`}
         value={edit.value.leadAgentId}
         empty="No lead"
         options={edit.value.members.map((member) => ({
@@ -196,12 +196,12 @@ function ChannelSettings({
         </Text>
       )}
       <Button
-        label={edit.update ? gt("Save settings") : gt("Create channel")}
+        label={edit.update ? gt`Save settings` : gt`Create channel`}
         disabled={disabled || controller.conflict || !edit.value.name.trim()}
         onPress={controller.save}
       />
       <Button
-        label={gt("Discard draft")}
+        label={gt`Discard draft`}
         disabled={controller.busy}
         onPress={onDiscard ?? (() => controller.setEdit(null))}
       />
@@ -224,8 +224,8 @@ function TaskRow({ controller, task }: { controller: Controller; task: OpenbotCh
       <Text className="font-t3-medium">
         {task.ownerAgentId
           ? (controller.agents.find((agent) => agent.id === task.ownerAgentId)?.name ??
-            gt("Unlisted bot"))
-          : gt("Waiting for assignment")}{" "}
+            gt`Unlisted bot`)
+          : gt`Waiting for assignment`}{" "}
         · {task.state}
       </Text>
       <Text selectable>{task.instruction}</Text>
@@ -244,7 +244,7 @@ function TaskRow({ controller, task }: { controller: Controller; task: OpenbotCh
       )}
       {actions.includes("stop") && (
         <Button
-          label={gt("Stop task")}
+          label={gt`Stop task`}
           disabled={disabled}
           onPress={() =>
             void controller.act({
@@ -258,7 +258,7 @@ function TaskRow({ controller, task }: { controller: Controller; task: OpenbotCh
       )}
       {actions.includes("resume") && (
         <Button
-          label={gt("Resume task")}
+          label={gt`Resume task`}
           disabled={disabled}
           onPress={() =>
             void controller.act({
@@ -272,12 +272,12 @@ function TaskRow({ controller, task }: { controller: Controller; task: OpenbotCh
       )}
       {actions.includes("cancel") && (
         <Button
-          label={gt("Cancel run")}
+          label={gt`Cancel run`}
           tone="danger"
           disabled={disabled}
           onPress={() =>
             confirm(
-              gt("Cancel this run?"),
+              gt`Cancel this run?`,
               "This cancels the task's root run and its delegated tasks. The conversation stays available.",
               () =>
                 void controller.act({
@@ -293,7 +293,7 @@ function TaskRow({ controller, task }: { controller: Controller; task: OpenbotCh
       {actions.includes("reassign") && (
         <View className="gap-2">
           <Choice
-            label={gt("Reassign task to")}
+            label={gt`Reassign task to`}
             value={assignee}
             options={options}
             empty="Choose a bot"
@@ -301,7 +301,7 @@ function TaskRow({ controller, task }: { controller: Controller; task: OpenbotCh
             onChange={setAssignee}
           />
           <Button
-            label={gt("Reassign task")}
+            label={gt`Reassign task`}
             disabled={disabled || !assignee || !options.some((option) => option.id === assignee)}
             onPress={() => {
               if (assignee)
@@ -362,12 +362,12 @@ function ChannelsPanel({
         </T>
       </Text>
       <Button
-        label={gt("Refresh channels")}
+        label={gt`Refresh channels`}
         disabled={controller.busy}
         onPress={controller.refresh}
       />
       <Button
-        label={gt("New channel")}
+        label={gt`New channel`}
         disabled={controller.busy || !controller.canManage || Boolean(controller.edit)}
         onPress={controller.create}
       />
@@ -376,7 +376,7 @@ function ChannelsPanel({
           <T>Show archived channels</T>
         </Text>
         <Switch
-          accessibilityLabel={gt("Show archived channels")}
+          accessibilityLabel={gt`Show archived channels`}
           value={archived}
           onValueChange={setArchived}
         />
@@ -397,11 +397,7 @@ function ChannelsPanel({
         .map((item) => (
           <Button
             key={item.id}
-            label={gt("{name} · {activeTasks} running · {unreadCount} unread", {
-              name: item.name,
-              activeTasks: item.activeTasks,
-              unreadCount: item.unreadCount,
-            })}
+            label={gt`${{ name: item.name }} · ${{ activeTasks: item.activeTasks }} running · ${{ unreadCount: item.unreadCount }} unread`}
             tone={item.id === controller.selected ? "primary" : "secondary"}
             disabled={controller.busy || Boolean(controller.edit)}
             onPress={() => {
@@ -413,7 +409,7 @@ function ChannelsPanel({
         ))}
       {controller.channels?.filter((item) => item.archived === archived).length === 0 && (
         <Text className="text-foreground-muted">
-          {archived ? gt("No archived channels.") : gt("No channels yet.")}
+          {archived ? gt`No archived channels.` : gt`No channels yet.`}
         </Text>
       )}
       <ChannelSettings controller={controller} />
@@ -430,7 +426,7 @@ function ChannelsPanel({
           )}
           <Text accessibilityRole="header" className="font-t3-medium">
             {channel.name}
-            {channel.archived ? gt(" · archived") : ""}
+            {channel.archived ? gt` · archived` : ""}
           </Text>
           {channel.title && <Text>{channel.title}</Text>}
           {channel.instructions && (
@@ -439,13 +435,13 @@ function ChannelsPanel({
             </Text>
           )}
           <Button
-            label={gt("Edit channel")}
+            label={gt`Edit channel`}
             disabled={controller.busy || !controller.canManage || Boolean(controller.edit)}
             onPress={controller.editSettings}
           />
           {channel.archived ? (
             <Button
-              label={gt("Restore channel")}
+              label={gt`Restore channel`}
               disabled={controller.busy || !controller.canSettings}
               onPress={() =>
                 void controller.act({ operation: "channel.restore", channelId: channel.id })
@@ -453,11 +449,11 @@ function ChannelsPanel({
             />
           ) : (
             <Button
-              label={gt("Archive channel")}
+              label={gt`Archive channel`}
               disabled={disabled || Boolean(controller.edit)}
               onPress={() =>
                 confirm(
-                  gt("Archive channel?"),
+                  gt`Archive channel?`,
                   "Running work will pause.",
                   () =>
                     void controller.act({ operation: "channel.archive", channelId: channel.id }),
@@ -466,19 +462,19 @@ function ChannelsPanel({
             />
           )}
           <Button
-            label={gt("Delete channel")}
+            label={gt`Delete channel`}
             tone="danger"
             disabled={disabled || Boolean(controller.edit)}
             onPress={() =>
               confirm(
-                gt("Delete channel?"),
+                gt`Delete channel?`,
                 "This deletes its history and stops active work.",
                 () => void controller.act({ operation: "channel.delete", channelId: channel.id }),
               )
             }
           />
           <Button
-            label={gt("Mark channel read")}
+            label={gt`Mark channel read`}
             disabled={controller.busy || !controller.canSettings}
             onPress={() =>
               void controller.act({
@@ -489,7 +485,7 @@ function ChannelsPanel({
             }
           />
           <Button
-            label={gt("Older messages")}
+            label={gt`Older messages`}
             disabled={
               controller.busy ||
               (controller.messages.length <= messageLimit && controller.olderCursor === null)
@@ -503,7 +499,7 @@ function ChannelsPanel({
             <View key={message.id} className="gap-1">
               <Text className="text-foreground-muted">
                 {message.author.name} · {message.message.status}
-                {message.superseded ? gt(" · earlier attempt") : ""}
+                {message.superseded ? gt` · earlier attempt` : ""}
               </Text>
               <Text selectable>{message.message.text}</Text>
               {message.message.attachments?.map((attachment) => (
@@ -514,7 +510,7 @@ function ChannelsPanel({
                 </Text>
               ))}
               <Button
-                label={gt("Reply")}
+                label={gt`Reply`}
                 disabled={disabled || channel.archived || Boolean(controller.edit)}
                 onPress={() => controller.setReply(message.id)}
               />
@@ -528,15 +524,15 @@ function ChannelsPanel({
                   <Var>
                     {controller.messages
                       .find((message) => message.id === controller.reply)
-                      ?.message.text.slice(0, 160) ?? gt("an earlier message")}
+                      ?.message.text.slice(0, 160) ?? gt`an earlier message`}
                   </Var>
                 </T>
               </Text>
-              <Button label={gt("Clear reply")} onPress={() => controller.setReply(null)} />
+              <Button label={gt`Clear reply`} onPress={() => controller.setReply(null)} />
             </View>
           )}
           <Choice
-            label={gt("Send to")}
+            label={gt`Send to`}
             value={controller.recipient}
             options={members}
             empty="Lead or @mentions"
@@ -548,7 +544,7 @@ function ChannelsPanel({
               <T>Channel message</T>
             </Text>
             <AppTextInput
-              accessibilityLabel={gt("Channel message")}
+              accessibilityLabel={gt`Channel message`}
               value={controller.text}
               multiline
               maxLength={100_000}
@@ -558,7 +554,7 @@ function ChannelsPanel({
             />
           </View>
           <Button
-            label={gt("Send to channel")}
+            label={gt`Send to channel`}
             disabled={
               disabled || channel.archived || Boolean(controller.edit) || !controller.text.trim()
             }
@@ -577,7 +573,7 @@ function ChannelsPanel({
               <TaskRow key={task.id} controller={controller} task={task} />
             ))}
           {controller.tasks.length > taskLimit && (
-            <Button label={gt("Show more tasks")} onPress={() => setTaskLimit(taskLimit + 25)} />
+            <Button label={gt`Show more tasks`} onPress={() => setTaskLimit(taskLimit + 25)} />
           )}
         </View>
       )}

@@ -73,7 +73,7 @@ function MarketplaceHost({
     environmentId,
     hostId,
     ...(requestDraft
-      ? { onPrompt: (text) => requestDraft({ title: gt("Try this app"), text }) }
+      ? { onPrompt: (text) => requestDraft({ title: gt`Try this app`, text }) }
       : {}),
   });
   const { actions, capabilities } = useSourceSettingsActions(environmentId, hostId),

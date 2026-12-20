@@ -18,7 +18,7 @@ export function BotLiveVoiceBar({
     <View style={{ gap: 8, padding: 12, backgroundColor: p.surface, borderRadius: 24 }}>
       <Text accessibilityLiveRegion="polite" style={{ color: p.text, fontSize: 15 }}>
         {live.state.phase === "error"
-          ? gt("Voice conversation")
+          ? gt`Voice conversation`
           : `${name} · ${
               {
                 starting: "Starting",
@@ -56,7 +56,7 @@ export function BotLiveVoiceBar({
         {(live.state.phase === "listening" || live.state.phase === "muted") && (
           <Pressable accessibilityRole="button" onPress={live.mute} hitSlop={12}>
             <Text style={{ color: p.text, padding: 6 }}>
-              {live.state.phase === "muted" ? gt("Unmute") : gt("Mute")}
+              {live.state.phase === "muted" ? gt`Unmute` : gt`Mute`}
             </Text>
           </Pressable>
         )}

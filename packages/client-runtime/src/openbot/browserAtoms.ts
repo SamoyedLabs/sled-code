@@ -4,14 +4,14 @@ import type { Atom } from "effect/reactivity";
 import type * as EnvironmentRegistry from "../connection/registry.ts";
 import { createEnvironmentQueryAtomFamily, createEnvironmentRpcCommand } from "../state/runtime.ts";
 import { resolveBrowserViewerAccess } from "./rpc/browserView.ts";
-import { mFallback, msg } from "gt-i18n";
+import { mSource, msg } from "gt-i18n";
 
 export function createOpenbotBrowserAtoms<R, E>(
   runtime: Atom.AtomRuntime<HttpClient.HttpClient | EnvironmentRegistry.EnvironmentRegistry | R, E>,
 ) {
   return {
     browserViewCommand: createEnvironmentRpcCommand(runtime, {
-      label: mFallback(msg("Control bot browser viewer")),
+      label: mSource(msg("Control bot browser viewer")),
       tag: WS_METHODS.openbotBrowserViewCommand,
     }),
     browserViewAccess: createEnvironmentQueryAtomFamily(runtime, {

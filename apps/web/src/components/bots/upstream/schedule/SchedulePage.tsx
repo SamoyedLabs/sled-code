@@ -207,7 +207,7 @@ function ScheduleBody(props: SchedulePageProps) {
         !(background && calendar)
       ) {
         const cause = squashAtomCommandFailure(settled);
-        setError(cause instanceof Error ? cause.message : gt("Could not load the schedule."));
+        setError(cause instanceof Error ? cause.message : gt`Could not load the schedule.`);
         setPhase("error");
       }
     },
@@ -309,7 +309,7 @@ function ScheduleBody(props: SchedulePageProps) {
           <button
             key={agent.id}
             className="ui-icon-button routine-planner-agent"
-            aria-label={gt("Open {name}", { name: agent.name })}
+            aria-label={gt`Open ${{ name: agent.name }}`}
             onClick={() => props.onOpenAgent(agent.id)}
           >
             <BotAvatar
@@ -323,12 +323,12 @@ function ScheduleBody(props: SchedulePageProps) {
     </li>
   );
   return (
-    <section className="routine-planner" data-view={view} aria-label={gt("Schedule")}>
+    <section className="routine-planner" data-view={view} aria-label={gt`Schedule`}>
       <header className="routine-planner-header">
         <div className="routine-planner-title">
           <div className="routine-planner-identity">
             {props.onBack && (
-              <button className="ui-icon-button" aria-label={gt("Back")} onClick={props.onBack}>
+              <button className="ui-icon-button" aria-label={gt`Back`} onClick={props.onBack}>
                 <ArrowLeft size={16} />
               </button>
             )}
@@ -355,7 +355,7 @@ function ScheduleBody(props: SchedulePageProps) {
             <div className="routine-planner-nav">
               <button
                 className="ui-icon-button"
-                aria-label={gt("Previous {view}", { view })}
+                aria-label={gt`Previous ${{ view }}`}
                 onClick={() =>
                   move(
                     view === "month"
@@ -382,7 +382,7 @@ function ScheduleBody(props: SchedulePageProps) {
               </button>
               <button
                 className="ui-icon-button"
-                aria-label={gt("Next {view}", { view })}
+                aria-label={gt`Next ${{ view }}`}
                 onClick={() =>
                   move(
                     view === "month"
@@ -401,7 +401,7 @@ function ScheduleBody(props: SchedulePageProps) {
               value={view}
               onChange={setView}
               items={VIEWS}
-              label={gt("Calendar view")}
+              label={gt`Calendar view`}
             />
           </div>
         )}
@@ -446,7 +446,7 @@ function ScheduleBody(props: SchedulePageProps) {
               <label>
                 <T>Create routine for</T>{" "}
                 <select
-                  aria-label={gt("Create routine for agent")}
+                  aria-label={gt`Create routine for agent`}
                   defaultValue=""
                   onChange={(event) => {
                     if (event.target.value) props.onCreateRoutine?.(event.target.value);
@@ -508,7 +508,7 @@ function ScheduleBody(props: SchedulePageProps) {
                       <h3 className="routine-planner-day-heading">
                         <button
                           className="ui-button routine-planner-day-button"
-                          aria-label={gt("Open {day}", { day })}
+                          aria-label={gt`Open ${{ day }}`}
                           onClick={() => {
                             move(day, "day");
                             heading.current?.focus();

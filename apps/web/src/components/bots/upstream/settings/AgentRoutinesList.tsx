@@ -49,7 +49,7 @@ export function AgentRoutinesList({
     const settled = await settlePromise(() => onSetActive(routine.id, active));
     if (settled._tag === "Failure") {
       const cause = squashAtomCommandFailure(settled);
-      setError(cause instanceof Error ? cause.message : gt("Could not change the routine."));
+      setError(cause instanceof Error ? cause.message : gt`Could not change the routine.`);
     }
     locks.current.delete(routine.id);
     setPending(new Set(locks.current));
@@ -72,7 +72,7 @@ export function AgentRoutinesList({
         <SourceButton
           variant="ghost"
           className="settings-panel-nav-button"
-          aria-label={gt("Back to settings")}
+          aria-label={gt`Back to settings`}
           onClick={onBack}
         >
           <svg
@@ -93,7 +93,7 @@ export function AgentRoutinesList({
         <SourceButton
           variant="ghost"
           className="settings-panel-nav-button"
-          aria-label={gt("Create Routine")}
+          aria-label={gt`Create Routine`}
           disabled={!onCreate}
           onClick={onCreate}
         >
@@ -148,7 +148,7 @@ export function AgentRoutinesList({
                         <strong>{routine.name}</strong>
                         <small>
                           {routine.completed
-                            ? gt("Completed · {summary}", { summary: routine.summary })
+                            ? gt`Completed · ${{ summary: routine.summary }}`
                             : routine.summary}
                         </small>
                       </span>

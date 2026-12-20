@@ -45,7 +45,7 @@ export function MessagingOrchestrators({
     if (!needsAgent) return;
     const request = botMessagingOrchestratorRequest(platform, needsAgent.row.workspaceId);
     if (!request) {
-      setError(gt("Refresh this connection before setting up its orchestrator."));
+      setError(gt`Refresh this connection before setting up its orchestrator.`);
       return;
     }
     if (await run([request, { operation: "connector.messaging.overview", platform }]))
@@ -63,7 +63,7 @@ export function MessagingOrchestrators({
         </T>
       </Text>
       <Button
-        label={gt("Refresh orchestrators")}
+        label={gt`Refresh orchestrators`}
         disabled={busy || query.isPending}
         onPress={query.refresh}
       />
@@ -80,12 +80,12 @@ export function MessagingOrchestrators({
       {assignments.map(({ row, agent }) => (
         <Text key={row.workspaceId}>
           {row.workspaceName}:{" "}
-          {agent ? `${agent.name} · ${agent.provider} (${agent.id})` : gt("No orchestrator")}
+          {agent ? `${agent.name} · ${agent.provider} (${agent.id})` : gt`No orchestrator`}
         </Text>
       ))}
       {needsAgent && (
         <Button
-          label={hasAgent ? gt("Use existing orchestrator") : gt("Create orchestrator")}
+          label={hasAgent ? gt`Use existing orchestrator` : gt`Create orchestrator`}
           disabled={!allowed || busy || query.isPending}
           onPress={() => void setup()}
         />

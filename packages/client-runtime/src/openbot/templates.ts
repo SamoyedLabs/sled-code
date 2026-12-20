@@ -10,7 +10,7 @@ import {
   templateIsRead,
   type TemplateRequest,
 } from "@t3tools/contracts/openbot-templates";
-import { mFallback, msg } from "gt-i18n";
+import { mSource, msg } from "gt-i18n";
 const decodeAdmin = Schema.decodeUnknownResult(OpenbotTemplateAdminRequest);
 const decodeReview = Schema.decodeUnknownResult(TemplateReview);
 const decodePreview = Schema.decodeUnknownResult(TemplatePreview);
@@ -131,8 +131,8 @@ export function templateResult(
           ...state,
           publication: { agentId: request.agentId, value: result.success.publication },
           notice: result.success.publication
-            ? mFallback(msg("Published. This status was checked with the host account."))
-            : mFallback(msg("Not published. This status was checked with the host account.")),
+            ? mSource(msg("Published. This status was checked with the host account."))
+            : mSource(msg("Not published. This status was checked with the host account.")),
         };
   }
   if (request.operation === "templates.adoptions") {
@@ -152,7 +152,7 @@ export function templateResult(
     if (request.operation === "templates.adoptionStatus" && value === null)
       return {
         ...state,
-        notice: mFallback(
+        notice: mSource(
           msg(
             "Operation not found on this host for the connected member. The unknown result remains unresolved.",
           ),
@@ -189,8 +189,8 @@ export function templateResult(
       ...state,
       preview: decoded.success,
       notice: decoded.success.publication
-        ? mFallback(msg("Host reports this publication. A preview does not publish."))
-        : mFallback(
+        ? mSource(msg("Host reports this publication. A preview does not publish."))
+        : mSource(
             msg(
               "Publication status unavailable or not published. Signed-out or offline hosts also return no publication. A preview does not publish.",
             ),
@@ -217,12 +217,12 @@ export function templateResult(
     uncertain: false,
     notice:
       request.operation === "templates.unpublish"
-        ? mFallback(msg("Host confirmed unpublish. Refresh the preview before further changes."))
+        ? mSource(msg("Host confirmed unpublish. Refresh the preview before further changes."))
         : request.operation === "templates.publish"
-          ? mFallback(
+          ? mSource(
               msg("Host confirmed publication. Refresh the preview to read the publication link."),
             )
-          : mFallback(
+          : mSource(
               msg(
                 "Host confirmed the agent change. Refresh the destination agent list. Coding and approval settings remain host-owned.",
               ),
@@ -268,7 +268,7 @@ export function templateAcknowledge(state: TemplateState, operationId: string): 
         ? null
         : state.pending,
     review: null,
-    notice: mFallback(
+    notice: mSource(
       msg(
         "The retained agent stays on the host. Review a source again before starting a new request.",
       ),
@@ -297,32 +297,30 @@ function adoptionResult(state: TemplateState, result: TemplateAdoption): Templat
     pending: settled && ownsPending ? null : state.pending,
     review: settled && ownsPending ? null : state.review,
     notice: complete
-      ? mFallback(
-          msg("Saved {value}. The host saved its identity and outcome.", {
-            value: result.name ?? "agent",
-          }),
+      ? mSource(
+          msg`Saved ${{ value: result.name ?? "agent" }}. The host saved its identity and outcome.`,
         )
       : result.state === "interrupted"
-        ? mFallback(
-            msg("Installation was interrupted. {value} This request will not run again.", {
+        ? mSource(
+            msg`Installation was interrupted. ${{
               value: result.agentId
                 ? `The host retained ${result.name ?? result.agentId} and its work. Inspect this agent before deciding how to continue.`
                 : "The host created no agent.",
-            }),
+            }} This request will not run again.`,
           )
         : result.state === "failed"
           ? result.agentId
-            ? mFallback(
+            ? mSource(
                 msg(
                   "The change did not finish. The host retained its agent; inspect it before starting another request.",
                 ),
               )
-            : mFallback(
+            : mSource(
                 msg(
                   "The change did not finish and no agent remains. Check the host and source, then review again to start a new request.",
                 ),
               )
-          : mFallback(
+          : mSource(
               msg(
                 "The change is still running. Refresh installation history to check its outcome.",
               ),
@@ -344,12 +342,12 @@ export function templateFailed(state: TemplateState, request: TemplateRequest): 
         preview: null,
         notice:
           request.operation === "templates.adopt"
-            ? mFallback(
+            ? mSource(
                 msg(
                   "Connection interrupted. Refresh installation history to recover the original host outcome. Starting the same request again will not create another agent.",
                 ),
               )
-            : mFallback(
+            : mSource(
                 msg(
                   "Host outcome unknown. Check the destination host before another change. A publication preview alone cannot establish an unpublished state while offline.",
                 ),
@@ -392,45 +390,36 @@ export function decodeTemplateAgents(value: unknown) {
 export function templateSchedule(schedule: TemplateReview["routines"][number]["schedule"]): string {
   switch (schedule.kind) {
     case "hourly":
-      return mFallback(msg("Every hour at minute {minute}", { minute: schedule.minute }));
+      return mSource(msg`Every hour at minute ${{ minute: schedule.minute }}`);
     case "daily":
-      return mFallback(msg("Daily at {time}", { time: schedule.time }));
+      return mSource(msg`Daily at ${{ time: schedule.time }}`);
     case "weekdays":
-      return mFallback(msg("Weekdays at {time}", { time: schedule.time }));
+      return mSource(msg`Weekdays at ${{ time: schedule.time }}`);
     case "weekly":
-      return mFallback(
-        msg("Weekly on day {weekday} (Sunday = 0) at {time}", {
-          weekday: schedule.weekday,
-          time: schedule.time,
-        }),
+      return mSource(
+        msg`Weekly on day ${{ weekday: schedule.weekday }} (Sunday = 0) at ${{ time: schedule.time }}`,
       );
     case "monthly":
-      return mFallback(
-        msg("Monthly on day {day} at {time}", { day: schedule.day, time: schedule.time }),
-      );
+      return mSource(msg`Monthly on day ${{ day: schedule.day }} at ${{ time: schedule.time }}`);
     case "interval":
-      return mFallback(
-        msg("Every {amount} {unit}, anchored {anchorAt}", {
-          amount: schedule.amount,
-          unit: schedule.unit,
-          anchorAt: schedule.anchorAt,
-        }),
+      return mSource(
+        msg`Every ${{ amount: schedule.amount }} ${{ unit: schedule.unit }}, anchored ${{ anchorAt: schedule.anchorAt }}`,
       );
     case "custom":
-      return mFallback(msg("Cron: {expression}", { expression: schedule.expression }));
+      return mSource(msg`Cron: ${{ expression: schedule.expression }}`);
     case "advanced":
-      return mFallback(
-        msg("Months {value}; {value2}; {value3}", {
-          value: schedule.months.join(", "),
+      return mSource(
+        msg`Months ${{ value: schedule.months.join(", ") }}; ${{
           value2:
             schedule.days.kind === "every-day"
               ? "every day"
               : `${schedule.days.kind}: ${schedule.days.days.join(", ")}`,
+        }}; ${{
           value3:
             schedule.time.kind === "at-time"
               ? schedule.time.time
               : `every ${schedule.time.amount} ${schedule.time.unit}`,
-        }),
+        }}`,
       );
   }
 }

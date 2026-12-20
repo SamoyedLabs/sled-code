@@ -56,18 +56,18 @@ export function BotHostTimezone(host: Host) {
     <SettingsSection>
       <Pressable accessibilityRole="button" onPress={() => setOpen(true)}>
         <ListRowLayout
-          label={gt("Time zone")}
+          label={gt`Time zone`}
           detail={
             settings?.timezone
               ? timeZoneLabel(settings.timezone)
               : settings
-                ? gt("Automatic")
+                ? gt`Automatic`
                 : undefined
           }
         />
       </Pressable>
       {open && (
-        <Sheet title={gt("Time zone")} onClose={() => setOpen(false)}>
+        <Sheet title={gt`Time zone`} onClose={() => setOpen(false)}>
           <TimezonePicker
             {...host}
             settings={settings}
@@ -122,7 +122,7 @@ function TimezonePicker({
           request: { operation: "settings.host-timezone.update", parameters: { timezone } },
         },
       });
-      if (result._tag === "Failure") setError(gt("The bot computer did not save the time zone."));
+      if (result._tag === "Failure") setError(gt`The bot computer did not save the time zone.`);
       refresh();
     })().finally(() => {
       saving.current = false;
@@ -161,8 +161,8 @@ function TimezonePicker({
     >
       {settings && (
         <AppTextInput
-          accessibilityLabel={gt("Search time zones")}
-          placeholder={gt("Search time zones")}
+          accessibilityLabel={gt`Search time zones`}
+          placeholder={gt`Search time zones`}
           value={search}
           onChangeText={setSearch}
           autoCapitalize="none"

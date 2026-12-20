@@ -99,21 +99,12 @@ function summary(routine: Routine) {
     case "weekly":
       return `${daysLabel([schedule.weekday])} at ${clockLabel(schedule.time)}`;
     case "monthly":
-      return m(
-        msg("Day {day} at {clockLabel}", {
-          day: schedule.day,
-          clockLabel: clockLabel(schedule.time),
-        }),
-      );
+      return m(msg`Day ${{ day: schedule.day }} at ${{ clockLabel: clockLabel(schedule.time) }}`);
     case "yearly":
       return `${schedule.month}/${schedule.day} at ${clockLabel(schedule.time)}`;
     case "hourly":
       return m(
-        msg("Every {everyHours} {value} · {daysLabel}", {
-          everyHours: schedule.everyHours,
-          value: schedule.everyHours === 1 ? "hour" : "hours",
-          daysLabel: daysLabel(schedule.days),
-        }),
+        msg`Every ${{ everyHours: schedule.everyHours }} ${{ value: schedule.everyHours === 1 ? "hour" : "hours" }} · ${{ daysLabel: daysLabel(schedule.days) }}`,
       );
     case "custom":
       return schedule.expression;
@@ -286,7 +277,7 @@ function Routines({
       setError(
         cause instanceof Error
           ? cause.message
-          : gt("The request could not complete. Reload before retrying."),
+          : gt`The request could not complete. Reload before retrying.`,
       );
     }
     lock.current = false;
@@ -372,7 +363,7 @@ function Routines({
   return (
     <div className="agent-routines-settings">
       <SettingsPanelHeader
-        title={gt("Routine")}
+        title={gt`Routine`}
         onBack={() => void leave(list)}
         onClose={() => void leave(onClose)}
       />
@@ -381,12 +372,12 @@ function Routines({
           <div className="agent-routine-editor-actions">
             <label className="agent-routine-active-toggle">
               <SourceSwitch
-                label={draft.input.active ? gt("Active") : gt("Paused")}
+                label={draft.input.active ? gt`Active` : gt`Paused`}
                 checked={draft.input.active}
                 disabled={busy || !canSave || uncertain}
                 onChange={(active) => patch({ active })}
               />
-              {draft.input.active ? gt("Active") : gt("Paused")}
+              {draft.input.active ? gt`Active` : gt`Paused`}
             </label>
             <div className="agent-routine-action-buttons">
               {confirmDelete ? (
@@ -426,7 +417,7 @@ function Routines({
                   </SourceButton>
                   {dirty ? (
                     <SourceButton disabled={busy || !canSave || uncertain} onClick={save}>
-                      {busy ? gt("Saving…") : gt("Save")}
+                      {busy ? gt`Saving…` : gt`Save`}
                     </SourceButton>
                   ) : (
                     <SourceButton
@@ -448,7 +439,7 @@ function Routines({
                         }, true)
                       }
                     >
-                      {busy ? gt("Starting…") : gt("Test run")}
+                      {busy ? gt`Starting…` : gt`Test run`}
                     </SourceButton>
                   )}
                 </>
@@ -463,7 +454,7 @@ function Routines({
               className="ui-input"
               value={draft.input.name}
               maxLength={80}
-              placeholder={gt("Morning briefing")}
+              placeholder={gt`Morning briefing`}
               disabled={busy || uncertain || !canSave}
               aria-invalid={showErrors && !draft.input.name.trim()}
               onChange={(event) => patch({ name: event.target.value })}
@@ -510,7 +501,7 @@ function Routines({
                   ) : (
                     <Webhook className="agent-routine-trigger-kind-icon" />
                   )}
-                  {kind === "schedule" ? gt("Schedule") : gt("Webhook")}
+                  {kind === "schedule" ? gt`Schedule` : gt`Webhook`}
                 </SourceButton>
               ))}
             </fieldset>
@@ -565,7 +556,7 @@ function Routines({
               className="ui-textarea"
               value={draft.input.instruction}
               maxLength={100000}
-              placeholder={gt("Describe what this agent should do.")}
+              placeholder={gt`Describe what this agent should do.`}
               disabled={busy || uncertain || !canSave}
               aria-invalid={showErrors && !draft.input.instruction.trim()}
               onChange={(event) => patch({ instruction: event.target.value })}
@@ -858,7 +849,7 @@ function WebhookEditor({
       await navigator.clipboard.writeText(value);
       setCopied((current) => new Set([...current, kind]));
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : gt("Could not copy."));
+      setError(cause instanceof Error ? cause.message : gt`Could not copy.`);
     }
   };
   const send = async () => {
@@ -878,7 +869,7 @@ function WebhookEditor({
     });
     if (settled._tag === "Failure") {
       const cause = squashAtomCommandFailure(settled);
-      setError(cause instanceof Error ? cause.message : gt("Could not send the test."));
+      setError(cause instanceof Error ? cause.message : gt`Could not send the test.`);
     }
     lock.current = false;
     setTesting(false);
@@ -920,7 +911,7 @@ function WebhookEditor({
                     ) : (
                       <span className="routine-webhook-value" role="status">
                         {endpoint.value?.usesSledConnect
-                          ? gt("Link this host to Sled Connect for a public URL.")
+                          ? gt`Link this host to Sled Connect for a public URL.`
                           : rt(
                               endpoint.value?.connected === false
                                 ? "routine.webhook.urlPendingOffline"
@@ -944,9 +935,7 @@ function WebhookEditor({
                   data-tone={endpoint.value?.connected === false ? "warning" : "muted"}
                 >
                   {endpoint.value?.usesSledConnect
-                    ? gt(
-                        "Public webhook delivery uses Sled Connect. Local tests do not require a cloud account.",
-                      )
+                    ? gt`Public webhook delivery uses Sled Connect. Local tests do not require a cloud account.`
                     : rt(
                         endpoint.value?.connected === false
                           ? "routine.webhook.relayOffline"
@@ -1029,7 +1018,7 @@ function WebhookEditor({
                   disabled={disabled || testing || !input.id}
                   onClick={() => void send()}
                 >
-                  {testing ? gt("Sending…") : gt("Send test event")}
+                  {testing ? gt`Sending…` : gt`Send test event`}
                 </SourceButton>
                 {test && <p role="status">{test}</p>}
               </>
@@ -1061,8 +1050,8 @@ function WebhookEditor({
             <T>Events</T>
           </span>
           <span className="routine-webhook-value">
-            {eventType || gt("All events")}
-            {filters.length ? gt(" · {length} filters", { length: filters.length }) : ""}
+            {eventType || gt`All events`}
+            {filters.length ? gt` · ${{ length: filters.length }} filters` : ""}
           </span>
           {eventsOpen ? <ChevronDown /> : <ChevronRight />}
         </SourceButton>
@@ -1103,7 +1092,7 @@ function WebhookEditor({
                 <div className="agent-routine-event-filter">
                   <input
                     className="ui-input"
-                    aria-label={gt("JSON pointer")}
+                    aria-label={gt`JSON pointer`}
                     placeholder="/data/order/status"
                     aria-invalid={!eventFilterPointerValid(filter.pointer)}
                     value={filter.pointer}
@@ -1118,7 +1107,7 @@ function WebhookEditor({
                   />
                   <input
                     className="ui-input"
-                    aria-label={gt("Filter value")}
+                    aria-label={gt`Filter value`}
                     value={filter.value}
                     disabled={disabled}
                     onChange={(event) =>
@@ -1131,7 +1120,7 @@ function WebhookEditor({
                   />
                   <SourceButton
                     variant="ghost"
-                    aria-label={gt("Remove filter")}
+                    aria-label={gt`Remove filter`}
                     disabled={disabled}
                     onClick={() => onFiltersChange(filters.filter((_, i) => i !== index))}
                   >

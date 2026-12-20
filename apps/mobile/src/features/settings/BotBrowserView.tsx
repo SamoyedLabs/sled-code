@@ -38,8 +38,8 @@ export function BotBrowserView({
       <View className="flex-row justify-end">
         <Menu
           actions={[
-            { id: "retry", title: gt("Reconnect viewer") },
-            { id: "default", title: gt("Host page size"), state: viewport ? "off" : "on" },
+            { id: "retry", title: gt`Reconnect viewer` },
+            { id: "default", title: gt`Host page size`, state: viewport ? "off" : "on" },
             { id: "wide", title: "1280 × 800", state: viewport?.width === 1280 ? "on" : "off" },
             { id: "compact", title: "800 × 600", state: viewport?.width === 800 ? "on" : "off" },
           ]}
@@ -60,7 +60,7 @@ export function BotBrowserView({
             }
           }}
         >
-          <BotIconButton label={gt("Viewer options")} icon="ellipsis" />
+          <BotIconButton label={gt`Viewer options`} icon="ellipsis" />
         </Menu>
       </View>
       <BrowserStream
@@ -268,7 +268,7 @@ function BrowserStream({
     const bytes = new TextEncoder().encode(packets.join("")).length;
     if (peer.bufferedAmount + bytes >= 8192) {
       peer.close();
-      setInputError(gt("The connection is busy. Reconnect to continue."));
+      setInputError(gt`The connection is busy. Reconnect to continue.`);
       return false;
     }
     for (const packet of packets) peer.send(packet);
@@ -333,7 +333,7 @@ function BrowserStream({
       .then((text) => {
         if (control.current && peer === socket.current) send([{ type: "paste", text }]);
       })
-      .catch(() => setInputError(gt("Allow clipboard access to paste into the page.")));
+      .catch(() => setInputError(gt`Allow clipboard access to paste into the page.`));
   }
   return (
     <View className="gap-3">
@@ -346,9 +346,7 @@ function BrowserStream({
       <View
         accessible
         accessibilityRole="image"
-        accessibilityLabel={gt(
-          "Live browser page. Touch controls require human control of this tab.",
-        )}
+        accessibilityLabel={gt`Live browser page. Touch controls require human control of this tab.`}
         className="w-full overflow-hidden rounded-2xl border border-border bg-subtle"
         style={{ aspectRatio: frame ? frame.width / frame.height : 1.5, borderCurve: "continuous" }}
         onLayout={(event) => {
@@ -432,8 +430,8 @@ function BrowserStream({
         ))}
       </ScrollView>
       <AppTextInput
-        accessibilityLabel={gt("Text to type in the focused browser field")}
-        placeholder={gt("Text for the focused page field")}
+        accessibilityLabel={gt`Text to type in the focused browser field`}
+        placeholder={gt`Text for the focused page field`}
         value={text}
         onChangeText={setText}
         editable={canInput}
@@ -444,7 +442,7 @@ function BrowserStream({
         autoComplete="off"
       />
       <Button
-        label={gt("Type text in page")}
+        label={gt`Type text in page`}
         disabled={!canInput || !text}
         onPress={() => {
           setInputError(null);
@@ -453,7 +451,7 @@ function BrowserStream({
             if (send(browserTextInput(text, { clipboard }))) setText("");
           } catch (cause) {
             setInputError(
-              cause instanceof Error ? cause.message : gt("This text could not be sent."),
+              cause instanceof Error ? cause.message : gt`This text could not be sent.`,
             );
           }
         }}
@@ -468,20 +466,20 @@ function BrowserStream({
       {features?.clipboard && (
         <View className="flex-row flex-wrap gap-2">
           <Button
-            label={gt("Copy selection")}
+            label={gt`Copy selection`}
             disabled={!canInput || copying}
             onPress={() => copySelection()}
           />
           <Button
-            label={gt("Cut selection")}
+            label={gt`Cut selection`}
             disabled={!canInput || copying}
             onPress={() => copySelection(true)}
           />
-          <Button label={gt("Paste clipboard")} disabled={!canInput} onPress={() => void paste()} />
+          <Button label={gt`Paste clipboard`} disabled={!canInput} onPress={() => void paste()} />
         </View>
       )}
       {menu && canInput && (
-        <View className="gap-2" accessibilityLabel={gt("Page context menu")}>
+        <View className="gap-2" accessibilityLabel={gt`Page context menu`}>
           {menu.items.map((item) => (
             <Button
               key={item}
@@ -505,14 +503,14 @@ function BrowserStream({
                   const text = item === "copy-link" ? menu.link : menu.image;
                   if (text)
                     void Clipboard.setStringAsync(text).catch(() =>
-                      setInputError(gt("Clipboard access failed.")),
+                      setInputError(gt`Clipboard access failed.`),
                     );
                 }
                 setMenu(null);
               }}
             />
           ))}
-          <Button label={gt("Close page menu")} onPress={() => setMenu(null)} />
+          <Button label={gt`Close page menu`} onPress={() => setMenu(null)} />
         </View>
       )}
       <ScrollView

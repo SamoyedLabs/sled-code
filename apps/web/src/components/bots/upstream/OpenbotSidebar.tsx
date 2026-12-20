@@ -160,7 +160,7 @@ export function OpenbotSidebar(props: OpenbotSidebarProps) {
       hostId={props.hostId}
     />
   ) : (
-    <nav className="agent-list" aria-label={gt("Chats")}>
+    <nav className="agent-list" aria-label={gt`Chats`}>
       <p className="ob-sidebar-notice" role="status">
         <T>Choose a host to view chats.</T>
       </p>
@@ -424,7 +424,7 @@ function HostSidebar(props: OpenbotSidebarProps & { hostId: string }) {
       return false;
     const connection = readPreparedConnection(environmentId);
     if (!connection) {
-      setNotice(gt("Reconnect this host to arrange chats."));
+      setNotice(gt`Reconnect this host to arrange chats.`);
       return false;
     }
     lock.current = true;
@@ -437,7 +437,7 @@ function HostSidebar(props: OpenbotSidebarProps & { hostId: string }) {
     setBusy(false);
     if (readPreparedConnection(environmentId) !== connection) {
       setNotice(
-        gt("The connection changed before the host confirmed this move. Refresh the sidebar."),
+        gt`The connection changed before the host confirmed this move. Refresh the sidebar.`,
       );
       refreshSidebar();
       return false;
@@ -449,7 +449,7 @@ function HostSidebar(props: OpenbotSidebarProps & { hostId: string }) {
     }
     const next = parseSidebarLayout(result.value);
     if (!next || next.revision < layout.revision) {
-      setNotice(gt("The host returned an outdated layout. Refresh before moving chats again."));
+      setNotice(gt`The host returned an outdated layout. Refresh before moving chats again.`);
       refreshSidebar();
       return false;
     }
@@ -472,7 +472,7 @@ function HostSidebar(props: OpenbotSidebarProps & { hostId: string }) {
       return false;
     const connection = readPreparedConnection(environmentId);
     if (!connection) {
-      setNotice(gt("Reconnect this host to update chats."));
+      setNotice(gt`Reconnect this host to update chats.`);
       return false;
     }
     lock.current = true;
@@ -487,7 +487,7 @@ function HostSidebar(props: OpenbotSidebarProps & { hostId: string }) {
     setBusy(false);
     if (readPreparedConnection(environmentId) !== connection) {
       setNotice(
-        gt("The connection changed before the host confirmed this update. Refresh the sidebar."),
+        gt`The connection changed before the host confirmed this update. Refresh the sidebar.`,
       );
       pins.refresh();
       hidden.refresh();
@@ -501,7 +501,7 @@ function HostSidebar(props: OpenbotSidebarProps & { hostId: string }) {
     }
     const value = settingResult(request.operation, result.value);
     if (value === null) {
-      setNotice(gt("The host returned an invalid sidebar update. Refresh before trying again."));
+      setNotice(gt`The host returned an invalid sidebar update. Refresh before trying again.`);
       if (request.operation === "settings.sidebar-pins.set") pins.refresh();
       else hidden.refresh();
       return false;
@@ -531,13 +531,13 @@ function HostSidebar(props: OpenbotSidebarProps & { hostId: string }) {
           }
         >
           {pinKeys.includes(sidebarChatKey(chat)) ? <PinOffIcon /> : <PinIcon />}
-          {pinKeys.includes(sidebarChatKey(chat)) ? gt("Unpin") : gt("Pin")}
+          {pinKeys.includes(sidebarChatKey(chat)) ? gt`Unpin` : gt`Pin`}
         </MenuItem>
       )}
       {canHide && chat.kind === "agent" && (
         <MenuItem onClick={() => void runPreference(sidebarHideRequest(chat.id, !isHidden))}>
           {isHidden ? <RotateCcwIcon /> : <MoonIcon />}
-          {isHidden ? gt("Restore") : gt("Hide")}
+          {isHidden ? gt`Restore` : gt`Hide`}
         </MenuItem>
       )}
     </>
@@ -866,7 +866,7 @@ function HostSidebar(props: OpenbotSidebarProps & { hostId: string }) {
     <nav
       ref={list}
       className="agent-list"
-      aria-label={gt("Chats")}
+      aria-label={gt`Chats`}
       aria-busy={busy}
       data-sidebar-dragging={dragView?.source.kind}
       onDragOver={dragOver}
@@ -889,7 +889,7 @@ function HostSidebar(props: OpenbotSidebarProps & { hostId: string }) {
             <button
               type="button"
               className="sidebar-icon-button"
-              aria-label={gt("Refresh sidebar")}
+              aria-label={gt`Refresh sidebar`}
               onClick={refreshSidebar}
             >
               <RefreshCwIcon />
@@ -898,7 +898,7 @@ function HostSidebar(props: OpenbotSidebarProps & { hostId: string }) {
         </p>
       )}
       {pinnedChats.length > 0 && (
-        <section className="sidebar-pinned-group" aria-label={gt("Pinned chats")}>
+        <section className="sidebar-pinned-group" aria-label={gt`Pinned chats`}>
           <ul className="sidebar-pinned-list">
             {pinnedChats.map((chat) => (
               <li
@@ -949,7 +949,7 @@ function HostSidebar(props: OpenbotSidebarProps & { hostId: string }) {
         </section>
       )}
       {waitingChats.length > 0 && (
-        <section className="sidebar-chat-group sidebar-waiting-group" aria-label={gt("Needs you")}>
+        <section className="sidebar-chat-group sidebar-waiting-group" aria-label={gt`Needs you`}>
           <header>
             <span className="sidebar-waiting-group-name">
               <T>Needs you</T>
@@ -996,7 +996,7 @@ function HostSidebar(props: OpenbotSidebarProps & { hostId: string }) {
         ),
       )}
       {hiddenChats.length > 0 && (
-        <section className="sidebar-chat-group" aria-label={gt("Hidden")}>
+        <section className="sidebar-chat-group" aria-label={gt`Hidden`}>
           <header>
             <button
               type="button"
@@ -1066,9 +1066,7 @@ function HostSidebar(props: OpenbotSidebarProps & { hostId: string }) {
         </button>
       )}
       {shownChats.length === 0 && hiddenChats.length === 0 && (
-        <p className="ob-sidebar-notice">
-          {search ? gt("No matching chats.") : gt("No chats yet.")}
-        </p>
+        <p className="ob-sidebar-notice">{search ? gt`No matching chats.` : gt`No chats yet.`}</p>
       )}
     </nav>
   );
@@ -1194,7 +1192,7 @@ function SidebarRow({
               )}
             </span>
             <span className="agent-row-preview" dir="auto">
-              {preview || gt("No messages yet")}
+              {preview || gt`No messages yet`}
             </span>
           </span>
           {chat.kind === "channel" && chat.channel.unreadCount > 0 && (
@@ -1323,7 +1321,7 @@ function SidebarEditor({
       <input
         autoFocus
         className="sidebar-section-editor"
-        aria-label={gt("Folder name")}
+        aria-label={gt`Folder name`}
         value={name}
         maxLength={40}
         onChange={(event) => setName(event.target.value)}
@@ -1331,7 +1329,7 @@ function SidebarEditor({
           if (event.key === "Escape") onCancel();
         }}
         disabled={busy}
-        placeholder={gt("Folder name")}
+        placeholder={gt`Folder name`}
       />
       <button type="submit" disabled={!name.trim() || busy}>
         <T>Save</T>

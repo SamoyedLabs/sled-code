@@ -184,8 +184,8 @@ export function useBotAttachmentPreview(
       .catch(() => {
         if (current === request.current)
           Dialog.alert(
-            gt("Attachment unavailable"),
-            gt("Reconnect to the original host and try again."),
+            gt`Attachment unavailable`,
+            gt`Reconnect to the original host and try again.`,
           );
       })
       .finally(() => {
@@ -228,10 +228,7 @@ export function useBotAttachmentPreview(
       onRequestClose: () => setPreview(null),
       onOpenError: () => {
         setPreview(null);
-        Dialog.alert(
-          gt("Preview unavailable"),
-          gt("Reconnect to the original host and try again."),
-        );
+        Dialog.alert(gt`Preview unavailable`, gt`Reconnect to the original host and try again.`);
       },
     },
   };
@@ -256,9 +253,9 @@ export function BotAttachmentList({
         <Pressable
           key={id}
           accessibilityRole="button"
-          accessibilityLabel={gt("Open attachment {name}", { name })}
+          accessibilityLabel={gt`Open attachment ${{ name }}`}
           accessibilityHint={
-            botAttachmentDownload(size) === "desktop" ? gt("Available on desktop") : undefined
+            botAttachmentDownload(size) === "desktop" ? gt`Available on desktop` : undefined
           }
           disabled={!canOpen || botAttachmentDownload(size) === "desktop"}
           onPress={() => onOpen(id)}

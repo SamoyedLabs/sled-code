@@ -171,15 +171,16 @@ export function BotStreamingMessage({
   // A host correction replaces the projection immediately, as in the source's body memo.
   const body = text.startsWith(shown) ? shown : text;
   const selectedInstruction = selectionInstruction ? parseBotSelectionInstruction(body) : null;
-  const plugins = trail.length
-    ? [botStreamingTrailPlugin(body, trail, trail.at(-1)!.revealedAt)]
-    : [];
   return (
     <div ref={container} className="ob-chat-content-resize">
       <div data-selection-message-id={selectionMessageId} ref={content}>
         <BotChatMarkdown
           {...props}
-          extraRemarkPlugins={plugins}
+          extensions={
+            trail.length
+              ? { transformText: botStreamingTrailPlugin(body, trail, trail.at(-1)!.revealedAt) }
+              : undefined
+          }
           text={selectedInstruction?.instruction ?? body}
           isStreaming={isStreaming || body !== text}
         />

@@ -74,7 +74,7 @@ export function BotModelPicker(props: OpenbotProviderModelPickerProps & { scope?
       disabled={props.disabled ?? false}
       open={open}
       onOpenChange={setOpen}
-      triggerAriaLabel={props.ariaLabel ?? gt("Choose bot model")}
+      triggerAriaLabel={props.ariaLabel ?? gt`Choose bot model`}
       triggerSuffix={effort.suffix}
       triggerDetail={effort.detail}
       effortColumn={<ComposerEffortColumn traits={traits} />}

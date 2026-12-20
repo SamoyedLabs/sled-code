@@ -88,7 +88,7 @@ export function useBotChannelGrants(props: ChannelGrantsProps) {
         if (command.action === "create") approval.current = null;
       }
     } catch {
-      setError(gt("The permission request could not complete. Refresh before approving again."));
+      setError(gt`The permission request could not complete. Refresh before approving again.`);
     }
     setBusy(false);
     lock.current = false;

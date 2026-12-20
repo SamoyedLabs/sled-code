@@ -73,20 +73,20 @@ export function DiagramInspector({
     .filter((n) => n.kind === "agent" && (!focus || steps.has(n.id)))
     .sort((a, b) => (steps.get(a.id) ?? Infinity) - (steps.get(b.id) ?? Infinity));
   return (
-    <aside className="diagram-inspector" aria-label={gt("Routine details")}>
+    <aside className="diagram-inspector" aria-label={gt`Routine details`}>
       <header className="diagram-inspector-header">
         {node && (
           <SourceButton
             className="header-panel-toggle"
             variant="ghost"
-            aria-label={gt("Back to run details")}
+            aria-label={gt`Back to run details`}
             onClick={() => onSelect(null)}
           >
             <ChevronLeft />
           </SourceButton>
         )}
         {profile && <SourceAgentAvatar agent={profile} size={24} />}
-        <h2 className="diagram-inspector-title">{node ? name(node) : gt("Run details")}</h2>
+        <h2 className="diagram-inspector-title">{node ? name(node) : gt`Run details`}</h2>
         {node && steps.has(node.id) && (
           <span className="diagram-inspector-step-number">{steps.get(node.id)}</span>
         )}
@@ -100,7 +100,7 @@ export function DiagramInspector({
                   <span data-status={run.status}>{run.status}</span>
                   <span>{time(run.startedAt)}</span>
                   <span className="diagram-inspector-muted">
-                    {run.kind === "manual" ? gt("Started manually") : gt("Scheduled run")}
+                    {run.kind === "manual" ? gt`Started manually` : gt`Scheduled run`}
                   </span>
                 </div>
                 <h3 className="diagram-inspector-section-title">
@@ -233,7 +233,7 @@ export function DiagramInspector({
                 />
               ) : (
                 <p>
-                  {diagramAgentTask(node, focus) || gt("This agent is not connected to a routine.")}
+                  {diagramAgentTask(node, focus) || gt`This agent is not connected to a routine.`}
                 </p>
               )}
             </section>
@@ -268,7 +268,7 @@ export function DiagramInspector({
                 </span>
                 {step?.input && <CopyText text={step.input} />}
               </h3>
-              <p className="diagram-inspector-output">{step?.input ?? gt("No input yet.")}</p>
+              <p className="diagram-inspector-output">{step?.input ?? gt`No input yet.`}</p>
             </section>
             <section className="diagram-inspector-section">
               <h3 className="diagram-inspector-section-heading">
@@ -278,7 +278,7 @@ export function DiagramInspector({
                 {step?.output && <CopyText text={step.output} />}
               </h3>
               <p className="diagram-inspector-output">
-                {step?.output ?? step?.error ?? gt("No answer yet.")}
+                {step?.output ?? step?.error ?? gt`No answer yet.`}
               </p>
               {step && <StepStatus step={step} />}
             </section>
@@ -297,7 +297,7 @@ function StepStatus({ step }: { step: DiagramStepRun | undefined }) {
   return (
     <span className="diagram-inspector-step-status" data-status={step?.status}>
       {step?.status === "succeeded" ? <Check /> : null}
-      {duration !== null ? `${duration}s` : (step?.status ?? gt("Not run"))}
+      {duration !== null ? `${duration}s` : (step?.status ?? gt`Not run`)}
     </span>
   );
 }
@@ -310,7 +310,7 @@ function CopyText({ text }: { text: string }) {
     <SourceButton
       variant="ghost"
       size="xs"
-      aria-label={copied ? gt("Copied") : gt("Copy text")}
+      aria-label={copied ? gt`Copied` : gt`Copy text`}
       onClick={() => copyToClipboard(text, undefined)}
     >
       {copied ? <Check /> : <Copy />}
@@ -349,7 +349,7 @@ function TaskEditor({
     <textarea
       className="ui-textarea diagram-inspector-task"
       id={id}
-      aria-label={gt("Task instructions")}
+      aria-label={gt`Task instructions`}
       rows={2}
       value={draft}
       readOnly={disabled}
@@ -424,7 +424,7 @@ export function RoutineWeek({
       className="diagram-routine-week"
       data-size={size}
       role="img"
-      aria-label={gt("{count} runs in the next seven days", { count })}
+      aria-label={gt`${{ count }} runs in the next seven days`}
     >
       {days.map((day) => (
         <div

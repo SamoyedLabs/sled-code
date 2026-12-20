@@ -6,7 +6,7 @@ import { resolveVoiceComposerPresentation } from "../voice-input/voiceInputPrese
 import { Button } from "../../components/ui/Button";
 import { AppText as Text } from "../../components/ui/AppText";
 import { useBotVoiceRecognizerAvailable } from "../bots/upstream/voice/botRecognition";
-import { T, useGT } from "gt-react-native";
+import { T, useGT, useMessages } from "gt-react-native";
 export function useBotDictation(
   ownerKey: string,
   value: string,
@@ -31,7 +31,7 @@ export function useBotDictation(
   );
   return useVoiceInputController({
     ownerKey,
-    label: gt("Bot message"),
+    label: gt`Bot message`,
     readDraftMessage: () => draft.current,
     selection: { start: value.length, end: value.length },
     disabled,
@@ -50,12 +50,12 @@ export function BotDictation({
   disabled: boolean;
 }) {
   const gt = useGT();
-  const presentation = resolveVoiceComposerPresentation(voice.state, voice.elapsedSeconds);
+  const presentation = resolveVoiceComposerPresentation(voice.state, useMessages());
   return (
     <View className="gap-2">
       {!voice.isBusy && (
         <Button
-          label={gt("Dictate message")}
+          label={gt`Dictate message`}
           disabled={disabled || !voice.isAvailable}
           onPress={voice.start}
         />
@@ -68,21 +68,18 @@ export function BotDictation({
       {voice.isBusy && (
         <>
           <Button
-            label={gt("Stop and transcribe")}
-            disabled={!presentation.confirmationEnabled}
+            label={gt`Stop and transcribe`}
+            disabled={voice.state.phase !== "recording"}
             onPress={() => void voice.stop()}
           />
-          <Button label={gt("Cancel dictation")} onPress={() => void voice.cancel()} />
+          <Button label={gt`Cancel dictation`} onPress={() => void voice.cancel()} />
         </>
       )}
       {presentation.statusLabel && (
         <Text accessibilityLiveRegion="polite">{presentation.statusLabel}</Text>
       )}
       {voice.state.errorAction === "settings" && (
-        <Button
-          label={gt("Open microphone settings")}
-          onPress={() => void Linking.openSettings()}
-        />
+        <Button label={gt`Open microphone settings`} onPress={() => void Linking.openSettings()} />
       )}
     </View>
   );

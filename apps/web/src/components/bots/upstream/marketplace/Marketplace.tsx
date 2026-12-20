@@ -182,7 +182,7 @@ export function Marketplace(model: MarketplaceProps) {
       skill.origin === "local" ? "settings.local-catalog.localGet" : "settings.local-catalog.skill";
     const request = settingRequest(operation, { skillId: skill.skillId });
     if (!request || !model.actions.can(request)) {
-      setLibraryError(gt("You need permission to read this skill on the host."));
+      setLibraryError(gt`You need permission to read this skill on the host.`);
       return;
     }
     try {
@@ -192,7 +192,7 @@ export function Marketplace(model: MarketplaceProps) {
         listing: { kind: "skill", value, ...(skill.origin === "local" ? { local: true } : {}) },
       });
     } catch (cause) {
-      setLibraryError(cause instanceof Error ? cause.message : gt("The skill could not be read."));
+      setLibraryError(cause instanceof Error ? cause.message : gt`The skill could not be read.`);
     }
   };
   const all: Listing[] =
@@ -218,7 +218,7 @@ export function Marketplace(model: MarketplaceProps) {
     ) : (
       <SourceButton
         variant="secondary"
-        aria-label={gt("Add {name}", { name: item.value.name })}
+        aria-label={gt`Add ${{ name: item.value.name }}`}
         onClick={() => go({ kind: "listing", listing: item })}
       >
         <Plus aria-hidden="true" />
@@ -247,7 +247,7 @@ export function Marketplace(model: MarketplaceProps) {
         {top.kind !== "group" && (items.length > 6 || c.cursor !== null) && (
           <SourceButton
             variant="ghost"
-            aria-label={gt("See all {name}", { name })}
+            aria-label={gt`See all ${{ name }}`}
             onClick={() => go({ kind: "group", category: key })}
           >
             <T>See all</T>
@@ -265,12 +265,12 @@ export function Marketplace(model: MarketplaceProps) {
     <section
       ref={root}
       className="skills-marketplace skills-marketplace-page"
-      aria-label={gt("Marketplace")}
+      aria-label={gt`Marketplace`}
     >
       <header className="skills-marketplace-topbar">
         <nav
           className="marketplace-heading"
-          aria-label={gt("Marketplace path")}
+          aria-label={gt`Marketplace path`}
           hidden={stack.length < 2}
         >
           {stack.slice(0, -1).map((view, index) => (
@@ -297,7 +297,7 @@ export function Marketplace(model: MarketplaceProps) {
         <h2 id="marketplace-nav-title" className="marketplace-nav-title" tabIndex={-1}>
           <T>Marketplace</T>
         </h2>
-        <nav aria-label={gt("Marketplace kinds")}>
+        <nav aria-label={gt`Marketplace kinds`}>
           <ul className="settings-modal-nav marketplace-nav-list">
             {TABS.map((item) => (
               <li key={item.id}>
@@ -365,10 +365,8 @@ export function Marketplace(model: MarketplaceProps) {
                     disabled={model.agents.length === 0}
                     onClick={() =>
                       model.onDraftRequest?.({
-                        title: gt("Create a local skill"),
-                        text: gt(
-                          "Help me create a new local skill. Use the skill-creation guide. Ask me what workflow it should support before you create it.",
-                        ),
+                        title: gt`Create a local skill`,
+                        text: gt`Help me create a new local skill. Use the skill-creation guide. Ask me what workflow it should support before you create it.`,
                       })
                     }
                   >
@@ -389,7 +387,7 @@ export function Marketplace(model: MarketplaceProps) {
                       {DESCRIPTION[tab]}
                       {publicCatalog &&
                         tab !== "apps" &&
-                        gt(" From the bundled public catalog. No OpenBot account required.")}
+                        gt` From the bundled public catalog. No OpenBot account required.`}
                     </p>
                   </div>
                   {tab !== "apps" && publicCatalog && model.onSignIn && (
@@ -401,7 +399,7 @@ export function Marketplace(model: MarketplaceProps) {
                     <OpenbotSlidingTabs
                       value={source}
                       onChange={(value) => move("swap", () => setSource(value))}
-                      label={gt("Source")}
+                      label={gt`Source`}
                       items={SOURCES}
                     />
                   )}
@@ -415,8 +413,8 @@ export function Marketplace(model: MarketplaceProps) {
                       type="search"
                       value={query}
                       maxLength={256}
-                      placeholder={gt("Search Marketplace")}
-                      aria-label={gt("Search Marketplace")}
+                      placeholder={gt`Search Marketplace`}
+                      aria-label={gt`Search Marketplace`}
                       onChange={(event) => setQuery(event.target.value)}
                     />
                   </label>
@@ -424,7 +422,7 @@ export function Marketplace(model: MarketplaceProps) {
                     <select
                       className="ui-native-select"
                       data-size="sm"
-                      aria-label={gt("Sort skills")}
+                      aria-label={gt`Sort skills`}
                       value={sort}
                       onChange={(event) => {
                         const value = event.target.value;
@@ -469,7 +467,7 @@ export function Marketplace(model: MarketplaceProps) {
                                 <SourceButton
                                   variant="ghost"
                                   className="marketplace-app-row-hit"
-                                  aria-label={gt("Open {name}", { name: app.name })}
+                                  aria-label={gt`Open ${{ name: app.name }}`}
                                   onClick={() => go({ kind: "app", id: app.id })}
                                 />
                                 <span className="marketplace-app-logo">
@@ -509,10 +507,10 @@ export function Marketplace(model: MarketplaceProps) {
                       <div className="marketplace-empty">
                         <p className="ui-text" data-variant="body-sm" data-tone="muted">
                           {model.apps === undefined
-                            ? gt("App connections are not available on this host.")
+                            ? gt`App connections are not available on this host.`
                             : query
-                              ? gt("No apps match your search.")
-                              : gt("No apps are available.")}
+                              ? gt`No apps match your search.`
+                              : gt`No apps are available.`}
                         </p>
                       </div>
                     )}
@@ -582,7 +580,7 @@ export function Marketplace(model: MarketplaceProps) {
                                         <SourceButton
                                           variant="ghost"
                                           className="marketplace-app-row-hit"
-                                          aria-label={gt("Open {name}", { name: skill.name })}
+                                          aria-label={gt`Open ${{ name: skill.name }}`}
                                           onClick={() => void openInstalled(skill)}
                                         />
                                         <SkillMark />
@@ -592,17 +590,15 @@ export function Marketplace(model: MarketplaceProps) {
                                           </span>
                                           <span className="marketplace-app-row-tagline">
                                             {skill.state === "modified"
-                                              ? gt("Changed by you")
+                                              ? gt`Changed by you`
                                               : skill.state === "needs-repair"
-                                                ? gt("Needs repair")
+                                                ? gt`Needs repair`
                                                 : skill.state === "update-available"
-                                                  ? gt("Update available")
+                                                  ? gt`Update available`
                                                   : skill.origin === "local"
-                                                    ? gt("Made on this computer")
+                                                    ? gt`Made on this computer`
                                                     : (skill.description ??
-                                                      gt("Version {installedVersion}", {
-                                                        installedVersion: skill.installedVersion,
-                                                      }))}
+                                                      gt`Version ${{ installedVersion: skill.installedVersion }}`)}
                                           </span>
                                         </span>
                                         <span className="marketplace-app-row-status">
@@ -689,10 +685,10 @@ export function Marketplace(model: MarketplaceProps) {
                             <div className="marketplace-empty">
                               <p className="ui-text" data-variant="body-sm" data-tone="muted">
                                 {query
-                                  ? gt("No {tab} match your search.", { tab })
+                                  ? gt`No ${{ tab }} match your search.`
                                   : source !== "all"
-                                    ? gt("No items match these filters.")
-                                    : gt("No {tab} are available.", { tab })}
+                                    ? gt`No items match these filters.`
+                                    : gt`No ${{ tab }} are available.`}
                               </p>
                               {source !== "all" && (
                                 <SourceButton onClick={() => setSource("all")}>
@@ -706,7 +702,7 @@ export function Marketplace(model: MarketplaceProps) {
                     {c.cursor && (
                       <div className="marketplace-load-more">
                         <SourceButton disabled={c.busy} onClick={c.more}>
-                          {c.busy ? gt("Loading…") : gt("Load more")}
+                          {c.busy ? gt`Loading…` : gt`Load more`}
                         </SourceButton>
                       </div>
                     )}

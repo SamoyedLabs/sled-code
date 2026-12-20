@@ -113,7 +113,7 @@ export function useRoutineAssistant(environmentId: EnvironmentId, hostId: string
     const body = text.trim();
     if (!body || lock.current || uncertain || !allowed) return;
     if (!current()) {
-      setError(gt("Reconnect the original host session before sending."));
+      setError(gt`Reconnect the original host session before sending.`);
       return;
     }
     lock.current = true;
@@ -138,10 +138,7 @@ export function useRoutineAssistant(environmentId: EnvironmentId, hostId: string
       const cause = squashAtomCommandFailure(settled);
       setUncertain(true);
       setError(
-        gt(
-          "The request outcome could not be confirmed. Open the agent conversation before sending again. {value}",
-          { value: cause instanceof Error ? cause.message : "" },
-        ),
+        gt`The request outcome could not be confirmed. Open the agent conversation before sending again. ${{ value: cause instanceof Error ? cause.message : "" }}`,
       );
     }
     if (alive.current) setSending(false);

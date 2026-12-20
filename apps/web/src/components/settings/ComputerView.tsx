@@ -31,7 +31,7 @@ export function ComputerView({ id, url }: { id: string; url: string }) {
       </p>
       <iframe
         ref={frame}
-        title={gt("Host computer viewer")}
+        title={gt`Host computer viewer`}
         src={url}
         className="h-[60vh] w-full"
         sandbox="allow-scripts allow-forms allow-same-origin allow-pointer-lock"

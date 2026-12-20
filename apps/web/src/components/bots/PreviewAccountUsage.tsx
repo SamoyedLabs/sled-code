@@ -19,10 +19,7 @@ const rows = accountUsageProviderRows({
 export function PreviewAccountUsageRail({ onOpen }: { onOpen: () => void }) {
   const gt = useGT();
   return (
-    <div
-      className="openbot-react flex items-center gap-2"
-      aria-label={gt("Sample provider limits")}
-    >
+    <div className="openbot-react flex items-center gap-2" aria-label={gt`Sample provider limits`}>
       <AccountUsageRings rows={rows} onOpen={onOpen} />
       <span className="text-2xs text-muted-foreground max-sm:hidden">
         <T>Sample limits</T>
@@ -33,7 +30,7 @@ export function PreviewAccountUsageRail({ onOpen }: { onOpen: () => void }) {
 export function PreviewAccountUsageDetails() {
   const gt = useGT();
   return (
-    <section className="openbot-react" aria-label={gt("Sample provider limit details")}>
+    <section className="openbot-react" aria-label={gt`Sample provider limit details`}>
       <p className="mb-4 text-xs text-muted-foreground">
         <T>Sample provider limits for this frontend preview.</T>
       </p>

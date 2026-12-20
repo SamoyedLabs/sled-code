@@ -53,7 +53,7 @@ export function TasksEmptyBoard({
                 className="tasks-page-status"
                 data-tone={age === 1 ? "working" : age >= 2 ? "attention" : undefined}
               >
-                {age === 0 ? gt("Waiting") : age === 1 ? sample[1] : gt("Answered")}
+                {age === 0 ? gt`Waiting` : age === 1 ? sample[1] : gt`Answered`}
               </span>
               <BotAvatar
                 seed={

@@ -11,7 +11,7 @@ export function BotChannelGrants(props: ChannelGrantsProps) {
   return (
     <View
       className="gap-3 rounded-xl border border-border p-3"
-      accessibilityLabel={gt("Background coding permission")}
+      accessibilityLabel={gt`Background coding permission`}
     >
       <Text className="font-t3-medium">
         <T>Background coding permission</T>
@@ -28,7 +28,7 @@ export function BotChannelGrants(props: ChannelGrantsProps) {
         </Text>
       )}
       <Picker
-        label={gt("Request source")}
+        label={gt`Request source`}
         value={vm.kind}
         disabled={disabled}
         options={[
@@ -40,7 +40,7 @@ export function BotChannelGrants(props: ChannelGrantsProps) {
         }}
       />
       <Picker
-        label={vm.kind === "routine" ? gt("Channel routine") : gt("Requesting bot")}
+        label={vm.kind === "routine" ? gt`Channel routine` : gt`Requesting bot`}
         value={vm.requester}
         disabled={disabled}
         options={vm.choices}
@@ -50,19 +50,19 @@ export function BotChannelGrants(props: ChannelGrantsProps) {
         <T>Expires after hours (up to 720)</T>
       </Text>
       <AppTextInput
-        accessibilityLabel={gt("Permission duration in hours")}
+        accessibilityLabel={gt`Permission duration in hours`}
         keyboardType="numeric"
         value={vm.hours}
         editable={!disabled}
         onChangeText={vm.setHours}
       />
       <Button
-        label={gt("Approve background coding")}
+        label={gt`Approve background coding`}
         disabled={disabled || !vm.valid || !vm.defaults}
         onPress={vm.approve}
       />
       <Button
-        label={gt("Refresh permissions")}
+        label={gt`Refresh permissions`}
         disabled={disabled}
         onPress={() => void vm.refresh()}
       />
@@ -76,8 +76,8 @@ export function BotChannelGrants(props: ChannelGrantsProps) {
           <Text>
             {grant.requesterKind}: {grant.requesterId} ·{" "}
             {grant.revoked
-              ? gt("Revoked")
-              : gt("Expires {value}", { value: new Date(grant.expiresAt).toLocaleString() })}
+              ? gt`Revoked`
+              : gt`Expires ${{ value: new Date(grant.expiresAt).toLocaleString() }}`}
           </Text>
           <Text className="text-foreground-muted">
             <T>
@@ -87,7 +87,7 @@ export function BotChannelGrants(props: ChannelGrantsProps) {
             </T>
           </Text>
           <Button
-            label={gt("Revoke permission")}
+            label={gt`Revoke permission`}
             disabled={disabled || grant.revoked}
             onPress={() => void vm.revoke(grant.id)}
           />

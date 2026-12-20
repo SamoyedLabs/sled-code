@@ -271,13 +271,13 @@ export function BotRoutineCalendar({ environmentId, hostId }: Host) {
       <SegmentedControl options={modes} selected={view} onSelect={setView} />
       <View className="flex-row items-center justify-between gap-2">
         <Button
-          label={gt("Previous")}
+          label={gt`Previous`}
           tone="secondary"
           onPress={() => setDay(addCalendarDays(day, view === "week" ? -7 : -1))}
         />
-        <Button label={gt("Today")} tone="secondary" onPress={() => setDay(today)} />
+        <Button label={gt`Today`} tone="secondary" onPress={() => setDay(today)} />
         <Button
-          label={gt("Next")}
+          label={gt`Next`}
           tone="secondary"
           onPress={() => setDay(addCalendarDays(day, view === "week" ? 7 : 1))}
         />
@@ -307,7 +307,7 @@ export function BotRoutineCalendar({ environmentId, hostId }: Host) {
       ) : selected.error ? (
         <View className="gap-2">
           <Text accessibilityRole="alert">{selected.error}</Text>
-          <Button label={gt("Retry")} onPress={() => setRetry((count) => count + 1)} />
+          <Button label={gt`Retry`} onPress={() => setRetry((count) => count + 1)} />
         </View>
       ) : (
         <>
@@ -320,7 +320,7 @@ export function BotRoutineCalendar({ environmentId, hostId }: Host) {
                 key={date}
                 title={
                   date === today
-                    ? gt("Today")
+                    ? gt`Today`
                     : `${dayName.format(calendarDayDate(date))}, ${dateName.format(calendarDayDate(date))}`
                 }
               >
@@ -342,7 +342,7 @@ export function BotRoutineCalendar({ environmentId, hostId }: Host) {
             );
           })}
           {upcoming && (
-            <SettingsSection title={gt("Upcoming")}>
+            <SettingsSection title={gt`Upcoming`}>
               {upcoming.length > 0 ? (
                 upcoming.map((entry) => renderEntry(entry, true))
               ) : (

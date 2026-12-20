@@ -111,9 +111,7 @@ function ProfilesEnvironment({
       const reloaded = await settlePromise(() => load(connection));
       if (reloaded._tag === "Failure") {
         setError(
-          gt(
-            "The profile change was confirmed, but the list could not refresh. Refresh to see the saved result.",
-          ),
+          gt`The profile change was confirmed, but the list could not refresh. Refresh to see the saved result.`,
         );
       }
       return true;
@@ -126,7 +124,7 @@ function ProfilesEnvironment({
         setError(
           cause instanceof Error
             ? cause.message
-            : gt("The profile change could not be confirmed. Refresh before trying again."),
+            : gt`The profile change could not be confirmed. Refresh before trying again.`,
         );
       }
       return false;
@@ -138,7 +136,7 @@ function ProfilesEnvironment({
       profiles={canManage && snapshot?.connection === connection ? snapshot.profiles : null}
       disabled={!canManage || busy}
       error={
-        canManage ? error : gt("Host settings permission is required to manage browser profiles.")
+        canManage ? error : gt`Host settings permission is required to manage browser profiles.`
       }
       onAction={act}
       onRefresh={() => {
@@ -181,10 +179,8 @@ export function BrowserProfilesPanel({
       {profiles && (
         <SettingsCard>
           <SettingsRow
-            title={gt("Shared profile")}
-            description={gt(
-              "The default browser sign-ins shared by agents without a named profile.",
-            )}
+            title={gt`Shared profile`}
+            description={gt`The default browser sign-ins shared by agents without a named profile.`}
           />
           {profiles.map((profile) => (
             <div className="ui-item settings-modal-row" key={profile.id}>
@@ -197,7 +193,7 @@ export function BrowserProfilesPanel({
                         variant="ghost"
                         disabled={disabled}
                         className="browser-profile-color-trigger"
-                        aria-label={gt("Color for {name}", { name: profile.name })}
+                        aria-label={gt`Color for ${{ name: profile.name }}`}
                       />
                     }
                   >
@@ -255,7 +251,7 @@ export function BrowserProfilesPanel({
                       <input
                         autoFocus
                         className="ui-input browser-profiles-name"
-                        aria-label={gt("Rename {name}", { name: profile.name })}
+                        aria-label={gt`Rename ${{ name: profile.name }}`}
                         maxLength={60}
                         value={renaming.name}
                         onChange={(event) =>
@@ -289,7 +285,7 @@ export function BrowserProfilesPanel({
                       <SourceButton
                         variant="ghost"
                         disabled={disabled}
-                        aria-label={gt("Actions for {name}", { name: profile.name })}
+                        aria-label={gt`Actions for ${{ name: profile.name }}`}
                       />
                     }
                   >
@@ -354,8 +350,8 @@ export function BrowserProfilesPanel({
       >
         <input
           className="ui-input browser-profiles-name"
-          aria-label={gt("New profile name")}
-          placeholder={gt("New profile")}
+          aria-label={gt`New profile name`}
+          placeholder={gt`New profile`}
           maxLength={60}
           disabled={disabled}
           value={name}

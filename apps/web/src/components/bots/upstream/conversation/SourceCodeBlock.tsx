@@ -62,9 +62,7 @@ export function SourceCodeBlock({
   return (
     <section
       className="message-code-block"
-      aria-label={gt("{codeLanguageLabel} code block", {
-        codeLanguageLabel: codeLanguageLabel(language),
-      })}
+      aria-label={gt`${{ codeLanguageLabel: codeLanguageLabel(language) }} code block`}
     >
       <header className="message-code-header">
         <div className="message-code-heading">
@@ -75,7 +73,7 @@ export function SourceCodeBlock({
           <button
             type="button"
             className="ui-button message-code-copy"
-            aria-label={copied ? gt("Copied code") : gt("Copy code")}
+            aria-label={copied ? gt`Copied code` : gt`Copy code`}
             onClick={() => {
               void writeTextToClipboard(code, namedClipboardTarget("code")).then(
                 () => {
@@ -95,7 +93,7 @@ export function SourceCodeBlock({
                 <CheckIcon />
               </span>
             </span>
-            <span>{copied ? gt("Copied") : gt("Copy")}</span>
+            <span>{copied ? gt`Copied` : gt`Copy`}</span>
           </button>
         </div>
       </header>

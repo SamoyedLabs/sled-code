@@ -4,7 +4,7 @@ import {
   type ImportRequest,
   type ImportReceipt,
 } from "@t3tools/contracts/openbot-agent-import";
-import { mFallback, msg } from "gt-i18n";
+import { mSource, msg } from "gt-i18n";
 export type ImportActions = {
   readonly execute: (request: ImportRequest) => Promise<unknown>;
   readonly upload: (file: {
@@ -47,7 +47,7 @@ export function createAgentImport(hostId: string, actions: ImportActions) {
         ...(changed ? { keys: [], channelKeys: [] } : {}),
         notice:
           receipt?.state === "uncertain"
-            ? mFallback(
+            ? mSource(
                 msg(
                   "Import outcome is uncertain. Inspect host agents and channels; this import will not be replayed.",
                 ),
@@ -57,7 +57,7 @@ export function createAgentImport(hostId: string, actions: ImportActions) {
     } catch {
       update({
         uncertain: true,
-        notice: mFallback(
+        notice: mSource(
           msg(
             "Connection or request failed. Refresh import status before continuing. Do not upload or apply again.",
           ),
@@ -85,10 +85,10 @@ export function createAgentImport(hostId: string, actions: ImportActions) {
         file.size > IMPORT_MAX_BYTES ||
         !file.name.toLowerCase().endsWith(".zip")
       ) {
-        update({ notice: mFallback(msg("Choose a ZIP archive up to 100 MiB.")) });
+        update({ notice: mSource(msg("Choose a ZIP archive up to 100 MiB.")) });
         return;
       }
-      update({ busy: true, notice: mFallback(msg("Uploading archive…")) });
+      update({ busy: true, notice: mSource(msg("Uploading archive…")) });
       try {
         const upload = await actions.upload(file);
         update({ busy: false });
@@ -97,7 +97,7 @@ export function createAgentImport(hostId: string, actions: ImportActions) {
         update({
           busy: false,
           uncertain: true,
-          notice: mFallback(
+          notice: mSource(
             msg("Upload interrupted. Refresh status before choosing the archive again."),
           ),
         });

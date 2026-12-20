@@ -30,7 +30,7 @@ export function RoutineYearlyDateField({
     <Popover.Root modal open={open} onOpenChange={setOpen}>
       <Popover.Trigger
         className="routine-chip routine-chip-flexible"
-        aria-label={gt("Date: {label}", { label })}
+        aria-label={gt`Date: ${{ label }}`}
         disabled={disabled}
       >
         <span className="routine-chip-text">{label}</span>
@@ -104,7 +104,7 @@ function YearlyCalendar({ value, onSelect }: { value: string; onSelect: (date: s
         <SourceButton
           variant="ghost"
           size="xs"
-          aria-label={gt("Previous month")}
+          aria-label={gt`Previous month`}
           onClick={() => setMonth((month + 11) % 12)}
         >
           <ChevronLeft aria-hidden="true" />
@@ -115,7 +115,7 @@ function YearlyCalendar({ value, onSelect }: { value: string; onSelect: (date: s
         <SourceButton
           variant="ghost"
           size="xs"
-          aria-label={gt("Next month")}
+          aria-label={gt`Next month`}
           onClick={() => setMonth((month + 1) % 12)}
         >
           <ChevronRight aria-hidden="true" />

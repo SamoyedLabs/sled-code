@@ -16,8 +16,8 @@ export function ComposerVoiceInputButton({ voice, disabled }: { voice: Voice; di
       type="button"
       variant="ghost"
       size="icon"
-      aria-label={gt("Record voice input")}
-      title={gt("Record voice input")}
+      aria-label={gt`Record voice input`}
+      title={gt`Record voice input`}
       disabled={disabled || voice.busy}
       onPointerDown={(event) => event.preventDefault()}
       onClick={voice.start}
@@ -81,14 +81,14 @@ export function ComposerVoiceInputStatus({ voice }: { voice: Voice }) {
             {voice.phase === "recording" ? (
               <Button type="button" size="sm" variant="destructive" onClick={voice.stop}>
                 <SquareIcon aria-hidden="true" />
-                {gt("Stop")}
+                {gt`Stop`}
               </Button>
             ) : null}
             <Button
               type="button"
               size="icon-sm"
               variant="ghost"
-              aria-label={voice.error ? gt("Dismiss voice input error") : gt("Cancel voice input")}
+              aria-label={voice.error ? gt`Dismiss voice input error` : gt`Cancel voice input`}
               onClick={voice.cancel}
             >
               <XIcon aria-hidden="true" />
