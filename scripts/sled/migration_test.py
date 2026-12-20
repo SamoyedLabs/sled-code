@@ -1,5 +1,7 @@
+from contextlib import closing
 import importlib.util
 from pathlib import Path
+import shutil
 import sqlite3
 import tempfile
 import unittest
@@ -18,6 +20,33 @@ release = load('private-release')
 
 
 class MigrationTest(unittest.TestCase):
+    def test_snapshot_preserves_wal_commits_without_opening_the_source_for_recovery(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            base = Path(temporary).resolve()
+            source = base / 'userdata'
+            source.mkdir()
+            with closing(sqlite3.connect(base / 'writer')) as writer:
+                writer.execute('pragma journal_mode=wal')
+                writer.execute('create table threads(id integer)')
+                writer.execute('insert into threads values (1)')
+                writer.commit()
+                writer.execute('pragma wal_checkpoint(truncate)').fetchone()
+                shutil.copyfile(base / 'writer', source / 'closed.sqlite')
+                writer.execute('insert into threads values (2)')
+                writer.commit()
+                shutil.copyfile(base / 'writer', source / 'pending.sqlite')
+                shutil.copyfile(base / 'writer-wal', source / 'pending.sqlite-wal')
+
+            before = migration.hashes(source)
+            backup = base / 'backup'
+            migration.snapshot(source, backup)
+            self.assertEqual(migration.hashes(source), before)
+            self.assertEqual(set(migration.hashes(backup)), {'closed.sqlite', 'pending.sqlite'})
+            for name, expected in [('closed.sqlite', [(1,)]), ('pending.sqlite', [(1,), (2,)])]:
+                uri = (backup / name).as_uri() + '?mode=ro&immutable=1'
+                with closing(sqlite3.connect(uri, uri=True)) as db:
+                    self.assertEqual(db.execute('select id from threads order by id').fetchall(), expected)
+
     def test_copy_preserves_threads_settings_paths_and_rollback_leaves_source_unchanged(self):
         with tempfile.TemporaryDirectory() as temporary:
             base = Path(temporary)
@@ -76,7 +105,6 @@ class MigrationTest(unittest.TestCase):
 
     def test_stage_validates_final_archive_and_isolated_identity_before_activation(self):
         import plistlib
-        import shutil
         from types import SimpleNamespace
         with tempfile.TemporaryDirectory() as temporary:
             base = Path(temporary).resolve()
