@@ -37,11 +37,15 @@ class MigrationTest(unittest.TestCase):
                 shutil.copyfile(base / 'writer', source / 'pending.sqlite')
                 shutil.copyfile(base / 'writer-wal', source / 'pending.sqlite-wal')
 
+            (source / 'attachments').mkdir()
+            attachment = Path('attachments/field-journal')
+            (source / attachment).write_bytes(b'notes')
             before = migration.hashes(source)
             backup = base / 'backup'
             migration.snapshot(source, backup)
             self.assertEqual(migration.hashes(source), before)
-            self.assertEqual(set(migration.hashes(backup)), {'closed.sqlite', 'pending.sqlite'})
+            self.assertEqual((backup / attachment).read_bytes(), b'notes')
+            self.assertEqual(set(migration.hashes(backup)), {'closed.sqlite', 'pending.sqlite', str(attachment)})
             for name, expected in [('closed.sqlite', [(1,)]), ('pending.sqlite', [(1,), (2,)])]:
                 uri = (backup / name).as_uri() + '?mode=ro&immutable=1'
                 with closing(sqlite3.connect(uri, uri=True)) as db:

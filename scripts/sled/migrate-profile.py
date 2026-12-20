@@ -77,17 +77,21 @@ def snapshot_sqlite(path, target):
 
 
 def snapshot(source, destination):
+    source = Path(source).resolve()
     files = entries(source)
+    sidecars = set()
     destination.mkdir(mode=0o700)
     for path in files:
         relative = path.relative_to(source)
-        if path.name.endswith(('-wal', '-shm', '-journal')):
+        if path in sidecars:
             continue
         target = destination / relative
         target.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
         with path.open('rb') as stream:
             is_sqlite = stream.read(16) == b'SQLite format 3\x00'
         if is_sqlite:
+            # Sorted entries put each database before its sidecars. Attachments can share the suffix.
+            sidecars.update(path.with_name(path.name + suffix) for suffix in ('-wal', '-shm', '-journal'))
             snapshot_sqlite(path, target)
         else:
             shutil.copyfile(path, target)
