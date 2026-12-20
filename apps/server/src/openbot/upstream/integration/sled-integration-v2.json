@@ -188,7 +188,11 @@
   ],
   "verification": {
     "build": true,
-    "packagedAppStarted": false,
+    "packagedAppStarted": true,
+    "platform": "darwin-arm64",
+    "keychain": "mock",
+    "isolatedProfile": true,
+    "restartAndLogin": true,
     "acceptance": "requires-validation"
   }
 }
