@@ -2350,6 +2350,7 @@ export const stageOpenbotBundle = Effect.fn("stageOpenbotBundle")(function* (
   yield* fs.makeDirectory(destination, { recursive: true });
   const staged = path.join(destination, "OpenBot.app");
   yield* stageRemoteDesktopBundle(source, staged);
+  yield* verifyOpenbotSignature(staged);
   const copied = NodeCrypto.createHash("sha256")
     .update(yield* fs.readFile(path.join(staged, relative)))
     .digest("hex");
@@ -2361,6 +2362,12 @@ export const stageOpenbotBundle = Effect.fn("stageOpenbotBundle")(function* (
   const manifest = yield* encodeJsonString({ version: 1, asarSha256: copied, backgroundApp: true });
   yield* fs.writeFileString(path.join(destination, "runtime-manifest.json"), manifest + "\n");
 });
+
+const verifyOpenbotSignature = (app: string) =>
+  runCommand(ChildProcess.make("/usr/bin/codesign", ["--verify", "--deep", "--strict", app]), {
+    label: "verify OpenBot app signature",
+    verbose: false,
+  });
 
 export const copyDirectoryPreservingSymlinks = Effect.fn("copyDirectoryPreservingSymlinks")(
   function* (source: string, destination: string) {
@@ -3153,7 +3160,8 @@ export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
       )) === "private-development"
         ? yield* Config.String("T3_REMOTE_SIGNING_IDENTITY").pipe(Config.withDefault(""))
         : "";
-    if (privateIdentity && privateIdentity !== "-") buildConfig.forceCodeSigning = true;
+    const usePrivateIdentity = privateIdentity !== "" && privateIdentity !== "-";
+    if (usePrivateIdentity) buildConfig.forceCodeSigning = true;
     buildConfig.afterPack = path.join(repoRoot, "scripts/macos-after-pack.ts");
     buildConfig.mac = {
       target: target === "dmg" ? [target, "zip"] : [target],
@@ -3161,6 +3169,10 @@ export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
       ...(privateLaunch && !signed
         ? {
             identity: Option.getOrElse(privateSigningIdentity, () => "-").trim(),
+            // Ad-hoc re-signing changes the verified engine's identity and triggers Keychain prompts.
+            ...(bundledOpenbot && Option.isNone(privateSigningIdentity) && !usePrivateIdentity
+              ? { signIgnore: ["/Contents/Resources/openbot/OpenBot[.]app(?:/|$)"] }
+              : {}),
             ...(Option.isSome(privateSigningIdentity) ? { timestamp: "none" } : {}),
             hardenedRuntime: false,
           }
@@ -3217,7 +3229,7 @@ export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
           role: "Viewer",
         },
       ],
-      ...(privateIdentity && privateIdentity !== "-"
+      ...(usePrivateIdentity
         ? {
             identity: privateIdentity.replace(/^Apple Development:\s*/, ""),
             sign: path.join(repoRoot, "scripts/sign-private-desktop.cjs"),
@@ -3940,6 +3952,8 @@ export const validateMacPackagedPayload = Effect.fn("desktopArtifact.validateMac
     }
     for (const asarPath of asarPaths) {
       yield* verifyPackagedBundleIsSelfContained({ asarPath, verbose: input.verbose ?? false });
+      const openbot = path.join(path.dirname(asarPath), "openbot/OpenBot.app");
+      if (yield* fs.exists(openbot)) yield* verifyOpenbotSignature(openbot);
     }
     yield* Effect.log(
       `[desktop-artifact] Validated macOS payload (${String(asarPaths.length)} app bundle(s)).`,
