@@ -1,5 +1,5 @@
-// @effect-diagnostics nodeBuiltinImport:off -- Private same-user IPC with the packaged background host.
-// @effect-diagnostics globalTimers:off -- Reconnect only while the Electron UI is alive.
+// oxlint-disable effecttsgo/node-builtin-import -- Private same-user IPC with the packaged background host.
+// oxlint-disable effecttsgo/global-timers -- Reconnect only while the Electron UI is alive.
 import * as NodeCrypto from "node:crypto";
 import * as NodeFS from "node:fs";
 import * as NodeNet from "node:net";

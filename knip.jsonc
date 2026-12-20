@@ -16,6 +16,8 @@
         ".github/scripts/thread-transfer-report.cjs",
         // Retained release tooling is referenced by the archived upstream workflows.
         ".github/scripts/mirror-play-apk.cjs",
+        ".github/scripts/mobile-ios-preview-record.cjs",
+        ".github/scripts/mobile-preview-comment.cjs",
         ".github/scripts/pr-limits.cjs",
         ".github/scripts/test-delta.cjs",
       ],
@@ -157,6 +159,8 @@
       "ignoreDependencies": ["@astrojs/check", "@t3tools/docs"],
     },
     "apps/mobile-nitro": {
+      // The archived Nitro release workflow invokes this directly.
+      "entry": ["src/index.tsx", "scripts/ios-release-identity.ts"],
       // A ui primitive the trial's thread and PR screens adopt next; nothing renders it yet.
       // Nitro UI loads the bundler plugin by its path in app.json.
       "ignore": ["src/ui/EnvironmentConnectionNotice.tsx", "bundler/stripImportMetaEnv.ts"],

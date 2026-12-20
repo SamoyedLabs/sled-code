@@ -1,5 +1,4 @@
 import { BrowserFrameDelivery, BrowserHeldInput } from "./BrowserProtocol.ts";
-// @effect-diagnostics nodeBuiltinImport:off - Local socket fixture exercises the released binary protocol.
 import * as NodeEvents from "node:events";
 import { WebSocketServer } from "@effect/platform-node/NodeWS";
 import { expect, it } from "@effect/vitest";

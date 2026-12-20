@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off -- Concrete ZIP and filesystem fixtures exercise executable installation.
+// oxlint-disable effecttsgo/node-builtin-import -- Concrete ZIP and filesystem fixtures exercise executable installation.
 import * as NodeCrypto from "node:crypto";
 import * as NodeZlib from "node:zlib";
 import * as NodeServices from "@effect/platform-node/NodeServices";

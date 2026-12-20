@@ -277,7 +277,7 @@ const SOURCE_CONTROL_HOST_TERMS = sourceControlClients.definitions
   .flatMap((definition) => [definition.label, ...(definition.searchKeywords ?? [])])
   .join(" ");
 
-export const SETTINGS_SEARCH_ITEMS = [
+const SETTINGS_SEARCH_ITEMS = [
   ...BOT_HOST_SETTINGS.map((item) => ({
     id: `bot-host-${item.id}`,
     title: item.label,

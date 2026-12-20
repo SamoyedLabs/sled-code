@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off -- exact-byte dedicated binding.
+// oxlint-disable effecttsgo/node-builtin-import -- exact-byte dedicated binding.
 import * as NodeCrypto from "node:crypto";
 import * as Effect from "effect/Effect";
 import * as Clock from "effect/Clock";

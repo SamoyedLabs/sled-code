@@ -1,7 +1,7 @@
 import * as Schema from "effect/Schema";
 import type { OpenbotOriginalUploadIdentity } from "../../../../packages/contracts/src/openbotFiles.ts";
 import { resolveAttachmentRelativePath } from "../attachmentPaths.ts";
-// @effect-diagnostics nodeBuiltinImport:off -- Hashing owned binary test fixtures.
+// oxlint-disable effecttsgo/node-builtin-import -- Hashing owned binary test fixtures.
 import * as NodeCrypto from "node:crypto";
 import { expect, it } from "@effect/vitest";
 import { AuthSessionId } from "@t3tools/contracts";

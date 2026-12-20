@@ -5,7 +5,9 @@ import * as HttpClientResponse from "effect/http/HttpClientResponse";
 import * as Schema from "effect/Schema";
 import { createFileSession } from "./FileProtocol.ts";
 
-class Refused extends Schema.TaggedError<Refused>()("Refused", {}) {}
+class Refused extends Schema.TaggedError<Refused>()("Refused", {
+  cause: Schema.optional(Schema.Defect()),
+}) {}
 
 it.effect("checks authoritative stored-file ownership and availability before downloading", () =>
   Effect.gen(function* () {
@@ -50,7 +52,7 @@ it.effect("checks authoritative stored-file ownership and availability before do
       json: (response) =>
         response.json.pipe(
           Effect.flatMap(Schema.decodeUnknownEffect(Schema.Json)),
-          Effect.mapError(() => new Refused()),
+          Effect.mapError((cause) => new Refused({ cause })),
         ),
       error: () => new Refused(),
       isError: Schema.is(Refused),
@@ -148,7 +150,7 @@ it.effect(
         json: (response) =>
           response.json.pipe(
             Effect.flatMap(Schema.decodeUnknownEffect(Schema.Json)),
-            Effect.mapError(() => new Refused()),
+            Effect.mapError((cause) => new Refused({ cause })),
           ),
         error: () => new Refused(),
         isError: Schema.is(Refused),
@@ -230,7 +232,7 @@ it.effect(
         json: (response) =>
           response.json.pipe(
             Effect.flatMap(Schema.decodeUnknownEffect(Schema.Json)),
-            Effect.mapError(() => new Refused()),
+            Effect.mapError((cause) => new Refused({ cause })),
           ),
         error: () => new Refused(),
         isError: Schema.is(Refused),
@@ -299,7 +301,7 @@ it.effect("binds signed original Files send and receipt-only lookup to the exact
       json: (response) =>
         response.json.pipe(
           Effect.flatMap(Schema.decodeUnknownEffect(Schema.Json)),
-          Effect.mapError(() => new Refused()),
+          Effect.mapError((cause) => new Refused({ cause })),
         ),
       signedFiles: (_principal, _path, body) =>
         Effect.gen(function* () {
@@ -378,7 +380,7 @@ it.effect(
         json: (response) =>
           response.json.pipe(
             Effect.flatMap(Schema.decodeUnknownEffect(Schema.Json)),
-            Effect.mapError(() => new Refused()),
+            Effect.mapError((cause) => new Refused({ cause })),
           ),
         error: () => new Refused(),
         isError: Schema.is(Refused),
@@ -423,7 +425,7 @@ it.effect("requires the negotiated and signed route for a bound group file", () 
       json: (response) =>
         response.json.pipe(
           Effect.flatMap(Schema.decodeUnknownEffect(Schema.Json)),
-          Effect.mapError(() => new Refused()),
+          Effect.mapError((cause) => new Refused({ cause })),
         ),
       signedFiles: (principal, path, body) =>
         Effect.sync(() => {
@@ -513,7 +515,7 @@ it.effect("opens a library group file without inventing an agent or trusting its
       json: (response) =>
         response.json.pipe(
           Effect.flatMap(Schema.decodeUnknownEffect(Schema.Json)),
-          Effect.mapError(() => new Refused()),
+          Effect.mapError((cause) => new Refused({ cause })),
         ),
       error: () => new Refused(),
       isError: Schema.is(Refused),

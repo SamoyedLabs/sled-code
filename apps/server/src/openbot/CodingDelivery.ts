@@ -336,6 +336,7 @@ const make = Effect.gen(function* () {
           Effect.tapError((error) =>
             Effect.logWarning("openbot.coding-delivery-pending", { stage: error.stage }),
           ),
+          // oxlint-disable-next-line t3code/no-unbounded-retry -- A terminal event may be the last one. Retry transient delivery failures until the host recovers or the scope closes.
           Effect.retry({ schedule: Schedule.spaced("10 seconds"), while: retryable }),
           Effect.ignore,
         );
@@ -380,6 +381,7 @@ const make = Effect.gen(function* () {
         return Effect.void;
       }),
       Effect.tapError(() => Effect.logWarning("openbot.coding-delivery-stream-reconnecting")),
+      // oxlint-disable-next-line t3code/no-unbounded-retry -- This subscription must reconnect for the lifetime of the service or later completions will never arrive.
       Effect.retry({ schedule: Schedule.spaced("10 seconds") }),
       Effect.forkScoped,
     );

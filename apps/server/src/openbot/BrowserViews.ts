@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off globalDate:off globalTimers:off - Server-only opaque grants and injected clock; no Effect execution in this transport module.
+// oxlint-disable effecttsgo/node-builtin-import, effecttsgo/global-date, effecttsgo/global-timers -- Server-only opaque grants and injected clock; no Effect execution in this transport module.
 import * as NodeCrypto from "node:crypto";
 import type { BrowserSession } from "./BrowserProtocol.ts";
 import type { OpenbotBrowserViewerGrant, OpenbotBrowserViewFeatures } from "@t3tools/contracts";

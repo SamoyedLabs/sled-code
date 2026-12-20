@@ -98,7 +98,8 @@ function rpc(home, request, timeout = 1500) {
       settled = true;
       clearTimeout(timer);
       socket.destroy();
-      error ? reject(error) : resolve(value);
+      if (error) reject(error);
+      else resolve(value);
     };
     socket.on("connect", () => send(socket, request));
     socket.on("error", (e) => finish(e));

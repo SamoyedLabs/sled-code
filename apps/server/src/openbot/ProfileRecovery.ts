@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off -- This Node filesystem adapter streams immutable profile backup hashes.
+// oxlint-disable effecttsgo/node-builtin-import -- This Node filesystem adapter streams immutable profile backup hashes.
 import * as NodeCrypto from "node:crypto";
 import * as Stream from "effect/Stream";
 import { stableStringify } from "@t3tools/shared/relaySigning";

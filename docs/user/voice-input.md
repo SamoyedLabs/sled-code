@@ -39,6 +39,7 @@ dictation shortcut and in other editors. The first recording in a language can
 take longer while macOS downloads its speech model. **Language** set to automatic
 uses your Mac's language. Silence filtering and filler-word removal are
 unavailable. The dictionary applies when transcript cleanup is on.
+
 ## Where settings live
 
 To hide the microphone and disable the shortcut, open **Settings → Voice**. On web and desktop, set **Transcribe with** to **Off** and turn off **Raw audio**. If you leave **Raw audio** on, you can still record for supported models. On mobile, turning off **Enable dictation** disables both modes. Read aloud stays available.

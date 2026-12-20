@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off - exercises the host script in subprocess and HTTP fixtures.
+// oxlint-disable effecttsgo/node-builtin-import -- exercises the host script in subprocess and HTTP fixtures.
 import { expect, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 import * as NodeFSP from "node:fs/promises";

@@ -27,6 +27,7 @@ Save the code the command prints. You can close the terminal. Within 7 days, ope
 Run `t3 connect request status` to check progress or `t3 connect request cancel` to withdraw the request. If setup fails after the machine uses your approval, run the command again and approve the new code.
 
 ### Name your environments
+
 On your other device, sign in to the same Sled Connect account and choose the
 environment. On the app.samoyedlabs.com home page with no computer added yet, signing
 in adds compatible computers linked to your account. Over SSH, the CLI prints a

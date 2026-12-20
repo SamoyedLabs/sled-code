@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off -- Owned packaging fixtures exercise real symlink relocation.
+// oxlint-disable effecttsgo/node-builtin-import -- Owned packaging fixtures exercise real symlink relocation.
 import * as NodeFSP from "node:fs/promises";
 import * as NodeOS from "node:os";
 import * as NodePath from "node:path";

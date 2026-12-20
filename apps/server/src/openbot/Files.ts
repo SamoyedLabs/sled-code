@@ -12,7 +12,7 @@ import { OpenbotOriginalUploadIdentity } from "../../../../packages/contracts/sr
 import { AuthSessionId } from "@t3tools/contracts";
 import { AuthSessionRepository } from "../persistence/AuthSessions.ts";
 import * as Clock from "effect/Clock";
-// @effect-diagnostics nodeBuiltinImport:off -- Stream hashing is the binary transport boundary.
+// oxlint-disable effecttsgo/node-builtin-import -- Stream hashing is the binary transport boundary.
 import * as Option from "effect/Option";
 import { type ImportRequest, type ImportReceipt } from "@t3tools/contracts/openbot-agent-import";
 import type { OpenbotArchiveUploadInput } from "@t3tools/contracts";

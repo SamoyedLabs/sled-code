@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off -- Node crypto reserves durable command and thread identifiers before dispatch.
+// oxlint-disable effecttsgo/node-builtin-import -- Node crypto reserves durable command and thread identifiers before dispatch.
 import * as NodeCrypto from "node:crypto";
 import type { OpenbotChannelCodingBinding } from "@t3tools/contracts";
 import * as Context from "effect/Context";

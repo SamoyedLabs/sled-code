@@ -1,5 +1,5 @@
-// @effect-diagnostics globalTimers:off -- retained OS owner protocol runs outside Effect fibers.
-// @effect-diagnostics nodeBuiltinImport:off -- process owner retains handles across controller reconnects.
+// oxlint-disable effecttsgo/global-timers -- retained OS owner protocol runs outside Effect fibers.
+// oxlint-disable effecttsgo/node-builtin-import -- process owner retains handles across controller reconnects.
 import * as NodeNet from "node:net";
 import * as NodeFS from "node:fs";
 import type * as NodeChildProcess from "node:child_process";

@@ -1,5 +1,5 @@
 import * as SqlClient from "effect/sql/SqlClient";
-// @effect-diagnostics nodeBuiltinImport:off -- Local HTTP and disk fixtures verify binary transport and publication.
+// oxlint-disable effecttsgo/node-builtin-import -- Local HTTP and disk fixtures verify binary transport and publication.
 import * as NodeHttp from "node:http";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { expect, it } from "@effect/vitest";

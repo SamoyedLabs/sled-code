@@ -1,5 +1,5 @@
 import { workerNow, workerUuid } from "./platform.ts";
-// @effect-diagnostics nodeBuiltinImport:off - SQLite is the real persistence boundary for the D1 adapter tests.
+// oxlint-disable effecttsgo/node-builtin-import -- SQLite is the real persistence boundary for the D1 adapter tests.
 import * as NodeSqlite from "node:sqlite";
 import * as NodeFS from "node:fs";
 import {

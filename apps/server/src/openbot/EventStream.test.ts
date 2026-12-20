@@ -1,4 +1,3 @@
-// @effect-diagnostics nodeBuiltinImport:off - Local WebSocket fixtures exercise the released upstream transport.
 import * as NodeWS from "@effect/platform-node/NodeWS";
 import { expect, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";

@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off -- Local packaging and fixtures use Node file and subprocess APIs.
+// oxlint-disable effecttsgo/node-builtin-import -- Local packaging and fixtures use Node file and subprocess APIs.
 import * as NodeUtil from "node:util";
 import * as NodeChildProcess from "node:child_process";
 import * as NodeOS from "node:os";

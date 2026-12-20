@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off - Private HTTP and websocket adapter; credentials never cross the public transport.
+// oxlint-disable effecttsgo/node-builtin-import -- Private HTTP and websocket adapter; credentials never cross the public transport.
 import * as NodeHttp from "node:http";
 import { WebSocket } from "@effect/platform-node/NodeWS";
 

@@ -6,7 +6,6 @@ import { readPreparedConnection } from "../../state/session";
 import { InstanceTransferSettings } from "./upstream/transfer/InstanceTransferSettings";
 import { BrowserProfilesSettings } from "./upstream/browser/BrowserProfilesSettings";
 import { useSourceSettingsActions } from "./SourceSettingsActions";
-export { useSourceSettingsActions } from "./SourceSettingsActions";
 import * as Option from "effect/Option";
 import { usePreparedConnection } from "../../state/session";
 import { useSourceMarketplaceApps } from "./SourceMarketplaceApps";

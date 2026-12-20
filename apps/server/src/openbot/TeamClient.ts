@@ -16,7 +16,7 @@ import { catalogMatches } from "./McpCatalog.ts";
 import * as BrowserDisplayProtocol from "./BrowserDisplayProtocol.ts";
 import { createTeamPrivilegedClient, type PrivilegedTransport } from "./TeamPrivilegedClient.ts";
 import { signQueueAttachmentsBinding } from "./QueueAttachmentsBinding.ts";
-// @effect-diagnostics nodeBuiltinImport:off -- authenticated import body digest.
+// oxlint-disable effecttsgo/node-builtin-import -- authenticated import body digest.
 import * as NodeCrypto from "node:crypto";
 import * as Clock from "effect/Clock";
 import {
@@ -1303,6 +1303,63 @@ const make = Effect.gen(function* () {
       for (const closePeer of peers) closePeer();
       yield* send(authenticated("/v1/auth/logout", "POST"));
     });
+    const savedMcpRoute = Effect.fn("OpenbotTeamClient.savedMcpRoute")(function* (
+      input: SavedMcpRequest,
+    ) {
+      // Stored MCP URLs and credentials stay private, including when only an origin is shown to clients.
+      const rows = yield* send(authenticated("/v1/mcp-servers", "GET")).pipe(
+        Effect.flatMap(readJson),
+        Effect.flatMap(decodeStoredMcpRows),
+        Effect.mapError((cause) =>
+          isTeamClientError(cause) ? cause : new TeamClientError({ reason: "decode", cause }),
+        ),
+      );
+      const config = rows.find((row) => row.id === input.mcpServerId);
+      if (!config) return yield* new TeamClientError({ reason: "invalid-configuration" });
+      if (input.operation === "mcp.signInRelay.startById")
+        return apiRoute({ operation: "mcp.signInRelay.start", config });
+      if (
+        input.operation === "mcp.testCredentialsById" ||
+        input.operation === "mcp.saveCredentialsById"
+      ) {
+        const merge = (
+          kept: readonly { key: string; value: string }[],
+          written: readonly { key: string; value: string }[] | undefined,
+        ) =>
+          written
+            ? [...kept.filter((pair) => !written.some((next) => next.key === pair.key)), ...written]
+            : kept;
+        const updated = yield* decodeMcpConfig({
+          ...config,
+          headers: merge(config.headers, input.headers),
+          env: merge(config.env, input.env),
+          url: input.url ?? config.url,
+        }).pipe(Effect.mapError((cause) => new TeamClientError({ reason: "decode", cause })));
+        return apiRoute({
+          operation: input.operation === "mcp.testCredentialsById" ? "mcp.test" : "mcp.save",
+          config: updated,
+        });
+      }
+      if (input.operation === "mcp.updateById" || input.operation === "mcp.testPatchById") {
+        const updated = yield* decodeMcpConfig({ ...config, ...input.patch, id: config.id }).pipe(
+          Effect.mapError(
+            (cause) => new TeamClientError({ reason: "invalid-configuration", cause }),
+          ),
+        );
+        return apiRoute({
+          operation: input.operation === "mcp.testPatchById" ? "mcp.test" : "mcp.save",
+          config: updated,
+        });
+      }
+      if (input.operation === "mcp.testById") return apiRoute({ operation: "mcp.test", config });
+      if (input.operation === "mcp.signIn.startById")
+        return apiRoute({ operation: "mcp.signIn.start", config });
+      return apiRoute({
+        operation:
+          input.operation === "mcp.signIn.statusById" ? "mcp.signIn.status" : "mcp.signIn.cancel",
+        url: config.url,
+      });
+    });
     const execute = Effect.fn("OpenbotTeamClient.execute")(function* (input: ApiRequest) {
       if (closed) return yield* new TeamClientError({ reason: "closed" });
       if (input.operation === "library.files.preview")
@@ -1346,65 +1403,7 @@ const make = Effect.gen(function* () {
           ),
         );
       }
-      const route = yield* Effect.gen(function* () {
-        if (!isSavedMcpRequest(input)) return apiRoute(input);
-        // Stored MCP URLs and credentials stay private, including when only an origin is shown to clients.
-        const rows = yield* send(authenticated("/v1/mcp-servers", "GET")).pipe(
-          Effect.flatMap(readJson),
-          Effect.flatMap(decodeStoredMcpRows),
-          Effect.mapError((cause) =>
-            isTeamClientError(cause) ? cause : new TeamClientError({ reason: "decode", cause }),
-          ),
-        );
-        const config = rows.find((row) => row.id === input.mcpServerId);
-        if (!config) return yield* new TeamClientError({ reason: "invalid-configuration" });
-        if (input.operation === "mcp.signInRelay.startById")
-          return apiRoute({ operation: "mcp.signInRelay.start", config });
-        if (
-          input.operation === "mcp.testCredentialsById" ||
-          input.operation === "mcp.saveCredentialsById"
-        ) {
-          const merge = (
-            kept: readonly { key: string; value: string }[],
-            written: readonly { key: string; value: string }[] | undefined,
-          ) =>
-            written
-              ? [
-                  ...kept.filter((pair) => !written.some((next) => next.key === pair.key)),
-                  ...written,
-                ]
-              : kept;
-          const updated = yield* decodeMcpConfig({
-            ...config,
-            headers: merge(config.headers, input.headers),
-            env: merge(config.env, input.env),
-            url: input.url ?? config.url,
-          }).pipe(Effect.mapError((cause) => new TeamClientError({ reason: "decode", cause })));
-          return apiRoute({
-            operation: input.operation === "mcp.testCredentialsById" ? "mcp.test" : "mcp.save",
-            config: updated,
-          });
-        }
-        if (input.operation === "mcp.updateById" || input.operation === "mcp.testPatchById") {
-          const updated = yield* decodeMcpConfig({ ...config, ...input.patch, id: config.id }).pipe(
-            Effect.mapError(
-              (cause) => new TeamClientError({ reason: "invalid-configuration", cause }),
-            ),
-          );
-          return apiRoute({
-            operation: input.operation === "mcp.testPatchById" ? "mcp.test" : "mcp.save",
-            config: updated,
-          });
-        }
-        if (input.operation === "mcp.testById") return apiRoute({ operation: "mcp.test", config });
-        if (input.operation === "mcp.signIn.startById")
-          return apiRoute({ operation: "mcp.signIn.start", config });
-        return apiRoute({
-          operation:
-            input.operation === "mcp.signIn.statusById" ? "mcp.signIn.status" : "mcp.signIn.cancel",
-          url: config.url,
-        });
-      });
+      const route = isSavedMcpRequest(input) ? yield* savedMcpRoute(input) : apiRoute(input);
       let request = authenticated(route.path, route.method);
       if (route.avatarImage) {
         const bytes = Buffer.from(route.avatarImage.dataBase64, "base64");

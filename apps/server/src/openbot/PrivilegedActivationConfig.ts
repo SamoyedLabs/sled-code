@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off -- local retained-owner configuration boundary.
+// oxlint-disable effecttsgo/node-builtin-import -- local retained-owner configuration boundary.
 import * as NodeFS from "node:fs";
 import * as NodePath from "node:path";
 export interface PrivilegedActivationIdentity {

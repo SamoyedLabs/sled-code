@@ -1,5 +1,5 @@
 import type { VerifiedCompatibilityEvidence } from "./CompatibilityEvidence.ts";
-// @effect-diagnostics nodeBuiltinImport:off -- Streamed archive hashing and ZIP decoding belong to this Node adapter.
+// oxlint-disable effecttsgo/node-builtin-import -- Streamed archive hashing and ZIP decoding belong to this Node adapter.
 import * as NodeCrypto from "node:crypto";
 import * as NodeStream from "@effect/platform-node/NodeStream";
 import {

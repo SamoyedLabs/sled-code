@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off globalDate:off globalTimers:off - Opaque private leases use an injected clock and deadline cleanup.
+// oxlint-disable effecttsgo/node-builtin-import, effecttsgo/global-date, effecttsgo/global-timers -- Opaque private leases use an injected clock and deadline cleanup.
 import * as NodeCrypto from "node:crypto";
 import type { ComputerSession } from "./ComputerViewSession.ts";
 

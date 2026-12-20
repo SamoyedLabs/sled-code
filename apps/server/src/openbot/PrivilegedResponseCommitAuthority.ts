@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off -- opaque one-use privileged commit permits.
+// oxlint-disable effecttsgo/node-builtin-import -- opaque one-use privileged commit permits.
 import * as NodeCrypto from "node:crypto";
 import type { PrivilegedResponseTarget } from "@t3tools/contracts/openbot-privileged-response";
 

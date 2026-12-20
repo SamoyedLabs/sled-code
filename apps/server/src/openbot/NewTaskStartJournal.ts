@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off -- Persist the original task start before dispatch, so an uncertain start cannot launch twice.
+// oxlint-disable effecttsgo/node-builtin-import -- Persist the original task start before dispatch, so an uncertain start cannot launch twice.
 import * as NodeCrypto from "node:crypto";
 import * as NodeFSP from "node:fs/promises";
 import * as NodePath from "node:path";

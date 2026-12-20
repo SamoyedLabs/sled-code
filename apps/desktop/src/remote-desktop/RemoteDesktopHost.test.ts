@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off -- Regression coverage for the imperative child-process and private pipe boundary.
+// oxlint-disable effecttsgo/node-builtin-import -- Regression coverage for the imperative child-process and private pipe boundary.
 import * as NodeChildProcess from "node:child_process";
 import * as NodeStream from "node:stream";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";

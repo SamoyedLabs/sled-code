@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off -- Packaged background host resource paths and per-launch identity.
+// oxlint-disable effecttsgo/node-builtin-import -- Packaged background host resource paths and per-launch identity.
 import * as NodePath from "node:path";
 import * as NodeCrypto from "node:crypto";
 const guiInstance = NodeCrypto.randomUUID();

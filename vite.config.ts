@@ -4,6 +4,7 @@ import * as NodeURL from "node:url";
 import { remoteCacheUrl } from "./infra/task-cache/src/remoteCache.ts";
 import { cachedTestInclude, cachedTestTasks } from "./scripts/lib/cached-tests.ts";
 import { cliTestFiles } from "./scripts/lib/cli-test-files.ts";
+import sledLegacyMockCounts from "./oxlint-plugin-t3code/sled-legacy-mock-counts.json" with { type: "json" };
 import legacyMockSoupAllowlist from "./oxlint-plugin-t3code/legacy-mock-soup-allowlist.json" with { type: "json" };
 
 const TEST_EXCLUDE = [
@@ -608,6 +609,16 @@ export default defineConfig({
         excludeFiles: legacyMockSoupAllowlist,
         rules: { "t3code/no-mock-soup-in-tests": "error" },
       },
+      // Keep pre-merge Sled tests running and reject any additional doubles in each file.
+      ...Object.entries(sledLegacyMockCounts).map(([file, maxOccurrences]) => ({
+        files: [file],
+        rules: {
+          "t3code/no-mock-soup-in-tests": ["error", { maxOccurrences }] as [
+            "error",
+            { maxOccurrences: number },
+          ],
+        },
+      })),
       {
         files: ["apps/web/src/**", "apps/mobile/src/**", "apps/desktop/src/**"],
         // Users still pick their own project icon from the full Lucide set.

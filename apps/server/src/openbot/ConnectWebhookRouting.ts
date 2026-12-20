@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off -- Route tokens use a dedicated HMAC domain and constant-time verification.
+// oxlint-disable effecttsgo/node-builtin-import -- Route tokens use a dedicated HMAC domain and constant-time verification.
 import * as NodeCrypto from "node:crypto";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";

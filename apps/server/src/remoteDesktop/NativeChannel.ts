@@ -1,4 +1,3 @@
-// @effect-diagnostics nodeBuiltinImport:off -- This adapter owns the inherited native-control pipe.
 import * as NodeStream from "@effect/platform-node/NodeStream";
 import {
   RemoteDesktopError,

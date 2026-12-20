@@ -1,4 +1,3 @@
-// @effect-diagnostics nodeBuiltinImport:off -- Reads the retained engine's SQLite authority without owning its connection.
 import type * as NodeSqlite from "node:sqlite";
 
 /** The retained parent independently verifies the exact engine mapping and outstanding attempt. */
