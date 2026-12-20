@@ -1,10 +1,13 @@
 import { expect, it } from "vite-plus/test";
 import {
   createQueueAttachments,
+  queueAttachmentInitial,
   taskQueueAttachmentChoices,
   type QueueAttachmentState,
   type QueueAttachmentPorts,
 } from "./queueAttachments.ts";
+import { queueAttachmentStorage } from "./queueAttachmentsStorage.ts";
+
 const scope = {
   principal: "p",
   environmentId: "e",
@@ -126,8 +129,6 @@ it("retains uncertain original upload and refuses changed scope or wrong hash", 
 });
 
 it("rehydrates the original attempt from durable client storage without changing identity", async () => {
-  const { queueAttachmentStorage } = await import("./queueAttachmentsStorage.ts");
-  const { queueAttachmentInitial } = await import("./queueAttachments.ts");
   const values = new Map<string, string>();
   const storage = {
     getItem: (key: string) => values.get(key) ?? null,
