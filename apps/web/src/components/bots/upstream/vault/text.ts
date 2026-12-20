@@ -47,7 +47,7 @@ const messages: Record<string, string | { one: string; other: string }> = {
   "vault.failed": "Could not change the Vault.",
   "vault.revealFailed": "Could not show the saved value.",
   "vault.copyFailed": "Could not copy the value.",
-  "vault.deleteTitle": m(msg("Delete '{'name'}'?")),
+  "vault.deleteTitle": m(msg("Delete {name}?")),
   "vault.deleteDescription": m(msg("Agents can no longer use it. You cannot undo this.")),
   "vault.field.website": "Website",
   "vault.field.username": "Username or email",

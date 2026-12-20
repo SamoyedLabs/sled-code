@@ -2,10 +2,18 @@ import { EnvironmentId } from "@t3tools/contracts";
 import { expect, it, vi } from "vite-plus/test";
 import { render, stubGlobal } from "../../../test/render";
 import { AttachmentFilePreview } from "./AttachmentFilePreview";
-const fixture = vi.hoisted(() => ({ mint: vi.fn() }));
+const fixture = vi.hoisted(() => ({
+  mint: vi.fn(),
+  callbacks: new WeakMap<object, { environment: unknown; refresh: () => Promise<string> }>(),
+}));
 vi.mock("~/assets/assetUrls", () => ({
-  useAssetUrlRefresh: (environment: unknown, resource: unknown) => () =>
-    fixture.mint(environment, resource),
+  useAssetUrlRefresh: (environment: unknown, resource: object) => {
+    const cached = fixture.callbacks.get(resource);
+    if (cached && cached.environment === environment) return cached.refresh;
+    const refresh = () => fixture.mint(environment, resource);
+    fixture.callbacks.set(resource, { environment, refresh });
+    return refresh;
+  },
   useAssetUrlState: () => ({ url: null, error: null }),
   resolveAssetUrl: (_base: string, relative: string) => relative,
 }));

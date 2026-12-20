@@ -96,6 +96,43 @@ function readViewportWidth(): number {
   return window.innerWidth;
 }
 
+// Cache the synchronous fullscreen IPC read until subscription.
+let windowFullscreenSnapshot: boolean | null = null;
+
+function macosDesktopBridge() {
+  if (!isMacPlatform(navigator.platform)) return null;
+  return window.desktopBridge ?? null;
+}
+
+function subscribeToWindowFullscreen(onChange: () => void): () => void {
+  const bridge = macosDesktopBridge();
+  if (
+    typeof bridge?.getWindowFullscreenState !== "function" ||
+    typeof bridge.onWindowFullscreenStateChange !== "function"
+  ) {
+    return () => {};
+  }
+  const unsubscribe = bridge.onWindowFullscreenStateChange((fullscreen) => {
+    windowFullscreenSnapshot = fullscreen;
+    onChange();
+  });
+  // The window may have changed state between the first render and this subscription.
+  windowFullscreenSnapshot = bridge.getWindowFullscreenState();
+  return () => {
+    unsubscribe();
+    windowFullscreenSnapshot = null;
+  };
+}
+
+function readWindowFullscreen(): boolean {
+  if (windowFullscreenSnapshot === null) {
+    const getWindowFullscreenState = macosDesktopBridge()?.getWindowFullscreenState;
+    windowFullscreenSnapshot =
+      typeof getWindowFullscreenState === "function" ? getWindowFullscreenState() : false;
+  }
+  return windowFullscreenSnapshot;
+}
+
 function readInitialThreadSidebarWidth(): number {
   try {
     return resolveInitialThreadSidebarWidth(
@@ -451,25 +488,28 @@ export function AppSidebarLayout({
     }
     setSidebarWidth(resolveInitialThreadSidebarWidth(null));
   };
-  const windowControlsInsetStyle = {} as CSSProperties;
+  const isWindowFullscreen = useSyncExternalStore(
+    subscribeToWindowFullscreen,
+    readWindowFullscreen,
+  );
   const shellTop = 0;
   const sidebarProviderStyle = {
     "--workspace-sidebar-header-height": "calc(var(--workspace-topbar-height) + 44px)",
     "--workspace-shell-height": `calc(100dvh - ${shellTop}px)`,
     "--workspace-shell-top": `${shellTop}px`,
-    ...(isElectron && isMacPlatform(navigator.platform)
+    ...(macosDesktopBridge() && !isWindowFullscreen
       ? {
           "--workspace-controls-left":
-            "max(12px, calc(var(--desktop-window-controls-inset, 90px) - 52px))",
+            "max(12px, calc(var(--desktop-window-controls-inset, 90px) - var(--workspace-mode-rail-width)))",
         }
       : {}),
     "--sidebar-width": `${clampThreadSidebarWidth(sidebarWidth, sidebarMinimumWidth, sidebarMaximumWidth)}px`,
     "--panel-animation-duration": `${panelAnimationDurationMs}ms`,
-    ...windowControlsInsetStyle,
   } as CSSProperties;
 
   return (
     <div
+      data-window-fullscreen={isWindowFullscreen ? "" : undefined}
       className="flex h-dvh flex-col overflow-hidden dark:bg-black dark:[--sidebar:#000] dark:[--sidebar-row-selected:#0d0d0d] dark:[--sidebar-stage-fade:#000] dark:[--surface-grain:none]"
       style={
         {
@@ -528,7 +568,6 @@ export function AppSidebarLayout({
                           storageKey: THREAD_SIDEBAR_WIDTH_STORAGE_KEY,
                           onResize: setSidebarWidth,
                         }}
-                        style={windowControlsInsetStyle}
                       >
                         <ThreadSidebar routeReveal={sidebarRouteReveal} />
                         <SidebarRail onDoubleClick={resetSidebarWidth} />

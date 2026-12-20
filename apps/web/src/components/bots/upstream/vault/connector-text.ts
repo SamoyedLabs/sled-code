@@ -37,7 +37,7 @@ const messages: Record<string, string | { one: string; other: string }> = {
   "connector.github.disconnectSummary": "Every agent loses GitHub. Your chats and files stay.",
   "connector.github.expiredTitle": m(msg("The GitHub connection expired")),
   "connector.github.expiredDescription": m(
-    msg("Connect again as @'{'login'}' to give agents GitHub again."),
+    msg("Connect again as @{login} to give agents GitHub again."),
   ),
   "connector.github.reconnect": "Reconnect",
   "connector.github.actionFailed": "OpenBot could not change the GitHub connection.",
@@ -59,7 +59,7 @@ const messages: Record<string, string | { one: string; other: string }> = {
   "connector.github.stepConnected": "Connected",
   "connector.github.requestingCode": "OpenBot asks GitHub for a code.",
   // {code} is the code to type on GitHub, such as WDJB-MJHT.
-  "connector.github.codeLabel": m(msg("Code '{'code'}'")),
+  "connector.github.codeLabel": m(msg("Code {code}")),
   "connector.github.failedTitle": m(msg("GitHub did not connect")),
   "connector.github.cancelConnecting": "Cancel connecting GitHub",
   // {count} is the number of repositories that agents can use.
@@ -72,7 +72,7 @@ const messages: Record<string, string | { one: string; other: string }> = {
   // The confirmation before Disconnect. {login} is the GitHub account name, such as octocat.
   "connector.github.disconnectConfirmTitle": m(msg("Disconnect GitHub?")),
   "connector.github.disconnectConfirmDescription": m(
-    msg("Disconnect removes the sign-in of @'{'login'}' from this computer."),
+    msg("Disconnect removes the sign-in of @{login} from this computer."),
   ),
   "connector.github.disconnectEffectTools": "Every agent loses the GitHub tools, gh and git.",
   "connector.github.disconnectEffectRevoke": "Then GitHub opens, where you can revoke OpenBot.",
@@ -159,7 +159,7 @@ const messages: Record<string, string | { one: string; other: string }> = {
   "connector.slack.agentStepTitle": m(msg("Add the Slack Orchestrator")),
   // {workspace} is the Slack workspace name.
   "connector.slack.agentStepDescription": m(
-    msg("This new agent answers everything that people send to @OpenBot in '{'workspace'}'."),
+    msg("This new agent answers everything that people send to @OpenBot in {workspace}."),
   ),
   "connector.slack.orchestratorName": "Slack Orchestrator",
   "connector.slack.orchestratorRole": "Answers in Slack and asks the team",
@@ -167,16 +167,14 @@ const messages: Record<string, string | { one: string; other: string }> = {
   "connector.slack.orchestratorDoesDelegate": "Gives each task to the agent that fits best",
   "connector.slack.orchestratorDoesAnswer": "Posts the answer in the Slack thread",
   "connector.slack.orchestratorModel": "Model",
-  "connector.slack.doneTitle": m(msg("OpenBot is in '{'workspace'}'")),
+  "connector.slack.doneTitle": m(msg("OpenBot is in {workspace}")),
   "connector.slack.doneDescription": m(
     msg("Mention @OpenBot in any public channel, or send it a direct message."),
   ),
   "connector.slack.done": "Done",
-  "connector.slack.disconnectTitle": m(msg("Disconnect '{'workspace'}'?")),
+  "connector.slack.disconnectTitle": m(msg("Disconnect {workspace}?")),
   "connector.slack.disconnectDescription": m(
-    msg(
-      "OpenBot stops answering in '{'workspace'}' and removes its Slack token from this computer.",
-    ),
+    msg("OpenBot stops answering in {workspace} and removes its Slack token from this computer."),
   ),
   "connector.slack.disconnectDescriptionHost":
     "OpenBot stops answering in {workspace} and removes its Slack token from {host}.",
@@ -264,7 +262,7 @@ const messages: Record<string, string | { one: string; other: string }> = {
   "connector.discord.agentStepTitle": m(msg("Add the Discord Orchestrator")),
   // {workspace} is the Discord server name.
   "connector.discord.agentStepDescription": m(
-    msg("This new agent answers everything that people send to @OpenBot in '{'workspace'}'."),
+    msg("This new agent answers everything that people send to @OpenBot in {workspace}."),
   ),
   "connector.discord.orchestratorName": "Discord Orchestrator",
   "connector.discord.orchestratorRole": "Answers in Discord and asks the team",
@@ -272,15 +270,15 @@ const messages: Record<string, string | { one: string; other: string }> = {
   "connector.discord.orchestratorDoesDelegate": "Gives each task to the agent that fits best",
   "connector.discord.orchestratorDoesAnswer": "Replies with the answer in the Discord channel",
   "connector.discord.orchestratorModel": "Model",
-  "connector.discord.doneTitle": m(msg("OpenBot is in '{'workspace'}'")),
+  "connector.discord.doneTitle": m(msg("OpenBot is in {workspace}")),
   "connector.discord.doneDescription": m(
     msg("Mention @OpenBot in a channel. Reply to OpenBot to continue."),
   ),
   "connector.discord.done": "Done",
-  "connector.discord.disconnectTitle": m(msg("Disconnect '{'workspace'}'?")),
+  "connector.discord.disconnectTitle": m(msg("Disconnect {workspace}?")),
   "connector.discord.disconnectDescription": m(
     msg(
-      "OpenBot stops answering in '{'workspace'}' and removes the Discord connection from this computer.",
+      "OpenBot stops answering in {workspace} and removes the Discord connection from this computer.",
     ),
   ),
   "connector.discord.disconnectDescriptionHost":
@@ -316,7 +314,7 @@ const messages: Record<string, string | { one: string; other: string }> = {
   "connector.discord.accessRoles": "Members with {roles}",
   "connector.discord.accessChoose": "Choose roles",
   // {workspace} is the Discord server name.
-  "connector.discord.accessDialogTitle": m(msg("Who can use OpenBot in '{'workspace'}'?")),
+  "connector.discord.accessDialogTitle": m(msg("Who can use OpenBot in {workspace}?")),
   "connector.discord.accessDialogDescription": m(
     msg("With no role selected, everyone can mention OpenBot."),
   ),
@@ -410,7 +408,7 @@ const messages: Record<string, string | { one: string; other: string }> = {
   // {chat} is the Telegram chat name.
   "connector.telegram.agentStepDescription": m(
     msg(
-      "This new agent answers the messages for OpenBot in '{'chat'}' and in each chat that you link later.",
+      "This new agent answers the messages for OpenBot in {chat} and in each chat that you link later.",
     ),
   ),
   "connector.telegram.orchestratorName": "Telegram Orchestrator",
@@ -419,11 +417,11 @@ const messages: Record<string, string | { one: string; other: string }> = {
   "connector.telegram.orchestratorDoesDelegate": "Gives each task to the agent that fits best",
   "connector.telegram.orchestratorDoesAnswer": "Posts the answer in the Telegram chat",
   "connector.telegram.orchestratorModel": "Model",
-  "connector.telegram.doneTitle": m(msg("OpenBot is in '{'chat'}'")),
+  "connector.telegram.doneTitle": m(msg("OpenBot is in {chat}")),
   "connector.telegram.done": "Done",
-  "connector.telegram.disconnectTitle": m(msg("Disconnect '{'chat'}'?")),
+  "connector.telegram.disconnectTitle": m(msg("Disconnect {chat}?")),
   "connector.telegram.leaveDescription": m(
-    msg("The OpenBot bot leaves '{'chat'}', and OpenBot stops answering there."),
+    msg("The OpenBot bot leaves {chat}, and OpenBot stops answering there."),
   ),
   "connector.telegram.disconnectEffect":
     "People in {chat} can no longer reach your agents through the OpenBot bot.",
@@ -533,7 +531,7 @@ const messages: Record<string, string | { one: string; other: string }> = {
   "connector.whatsapp.codeStepPhone": "Tap Link with phone number instead",
   "connector.whatsapp.codeStepType": "Type this code on the phone",
   // {code} is the pairing code, read one character at a time.
-  "connector.whatsapp.codeLabel": m(msg("Pairing code '{'code'}'")),
+  "connector.whatsapp.codeLabel": m(msg("Pairing code {code}")),
   "connector.whatsapp.copyCode": "Copy code",
   "connector.whatsapp.codeWaiting": "Waiting for the phone.",
   "connector.whatsapp.failedTitle": m(msg("WhatsApp did not link")),
@@ -548,7 +546,7 @@ const messages: Record<string, string | { one: string; other: string }> = {
   // {number} is the WhatsApp number or its name.
   "connector.whatsapp.agentStepDescription": m(
     msg(
-      "This new agent answers the messages for OpenBot on '{'number'}' and on each number that you link later.",
+      "This new agent answers the messages for OpenBot on {number} and on each number that you link later.",
     ),
   ),
   "connector.whatsapp.orchestratorName": "WhatsApp Orchestrator",
@@ -557,12 +555,12 @@ const messages: Record<string, string | { one: string; other: string }> = {
   "connector.whatsapp.orchestratorDoesDelegate": "Gives each task to the agent that fits best",
   "connector.whatsapp.orchestratorDoesAnswer": "Answers in the WhatsApp chat",
   "connector.whatsapp.orchestratorModel": "Model",
-  "connector.whatsapp.doneTitle": m(msg("OpenBot is linked to '{'number'}'")),
+  "connector.whatsapp.doneTitle": m(msg("OpenBot is linked to {number}")),
   "connector.whatsapp.done": "Done",
-  "connector.whatsapp.disconnectTitle": m(msg("Disconnect '{'number'}'?")),
+  "connector.whatsapp.disconnectTitle": m(msg("Disconnect {number}?")),
   "connector.whatsapp.disconnectDescription": m(
     msg(
-      "OpenBot logs out of WhatsApp on '{'number'}'. If OpenBot was off, also remove the device in WhatsApp > Linked devices.",
+      "OpenBot logs out of WhatsApp on {number}. If OpenBot was off, also remove the device in WhatsApp > Linked devices.",
     ),
   ),
   "connector.whatsapp.disconnectEffect": "People can no longer reach your agents through {number}.",
@@ -573,7 +571,7 @@ const messages: Record<string, string | { one: string; other: string }> = {
   "connector.whatsapp.keep": "Keep linked",
   "connector.whatsapp.close": "Close",
   // Who can give work through one number: contacts by phone number, and groups.
-  "connector.whatsapp.sendersTitle": m(msg("Who can write to '{'number'}'")),
+  "connector.whatsapp.sendersTitle": m(msg("Who can write to {number}")),
   "connector.whatsapp.sendersDescription": m(
     msg("These contacts and groups can give work to your agents."),
   ),
@@ -603,7 +601,7 @@ const messages: Record<string, string | { one: string; other: string }> = {
   "connector.whatsapp.groupsNoMatch": "No group has this name.",
   "connector.whatsapp.groupAdded": "Added",
   // People who wrote to a number only for OpenBot and got a code to give the owner.
-  "connector.whatsapp.requestsTitle": m(msg("Requests for '{'number'}'")),
+  "connector.whatsapp.requestsTitle": m(msg("Requests for {number}")),
   "connector.whatsapp.requestsDescription": m(
     msg(
       "These people wrote to the number and got a code. Approve a person only when they gave you the same code.",

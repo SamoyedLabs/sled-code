@@ -24,6 +24,9 @@ vi.mock("../../state/environments", async (original) => ({
     ],
   }),
 }));
+vi.mock("./useRenderedSettingsPathname", () => ({
+  useRenderedSettingsPathname: () => "/settings/bots",
+}));
 vi.mock("./useSettingsProjectGroups", () => ({ useSettingsProjectGroups: () => [] }));
 vi.mock("../AppRouteModal", () => ({
   AppRouteModal: ({ children }: { children: ReactNode }) => children,
@@ -31,9 +34,6 @@ vi.mock("../AppRouteModal", () => ({
 }));
 vi.mock("./SettingsSidebarNav", () => ({ SettingsSidebarNav: () => null }));
 vi.mock("./SettingsBreadcrumb", () => ({ SettingsBreadcrumb: () => null }));
-vi.mock("./SettingsScopeNotice", () => ({
-  SettingsScopeNotice: ({ children }: { children: ReactNode }) => <p>{children}</p>,
-}));
 vi.mock("@tanstack/react-router", async (original) => ({
   ...(await original<typeof import("@tanstack/react-router")>()),
   Outlet: () => {

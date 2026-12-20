@@ -52,7 +52,7 @@ describe("sidebar toggle shortcut", () => {
     try {
       await using screen = await render(
         <AppSidebarLayout>
-          <div className="fixed bottom-0 left-0 w-64">
+          <div className="fixed bottom-0 left-[var(--workspace-mode-rail-width)] w-64">
             <SidebarFooter>
               <SidebarMenu className="flex-row items-center">
                 <SidebarMenuItem>
@@ -67,7 +67,7 @@ describe("sidebar toggle shortcut", () => {
       );
 
       const triggerIcon = screen.container.querySelector<SVGElement>(
-        '[data-sidebar="trigger"] svg',
+        '[data-sidebar-control] [data-sidebar="trigger"] svg',
       )!;
       const footerIcon = screen.container.querySelector<SVGElement>('[data-testid="footer-icon"]')!;
 

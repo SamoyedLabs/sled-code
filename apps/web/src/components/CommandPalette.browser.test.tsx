@@ -219,7 +219,7 @@ describe("Unified workspace commands", () => {
     await expect
       .element(page.getByRole("option", { name: "Open settings", exact: true }))
       .not.toBeInTheDocument();
-    const input = page.getByPlaceholder("Search bots, messages, and commands...");
+    const input = page.getByRole("combobox");
     await input.fill("project");
     await expect
       .element(page.getByRole("option", { name: "Add project...", exact: true }))

@@ -96,6 +96,7 @@ vi.mock("~/rightPanelStore", () => ({
     getState: () => ({
       byThreadKey: {},
       openDevice: mocks.openDevice,
+      setMaximized: () => {},
       closeSurface: mocks.closeSurface,
       closeStoppedDevice: mocks.closeStoppedDevice,
     }),

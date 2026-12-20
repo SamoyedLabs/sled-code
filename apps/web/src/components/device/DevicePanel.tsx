@@ -1,6 +1,6 @@
 import { scopedThreadKey } from "@t3tools/client-runtime/environment";
 import { DeviceGrid } from "./DeviceGrid";
-import { useDeviceWorkspaceStore } from "./deviceWorkspaceStore";
+import { deviceWorkspaceKey, useDeviceWorkspaceStore } from "./deviceWorkspaceStore";
 import { DeviceHostUpdates } from "./DeviceHostUpdates";
 import type {
   DevicePlatform,
@@ -49,7 +49,7 @@ import { trackUserDeviceOpen } from "../preview/agentOpenedPreviews";
 import { PreviewPanelShell, type PreviewPanelMode } from "../preview/PreviewPanelShell";
 
 const deviceKey = (device: Pick<DeviceSummary, "hostId" | "id">) =>
-  `${device.hostId}\u0000${device.id}`;
+  deviceWorkspaceKey(device.hostId, device.id);
 
 export function DevicePanel(props: {
   readonly mode: PreviewPanelMode;
@@ -191,6 +191,16 @@ export function DevicePanel(props: {
           platform: device.platform,
           name: device.name,
         });
+        const workspaces = useDeviceWorkspaceStore.getState();
+        const current = workspaces.byThreadKey[scopedThreadKey(props.threadRef)];
+        if (current?.picker) {
+          const selected = deviceWorkspaceKey(result.value.hostId, result.value.deviceId);
+          workspaces.update(props.threadRef, {
+            picker: false,
+            selected,
+            hidden: current.hidden.filter((key) => key !== selected),
+          });
+        }
       }
       settleOperation(null);
     }
