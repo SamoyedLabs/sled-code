@@ -208,7 +208,9 @@ describe("Spec: Command Permissions and Scope Enforcement", () => {
         Commands.connect(target),
 
         Commands.setSession(target, { httpStatus: 500 }, { expectTag: "Failure" }),
-        Commands.expectDenied(target, WS_METHODS.scheduledTasksDelete),
+        Commands.expectDenied(target, WS_METHODS.scheduledTasksDelete, {
+          sessionUnavailable: true,
+        }),
 
         Commands.setSession(
           target,

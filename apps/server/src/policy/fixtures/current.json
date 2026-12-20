@@ -72,6 +72,7 @@
     "providerInstances": { "value": {}, "locked": true },
     "providerModelPreferences": { "value": null, "locked": true },
     "pullRequestMergeMethod": { "value": "squash", "locked": true },
+    "reduceSimulatorMemory": { "value": true, "locked": true },
     "removeAgentCreditsOnMerge": { "value": false, "locked": true },
     "requireConnectDeviceApproval": { "value": true, "locked": true },
     "responseStreamingMode": { "value": "paragraph", "locked": true },

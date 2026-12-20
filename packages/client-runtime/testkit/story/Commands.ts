@@ -208,6 +208,7 @@ const assertPermission = Effect.fn("CommandsStory.assertPermission")(function* (
   options?: {
     readonly input?: unknown;
     readonly memoized?: boolean;
+    readonly sessionUnavailable?: boolean;
     readonly requiredPermission?: AuthEnvironmentScope;
     readonly requiredScope?: AuthEnvironmentScope;
   },
@@ -225,6 +226,10 @@ const assertPermission = Effect.fn("CommandsStory.assertPermission")(function* (
   const error = yield* command
     .authorize(state.atomRegistry, hostRef.environmentId, options?.input)
     .pipe(Effect.flip);
+  if (options?.sessionUnavailable) {
+    expect(error).toMatchObject({ _tag: "ConnectionTransientError", reason: "transport" });
+    return;
+  }
   if (error._tag !== "EnvironmentAuthorizationError") throw error;
   if (options?.requiredPermission !== undefined) {
     expect(error.requiredPermission).toBe(options.requiredPermission);
@@ -375,6 +380,7 @@ export const Commands = {
     method: string,
     options?: {
       readonly input?: unknown;
+      readonly sessionUnavailable?: boolean;
       readonly requiredPermission?: AuthEnvironmentScope;
       readonly requiredScope?: AuthEnvironmentScope;
     },
