@@ -159,7 +159,7 @@ it("seeds relocated cache entries without allowing writes into shipped resources
   }
 });
 
-it.each(["app"])(
+it.each(["app", "server"])(
   "generates %s.asar cache with the consumer engine and falls back after damage",
   async (archive) => {
     const { spawnSync } = await import("node:child_process");
@@ -190,9 +190,16 @@ it.each(["app"])(
         NodePath.join(producer, relative),
         "export const answer = 42; export const loadServer = () => import('./server-fixture.mjs');",
       );
+      const chunks = Array.from({ length: 60 }, (_, i) => `chunk-${i}.mjs`);
+      for (const chunk of chunks) {
+        NodeFS.writeFileSync(
+          NodePath.join(producer, `${archive}.asar/apps/server/dist/${chunk}`),
+          "export const data = " + JSON.stringify("x".repeat(2048)) + ";",
+        );
+      }
       NodeFS.writeFileSync(
         NodePath.join(producer, `${archive}.asar/apps/server/dist/server-fixture.mjs`),
-        "export const answer = 43;",
+        chunks.map((chunk) => `import './${chunk}';`).join("\n") + "\nexport const answer = 43;",
       );
       run(
         `import {generatePreparedServerCache} from ${JSON.stringify(helper)}; await generatePreparedServerCache(${JSON.stringify(producer)});`,
@@ -203,6 +210,9 @@ it.each(["app"])(
           `if (${appImage}) process.env.APPIMAGE = "fixture"; import {enablePreparedServerCache} from ${JSON.stringify(helper)}; import {pathToFileURL} from 'node:url'; if(!enablePreparedServerCache(${JSON.stringify(NodePath.join(consumer, relative))},${JSON.stringify(NodePath.join(root, home))})) throw Error('cache disabled'); const m = await import(pathToFileURL(${JSON.stringify(NodePath.join(consumer, relative))}).href); if(m.answer!==42 || (await m.loadServer()).answer!==43) throw Error('source fallback failed');`,
         );
       const prepared = NodePath.join(consumer, "server-compile-cache");
+      expect(NodeFS.readdirSync(prepared)).toHaveLength(
+        archive === "server" ? 41 : chunks.length + 3,
+      );
       NodeFS.chmodSync(prepared, 0o555);
       try {
         const first = consume("first-user");
