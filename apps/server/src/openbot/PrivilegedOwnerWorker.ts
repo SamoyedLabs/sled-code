@@ -1,5 +1,6 @@
-// @effect-diagnostics globalTimers:off -- retained OS owner protocol runs outside Effect fibers.
-// @effect-diagnostics nodeBuiltinImport:off -- isolated owner process bootstrap.
+// oxlint-disable effecttsgo/global-timers -- retained OS owner protocol runs outside Effect fibers.
+// oxlint-disable effecttsgo/node-builtin-import -- isolated owner process bootstrap.
+import * as HostProcess from "@t3tools/shared/HostProcess";
 import * as NodeChildProcess from "node:child_process";
 import * as NodeFS from "node:fs";
 import * as NodeEvents from "node:events";
@@ -44,17 +45,19 @@ export async function runPrivilegedOwner(): Promise<void> {
     OPENBOT_LOCAL_SERVER_PRIVILEGED_BRIDGE: "fd4-v2",
     ...(config.host.runtimeRoot ? { OPENBOT_LOCAL_SERVER_RUNTIMES: config.host.runtimeRoot } : {}),
   });
+  const windows = HostProcess.Platform.defaultValue() === "win32";
   const child = NodeChildProcess.spawn(
     config.host.executablePath,
     [...(config.host.args ?? []), `--user-data-dir=${config.host.userDataDirectory}`],
     {
       env: environment,
-      stdio: ["pipe", "pipe", "ignore", "ignore", "pipe"],
+      stdio: ["pipe", "pipe", "ignore", windows ? "pipe" : "ignore", "pipe"],
       windowsHide: true,
     },
   );
   const exited = NodeEvents.EventEmitter.once(child, "exit");
   child.stdin?.on("error", () => {});
+  child.stdio[3]?.on("error", () => {});
   const persist = (value: object) => {
     const temporary = config.descriptorPath + ".tmp";
     NodeFS.writeFileSync(temporary, JSON.stringify(value), { mode: 0o600 });
