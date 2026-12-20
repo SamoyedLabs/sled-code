@@ -193,6 +193,9 @@
     "keychain": "mock",
     "isolatedProfile": true,
     "restartAndLogin": true,
+    "upgradeFrom": "0.60.0",
+    "rollbackTo": "0.60.0",
+    "agentAndThreadPreserved": true,
     "acceptance": "requires-validation"
   }
 }

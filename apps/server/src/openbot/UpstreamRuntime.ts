@@ -38,6 +38,8 @@ export class UpstreamRuntimeError extends Schema.TaggedError<UpstreamRuntimeErro
 
 const BASELINE_VERSION = "v0.60.0";
 const BASELINE_COMMIT = "0c7753fa622c38419939cd230657f40e5883d098";
+// The moved repository's v0.60.0 tag differs from the v1 patch source only in CHANGELOG.md.
+const BASELINE_TAG_COMMIT = "7377448ea6a1f3b0bcee8987f73680ed8d49c891";
 const API = "https://api.github.com/repos/openbot-hub/openbot";
 const REPOSITORY = "https://github.com/openbot-hub/openbot";
 const MAX_JSON = 2_097_152;
@@ -247,7 +249,7 @@ const make = Effect.fn("UpstreamRuntime.make")(function* (config: {
     }
     if (
       object.type !== "commit" ||
-      (release.tag_name === BASELINE_VERSION && object.sha !== BASELINE_COMMIT)
+      (release.tag_name === BASELINE_VERSION && object.sha !== BASELINE_TAG_COMMIT)
     ) {
       return yield* new UpstreamRuntimeError({ reason: "integrity" });
     }
