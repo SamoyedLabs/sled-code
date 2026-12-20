@@ -99,10 +99,9 @@ try {
     cp.execFileSync(
       process.execPath,
       [
-        path.join(__dirname, "test-helper-event-pipe.cjs"),
+        path.join(__dirname, "test-helper-event-pipe.ts"),
         "--helper",
         path.join(helper, "Contents/MacOS/T3RemoteHost"),
-        "--persistent",
       ],
       { stdio: "inherit", timeout: 40000 },
     );

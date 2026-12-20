@@ -57,6 +57,7 @@
         // Python desktop packaging invokes these directly.
         "sign-private-desktop.cjs",
         "verify-desktop-package.cjs",
+        "test-helper-event-pipe.ts",
         // Private release certification is invoked directly by the owner.
         "sled/desktop-update-release.cjs",
         "sled/verify-mac-updater.cjs",
