@@ -1191,13 +1191,24 @@ describe("source file highlight quoting", () => {
       return shadowRoot!;
     });
     const firstLine = root.querySelector<HTMLElement>('[data-line="1"]')!;
-    await userEvent.click(firstLine);
-    await vi.waitFor(() => {
-      expect(deepActiveElement()?.matches("[data-content]")).toBe(true);
-      expect(root.querySelector("[data-caret]")).not.toBeNull();
-    });
+    const selectLines = async (count: 2 | 3) => {
+      // The center of a full-width row is past the text. Start inside a column shared by all lines.
+      await userEvent.click(firstLine, { position: { x: 40, y: 8 } });
+      await vi.waitFor(() => {
+        expect(deepActiveElement()?.matches("[data-content]")).toBe(true);
+        expect(root.querySelector("[data-caret]")).not.toBeNull();
+      });
+      await userEvent.keyboard(`{Shift>}${"{ArrowDown}".repeat(count - 1)}{/Shift}`);
+      await vi.waitFor(() => {
+        const lastLine = root.querySelector(`[data-line="${count}"]`)!.getBoundingClientRect();
+        const caret = root.querySelector("[data-caret]")!.getBoundingClientRect();
+        const y = caret.top + caret.height / 2;
+        expect(y).toBeGreaterThan(lastLine.top);
+        expect(y).toBeLessThan(lastLine.bottom);
+      });
+    };
 
-    await userEvent.keyboard("{Shift>}{ArrowDown}{ArrowDown}{ArrowRight}{/Shift}");
+    await selectLines(3);
     const quoteButton = await vi.waitFor(() => {
       const toolbar = document.querySelector("[data-file-selection-toolbar]");
       expect(toolbar).not.toBeNull();
@@ -1228,12 +1239,7 @@ describe("source file highlight quoting", () => {
     );
 
     // Highlight again and click Comment -> inline form exposes zero-note Quote action.
-    await userEvent.click(firstLine);
-    await vi.waitFor(() => {
-      expect(deepActiveElement()?.matches("[data-content]")).toBe(true);
-      expect(root.querySelector("[data-caret]")).not.toBeNull();
-    });
-    await userEvent.keyboard("{Shift>}{ArrowDown}{ArrowRight}{/Shift}");
+    await selectLines(2);
     const commentButton = await vi.waitFor(() => {
       const button = document.querySelector<HTMLButtonElement>(
         '[data-file-selection-toolbar] button[aria-label="Comment on selection"]',
@@ -1260,6 +1266,7 @@ describe("source file highlight quoting", () => {
         rangeLabel: "L1 to L2",
         sectionTitle: "File excerpt",
         text: "",
+        diff: "const alpha = 1;\nconst beta = 2;",
       });
       expect(screen.container.querySelector("[data-diff-comment-annotation]")).toBeNull();
     });
