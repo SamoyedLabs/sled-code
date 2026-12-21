@@ -76,7 +76,7 @@ test(
     await t3.open(thread);
     await screen.getByText("Start", { exact: true }).waitFor({ timeout: 30_000 });
     const palette = screen.getByRole("dialog", "Command palette");
-    await browser.keyboard.press("Control+k");
+    await browser.keyboard.press("ControlOrMeta+k");
     await palette.getByRole("combobox").fill("> Add project");
     await palette.getByText("Add project", { exact: true }).tap();
     await palette.getByText("Local folder", { exact: true }).tap();
@@ -85,9 +85,9 @@ test(
     const reply = browser.locator("html[data-scenario-create-reply=ready]");
     await reply.waitFor();
     t3.trackProject((await reply.getAttribute("data-scenario-create-project-id"))!);
-    await browser.keyboard.press("Escape");
+    await browser.keyboard.press("ControlOrMeta+k");
     await palette.waitFor({ state: "hidden" });
-    await browser.keyboard.press("Control+k");
+    await browser.keyboard.press("ControlOrMeta+k");
     await palette.getByRole("combobox").fill("Other work");
     await palette.getByText("Other work", { exact: true }).tap();
     await screen.getByText("Keep this thread open", { exact: true }).waitFor();
