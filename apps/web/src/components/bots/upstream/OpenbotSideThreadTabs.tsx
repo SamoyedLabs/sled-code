@@ -39,7 +39,7 @@ export function OpenbotSideThreadTabs(props: OpenbotSideThreadTabsProps) {
   }, [getThreads, move, dock, maximized]);
   return (
     <div className="side-panel-header" data-drop-target={carried?.from === "chat" ? "" : undefined}>
-      <div ref={list} className="side-panel-tabs" role="tablist" aria-label={gt("Side panel tabs")}>
+      <div ref={list} className="side-panel-tabs" role="tablist" aria-label={gt`Side panel tabs`}>
         {props.children}
         {props.threads.map((thread) => (
           <div
@@ -131,7 +131,7 @@ export function OpenbotSideThreadTabs(props: OpenbotSideThreadTabsProps) {
             <button
               type="button"
               className="side-panel-thread-return"
-              aria-label={gt("Move {title} to chat", { title: thread.title })}
+              aria-label={gt`Move ${{ title: thread.title }} to chat`}
               onClick={() => props.onMoveToChat(thread.id)}
             >
               <PanelLeft size={12} />

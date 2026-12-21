@@ -277,11 +277,11 @@ export function RoutineFlowWorkspace({
       fromAgentId = agentIdOfNode(from),
       toAgentId = agentIdOfNode(target);
     if (!routineId || !fromAgentId || !toAgentId) {
-      setMessage(gt("Choose a routine, then connect one agent’s output to another agent’s input."));
+      setMessage(gt`Choose a routine, then connect one agent’s output to another agent’s input.`);
       return;
     }
     const ok = await c.act({ operation: "routineFlow.connect", routineId, fromAgentId, toAgentId });
-    setMessage(ok ? gt("Connected.") : gt("The connection was not saved."));
+    setMessage(ok ? gt`Connected.` : gt`The connection was not saved.`);
   };
   const removeEdge = async (id: string) => {
     if (isRoutineStartEdge(id)) return;
@@ -338,7 +338,7 @@ export function RoutineFlowWorkspace({
         ) ?? [])
           await c.act({ operation: "routineFlow.updateLink", linkId: link.id, instruction });
     } catch (cause) {
-      setMessage(cause instanceof Error ? cause.message : gt("The task could not be saved."));
+      setMessage(cause instanceof Error ? cause.message : gt`The task could not be saved.`);
     }
   };
   const down = (e: PointerEvent<HTMLDivElement>) => {
@@ -434,7 +434,7 @@ export function RoutineFlowWorkspace({
     void started
       .then(() => c.refresh())
       .catch((cause: unknown) =>
-        setMessage(cause instanceof Error ? cause.message : gt("The routine could not start.")),
+        setMessage(cause instanceof Error ? cause.message : gt`The routine could not start.`),
       )
       .finally(() => setRunning(false));
   };
@@ -445,7 +445,7 @@ export function RoutineFlowWorkspace({
         {actionError ? (
           <p role="alert">{actionError}</p>
         ) : (
-          <p>{c.loading ? gt("Loading routines…") : gt("Choose an agent to view its routines.")}</p>
+          <p>{c.loading ? gt`Loading routines…` : gt`Choose an agent to view its routines.`}</p>
         )}
       </main>
     );
@@ -459,11 +459,11 @@ export function RoutineFlowWorkspace({
   return (
     <main
       className="diagram-view"
-      aria-label={gt("Routine canvas for {value}", { value: owner?.name ?? agentId })}
+      aria-label={gt`Routine canvas for ${{ value: owner?.name ?? agentId }}`}
     >
       <header className="diagram-view-header">
         {owner ? <SourceAgentAvatar agent={owner} size={18} /> : null}
-        <h1 className="diagram-view-title">{owner?.name ?? gt("Routines")}</h1>
+        <h1 className="diagram-view-title">{owner?.name ?? gt`Routines`}</h1>
         <span className="diagram-view-actions">
           {targetRoutine && (
             <SourceButton
@@ -477,7 +477,7 @@ export function RoutineFlowWorkspace({
           )}
           <SourceButton
             variant="ghost"
-            aria-label={gt("Refresh routines")}
+            aria-label={gt`Refresh routines`}
             disabled={c.busy}
             onClick={c.refresh}
           >
@@ -487,7 +487,7 @@ export function RoutineFlowWorkspace({
             <SourceButton
               variant="ghost"
               className="header-panel-toggle"
-              aria-label={inspector ? gt("Close routine details") : gt("Routine details")}
+              aria-label={inspector ? gt`Close routine details` : gt`Routine details`}
               aria-expanded={inspector}
               onClick={() => setInspector(!inspector)}
             >
@@ -507,7 +507,7 @@ export function RoutineFlowWorkspace({
                   <div
                     ref={viewport}
                     className="diagram-board-viewport"
-                    aria-label={gt("Canvas for {value}", { value: owner?.name ?? agentId })}
+                    aria-label={gt`Canvas for ${{ value: owner?.name ?? agentId }}`}
                     role="group"
                     tabIndex={0}
                     style={
@@ -588,7 +588,7 @@ export function RoutineFlowWorkspace({
                         transform: `translate(${camera.x}px,${camera.y}px) scale(${camera.scale})`,
                       }}
                     >
-                      <svg className="diagram-edges" aria-label={gt("Answer connections")}>
+                      <svg className="diagram-edges" aria-label={gt`Answer connections`}>
                         {current.edges.map((edge) => {
                           const a = byId.get(edge.from),
                             b = byId.get(edge.to);
@@ -633,10 +633,7 @@ export function RoutineFlowWorkspace({
                                   role="button"
                                   data-diagram-edge={edge.id}
                                   tabIndex={0}
-                                  aria-label={gt("Connection {value} to {to}", {
-                                    value: edge.from,
-                                    to: edge.to,
-                                  })}
+                                  aria-label={gt`Connection ${{ value: edge.from }} to ${{ to: edge.to }}`}
                                   onClick={() => {
                                     setSelectedEdge(edge.id);
                                     setSelected(edge.to);
@@ -798,7 +795,7 @@ export function RoutineFlowWorkspace({
               {routines.length > 1 && (
                 <div className="diagram-view-lens-bar" data-diagram-overlay="">
                   <SourceSelect
-                    label={gt("Focus routine")}
+                    label={gt`Focus routine`}
                     value={focus ?? "all"}
                     options={[
                       { id: "all", name: "All routines" },
@@ -820,20 +817,20 @@ export function RoutineFlowWorkspace({
                   <T>Disconnect connection</T>
                 </SourceButton>
               )}
-              <div className="diagram-board-zoom" role="toolbar" aria-label={gt("Canvas zoom")}>
-                <SourceButton variant="ghost" aria-label={gt("Zoom in")} onClick={() => zoom(1.2)}>
+              <div className="diagram-board-zoom" role="toolbar" aria-label={gt`Canvas zoom`}>
+                <SourceButton variant="ghost" aria-label={gt`Zoom in`} onClick={() => zoom(1.2)}>
                   <Plus />
                 </SourceButton>
                 <SourceButton
                   variant="ghost"
-                  aria-label={gt("Zoom out")}
+                  aria-label={gt`Zoom out`}
                   onClick={() => zoom(1 / 1.2)}
                 >
                   <Minus />
                 </SourceButton>
                 <SourceButton
                   variant="ghost"
-                  aria-label={gt("Fit canvas")}
+                  aria-label={gt`Fit canvas`}
                   onClick={() => fit(current, true)}
                 >
                   <Scan />
@@ -991,7 +988,7 @@ function NodeCard({
           disabled={!connectable}
           data-diagram-input={node.id}
           data-target={inputTarget}
-          aria-label={gt("Connect input of {name}", { name })}
+          aria-label={gt`Connect input of ${{ name }}`}
           onClick={onInput}
         />
       )}
@@ -1001,7 +998,7 @@ function NodeCard({
         data-diagram-control=""
         data-connecting={flag(source === node.id)}
         disabled={!connectable || node.kind === "routine"}
-        aria-label={gt("Connect output of {name}", { name })}
+        aria-label={gt`Connect output of ${{ name }}`}
         aria-pressed={source === node.id}
         onPointerDown={(e) => {
           if (e.button !== 0) return;
@@ -1048,7 +1045,7 @@ function NodeCard({
         <SourceButton
           variant="ghost"
           className="diagram-node-select"
-          aria-label={gt("Select {name}", { name })}
+          aria-label={gt`Select ${{ name }}`}
           aria-pressed={selected}
           onClick={onSelect}
           onKeyDown={(e) => {
@@ -1085,7 +1082,7 @@ function NodeCard({
             className="diagram-node-remove"
             data-diagram-control=""
             disabled={!writable}
-            aria-label={gt("Remove {name} from canvas", { name })}
+            aria-label={gt`Remove ${{ name }} from canvas`}
             onClick={onRemove}
           >
             <X />
@@ -1098,7 +1095,7 @@ function NodeCard({
             <p className="diagram-node-schedule">
               {node.schedule
                 ? scheduleLabel(node.schedule)
-                : node.webhook?.eventType || gt("Any webhook event")}
+                : node.webhook?.eventType || gt`Any webhook event`}
             </p>
             {node.schedule && <RoutineWeek upcomingRuns={node.upcomingRuns} size="card" />}
             <p className="diagram-node-task">{node.instruction}</p>
@@ -1123,10 +1120,10 @@ function NodeCard({
         ) : (
           <>
             <p className="diagram-node-task">
-              {diagramAgentTask(node, focus) || gt("What this agent does with its input.")}
+              {diagramAgentTask(node, focus) || gt`What this agent does with its input.`}
             </p>
             {routines.length > 0 && (
-              <ul className="diagram-node-routines" aria-label={gt("Started by")}>
+              <ul className="diagram-node-routines" aria-label={gt`Started by`}>
                 {routines.map((routine) => (
                   <li key={routine.id}>
                     <SourceButton
@@ -1136,7 +1133,7 @@ function NodeCard({
                       data-diagram-control=""
                       data-routine-color={routine.color}
                       aria-pressed={focus === routine.id}
-                      title={gt("Show {name}", { name: routine.name })}
+                      title={gt`Show ${{ name: routine.name }}`}
                       onClick={() => onFocusRoutine?.(routine.id)}
                     >
                       <span className="diagram-routine-chip-name">{routine.name}</span>
@@ -1146,7 +1143,7 @@ function NodeCard({
               </ul>
             )}
             <div className="diagram-node-preview" data-empty={flag(!result?.output)}>
-              <p>{result?.output || result?.error || gt("Its answer appears here.")}</p>
+              <p>{result?.output || result?.error || gt`Its answer appears here.`}</p>
             </div>
           </>
         )}
@@ -1156,11 +1153,11 @@ function NodeCard({
           {status === "succeeded" ? <Check /> : null}
           {node.kind === "routine"
             ? node.active
-              ? gt("Active")
-              : gt("Paused")
+              ? gt`Active`
+              : gt`Paused`
             : step === undefined
-              ? gt("Not connected")
-              : gt("Step {step}", { step })}
+              ? gt`Not connected`
+              : gt`Step ${{ step }}`}
         </span>
       </div>
     </div>
@@ -1433,11 +1430,9 @@ function scheduleLabel(schedule: RoutineSchedule) {
     case "weekly":
       return `${daysLabel([draft.weekday])} at ${clockLabel(draft.time)}`;
     case "hourly":
-      return m(msg("Every {everyHours} hours", { everyHours: draft.everyHours }));
+      return m(msg`Every ${{ everyHours: draft.everyHours }} hours`);
     case "monthly":
-      return m(
-        msg("Day {day} at {clockLabel}", { day: draft.day, clockLabel: clockLabel(draft.time) }),
-      );
+      return m(msg`Day ${{ day: draft.day }} at ${{ clockLabel: clockLabel(draft.time) }}`);
     case "yearly":
       return `${draft.month}/${draft.day} at ${clockLabel(draft.time)}`;
     case "custom":

@@ -49,14 +49,14 @@ export function SettingsProfile({
     const settled = await settlePromise(action);
     if (settled._tag === "Failure") {
       const cause = squashAtomCommandFailure(settled);
-      setError(cause instanceof Error ? cause.message : gt("This account action failed."));
+      setError(cause instanceof Error ? cause.message : gt`This account action failed.`);
     }
     setBusy(null);
   };
   const name = account.name?.trim() || account.email.split("@")[0] || account.email;
   return (
     <>
-      <section className="profile-hero" aria-label={gt("Profile")}>
+      <section className="profile-hero" aria-label={gt`Profile`}>
         <span className="profile-hero-avatar">
           {account.avatarUrl ? (
             <img src={account.avatarUrl} alt="" />
@@ -77,13 +77,13 @@ export function SettingsProfile({
         )}
       </section>
       {activity}
-      <SettingsSection title={gt("Account")}>
+      <SettingsSection title={gt`Account`}>
         <SettingsCard>
-          <SettingsRow title={gt("Email")} description={gt("Used to sign in to OpenBot.")}>
+          <SettingsRow title={gt`Email`} description={gt`Used to sign in to OpenBot.`}>
             <span className="settings-modal-readonly-value">{account.email}</span>
             {onSignOut && (
               <SourceButton disabled={busy !== null} onClick={() => void run("signout", onSignOut)}>
-                {busy === "signout" ? gt("Signing out…") : gt("Sign out")}
+                {busy === "signout" ? gt`Signing out…` : gt`Sign out`}
               </SourceButton>
             )}
           </SettingsRow>
@@ -91,14 +91,14 @@ export function SettingsProfile({
       </SettingsSection>
       {sessions !== undefined && (
         <SettingsSection
-          title={gt("Signed-in devices")}
+          title={gt`Signed-in devices`}
           actions={
             onRefreshSessions && (
               <SourceButton
                 disabled={sessionsLoading || busy !== null}
                 onClick={() => void run("sessions", onRefreshSessions)}
               >
-                {sessionsLoading ? gt("Loading…") : gt("Refresh")}
+                {sessionsLoading ? gt`Loading…` : gt`Refresh`}
               </SourceButton>
             )
           }
@@ -108,11 +108,7 @@ export function SettingsProfile({
               <SettingsRow
                 key={session.id}
                 title={`${session.name}${session.current ? " · This device" : ""}`}
-                description={gt("{kind} · Signed in {value} · Last active {value2}", {
-                  kind: session.kind,
-                  value: new Date(session.connectedAt).toLocaleString(),
-                  value2: new Date(session.lastActiveAt).toLocaleString(),
-                })}
+                description={gt`${{ kind: session.kind }} · Signed in ${{ value: new Date(session.connectedAt).toLocaleString() }} · Last active ${{ value2: new Date(session.lastActiveAt).toLocaleString() }}`}
               >
                 {!session.current && onRevokeSession && (
                   <SourceButton

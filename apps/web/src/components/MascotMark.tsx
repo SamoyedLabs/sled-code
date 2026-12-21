@@ -109,7 +109,7 @@ export function MascotMark() {
       data-state={activity.state}
       data-paused={!visible || reduced}
       role="img"
-      aria-label={gt("Sled: {activity}", { activity: m(MASCOT_ACTIVITY_LABELS[activity.state]) })}
+      aria-label={gt`Sled: ${{ activity: m(MASCOT_ACTIVITY_LABELS[activity.state]) }}`}
     >
       <span className={styles["mascot-dog"]} ref={dog}>
         <img

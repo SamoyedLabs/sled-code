@@ -14,7 +14,7 @@ export function BotComputer({ actions }: { actions: ComputerActions }) {
   return (
     <View className="gap-3">
       <Button
-        label={expanded ? gt("Close computer") : gt("Computer")}
+        label={expanded ? gt`Close computer` : gt`Computer`}
         onPress={() => setExpanded(!expanded)}
       />
       {expanded && <ComputerPanel actions={actions} />}
@@ -33,12 +33,12 @@ function ComputerPanel({ actions }: { actions: ComputerActions }) {
         </T>
       </Text>
       <Button
-        label={gt("Refresh host capabilities")}
+        label={gt`Refresh host capabilities`}
         disabled={computer.busy}
         onPress={computer.refresh}
       />
       <Button
-        label={gt("Check host setup")}
+        label={gt`Check host setup`}
         disabled={computer.busy || !actions.canCheckSetup}
         onPress={computer.checkSetup}
       />
@@ -75,12 +75,12 @@ function ComputerPanel({ actions }: { actions: ComputerActions }) {
         </>
       )}
       <Button
-        label={gt("Start computer viewer")}
+        label={gt`Start computer viewer`}
         disabled={computer.busy || !!computer.viewer || !actions.viewer?.canOpen}
         onPress={computer.openViewer}
       />
       <Button
-        label={gt("Stop my viewer")}
+        label={gt`Stop my viewer`}
         disabled={computer.busy || !computer.viewer?.canClose()}
         onPress={computer.closeViewer}
       />

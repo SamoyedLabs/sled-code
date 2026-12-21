@@ -20,7 +20,7 @@ export function BotData({
   const [expanded, setExpanded] = useState(false);
   return (
     <View className="gap-3">
-      <Button onPress={() => setExpanded(!expanded)} label={gt("Tables and sites")} />
+      <Button onPress={() => setExpanded(!expanded)} label={gt`Tables and sites`} />
       {expanded && <DataPanel actions={actions} agents={agents} />}
     </View>
   );
@@ -49,7 +49,7 @@ function DataPanel({
       <Button
         disabled={data.busy || !actions.canReadTables}
         onPress={data.refreshTables}
-        label={gt("Refresh tables")}
+        label={gt`Refresh tables`}
       />
       {!actions.canReadTables && (
         <Text>
@@ -67,7 +67,7 @@ function DataPanel({
         <View key={table.name} className="gap-2">
           <Text>{table.name}</Text>
           <Text>
-            {table.rowCount === null ? gt("Row count unavailable") : `${table.rowCount} rows`} ·{" "}
+            {table.rowCount === null ? gt`Row count unavailable` : `${table.rowCount} rows`} ·{" "}
             {tableOwner(table.ownerAgentId, agents)}
           </Text>
           <Button
@@ -75,7 +75,7 @@ function DataPanel({
               data.busy || !actions.canDelete({ operation: "tables.delete", name: table.name })
             }
             onPress={() => data.setPending({ operation: "tables.delete", name: table.name })}
-            label={gt("Delete table {name}", { name: table.name })}
+            label={gt`Delete table ${{ name: table.name }}`}
           />
         </View>
       ))}
@@ -91,7 +91,7 @@ function DataPanel({
       <Button
         disabled={data.busy || !actions.canReadSites}
         onPress={data.refreshSites}
-        label={gt("Refresh sites")}
+        label={gt`Refresh sites`}
       />
       {!actions.canReadSites && (
         <Text>
@@ -102,7 +102,7 @@ function DataPanel({
         <Text>
           <T>
             <Var>{data.sites.used}</Var> / <Var>{data.sites.limit}</Var> site slots used
-            <Var>{data.sites.used >= data.sites.limit ? gt(" · Limit reached") : ""}</Var>
+            <Var>{data.sites.used >= data.sites.limit ? gt` · Limit reached` : ""}</Var>
           </T>
         </Text>
       )}
@@ -124,17 +124,17 @@ function DataPanel({
           <Text>
             <T>
               Updated: <Var>{site.updatedAt}</Var> · Expires:{" "}
-              <Var>{site.expiresAt ?? gt("Unavailable")}</Var>
+              <Var>{site.expiresAt ?? gt`Unavailable`}</Var>
             </T>
           </Text>
           <Text>
             {site.serverId === null
-              ? gt("Not linked to a server; account quota applies")
-              : gt("Server: {serverId}", { serverId: site.serverId })}
+              ? gt`Not linked to a server; account quota applies`
+              : gt`Server: ${{ serverId: site.serverId }}`}
           </Text>
           {hostedSiteLink(site) ? (
             <Button
-              label={gt("Open {hostname}", { hostname: site.hostname })}
+              label={gt`Open ${{ hostname: site.hostname }}`}
               onPress={() => {
                 const url = hostedSiteLink(site);
                 if (url) void Linking.openURL(url).catch(data.openFailed);
@@ -152,27 +152,27 @@ function DataPanel({
               data.busy || !actions.canDelete({ operation: "sites.delete", siteId: site.id })
             }
             onPress={() => data.setPending({ operation: "sites.delete", siteId: site.id })}
-            label={gt("Delete site {hostname}", { hostname: site.hostname })}
+            label={gt`Delete site ${{ hostname: site.hostname }}`}
           />
         </View>
       ))}
       {data.error && <Text accessibilityRole="alert">{data.error}</Text>}
       {data.pending && (
-        <View accessibilityLabel={gt("Confirm deletion")} className="gap-2">
+        <View accessibilityLabel={gt`Confirm deletion`} className="gap-2">
           <Text>
             <T>
               Delete<Var> </Var>
               <Var>
                 {data.pending.operation === "tables.delete"
-                  ? gt("table “{name}” and all its rows", { name: data.pending.name })
-                  : gt("site “{value}”", {
+                  ? gt`table “${{ name: data.pending.name }}” and all its rows`
+                  : gt`site “${{
                       value:
                         data.sites?.sites.find(
                           (site) =>
                             site.id ===
                             (data.pending?.operation === "sites.delete" ? data.pending.siteId : ""),
                         )?.hostname ?? data.pending.siteId,
-                    })}
+                    }}”`}
               </Var>
               ? This affects every user of this host and cannot be undone here.
             </T>
@@ -181,9 +181,9 @@ function DataPanel({
             tone="danger"
             disabled={data.busy || !actions.canDelete(data.pending)}
             onPress={data.confirmDelete}
-            label={gt("Confirm delete")}
+            label={gt`Confirm delete`}
           />
-          <Button disabled={data.busy} onPress={() => data.setPending(null)} label={gt("Cancel")} />
+          <Button disabled={data.busy} onPress={() => data.setPending(null)} label={gt`Cancel`} />
         </View>
       )}
     </View>

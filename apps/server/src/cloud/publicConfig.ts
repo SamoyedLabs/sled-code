@@ -14,12 +14,16 @@ import * as SchemaIssue from "effect/SchemaIssue";
 import * as Option from "effect/Option";
 import * as ServerSecretStore from "../auth/ServerSecretStore.ts";
 import { RELAY_URL_SECRET } from "./config.ts";
-import { SLED_CONNECT_AUTH } from "@t3tools/shared/sledConnectConfig";
 
-declare const __T3CODE_BUILD_RELAY_URL__: string | undefined;
+import {
+  buildTimeClerkCliOAuthClientId,
+  buildTimeClerkPublishableKey,
+  buildTimeRelayUrl,
+  hasCloudPublicConfig,
+  readBuildTimeValue,
+} from "./hasCloudPublicConfig.ts";
+
 declare const __T3CODE_BUILD_CHANNEL__: "nightly" | "latest" | undefined;
-declare const __T3CODE_BUILD_CLERK_PUBLISHABLE_KEY__: string | undefined;
-declare const __T3CODE_BUILD_CLERK_CLI_OAUTH_CLIENT_ID__: string | undefined;
 declare const __T3CODE_BUILD_RELAY_CLIENT_OTLP_TRACES_URL__: string | undefined;
 declare const __T3CODE_BUILD_RELAY_CLIENT_OTLP_TRACES_DATASET__: string | undefined;
 declare const __T3CODE_BUILD_RELAY_CLIENT_OTLP_TRACES_TOKEN__: string | undefined;
@@ -42,10 +46,6 @@ function validateRelayUrl(value: string) {
     : Effect.succeed(relayUrl);
 }
 
-function readBuildTimeValue(value: string | undefined): string {
-  return typeof value === "undefined" ? "" : value.trim();
-}
-
 function normalizeSecureUrl(value: string): string | null {
   try {
     const url = new URL(value);
@@ -55,22 +55,6 @@ function normalizeSecureUrl(value: string): string | null {
   }
 }
 
-const buildTimeRelayUrl =
-  typeof __T3CODE_BUILD_RELAY_URL__ === "undefined"
-    ? ""
-    : (normalizeSecureRelayUrl(__T3CODE_BUILD_RELAY_URL__) ?? "");
-const buildTimeClerkPublishableKey =
-  readBuildTimeValue(
-    typeof __T3CODE_BUILD_CLERK_PUBLISHABLE_KEY__ === "undefined"
-      ? undefined
-      : __T3CODE_BUILD_CLERK_PUBLISHABLE_KEY__,
-  ) || SLED_CONNECT_AUTH.publishableKey;
-const buildTimeClerkCliOAuthClientId =
-  readBuildTimeValue(
-    typeof __T3CODE_BUILD_CLERK_CLI_OAUTH_CLIENT_ID__ === "undefined"
-      ? undefined
-      : __T3CODE_BUILD_CLERK_CLI_OAUTH_CLIENT_ID__,
-  ) || SLED_CONNECT_AUTH.cliOAuthClientId;
 const buildTimeRelayClientTracing = {
   tracesUrl: readBuildTimeValue(
     typeof __T3CODE_BUILD_RELAY_CLIENT_OTLP_TRACES_URL__ === "undefined"
@@ -234,7 +218,4 @@ export const clerkPublishableKeyConfig = makePublicValueConfig(
   buildTimeClerkPublishableKey,
 );
 
-export const hasCloudPublicConfig = Boolean(
-  (process.env.T3CODE_CLERK_PUBLISHABLE_KEY?.trim() || buildTimeClerkPublishableKey) &&
-  (process.env.T3CODE_CLERK_CLI_OAUTH_CLIENT_ID?.trim() || buildTimeClerkCliOAuthClientId),
-);
+export { hasCloudPublicConfig };

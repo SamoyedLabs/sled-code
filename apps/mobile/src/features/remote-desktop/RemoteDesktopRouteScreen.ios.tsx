@@ -277,19 +277,19 @@ export function RemoteDesktopRouteScreen() {
   const readinessLabel = (readinessState: ReadinessState | undefined): string => {
     switch (readinessState) {
       case "ready":
-        return gt("Ready");
+        return gt`Ready`;
       case "unavailable":
-        return gt("Remote Desktop unavailable");
+        return gt`Remote Desktop unavailable`;
       case "permissions":
-        return gt("Screen recording or accessibility permission required");
+        return gt`Screen recording or accessibility permission required`;
       case "disabled":
-        return gt("Enable Remote Desktop on this computer");
+        return gt`Enable Remote Desktop on this computer`;
       case "unauthorized":
-        return gt("Remote Desktop access required");
+        return gt`Remote Desktop access required`;
       case "error":
-        return gt("Could not check Remote Desktop");
+        return gt`Could not check Remote Desktop`;
       case undefined:
-        return gt("Remote Desktop status unchecked");
+        return gt`Remote Desktop status unchecked`;
     }
   };
 
@@ -302,12 +302,12 @@ export function RemoteDesktopRouteScreen() {
       const checkState = check?.state;
       const isConnecting = connection === "connecting" || connection === "reconnecting";
       const label = !entry.isEnabled
-        ? gt("Disabled on this device")
+        ? gt`Disabled on this device`
         : connection === "connected"
           ? readinessLabel(checkState)
           : isConnecting
-            ? gt("Connecting to Sled")
-            : gt("Offline");
+            ? gt`Connecting to Sled`
+            : gt`Offline`;
       const action =
         refreshing === id
           ? undefined
@@ -344,11 +344,9 @@ export function RemoteDesktopRouteScreen() {
               : "saved",
         status:
           refreshing === id
-            ? gt("Refreshing Sled Connect access…")
+            ? gt`Refreshing Sled Connect access…`
             : selected
-              ? gt("Current computer / {status}", {
-                  status: state.phase === "connected" ? gt("Connected") : label,
-                })
+              ? gt`Current computer / ${{ status: state.phase === "connected" ? gt`Connected` : label }}`
               : label,
         action,
         selected,
@@ -366,7 +364,7 @@ export function RemoteDesktopRouteScreen() {
             const generation = pickerGeneration.current;
             setRefreshing(id);
             setPickerError(null);
-            const fallbackError = gt("Couldn't refresh Sled Connect access.");
+            const fallbackError = gt`Couldn't refresh Sled Connect access.`;
             let refreshed = false;
             try {
               value(await connections.refreshRelayAccess(id));
@@ -400,10 +398,10 @@ export function RemoteDesktopRouteScreen() {
       machine: status?.descriptor?.platform.machine,
       status:
         availability === "online"
-          ? gt("Available on Sled Connect")
+          ? gt`Available on Sled Connect`
           : availability === "checking"
-            ? gt("Checking Sled Connect")
-            : gt("Could not check connection"),
+            ? gt`Checking Sled Connect`
+            : gt`Could not check connection`,
       action: availability === "online" ? "enable" : undefined,
       busy: availability === "checking",
       onPress: () => {
@@ -414,17 +412,15 @@ export function RemoteDesktopRouteScreen() {
 
   const error = state.error;
   const inlinePicker = pickerOpen && state.phase === "idle";
-  const pathSuffix = state.path
-    ? ` · ${state.path === "direct" ? gt("Direct") : gt("Relayed")}`
-    : "";
+  const pathSuffix = state.path ? ` · ${state.path === "direct" ? gt`Direct` : gt`Relayed`}` : "";
   const headerStatus =
     state.phase === "idle"
-      ? gt("Your computers")
+      ? gt`Your computers`
       : state.phase === "connected"
-        ? gt("Connected to {host}{path}", { host: state.host, path: pathSuffix })
+        ? gt`Connected to ${{ host: state.host }}${{ path: pathSuffix }}`
         : state.phase === "recovering"
-          ? gt("Reconnecting to {host}{path}", { host: state.host, path: pathSuffix })
-          : gt("Connecting to {host}{path}", { host: state.host, path: pathSuffix });
+          ? gt`Reconnecting to ${{ host: state.host }}${{ path: pathSuffix }}`
+          : gt`Connecting to ${{ host: state.host }}${{ path: pathSuffix }}`;
   return (
     <View className="flex-1 bg-screen">
       <View
@@ -437,7 +433,7 @@ export function RemoteDesktopRouteScreen() {
           <View className="flex-row items-center justify-between gap-3">
             <IconButton
               icon="chevron.left"
-              accessibilityLabel={gt("Back")}
+              accessibilityLabel={gt`Back`}
               onPress={() => {
                 session?.stop();
                 chooseHost();
@@ -447,7 +443,7 @@ export function RemoteDesktopRouteScreen() {
               {headerStatus}
             </AppText>
             <Button
-              label={state.phase === "idle" ? gt("Connect to computer") : gt("Switch computer")}
+              label={state.phase === "idle" ? gt`Connect to computer` : gt`Switch computer`}
               size="compact"
               disabled={session === null}
               tone="secondary"
@@ -477,12 +473,12 @@ export function RemoteDesktopRouteScreen() {
       <RemoteDesktopComputerPicker
         visible={pickerOpen}
         inline={state.phase === "idle"}
-        title={current ? gt("Switch computer") : gt("Computers")}
+        title={current ? gt`Switch computer` : gt`Computers`}
         computers={computers}
         emptyMessage={
           connections.relayDiscovery.isRefreshing
-            ? gt("Finding computers on Sled Connect...")
-            : gt("Use Add computer to find computers on Sled Connect or add one manually.")
+            ? gt`Finding computers on Sled Connect...`
+            : gt`Use Add computer to find computers on Sled Connect or add one manually.`
         }
         discoveryError={connections.relayDiscovery.error}
         selectionError={pickerError}

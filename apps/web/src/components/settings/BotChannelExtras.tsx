@@ -22,7 +22,7 @@ export function BotChannelExtras(props: Props) {
   const gt = useGT();
   const [expanded, setExpanded] = useState(false);
   return (
-    <section aria-label={gt("Channel responsibilities")} className="space-y-3">
+    <section aria-label={gt`Channel responsibilities`} className="space-y-3">
       <Button variant="outline" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
         <T>Channel memory and routines</T>
       </Button>
@@ -78,7 +78,7 @@ function Panel(props: Props) {
             ))
           )}
           <Textarea
-            aria-label={gt("New channel memory")}
+            aria-label={gt`New channel memory`}
             maxLength={500}
             value={text}
             onChange={(event) => setText(event.target.value)}
@@ -108,7 +108,7 @@ function Panel(props: Props) {
             <Routine key={routine.id + routine.updatedAt} c={c} routine={routine} />
           ))}
           {c.routineId && (
-            <div aria-label={gt("Routine run history")}>
+            <div aria-label={gt`Routine run history`}>
               <h4>
                 <T>Run history</T>
               </h4>
@@ -141,7 +141,7 @@ function Memory({ memory, c }: { memory: OpenbotChannelMemory; c: Controller }) 
   return (
     <div className="space-y-2">
       <Textarea
-        aria-label={gt("Saved channel memory")}
+        aria-label={gt`Saved channel memory`}
         maxLength={500}
         value={text}
         onChange={(event) => setText(event.target.value)}
@@ -185,13 +185,13 @@ function Routine({ routine, c }: { routine?: OpenbotChannelRoutine; c: Controlle
   return (
     <div className="space-y-2 rounded border p-3">
       <Input
-        aria-label={gt("Routine name")}
+        aria-label={gt`Routine name`}
         maxLength={80}
         value={name}
         onChange={(event) => setName(event.target.value)}
       />
       <Textarea
-        aria-label={gt("Routine instruction")}
+        aria-label={gt`Routine instruction`}
         maxLength={100000}
         value={instruction}
         onChange={(event) => setInstruction(event.target.value)}
@@ -199,7 +199,7 @@ function Routine({ routine, c }: { routine?: OpenbotChannelRoutine; c: Controlle
       {!routine && (
         <>
           <Input
-            aria-label={gt("Timezone")}
+            aria-label={gt`Timezone`}
             value={timezone}
             onChange={(event) => setTimezone(event.target.value)}
           />
@@ -209,7 +209,7 @@ function Routine({ routine, c }: { routine?: OpenbotChannelRoutine; c: Controlle
       {routine && (
         <p>
           <T>
-            <Var>{routine.active ? gt("Active") : gt("Paused")}</Var> ·{" "}
+            <Var>{routine.active ? gt`Active` : gt`Paused`}</Var> ·{" "}
             <Var>{routine.trigger.schedule.kind}</Var> ·<Var> </Var>
             <Var>{routine.timezone}</Var> · Next: <Var>{routine.trigger.nextRunAt}</Var>
           </T>
@@ -240,7 +240,7 @@ function Routine({ routine, c }: { routine?: OpenbotChannelRoutine; c: Controlle
           )
         }
       >
-        {routine ? gt("Save routine") : gt("Create routine")}
+        {routine ? gt`Save routine` : gt`Create routine`}
       </Button>
       {routine && (
         <>
@@ -255,7 +255,7 @@ function Routine({ routine, c }: { routine?: OpenbotChannelRoutine; c: Controlle
               })
             }
           >
-            {routine.active ? gt("Pause") : gt("Resume")}
+            {routine.active ? gt`Pause` : gt`Resume`}
           </Button>
           <Button
             disabled={c.busy || !c.canRun}
@@ -317,25 +317,25 @@ function ScheduleEditor({
     ["daily", "weekdays", "weekly", "monthly"].includes(value.kind) ||
     (value.kind === "advanced" && value.timeKind === "at-time")
   )
-    fields.push({ key: "time", label: gt("Time (HH:MM)") });
-  if (value.kind === "hourly") fields.push({ key: "minute", label: gt("Minute (0–59)") });
+    fields.push({ key: "time", label: gt`Time (HH:MM)` });
+  if (value.kind === "hourly") fields.push({ key: "minute", label: gt`Minute (0–59)` });
   if (value.kind === "weekly")
-    fields.push({ key: "weekday", label: gt("Weekday (0 Sunday–6 Saturday)") });
-  if (value.kind === "monthly") fields.push({ key: "day", label: gt("Day of month (1–31)") });
+    fields.push({ key: "weekday", label: gt`Weekday (0 Sunday–6 Saturday)` });
+  if (value.kind === "monthly") fields.push({ key: "day", label: gt`Day of month (1–31)` });
   if (value.kind === "interval" || (value.kind === "advanced" && value.timeKind === "every"))
-    fields.push({ key: "amount", label: gt("Repeat every") });
+    fields.push({ key: "amount", label: gt`Repeat every` });
   if (value.kind === "interval")
-    fields.push({ key: "anchorAt", label: gt("Start at (ISO date and time)") });
-  if (value.kind === "custom") fields.push({ key: "expression", label: gt("Cron expression") });
+    fields.push({ key: "anchorAt", label: gt`Start at (ISO date and time)` });
+  if (value.kind === "custom") fields.push({ key: "expression", label: gt`Cron expression` });
   if (value.kind === "advanced") {
-    fields.push({ key: "months", label: gt("Months (1–12, comma separated)") });
+    fields.push({ key: "months", label: gt`Months (1–12, comma separated)` });
     if (value.dayKind !== "every-day")
       fields.push({
         key: "days",
         label:
           value.dayKind === "days-of-week"
-            ? gt("Weekdays (0–6, comma separated)")
-            : gt("Month days (1–31, comma separated)"),
+            ? gt`Weekdays (0–6, comma separated)`
+            : gt`Month days (1–31, comma separated)`,
       });
   }
   const choice = (

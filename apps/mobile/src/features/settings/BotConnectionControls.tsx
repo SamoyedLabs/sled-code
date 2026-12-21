@@ -40,7 +40,7 @@ export function Picker({
         }}
       >
         <ControlPill
-          label={options.find((option) => option.id === value)?.name ?? gt("Choose an option")}
+          label={options.find((option) => option.id === value)?.name ?? gt`Choose an option`}
           disabled={disabled || options.length === 0}
           variant="pill"
         />

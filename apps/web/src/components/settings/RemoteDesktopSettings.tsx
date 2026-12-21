@@ -1,4 +1,3 @@
-// @effect-diagnostics globalTimers:off -- Polling exists only while this native host settings panel is mounted.
 import { useGT } from "gt-react";
 import { useEffect, useState } from "react";
 import type { DesktopRemoteDesktopCommand } from "@t3tools/contracts";
@@ -58,7 +57,7 @@ export function RemoteDesktopSettings() {
     void bridge
       .change(command)
       .then(refreshRemoteDesktop)
-      .catch(() => setError(gt("Could not apply this change. Please try again.")))
+      .catch(() => setError(gt`Could not apply this change. Please try again.`))
       .finally(() => setPending(false));
   };
   const unavailable = !state || pending;
@@ -73,12 +72,10 @@ export function RemoteDesktopSettings() {
           ? "Needs permission"
           : "Ready to connect";
   return (
-    <SettingsSection id="remote-desktop" title={gt("Remote Desktop")}>
+    <SettingsSection id="remote-desktop" title={gt`Remote Desktop`}>
       <SettingsRow
-        title={gt("Allow Remote Desktop")}
-        description={gt(
-          "View and control this Mac from your iPhone or iPad. Turning this off disconnects active sessions. Applies only to this Mac.",
-        )}
+        title={gt`Allow Remote Desktop`}
+        description={gt`View and control this Mac from your iPhone or iPad. Turning this off disconnects active sessions. Applies only to this Mac.`}
         status={
           <span role="status" className="text-xs text-muted-foreground">
             {status}
@@ -86,7 +83,7 @@ export function RemoteDesktopSettings() {
         }
         control={
           <Switch
-            aria-label={gt("Allow Remote Desktop")}
+            aria-label={gt`Allow Remote Desktop`}
             checked={state?.enabled ?? false}
             disabled={unavailable}
             onCheckedChange={(enabled) => change({ action: enabled ? "enable" : "disable" })}
@@ -95,11 +92,11 @@ export function RemoteDesktopSettings() {
       />
       {Boolean(error || query.error) && (
         <p role="alert" className="px-4 text-sm text-destructive">
-          {error ?? gt("Could not load Remote Desktop settings.")}
+          {error ?? gt`Could not load Remote Desktop settings.`}
         </p>
       )}
       <fieldset className="mx-4 my-5 space-y-2" disabled={unavailable}>
-        <legend className="mb-2 text-sm font-medium">{gt("Host availability")}</legend>
+        <legend className="mb-2 text-sm font-medium">{gt`Host availability`}</legend>
         {(
           [
             [
@@ -134,14 +131,11 @@ export function RemoteDesktopSettings() {
         ))}
       </fieldset>
       <SettingsRow
-        title={gt("macOS permissions")}
+        title={gt`macOS permissions`}
         description={
           !state?.permissions
-            ? gt("Checking Screen Recording and Accessibility…")
-            : gt("Screen Recording: {value1} · Accessibility: {value2}", {
-                value1: state.permissions.screenRecording ? "allowed" : "needed",
-                value2: state.permissions.accessibility ? "allowed" : "needed",
-              })
+            ? gt`Checking Screen Recording and Accessibility…`
+            : gt`Screen Recording: ${{ value1: state.permissions.screenRecording ? "allowed" : "needed" }} · Accessibility: ${{ value2: state.permissions.accessibility ? "allowed" : "needed" }}`
         }
         control={
           <Button
@@ -150,15 +144,13 @@ export function RemoteDesktopSettings() {
             disabled={unavailable}
             onClick={() => change({ action: "permissions" })}
           >
-            {gt("Manage permissions…")}
+            {gt`Manage permissions…`}
           </Button>
         }
       />
       <SettingsRow
-        title={gt("Pair a device")}
-        description={gt(
-          "Approve a new iPhone or iPad with a temporary pairing code. Paired devices stay trusted until you revoke them.",
-        )}
+        title={gt`Pair a device`}
+        description={gt`Approve a new iPhone or iPad with a temporary pairing code. Paired devices stay trusted until you revoke them.`}
         control={
           <div className="flex flex-wrap gap-2">
             <Button
@@ -167,7 +159,7 @@ export function RemoteDesktopSettings() {
               disabled={unavailable || !state?.ready || !permissionsReady}
               onClick={() => change({ action: "pair" })}
             >
-              {gt("Pair iPhone or iPad…")}
+              {gt`Pair iPhone or iPad…`}
             </Button>
             {state?.pairing && (
               <Button
@@ -176,14 +168,14 @@ export function RemoteDesktopSettings() {
                 disabled={pending}
                 onClick={() => change({ action: "cancel-pairing" })}
               >
-                {gt("Cancel pairing")}
+                {gt`Cancel pairing`}
               </Button>
             )}
           </div>
         }
       />
       <div className="pt-4">
-        <h3 className="px-4 pb-1 text-xs font-medium text-muted-foreground">{gt("Sharing")}</h3>
+        <h3 className="px-4 pb-1 text-xs font-medium text-muted-foreground">{gt`Sharing`}</h3>
         {sharing.map(([key, title, description]) => (
           <SettingsRow
             key={key}
@@ -217,10 +209,8 @@ export function RemoteDesktopSettings() {
           />
         ))}
         <SettingsRow
-          title={gt("Revoke paired devices")}
-          description={gt(
-            "Disconnect every desktop device and require them to pair again. You’ll be asked to confirm.",
-          )}
+          title={gt`Revoke paired devices`}
+          description={gt`Disconnect every desktop device and require them to pair again. You’ll be asked to confirm.`}
           control={
             <Button
               size="sm"
@@ -228,7 +218,7 @@ export function RemoteDesktopSettings() {
               disabled={unavailable || !state?.ready}
               onClick={() => change({ action: "forget-devices" })}
             >
-              {gt("Revoke all devices…")}
+              {gt`Revoke all devices…`}
             </Button>
           }
         />

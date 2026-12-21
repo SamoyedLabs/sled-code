@@ -10,7 +10,7 @@ import {
   type OpenbotCatalogRequest,
   type OpenbotCatalogAdminRequest as Admin,
 } from "@t3tools/contracts/openbot-catalog";
-import { mFallback, msg } from "gt-i18n";
+import { mSource, msg } from "gt-i18n";
 const decodeEntries = Schema.decodeUnknownResult(OpenbotRegistryEntries);
 const decodeInstalled = Schema.decodeUnknownResult(OpenbotRegistryInstalled);
 const decodeStatus = Schema.decodeUnknownResult(OpenbotRegistryStatus);
@@ -63,16 +63,13 @@ export function catalogResult(
           status: null,
           notice:
             result.success.restart === "skipped-busy"
-              ? mFallback(
+              ? mSource(
                   msg(
                     "Registry request accepted. Provider restart skipped because it is busy. Refresh host status and installed agents.",
                   ),
                 )
-              : mFallback(
-                  msg(
-                    "Registry request accepted ({restart}). Refresh host status and installed agents.",
-                    { restart: result.success.restart },
-                  ),
+              : mSource(
+                  msg`Registry request accepted (${{ restart: result.success.restart }}). Refresh host status and installed agents.`,
                 ),
         }
       : null;
@@ -84,7 +81,7 @@ export function catalogResult(
         entries: null,
         installed: null,
         status: null,
-        notice: mFallback(msg("Request accepted. Refresh to check the host outcome.")),
+        notice: mSource(msg("Request accepted. Refresh to check the host outcome.")),
       }
     : null;
 }
@@ -112,28 +109,15 @@ export function catalogRequestValid(request: OpenbotCatalogRequest) {
 }
 export function registryConfirmation(request: Admin) {
   return request.operation === "registry.install"
-    ? mFallback(
-        msg(
-          "Install or update {registryId} as {customAgentId} on this host using {value}? The host downloads packages or binaries and may run the installed command and restart providers. Existing coding and approval settings stay authoritative.",
-          {
-            registryId: request.registryId,
-            customAgentId: request.customAgentId,
-            value: request.distribution ?? "the host default",
-          },
-        ),
+    ? mSource(
+        msg`Install or update ${{ registryId: request.registryId }} as ${{ customAgentId: request.customAgentId }} on this host using ${{ value: request.distribution ?? "the host default" }}? The host downloads packages or binaries and may run the installed command and restart providers. Existing coding and approval settings stay authoritative.`,
       )
     : request.operation === "registry.remove"
-      ? mFallback(
-          msg(
-            "Remove registry provider {registryId} from this host? This affects every client connected to this host.",
-            { registryId: request.registryId },
-          ),
+      ? mSource(
+          msg`Remove registry provider ${{ registryId: request.registryId }} from this host? This affects every client connected to this host.`,
         )
-      : mFallback(
-          msg(
-            "Cancel the installation of {registryId} on this host? Refresh afterward to check the outcome.",
-            { registryId: request.registryId },
-          ),
+      : mSource(
+          msg`Cancel the installation of ${{ registryId: request.registryId }} on this host? Refresh afterward to check the outcome.`,
         );
 }
 

@@ -17,7 +17,7 @@ export function BotsWorkspacePane({ active }: { active: boolean }) {
   );
   return (
     <section
-      aria-label={gt("Bot workspace")}
+      aria-label={gt`Bot workspace`}
       className="absolute inset-0 flex min-h-0 flex-col bg-background"
       style={{ display: active ? undefined : "none" }}
       inert={!active}

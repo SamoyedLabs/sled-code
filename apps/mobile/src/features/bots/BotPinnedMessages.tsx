@@ -84,9 +84,7 @@ export function useBotMessagePins(
           throw new Error("Unconfirmed pin");
       })()
         .catch(() => {
-          Dialog.alert(
-            pinned ? gt("Could not pin the message") : gt("Could not unpin the message"),
-          );
+          Dialog.alert(pinned ? gt`Could not pin the message` : gt`Could not unpin the message`);
         })
         .finally(() => {
           query.refresh();
@@ -117,7 +115,7 @@ export function BotPinnedMessagesRoute({ route }: StaticScreenProps<Scope>) {
               withNativeGlassHeaderItem({
                 type: "button",
                 label: "",
-                accessibilityLabel: gt("Close pinned messages"),
+                accessibilityLabel: gt`Close pinned messages`,
                 icon: { type: "sfSymbol", name: "xmark" },
                 onPress: () => navigation.goBack(),
               }),
@@ -141,7 +139,7 @@ export function BotPinnedMessagesRoute({ route }: StaticScreenProps<Scope>) {
                   <Pressable
                     onPress={unpin}
                     accessibilityRole="button"
-                    accessibilityLabel={gt("Unpin message")}
+                    accessibilityLabel={gt`Unpin message`}
                     className="justify-center bg-red-700 px-4"
                   >
                     <Text className="text-white">
@@ -153,7 +151,7 @@ export function BotPinnedMessagesRoute({ route }: StaticScreenProps<Scope>) {
                 <Pressable
                   accessibilityRole="button"
                   accessibilityActions={
-                    canWrite ? [{ name: "unpin", label: gt("Unpin message") }] : []
+                    canWrite ? [{ name: "unpin", label: gt`Unpin message` }] : []
                   }
                   onAccessibilityAction={(event) => {
                     if (canWrite && event.nativeEvent.actionName === "unpin") unpin();
@@ -171,7 +169,7 @@ export function BotPinnedMessagesRoute({ route }: StaticScreenProps<Scope>) {
                   className="gap-1 bg-background px-4 py-3"
                 >
                   <Text className="font-semibold">{author}</Text>
-                  <Text numberOfLines={3}>{pin.text || gt("Attachment")}</Text>
+                  <Text numberOfLines={3}>{pin.text || gt`Attachment`}</Text>
                   <View className="flex-row gap-2">
                     {[pin.threadTitle ?? "Chat", pinnedBy ? `Pinned by ${pinnedBy}` : null]
                       .filter(Boolean)
@@ -193,9 +191,9 @@ export function BotPinnedMessagesRoute({ route }: StaticScreenProps<Scope>) {
       ) : (
         <>
           <Text className="p-4 text-center text-foreground-muted">
-            {loading ? gt("Loading pinned messages…") : gt("Pinned messages are unavailable.")}
+            {loading ? gt`Loading pinned messages…` : gt`Pinned messages are unavailable.`}
           </Text>
-          {online && !loading && <ListActionRow label={gt("Try again")} onPress={retry} />}
+          {online && !loading && <ListActionRow label={gt`Try again`} onPress={retry} />}
         </>
       )}
     </ScreenScrollView>

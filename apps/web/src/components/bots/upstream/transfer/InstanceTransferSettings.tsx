@@ -129,9 +129,7 @@ function TransferEnvironment({
         setScreen("import");
         if (!value)
           setError(
-            gt(
-              "The original transfer has no retained host receipt. It was not automatically replayed.",
-            ),
+            gt`The original transfer has no retained host receipt. It was not automatically replayed.`,
           );
       } else {
         const pending = decodePending(await execute({ hostId, operation: "pending" }, captured));
@@ -213,7 +211,7 @@ function TransferEnvironment({
       );
     });
   return (
-    <section aria-label={gt("Server transfer")}>
+    <section aria-label={gt`Server transfer`}>
       {!permission && (
         <p role="status">
           <T>Host settings permission is required to transfer agents and settings.</T>

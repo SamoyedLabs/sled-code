@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off preferSchemaOverJson:off -- Maintained upstream adapter uses canonical JSON hashes and Node crypto.
+// oxlint-disable effecttsgo/node-builtin-import -- Maintained upstream adapter uses canonical JSON hashes and Node crypto.
 import * as NodeCrypto from "node:crypto";
 
 export interface SledChannelOrigin {

@@ -1,4 +1,3 @@
-// @effect-diagnostics globalDate:off - Pure timestamp validation matches the frozen setup decoder.
 import * as Schema from "effect/Schema";
 const Id = Schema.String.check(Schema.isMinLength(1), Schema.isMaxLength(128));
 const Text = Schema.String.check(Schema.isMaxLength(255));

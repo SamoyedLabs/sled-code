@@ -43,14 +43,14 @@ export function BotConfiguration({
     else {
       const value = permissionView(permissionResult.value);
       setPermissions(value);
-      if (value === null) setError(gt("This host returned unsupported permission settings."));
+      if (value === null) setError(gt`This host returned unsupported permission settings.`);
     }
     if (instructionResult._tag === "Failure")
       setError(String(squashAtomCommandFailure(instructionResult)));
     else {
       const value = instructionView(instructionResult.value);
       setInstructions(value);
-      if (value === null) setError(gt("This host returned unsupported instructions."));
+      if (value === null) setError(gt`This host returned unsupported instructions.`);
       else {
         setText(value.text);
         setRevision((value) => value + 1);
@@ -67,17 +67,17 @@ export function BotConfiguration({
     else if (input.operation === "agent.permissions.update") {
       const value = permissionView(result.value);
       setPermissions(value);
-      if (value === null) setError(gt("Reload settings before making another change."));
+      if (value === null) setError(gt`Reload settings before making another change.`);
     } else if (input.operation === "agent.instructions.save") {
       const value = instructionView(result.value);
       setInstructions(value);
-      if (value === null) setError(gt("Reload instructions before making another change."));
+      if (value === null) setError(gt`Reload instructions before making another change.`);
     }
     setBusy(false);
   };
 
   return (
-    <section className="space-y-3 rounded-lg border p-4" aria-label={gt("Bot configuration")}>
+    <section className="space-y-3 rounded-lg border p-4" aria-label={gt`Bot configuration`}>
       <h4 className="text-sm font-medium">
         <T>Permissions and instructions</T>
       </h4>
@@ -96,10 +96,10 @@ export function BotConfiguration({
               Access:<Var> </Var>
               <Var>
                 {permissions.access === "workspace"
-                  ? gt("Workspace only")
+                  ? gt`Workspace only`
                   : permissions.autoApprove
-                    ? gt("Full access")
-                    : gt("Ask first")}
+                    ? gt`Full access`
+                    : gt`Ask first`}
               </Var>
             </T>
           </p>
@@ -126,10 +126,10 @@ export function BotConfiguration({
                 }
               >
                 {level === "workspace"
-                  ? gt("Workspace only")
+                  ? gt`Workspace only`
                   : level === "ask"
-                    ? gt("Ask first")
-                    : gt("Full access")}
+                    ? gt`Ask first`
+                    : gt`Full access`}
               </Button>
             ))}
           </div>

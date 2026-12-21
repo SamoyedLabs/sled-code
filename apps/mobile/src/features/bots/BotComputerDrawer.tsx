@@ -135,7 +135,7 @@ export function BotComputerDrawer({
               <T>Servers</T>
             </Text>
             <BotGlass>
-              <BotIconButton label={gt("Add server")} icon="plus" onPress={onAdd} />
+              <BotIconButton label={gt`Add server`} icon="plus" onPress={onAdd} />
             </BotGlass>
           </View>
           <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ gap: 4 }}>
@@ -170,10 +170,10 @@ export function BotComputerDrawer({
                     </Text>
                     <Text style={{ color: p.muted, fontSize: 12 }}>
                       {connected
-                        ? gt("Connected")
+                        ? gt`Connected`
                         : environment.connection.phase === "reconnecting"
-                          ? gt("Reconnecting")
-                          : gt("Disconnected")}
+                          ? gt`Reconnecting`
+                          : gt`Disconnected`}
                     </Text>
                   </View>
                   {selected && <SymbolView name="checkmark" size={17} tintColor={p.text} />}
@@ -184,13 +184,13 @@ export function BotComputerDrawer({
           <View style={{ flexDirection: "row", justifyContent: "space-between", paddingTop: 12 }}>
             {onLibrary ? (
               <BotGlass>
-                <BotIconButton label={gt("Library")} icon="square.grid.2x2" onPress={onLibrary} />
+                <BotIconButton label={gt`Library`} icon="square.grid.2x2" onPress={onLibrary} />
               </BotGlass>
             ) : (
               <View />
             )}
             <BotGlass>
-              <BotIconButton label={gt("Settings")} icon="gearshape" onPress={onManage} />
+              <BotIconButton label={gt`Settings`} icon="gearshape" onPress={onManage} />
             </BotGlass>
           </View>
         </Animated.View>
@@ -211,7 +211,7 @@ export function BotComputerDrawer({
           />
           {open && (
             <Pressable
-              accessibilityLabel={gt("Close computer drawer")}
+              accessibilityLabel={gt`Close computer drawer`}
               accessibilityRole="button"
               onPress={close}
               style={StyleSheet.absoluteFill}

@@ -119,12 +119,9 @@ function AgentDetail({
           name={listing.name}
           logo={<Avatar agent={listing} />}
           verified={listing.verified}
-          subtitle={gt("{title} · by {creatorName}", {
-            title: listing.title,
-            creatorName: listing.creatorName,
-          })}
+          subtitle={gt`${{ title: listing.title }} · by ${{ creatorName: listing.creatorName }}`}
           status={target ? "connected" : "idle"}
-          statusLabel={target ? gt("Added") : gt("Not added")}
+          statusLabel={target ? gt`Added` : gt`Not added`}
           actions={
             <>
               {target && model.onOpenAgent && (
@@ -137,7 +134,7 @@ function AgentDetail({
                 onClick={() => void add()}
               >
                 <Plus aria-hidden="true" />
-                {target ? gt("Update") : gt("Add agent")}
+                {target ? gt`Update` : gt`Add agent`}
               </SourceButton>
             </>
           }
@@ -146,8 +143,8 @@ function AgentDetail({
           <p className="ui-text marketplace-agent-trust" data-variant="caption" data-tone="muted">
             <UsersRound aria-hidden="true" />
             {detail?.pending
-              ? gt("Shared by its creator before OpenBot reviewed it.")
-              : gt("Made by another OpenBot user. OpenBot reviewed it before it went live.")}
+              ? gt`Shared by its creator before OpenBot reviewed it.`
+              : gt`Made by another OpenBot user. OpenBot reviewed it before it went live.`}
           </p>
         )}
         {c.busy && !detail && (
@@ -170,7 +167,7 @@ function AgentDetail({
         )}
         {detail && (
           <>
-            <SettingsSection title={gt("Skills")}>
+            <SettingsSection title={gt`Skills`}>
               <SettingsCard>
                 {detail.skills.map((skill) => (
                   <SettingsRow
@@ -178,14 +175,14 @@ function AgentDetail({
                     title={skill.name}
                     description={
                       skill.kind === "marketplace"
-                        ? gt("Version {version}", { version: skill.version })
-                        : gt("Included skill")
+                        ? gt`Version ${{ version: skill.version }}`
+                        : gt`Included skill`
                     }
                   />
                 ))}
               </SettingsCard>
             </SettingsSection>
-            <SettingsSection title={gt("Routines")}>
+            <SettingsSection title={gt`Routines`}>
               <SettingsCard>
                 {detail.routines.map((routine) => (
                   <SettingsRow
@@ -203,9 +200,9 @@ function AgentDetail({
         <Information
           description={detail?.description ?? listing.description}
           facts={[
-            { label: gt("Creator"), value: listing.creatorName },
+            { label: gt`Creator`, value: listing.creatorName },
             {
-              label: gt("Source"),
+              label: gt`Source`,
               value: model.capabilities.includes("sled-public-catalog-v1")
                 ? "Public OpenBot catalog"
                 : listing.verified
@@ -213,20 +210,20 @@ function AgentDetail({
                   : "Public",
             },
             ...(listing.category
-              ? [{ label: gt("Category"), value: CATEGORY_LABELS[listing.category] }]
+              ? [{ label: gt`Category`, value: CATEGORY_LABELS[listing.category] }]
               : []),
-            { label: gt("Version"), value: listing.version },
+            { label: gt`Version`, value: listing.version },
             {
               label: model.capabilities.includes("sled-public-catalog-v1")
-                ? gt("Bundled")
-                : gt("Updated"),
+                ? gt`Bundled`
+                : gt`Updated`,
               value: new Date(listing.updatedAt).toLocaleDateString(),
             },
           ]}
         />
         {c.state.notice && <p role="status">{c.state.notice}</p>}
         {c.state.uncertain && (
-          <SettingsSection title={gt("Installation status")}>
+          <SettingsSection title={gt`Installation status`}>
             <SettingsCard>
               <div className="integration-card-body">
                 <p>
@@ -316,7 +313,7 @@ function SkillDetailPage({
         ),
       );
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : gt("This skill could not be read."));
+      setError(cause instanceof Error ? cause.message : gt`This skill could not be read.`);
     }
   });
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Load the reviewed skill version from the host before installation.
@@ -334,7 +331,7 @@ function SkillDetailPage({
     });
     if (settled._tag === "Failure") {
       const cause = squashAtomCommandFailure(settled);
-      setError(cause instanceof Error ? cause.message : gt("The skill could not be changed."));
+      setError(cause instanceof Error ? cause.message : gt`The skill could not be changed.`);
     }
     lock.current = false;
     setBusy(false);
@@ -359,7 +356,7 @@ function SkillDetailPage({
     });
     if (settled._tag === "Failure") {
       const cause = squashAtomCommandFailure(settled);
-      setError(cause instanceof Error ? cause.message : gt("The skill could not be added."));
+      setError(cause instanceof Error ? cause.message : gt`The skill could not be added.`);
       await settlePromise(() => refreshSkills());
     }
     lock.current = false;
@@ -376,8 +373,8 @@ function SkillDetailPage({
           status={have.length ? "connected" : "idle"}
           statusLabel={
             have.length
-              ? gt("On {value}", { value: have.map((agent) => agent.name).join(", ") })
-              : gt("Not added")
+              ? gt`On ${{ value: have.map((agent) => agent.name).join(", ") }}`
+              : gt`Not added`
           }
           actions={
             <>
@@ -386,7 +383,7 @@ function SkillDetailPage({
                 onClick={() => {
                   if (detail)
                     model.onDraftRequest?.({
-                      title: gt("Try {name}", { name: detail.name }),
+                      title: gt`Try ${{ name: detail.name }}`,
                       text: `${serializeBotReference("skill", detail.name, detail.id)} ${detail.examplePrompt?.trim() || "Help me use this skill."}`,
                       agentIds: have.map((agent) => agent.id),
                     });
@@ -439,7 +436,7 @@ function SkillDetailPage({
           </p>
         )}
         {have.length > 0 && (
-          <SettingsSection title={gt("Agents · {length}", { length: have.length })}>
+          <SettingsSection title={gt`Agents · ${{ length: have.length }}`}>
             <SettingsCard>
               {have.map((agent) => {
                 const skill = installed[agent.id]?.find((item) => item.skillId === listing.id);
@@ -460,9 +457,7 @@ function SkillDetailPage({
                     description={
                       skill.problem ??
                       (skill.state === "installed"
-                        ? gt("Version {installedVersion}", {
-                            installedVersion: skill.installedVersion,
-                          })
+                        ? gt`Version ${{ installedVersion: skill.installedVersion }}`
                         : skill.state)
                     }
                   >
@@ -490,10 +485,7 @@ function SkillDetailPage({
                       </SourceButton>
                     )}
                     <SourceSwitch
-                      label={gt("Enable {name} for {name2}", {
-                        name: listing.name,
-                        name2: agent.name,
-                      })}
+                      label={gt`Enable ${{ name: listing.name }} for ${{ name2: agent.name }}`}
                       checked={skill.enabled !== false}
                       disabled={
                         busy ||
@@ -539,7 +531,7 @@ function SkillDetailPage({
           </SettingsSection>
         )}
         {detail && (
-          <SettingsSection title={gt("Instructions")}>
+          <SettingsSection title={gt`Instructions`}>
             <SettingsCard>
               <div className="integration-card-body marketplace-skill-instructions">
                 <ReactMarkdown>{detail.instructions}</ReactMarkdown>
@@ -550,26 +542,26 @@ function SkillDetailPage({
         <Information
           description={listing.description}
           facts={[
-            { label: gt("Creator"), value: listing.creatorName },
+            { label: gt`Creator`, value: listing.creatorName },
             {
-              label: gt("Source"),
+              label: gt`Source`,
               value: model.capabilities.includes("sled-public-catalog-v1")
                 ? "Public OpenBot catalog"
                 : listing.verified
                   ? "Verified by OpenBot"
                   : "Public",
             },
-            { label: gt("Category"), value: CATEGORY_LABELS[listing.category] },
-            { label: gt("Version"), value: listing.version },
+            { label: gt`Category`, value: CATEGORY_LABELS[listing.category] },
+            { label: gt`Version`, value: listing.version },
             {
               label: model.capabilities.includes("sled-public-catalog-v1")
-                ? gt("Bundled")
-                : gt("Updated"),
+                ? gt`Bundled`
+                : gt`Updated`,
               value: new Date(listing.updatedAt).toLocaleDateString(),
             },
             ...(model.capabilities.includes("sled-public-catalog-v1")
               ? []
-              : [{ label: gt("Installs"), value: listing.installs.toLocaleString() }]),
+              : [{ label: gt`Installs`, value: listing.installs.toLocaleString() }]),
           ]}
         />
         <Dialog
@@ -616,7 +608,7 @@ function SkillDetailPage({
                 <T>Cancel</T>
               </SourceButton>
               <SourceButton disabled={busy || !selected.length} onClick={() => void install()}>
-                {busy ? gt("Adding…") : gt("Save")}
+                {busy ? gt`Adding…` : gt`Save`}
               </SourceButton>
             </div>
           </DialogPopup>

@@ -1,4 +1,4 @@
-// @effect-diagnostics globalDate:off -- Pure civil-calendar and Intl schedule computation outside an Effect runtime.
+// oxlint-disable effecttsgo/global-date -- Pure civil-calendar and Intl schedule computation outside an Effect runtime.
 import * as Schema from "effect/Schema";
 import { OpenbotRoutineSchedule } from "@t3tools/contracts";
 import { nextValidRoutineOccurrence, validateStoredRoutineSchedule } from "./routineSchedule.ts";

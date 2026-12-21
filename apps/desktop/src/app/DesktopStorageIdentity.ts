@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off -- Electron needs its native Keychain namespace synchronously, before its main loop starts.
+// oxlint-disable effecttsgo/node-builtin-import -- Electron needs its native Keychain namespace synchronously, before its main loop starts.
 import * as NodeCrypto from "node:crypto";
 import * as NodePath from "node:path";
 

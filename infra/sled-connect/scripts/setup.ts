@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off - Standalone operator CLI, before the app runtime exists.
+// oxlint-disable effecttsgo/node-builtin-import -- Standalone operator CLI, before the app runtime exists.
 import * as NodeChildProcess from "node:child_process";
 import * as NodeCrypto from "node:crypto";
 import * as NodeFS from "node:fs";

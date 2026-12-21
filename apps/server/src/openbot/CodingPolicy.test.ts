@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off -- Local HTTP fixture verifies the owner-session instruction CAS contract.
+// oxlint-disable effecttsgo/node-builtin-import -- Local HTTP fixture verifies the owner-session instruction CAS contract.
 import * as NodeHttp from "node:http";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
@@ -144,6 +144,7 @@ const fixture = Effect.fnUntraced(function* () {
                 projectId,
                 title: "Project",
                 hasCustomTitle: false,
+                trackedFolders: [],
                 workspaceRoot: "/tmp/policy-project",
                 defaultModelSelection: null,
                 defaultThreadEnvMode: null,
@@ -178,7 +179,7 @@ const fixture = Effect.fnUntraced(function* () {
         },
       ]),
     }),
-    Layer.mock(PeerLinks.PeerLinks)({ enabled: Effect.succeed(false) }),
+    Layer.mock(PeerLinks.PeerLinks)({ disabled: "disabled" }),
     Layer.mock(PeerMcpClient.PeerMcpClient)({}),
   );
   return {

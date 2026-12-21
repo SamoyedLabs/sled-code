@@ -155,9 +155,7 @@ export function applySuggestion(
 }
 export function createAgentInitialMessage(draft: Pick<FirstAgentDraft, "purpose">) {
   const purpose = draft.purpose.trim();
-  return purpose
-    ? m(msg("Your ongoing role is: {purpose}", { purpose }))
-    : m(msg("Greet me briefly."));
+  return purpose ? m(msg`Your ongoing role is: ${{ purpose }}`) : m(msg("Greet me briefly."));
 }
 export function creationInput(draft: FirstAgentDraft, supportsModel: boolean) {
   return {

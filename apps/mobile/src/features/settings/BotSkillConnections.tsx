@@ -31,8 +31,8 @@ export function SkillsPanel({
   const remove = (id: string, modified: boolean) =>
     confirm(
       modified
-        ? gt("Remove this skill, including its local modifications?")
-        : gt("Remove this skill from the bot?"),
+        ? gt`Remove this skill, including its local modifications?`
+        : gt`Remove this skill from the bot?`,
       () =>
         void run([
           {
@@ -46,7 +46,7 @@ export function SkillsPanel({
     );
   return (
     <View className="gap-3">
-      <Button label={gt("Refresh bots")} disabled={busy} onPress={query.refresh} />
+      <Button label={gt`Refresh bots`} disabled={busy} onPress={query.refresh} />
       {query.error && (
         <Text accessibilityRole="alert" className="text-danger">
           {query.error}
@@ -54,7 +54,7 @@ export function SkillsPanel({
       )}
       {agents && (
         <Picker
-          label={gt("Bot for skills")}
+          label={gt`Bot for skills`}
           value={agentId}
           options={agents.map((agent) => ({ id: agent.id, name: agent.name }))}
           disabled={busy}
@@ -66,7 +66,7 @@ export function SkillsPanel({
         />
       )}
       <Button
-        label={gt("Load installed skills")}
+        label={gt`Load installed skills`}
         disabled={!allowed || busy || !agentId}
         onPress={() => void run([{ operation: "skill.list", agentId }])}
       />
@@ -76,13 +76,13 @@ export function SkillsPanel({
             <T>Marketplace skill ID</T>
           </Text>
           <AppTextInput
-            accessibilityLabel={gt("Marketplace skill ID")}
+            accessibilityLabel={gt`Marketplace skill ID`}
             value={skillId}
             editable={!busy && allowed}
             onChangeText={setSkillId}
           />
           <Button
-            label={gt("Install skill")}
+            label={gt`Install skill`}
             disabled={!allowed || busy || !skillId.trim()}
             onPress={() =>
               void run([
@@ -116,7 +116,7 @@ export function SkillsPanel({
           ) : (
             <View className="flex-row flex-wrap gap-2">
               <Button
-                label={skill.enabled === false ? gt("Enable") : gt("Disable")}
+                label={skill.enabled === false ? gt`Enable` : gt`Disable`}
                 disabled={!allowed || busy}
                 onPress={() =>
                   void run([
@@ -132,7 +132,7 @@ export function SkillsPanel({
               />
               {skill.state === "update-available" && (
                 <Button
-                  label={gt("Update skill")}
+                  label={gt`Update skill`}
                   disabled={!allowed || busy}
                   onPress={() =>
                     void run([
@@ -143,7 +143,7 @@ export function SkillsPanel({
                 />
               )}
               <Button
-                label={gt("Uninstall")}
+                label={gt`Uninstall`}
                 tone="danger"
                 disabled={!allowed || busy}
                 onPress={() => remove(skill.skillId, skill.state === "modified")}
@@ -153,7 +153,7 @@ export function SkillsPanel({
         </View>
       ))}
       {state.skills && state.skills.length > visible && (
-        <Button label={gt("Show more skills")} onPress={() => setVisible(visible + 40)} />
+        <Button label={gt`Show more skills`} onPress={() => setVisible(visible + 40)} />
       )}
     </View>
   );

@@ -64,7 +64,7 @@ export function BotFilePreview({ quoteTarget, revealText, ...props }: Props) {
             )}
             {actions.wrap && (
               <HeaderAction
-                label={gt("Wrap lines")}
+                label={gt`Wrap lines`}
                 pressed={actions.wrap.pressed}
                 onClick={actions.wrap.toggle}
               >
@@ -73,7 +73,7 @@ export function BotFilePreview({ quoteTarget, revealText, ...props }: Props) {
             )}
             {actions.copy && (
               <HeaderAction
-                label={actions.copy.copied ? gt("Copied") : gt("Copy contents")}
+                label={actions.copy.copied ? gt`Copied` : gt`Copy contents`}
                 onClick={actions.copy.run}
               >
                 {actions.copy.copied ? <CheckIcon /> : <CopyIcon />}
@@ -81,7 +81,7 @@ export function BotFilePreview({ quoteTarget, revealText, ...props }: Props) {
             )}
             {actions.download && (
               <HeaderAction
-                label={actions.download.saving ? gt("Preparing file…") : gt("Download file")}
+                label={actions.download.saving ? gt`Preparing file…` : gt`Download file`}
                 disabled={actions.download.saving}
                 onClick={actions.download.run}
               >
@@ -89,7 +89,7 @@ export function BotFilePreview({ quoteTarget, revealText, ...props }: Props) {
               </HeaderAction>
             )}
             {props.onClose && (
-              <HeaderAction label={gt("Close file")} onClick={props.onClose}>
+              <HeaderAction label={gt`Close file`} onClick={props.onClose}>
                 <XIcon />
               </HeaderAction>
             )}

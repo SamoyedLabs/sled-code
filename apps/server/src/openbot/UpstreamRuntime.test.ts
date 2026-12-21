@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off -- Real loopback HTTP fixtures exercise bounded streaming downloads and isolated filesystem staging.
+// oxlint-disable effecttsgo/node-builtin-import -- Real loopback HTTP fixtures exercise bounded streaming downloads and isolated filesystem staging.
 import * as NodeCrypto from "node:crypto";
 import * as NodeHttp from "node:http";
 import * as NodeServices from "@effect/platform-node/NodeServices";
@@ -16,7 +16,12 @@ import * as RuntimeInstallation from "./RuntimeInstallation.ts";
 const fixtureBytes = new TextEncoder().encode("isolated release artifact fixture\n");
 const commit = "b".repeat(40);
 const digest = NodeCrypto.createHash("sha256").update(fixtureBytes).digest("hex");
-const repo = "https://github.com/nightly-labs/openbot";
+const repo = "https://github.com/openbot-hub/openbot";
+const baseline = {
+  version: "v0.60.0",
+  tagCommit: "7377448ea6a1f3b0bcee8987f73680ed8d49c891",
+  sha256: "7537c3f3d7364bef996eb458837d203cd1835dbbf52a9355da815e219dbb31f7",
+};
 
 const fixture = Effect.fn("test.upstreamFixture")(function* (
   options: {
@@ -25,6 +30,7 @@ const fixture = Effect.fn("test.upstreamFixture")(function* (
     readonly sha256?: string;
     readonly downloadUrl?: string;
     readonly version?: string;
+    readonly tagCommit?: string;
     readonly directCommit?: boolean;
   } = {},
 ) {
@@ -72,7 +78,9 @@ const fixture = Effect.fn("test.upstreamFixture")(function* (
                 }),
               );
             } else if (url.includes("/git/tags/")) {
-              response.end(JSON.stringify({ object: { type: "commit", sha: commit } }));
+              response.end(
+                JSON.stringify({ object: { type: "commit", sha: options.tagCommit ?? commit } }),
+              );
             } else response.writeHead(404).end();
           });
           server.once("error", reject);
@@ -143,12 +151,12 @@ it.live(
       const names = yield* f.fs.readDirectory(f.path.join(f.stateDirectory, "openbot", "upstream"));
       expect(names.sort()).toEqual(["artifacts", "status.json"]);
       expect(f.requests).toContain(
-        `https://api.github.com/repos/nightly-labs/openbot/git/tags/${"a".repeat(40)}`,
+        `https://api.github.com/repos/openbot-hub/openbot/git/tags/${"a".repeat(40)}`,
       );
       expect(
         f.requests.every(
           (url) =>
-            url.startsWith("https://api.github.com/repos/nightly-labs/openbot/") ||
+            url.startsWith("https://api.github.com/repos/openbot-hub/openbot/") ||
             url.startsWith(`${repo}/releases/download/`),
         ),
       ).toBe(true);
@@ -182,23 +190,30 @@ it.live.each([
     }).pipe(provide),
 );
 
-it.live(
-  "rejects nonofficial asset URLs and repointed baseline commits before any artifact download",
-  () =>
-    Effect.gen(function* () {
-      for (const options of [
-        { downloadUrl: "https://example.com/OpenBot.zip" },
-        { version: "v0.60.0", directCommit: true },
-      ]) {
-        const f = yield* fixture(options);
-        yield* Effect.gen(function* () {
-          const service = yield* UpstreamRuntime.UpstreamRuntime;
-          const failure = yield* Effect.flip(service.checkLatest);
-          expect(failure.reason).toBe("integrity");
-        }).pipe(Effect.provide(f.layer));
-        expect(f.requests.some((url) => url.includes("/releases/download/"))).toBe(false);
-      }
-    }).pipe(provide),
+it.live("recognizes the relocated baseline only with its pinned tag and archive digest", () =>
+  Effect.gen(function* () {
+    const pinned = yield* fixture(baseline);
+    yield* Effect.gen(function* () {
+      const service = yield* UpstreamRuntime.UpstreamRuntime;
+      expect(yield* service.checkVersion(baseline.version)).toMatchObject({
+        releaseCommit: baseline.tagCommit,
+        compatibility: "pinned-baseline",
+      });
+    }).pipe(Effect.provide(pinned.layer));
+    for (const options of [
+      { downloadUrl: "https://example.com/OpenBot.zip" },
+      { ...baseline, directCommit: true },
+      { ...baseline, sha256: digest },
+    ]) {
+      const f = yield* fixture(options);
+      yield* Effect.gen(function* () {
+        const service = yield* UpstreamRuntime.UpstreamRuntime;
+        const failure = yield* Effect.flip(service.checkLatest);
+        expect(failure.reason).toBe("integrity");
+      }).pipe(Effect.provide(f.layer));
+      expect(f.requests.some((url) => url.includes("/releases/download/"))).toBe(false);
+    }
+  }).pipe(provide),
 );
 
 it.live(

@@ -25,7 +25,7 @@ export function BotRoutineNotification({
   );
   const runs = notificationRoutineRuns(query.data, routineId, runId);
   return (
-    <section className="space-y-2" aria-label={gt("Routine notification")}>
+    <section className="space-y-2" aria-label={gt`Routine notification`}>
       <h3 className="text-sm font-medium">
         <T>Routine result</T>
       </h3>

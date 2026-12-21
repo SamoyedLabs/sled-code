@@ -59,10 +59,10 @@ export function BotInstanceTransfer(scope: BotTransferHost) {
   if (!available) return null;
   return (
     <>
-      <SettingsSection title={gt("Transfer")}>
+      <SettingsSection title={gt`Transfer`}>
         <ListRow
           icon="square.and.arrow.up"
-          label={gt("Transfer agents and settings")}
+          label={gt`Transfer agents and settings`}
           onPress={() => setOpen(true)}
         />
       </SettingsSection>
@@ -93,7 +93,7 @@ function TransferTarget({
       icon="desktopcomputer"
       label={label}
       description={displayUrl ?? undefined}
-      detail={selected?.environmentId === environmentId ? gt("Selected") : undefined}
+      detail={selected?.environmentId === environmentId ? gt`Selected` : undefined}
       disabled={disabled}
       onPress={() => onChoose({ environmentId, hostId, label })}
     />
@@ -130,7 +130,7 @@ function TransferSheet({
       await action(controller.signal);
     } catch (cause) {
       if (!controller.signal.aborted)
-        setError(cause instanceof Error ? cause.message : gt("The transfer did not complete."));
+        setError(cause instanceof Error ? cause.message : gt`The transfer did not complete.`);
     }
     if (active.current === controller) {
       active.current = null;
@@ -230,7 +230,7 @@ function TransferSheet({
       await (async () => {
         await local.share(signal);
         signal.throwIfAborted();
-        setNotice(gt("Export ready to save or share."));
+        setNotice(gt`Export ready to save or share.`);
       })().finally(() => {
         local.dispose();
       });
@@ -313,7 +313,7 @@ function TransferSheet({
       >
         {tab !== "home" && (
           <Button
-            label={gt("Back to Transfer")}
+            label={gt`Back to Transfer`}
             tone="text"
             disabled={!editable}
             onPress={() => changeTab("home")}
@@ -328,7 +328,7 @@ function TransferSheet({
         {notice && <Text accessibilityRole="status">{notice}</Text>}
         {!summary && error && (
           <Button
-            label={gt("Retry")}
+            label={gt`Retry`}
             tone="secondary"
             disabled={!editable}
             onPress={() => void refresh()}
@@ -336,7 +336,7 @@ function TransferSheet({
         )}
         {tab === "home" && (
           <SettingsSection
-            title={gt("Server transfer")}
+            title={gt`Server transfer`}
             footer="Chat history and account sign-ins stay on their original server."
           >
             <ListRow
@@ -363,7 +363,7 @@ function TransferSheet({
         )}
         {tab === "copy" && (
           <SettingsSection
-            title={gt("Destination")}
+            title={gt`Destination`}
             footer="Only connected servers that support transfers are listed."
           >
             {candidates.map((environment) => (
@@ -379,7 +379,7 @@ function TransferSheet({
         )}
         {(tab === "export" || tab === "copy") && summary && (
           <SettingsSection
-            title={gt("Agents")}
+            title={gt`Agents`}
             footer={
               tab === "copy"
                 ? "Copies include workspace files. Server settings stay on this server."
@@ -405,24 +405,24 @@ function TransferSheet({
         )}
         {tab === "export" && (
           <>
-            <SettingsSection title={gt("Include")}>
+            <SettingsSection title={gt`Include`}>
               <SettingsSwitchRow
                 icon="folder"
-                label={gt("Workspace files")}
+                label={gt`Workspace files`}
                 value={includeFiles}
                 disabled={!editable}
                 onValueChange={setIncludeFiles}
               />
               <SettingsSwitchRow
                 icon="gearshape"
-                label={gt("Server settings")}
+                label={gt`Server settings`}
                 value={includeSettings}
                 disabled={!editable}
                 onValueChange={setIncludeSettings}
               />
             </SettingsSection>
             <Button
-              label={gt("Export ZIP")}
+              label={gt`Export ZIP`}
               disabled={!editable || !selected.size}
               onPress={() => void exportArchive()}
             />
@@ -430,7 +430,7 @@ function TransferSheet({
         )}
         {tab === "copy" && (
           <Button
-            label={gt("Copy selected agents")}
+            label={gt`Copy selected agents`}
             disabled={!editable || !selected.size || !destination}
             onPress={() => void copy()}
           />
@@ -438,11 +438,11 @@ function TransferSheet({
         {tab === "import" && (
           <>
             {!recovery && (
-              <Button label={gt("Choose ZIP")} disabled={!editable} onPress={() => void choose()} />
+              <Button label={gt`Choose ZIP`} disabled={!editable} onPress={() => void choose()} />
             )}
             {review && (
               <>
-                <SettingsSection title={gt("Review agents")}>
+                <SettingsSection title={gt`Review agents`}>
                   {review.agents.map((agent) => (
                     <SettingsSwitchRow
                       key={agent.key}
@@ -456,7 +456,7 @@ function TransferSheet({
                   {review.hasSettings && (
                     <SettingsSwitchRow
                       icon="gearshape"
-                      label={gt("Import server settings")}
+                      label={gt`Import server settings`}
                       value={includeSettings}
                       disabled={!editable}
                       onValueChange={setIncludeSettings}
@@ -467,14 +467,14 @@ function TransferSheet({
                   <Text key={warning}>{warning}</Text>
                 ))}
                 <Button
-                  label={gt("Import selected")}
+                  label={gt`Import selected`}
                   disabled={!editable || (!selected.size && !includeSettings)}
                   onPress={() => void importArchive()}
                 />
               </>
             )}
             {receipt?.result && (
-              <SettingsSection title={gt("Import complete")}>
+              <SettingsSection title={gt`Import complete`}>
                 <View className="gap-2 px-4 py-3">
                   <Text>
                     <T>
@@ -502,7 +502,7 @@ function TransferSheet({
                     </T>
                   </Text>
                   <Button
-                    label={gt("Recover transfer status")}
+                    label={gt`Recover transfer status`}
                     tone="secondary"
                     disabled={!editable}
                     onPress={() => void refresh()}
@@ -511,7 +511,7 @@ function TransferSheet({
               )}
             {recovery && (review || canClear) && (
               <Button
-                label={review ? gt("Discard staged import") : gt("Clear this receipt")}
+                label={review ? gt`Discard staged import` : gt`Clear this receipt`}
                 tone="secondary"
                 disabled={!editable}
                 onPress={() => void dismissReceipt()}

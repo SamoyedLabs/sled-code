@@ -177,9 +177,7 @@ function ShareScope({ environmentId, hostId, agentId, threadId, taskId }: Props)
       setPanel({ shareId, destination, ports });
     })()
       .catch((error) => {
-        setNotice(
-          error instanceof Error ? error.message : gt("Shared content could not be opened."),
-        );
+        setNotice(error instanceof Error ? error.message : gt`Shared content could not be opened.`);
       })
       .finally(() => {
         setBusy(false);
@@ -192,7 +190,7 @@ function ShareScope({ environmentId, hostId, agentId, threadId, taskId }: Props)
         <T>Shared content is waiting. Choose this conversation to review it before sending.</T>
       </AppText>
       <Button
-        label={busy ? gt("Checking destination…") : gt("Use this bot conversation")}
+        label={busy ? gt`Checking destination…` : gt`Use this bot conversation`}
         disabled={busy || !authenticated || !permission || !sendPermission}
         onPress={() => void choose()}
       />

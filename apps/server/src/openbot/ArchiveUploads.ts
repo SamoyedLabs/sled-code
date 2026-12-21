@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off -- archive spool path and signing secret encoding.
+// oxlint-disable effecttsgo/node-builtin-import -- archive spool path and signing secret encoding.
 import * as NodePath from "node:path";
 import {
   AuthSessionId,

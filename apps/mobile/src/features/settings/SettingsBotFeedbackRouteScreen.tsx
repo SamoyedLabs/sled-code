@@ -89,7 +89,7 @@ function BotFeedbackSettings({ hapticsPage }: { hapticsPage: boolean }) {
     }
   };
   return (
-    <SettingsScreen title={hapticsPage ? gt("Haptics") : gt("Animations")}>
+    <SettingsScreen title={hapticsPage ? gt`Haptics` : gt`Animations`}>
       <ScreenScrollView
         contentInsetAdjustmentBehavior="automatic"
         contentContainerClassName="gap-5 px-5 py-4"
@@ -100,16 +100,16 @@ function BotFeedbackSettings({ hapticsPage }: { hapticsPage: boolean }) {
           </Text>
         )}
         {hapticsPage ? (
-          <SettingsSection title={gt("Touch feedback")}>
+          <SettingsSection title={gt`Touch feedback`}>
             <FeedbackToggle
-              title={gt("Haptics")}
-              description={gt("Feel feedback from bot controls and gestures.")}
+              title={gt`Haptics`}
+              description={gt`Feel feedback from bot controls and gestures.`}
               enabled={preferences.haptics}
               onPress={() => save("haptics", !preferences.haptics)}
             />
             <FeedbackToggle
-              title={gt("Reply feedback")}
-              description={gt("Feel the rhythm of a bot’s reply as text appears.")}
+              title={gt`Reply feedback`}
+              description={gt`Feel the rhythm of a bot’s reply as text appears.`}
               enabled={preferences.haptics && preferences.replyHaptics}
               disabled={!preferences.haptics}
               onPress={() => save("replyHaptics", !preferences.replyHaptics)}
@@ -118,11 +118,11 @@ function BotFeedbackSettings({ hapticsPage }: { hapticsPage: boolean }) {
         ) : (
           <>
             <SettingsSection
-              title={gt("Motion")}
+              title={gt`Motion`}
               footer="Sled also follows the device’s Reduce Motion setting."
             >
               <SettingsPictureChoice
-                label={gt("Motion")}
+                label={gt`Motion`}
                 value={preferences.animations}
                 options={motionPictures}
                 onChange={(enabled) => save("animations", enabled)}

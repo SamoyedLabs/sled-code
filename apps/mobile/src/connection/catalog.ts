@@ -17,7 +17,7 @@ export const refreshRelayAccess = createRuntimeCommand(connectionAtomRuntime, {
     environmentId: EnvironmentId,
   ) {
     const registry = yield* EnvironmentRegistry.EnvironmentRegistry;
-    const remote = yield* RemoteEnvironmentAuthorization;
+    const remote = yield* RemoteEnvironmentAuthorization.RemoteEnvironmentAuthorization;
     return yield* registry.run(
       environmentId,
       EnvironmentSupervisor.refreshRelayAccess(

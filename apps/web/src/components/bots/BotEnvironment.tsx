@@ -130,7 +130,7 @@ export function BotDetail({
   }
   if (workspaceView === "task")
     return (
-      <section className="flex min-h-0 flex-1" aria-label={gt("Bot tasks")}>
+      <section className="flex min-h-0 flex-1" aria-label={gt`Bot tasks`}>
         <aside className="flex w-64 shrink-0 flex-col border-r bg-muted/15">
           <div className="flex items-center justify-between p-4">
             <h2 className="text-sm font-semibold">
@@ -153,7 +153,7 @@ export function BotDetail({
                   onClick={() => setSelectedTask(task.id)}
                 >
                   <span className="block truncate text-sm font-medium">
-                    {task.title || gt("Untitled task")}
+                    {task.title || gt`Untitled task`}
                   </span>
                   <span className="text-xs text-muted-foreground">
                     {task.state}
@@ -164,7 +164,7 @@ export function BotDetail({
             ))}
             {!tasks?.length && (
               <li className="p-3 text-sm text-muted-foreground">
-                {taskQuery.isPending ? gt("Loading tasks…") : gt("No tasks yet")}
+                {taskQuery.isPending ? gt`Loading tasks…` : gt`No tasks yet`}
               </li>
             )}
           </ul>
@@ -184,16 +184,16 @@ export function BotDetail({
             <label className="block text-xs font-medium">
               <T>New task</T>
               <Textarea
-                aria-label={gt("New task")}
+                aria-label={gt`New task`}
                 value={text}
                 onChange={(e) => setText(e.target.value)}
-                placeholder={gt("What should this bot do?")}
+                placeholder={gt`What should this bot do?`}
                 required
                 maxLength={100000}
               />
             </label>
             <Button size="sm" type="submit" disabled={busy || !canWrite || !text.trim()}>
-              {busy ? gt("Starting…") : gt("Start task")}
+              {busy ? gt`Starting…` : gt`Start task`}
             </Button>
           </form>
         </aside>
@@ -207,7 +207,7 @@ export function BotDetail({
             <>
               <div className="flex items-center justify-between gap-3 border-b px-5 py-3">
                 <h2 className="truncate text-sm font-medium">
-                  {tasks?.find((t) => t.id === selectedTask)?.title || gt("Task")}
+                  {tasks?.find((t) => t.id === selectedTask)?.title || gt`Task`}
                 </h2>
                 <div className="flex gap-2">
                   {tasks?.find((t) => t.id === selectedTask)?.state === "running" && (
@@ -238,8 +238,8 @@ export function BotDetail({
                     }
                   >
                     {tasks?.find((t) => t.id === selectedTask)?.state === "closed"
-                      ? gt("Reopen")
-                      : gt("Close task")}
+                      ? gt`Reopen`
+                      : gt`Close task`}
                   </Button>
                 </div>
               </div>
@@ -270,18 +270,18 @@ export function BotDetail({
       className={
         workspaceView ? "mx-auto w-full max-w-3xl space-y-6" : "space-y-4 rounded-lg border p-4"
       }
-      aria-label={gt("Bot workspace")}
+      aria-label={gt`Bot workspace`}
     >
       {workspaceView && (
         <header className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <h2 className="text-balance text-xl font-semibold">
-              {workspaceView === "memory" ? gt("Memory") : gt("Routines")}
+              {workspaceView === "memory" ? gt`Memory` : gt`Routines`}
             </h2>
             <p className="mt-1 text-sm text-muted-foreground">
               {workspaceView === "memory"
-                ? gt("What this bot remembers across conversations.")
-                : gt("Work this bot repeats on a schedule.")}
+                ? gt`What this bot remembers across conversations.`
+                : gt`Work this bot repeats on a schedule.`}
             </p>
           </div>
           <div className="flex items-center gap-2">
@@ -301,7 +301,7 @@ export function BotDetail({
               }}
             >
               <PlusIcon aria-hidden className="size-4" />
-              {workspaceView === "memory" ? gt("Add memory") : gt("New routine")}
+              {workspaceView === "memory" ? gt`Add memory` : gt`New routine`}
             </Button>
           </div>
         </header>
@@ -320,7 +320,7 @@ export function BotDetail({
         </details>
       )}
       {!workspaceView && (
-        <div className="flex flex-wrap gap-2" role="group" aria-label={gt("Bot views")}>
+        <div className="flex flex-wrap gap-2" role="group" aria-label={gt`Bot views`}>
           {(["conversation", "task", "memory", "routine"] as const).map((value) => (
             <Button
               key={value}
@@ -336,12 +336,12 @@ export function BotDetail({
               }}
             >
               {value === "conversation"
-                ? gt("Chat")
+                ? gt`Chat`
                 : value === "task"
-                  ? gt("Tasks")
+                  ? gt`Tasks`
                   : value === "memory"
-                    ? gt("Memory")
-                    : gt("Routines")}
+                    ? gt`Memory`
+                    : gt`Routines`}
             </Button>
           ))}
           <Button size="sm" variant="ghost" onClick={query.refresh}>
@@ -443,7 +443,7 @@ export function BotDetail({
                     })
                   }
                 >
-                  {task.state === "closed" ? gt("Reopen") : gt("Close task")}
+                  {task.state === "closed" ? gt`Reopen` : gt`Close task`}
                 </Button>
                 {task.state === "running" && (
                   <Button
@@ -466,8 +466,8 @@ export function BotDetail({
             <SearchIcon aria-hidden className="size-4 shrink-0 text-muted-foreground" />
             <div className="flex-1">
               <Input
-                aria-label={gt("Search memories")}
-                placeholder={gt("Search memories")}
+                aria-label={gt`Search memories`}
+                placeholder={gt`Search memories`}
                 value={memorySearch}
                 onChange={(event) => setMemorySearch(event.target.value)}
               />
@@ -507,7 +507,7 @@ export function BotDetail({
                         const approved =
                           (await requestConfirmDialog("Delete this saved memory?", {
                             variant: "destructive",
-                          })) ?? window.confirm(gt("Delete this saved memory?"));
+                          })) ?? window.confirm(gt`Delete this saved memory?`);
                         if (approved)
                           void send(
                             { operation: "memory.delete", agentId, memoryId: memory.id },
@@ -565,7 +565,7 @@ export function BotDetail({
                       : "bg-muted text-muted-foreground",
                   )}
                 >
-                  {routine.active ? gt("Active") : gt("Paused")}
+                  {routine.active ? gt`Active` : gt`Paused`}
                 </span>
               </div>
               <p className="whitespace-pre-wrap wrap-anywhere text-sm leading-relaxed text-muted-foreground">
@@ -588,7 +588,7 @@ export function BotDetail({
                     )
                   }
                 >
-                  {routine.active ? gt("Pause") : gt("Resume")}
+                  {routine.active ? gt`Pause` : gt`Resume`}
                 </Button>
                 <Button
                   size="sm"
@@ -662,7 +662,7 @@ export function BotDetail({
             hostId={expectedHostId}
             agentId={agentId}
           />
-          <section className="space-y-2" aria-label={gt("Delegated coding work")}>
+          <section className="space-y-2" aria-label={gt`Delegated coding work`}>
             <div className="flex items-center justify-between">
               <h4 className="text-sm font-medium">
                 <T>Coding work</T>
@@ -770,17 +770,13 @@ export function BotDetail({
           >
             <label className="block space-y-1 text-sm">
               <span className="font-medium">
-                {tab === "task"
-                  ? gt("New task")
-                  : editingMemory
-                    ? gt("Edit memory")
-                    : gt("New memory")}
+                {tab === "task" ? gt`New task` : editingMemory ? gt`Edit memory` : gt`New memory`}
               </span>
               <Textarea
                 value={text}
                 onChange={(event) => setText(event.target.value)}
                 maxLength={tab === "memory" ? 500 : 100000}
-                placeholder={tab === "memory" ? gt("What should this bot remember?") : undefined}
+                placeholder={tab === "memory" ? gt`What should this bot remember?` : undefined}
                 rows={4}
                 required
               />
@@ -792,12 +788,12 @@ export function BotDetail({
                 disabled={busy || !text.trim() || (tab === "memory" ? !canAdmin : !canWrite)}
               >
                 {busy
-                  ? gt("Sending…")
+                  ? gt`Sending…`
                   : tab === "task"
-                    ? gt("Start task")
+                    ? gt`Start task`
                     : editingMemory
-                      ? gt("Save memory")
-                      : gt("Add memory")}
+                      ? gt`Save memory`
+                      : gt`Add memory`}
               </Button>
               {tab === "memory" && (
                 <>
@@ -955,7 +951,7 @@ function DailyRoutineForm({
           !timezone.trim()
         }
       >
-        {busy ? gt("Creating…") : gt("Create routine")}
+        {busy ? gt`Creating…` : gt`Create routine`}
       </Button>
     </form>
   );

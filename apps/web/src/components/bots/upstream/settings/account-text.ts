@@ -47,7 +47,7 @@ const messages: Record<string, string> = {
   "account.login.companyTitle": m(msg("Continue in your browser")),
   "account.login.companyDescription": m(
     msg(
-      "'{'email'}' signs in with a company account. Finish signing in on the page that opened in your browser.",
+      "{email} signs in with a company account. Finish signing in on the page that opened in your browser.",
     ),
   ),
   "account.login.companyWaiting": "Waiting for your browser…",

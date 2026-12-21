@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Inventory or offline-copy T3 userdata to a separate Sled home. Never starts a server."""
 import argparse
+from contextlib import closing
 import hashlib
 import json
 import os
@@ -55,23 +56,43 @@ def stopped(source):
         raise ValueError('Profile may be open or inspection failed; quit its host and retry')
 
 
+def snapshot_sqlite(path, target):
+    # macOS SQLite can require writable sidecars even for a read-only WAL database.
+    # Recover only the offline copy, letting SQLite rebuild its shared-memory index.
+    with tempfile.TemporaryDirectory(dir=target.parent) as temporary:
+        staged = Path(temporary).resolve() / 'snapshot.sqlite'
+        shutil.copyfile(path, staged)
+        for suffix in ('-wal', '-journal'):
+            sidecar = path.with_name(path.name + suffix)
+            if sidecar.exists():
+                shutil.copyfile(sidecar, staged.with_name(staged.name + suffix))
+        with closing(sqlite3.connect(staged)) as db:
+            busy, _, _ = db.execute('PRAGMA wal_checkpoint(TRUNCATE)').fetchone()
+            if busy:
+                raise ValueError('SQLite backup checkpoint failed')
+        with closing(sqlite3.connect(staged.as_uri() + '?mode=ro&immutable=1', uri=True)) as db:
+            if db.execute('PRAGMA quick_check').fetchall() != [('ok',)]:
+                raise ValueError('SQLite backup integrity check failed')
+        staged.rename(target)
+
+
 def snapshot(source, destination):
+    source = Path(source).resolve()
     files = entries(source)
+    sidecars = set()
     destination.mkdir(mode=0o700)
     for path in files:
         relative = path.relative_to(source)
-        if path.name.endswith(('-wal', '-shm', '-journal')):
+        if path in sidecars:
             continue
         target = destination / relative
         target.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
         with path.open('rb') as stream:
             is_sqlite = stream.read(16) == b'SQLite format 3\x00'
         if is_sqlite:
-            with sqlite3.connect(path.as_uri() + '?mode=ro', uri=True) as origin:
-                with sqlite3.connect(target) as backup:
-                    origin.backup(backup)
-                    if backup.execute('PRAGMA quick_check').fetchall() != [('ok',)]:
-                        raise ValueError('SQLite backup integrity check failed')
+            # Sorted entries put each database before its sidecars. Attachments can share the suffix.
+            sidecars.update(path.with_name(path.name + suffix) for suffix in ('-wal', '-shm', '-journal'))
+            snapshot_sqlite(path, target)
         else:
             shutil.copyfile(path, target)
         target.chmod(0o600)

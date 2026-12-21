@@ -84,14 +84,14 @@ export function ElementsPreviewSidePanel({
   return (
     <aside
       className="flex w-72 shrink-0 flex-col border-l bg-sidebar/30 max-lg:w-64 max-md:absolute max-md:inset-y-0 max-md:right-0 max-md:z-20 max-md:bg-background max-md:shadow-xl"
-      aria-label={gt("{view} preview panel", { view })}
+      aria-label={gt`${{ view }} preview panel`}
     >
       <header className="flex h-13 shrink-0 items-center justify-between border-b px-4">
         <h2 className="text-sm font-medium">{view}</h2>
         <Button
           variant="ghost-muted"
           size="icon-xs"
-          aria-label={gt("Close preview panel")}
+          aria-label={gt`Close preview panel`}
           onClick={onClose}
         >
           <XIcon />
@@ -222,8 +222,8 @@ export function ElementsPreviewSidePanel({
                     {name}
                   </p>
                   <p className="mt-2 text-2xs text-muted-foreground">
-                    {i < 2 ? gt("Ready for review") : gt("Queued")} ·{" "}
-                    {i === 0 ? gt("Luna Scout") : gt("Luna Writer")}
+                    {i < 2 ? gt`Ready for review` : gt`Queued`} ·{" "}
+                    {i === 0 ? gt`Luna Scout` : gt`Luna Writer`}
                   </p>
                 </div>
               ),
@@ -337,12 +337,12 @@ export function ElementsPreviewPage({
   const gt = useGT();
   const [routine, setRoutine] = useState(true);
   return (
-    <main className="flex min-w-0 flex-1 flex-col" aria-label={gt("{page} preview page", { page })}>
+    <main className="flex min-w-0 flex-1 flex-col" aria-label={gt`${{ page }} preview page`}>
       <header className="flex h-13 shrink-0 items-center gap-3 border-b px-5">
         <Button
           variant="ghost-muted"
           size="icon-sm"
-          aria-label={gt("Back to preview messages")}
+          aria-label={gt`Back to preview messages`}
           onClick={onBack}
         >
           <ArrowLeftIcon />
@@ -355,12 +355,12 @@ export function ElementsPreviewPage({
       <div className="mx-auto w-full max-w-4xl space-y-6 overflow-y-auto p-8">
         <p className="text-sm text-muted-foreground">
           {page === "All tasks"
-            ? gt("Work across your bots, in one place.")
+            ? gt`Work across your bots, in one place.`
             : page === "Routines"
-              ? gt("Recurring work, without repeating yourself.")
+              ? gt`Recurring work, without repeating yourself.`
               : page === "Settings"
-                ? gt("Your workspace, the way you like it.")
-                : gt("{page} for your bot workspace.", { page })}
+                ? gt`Your workspace, the way you like it.`
+                : gt`${{ page }} for your bot workspace.`}
         </p>
         {page === "All tasks" && (
           <>
@@ -388,7 +388,7 @@ export function ElementsPreviewPage({
                     </p>
                   </div>
                   <span className="text-xs text-muted-foreground">
-                    {i < 2 ? gt("Ready for review") : gt("Queued")}
+                    {i < 2 ? gt`Ready for review` : gt`Queued`}
                   </span>
                 </div>
               ),
@@ -409,7 +409,7 @@ export function ElementsPreviewPage({
             <Switch
               checked={routine}
               onCheckedChange={setRoutine}
-              aria-label={gt("Sample morning brief routine")}
+              aria-label={gt`Sample morning brief routine`}
             />
           </div>
         )}

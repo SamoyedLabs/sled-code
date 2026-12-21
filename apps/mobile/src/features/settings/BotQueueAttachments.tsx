@@ -33,12 +33,10 @@ function QueueAttachmentsForm({ initial, ports, available, pick, onComplete }: P
     const settled = await settlePromise(action);
     setStatus(
       settled._tag === "Success" && settled.value
-        ? gt("Updated.")
+        ? gt`Updated.`
         : ports.current() === null
-          ? gt(
-              "The original connection or access changed. After reconnecting, close this editor and resume the original edit before continuing.",
-            )
-          : gt("Not confirmed. Check the original result before continuing."),
+          ? gt`The original connection or access changed. After reconnecting, close this editor and resume the original edit before continuing.`
+          : gt`Not confirmed. Check the original result before continuing.`,
     );
     setState(controller.state);
     setBusy(false);
@@ -54,7 +52,7 @@ function QueueAttachmentsForm({ initial, ports, available, pick, onComplete }: P
   return (
     <View className="gap-2">
       <AppTextInput
-        accessibilityLabel={gt("Queued message")}
+        accessibilityLabel={gt`Queued message`}
         multiline
         value={text}
         editable={!busy && ready}
@@ -75,7 +73,7 @@ function QueueAttachmentsForm({ initial, ports, available, pick, onComplete }: P
               ),
             )
           }
-          label={gt("Remove retained file {id}", { id })}
+          label={gt`Remove retained file ${{ id }}`}
         />
       ))}
       {state.edit.uploads.map((u) => (
@@ -84,7 +82,7 @@ function QueueAttachmentsForm({ initial, ports, available, pick, onComplete }: P
           <Button
             disabled={busy || !ready}
             onPress={() => void act(() => controller.remove(u.identity.operationId))}
-            label={gt("Remove {name}", { name: u.identity.name })}
+            label={gt`Remove ${{ name: u.identity.name }}`}
           />
         </View>
       ))}
@@ -96,7 +94,7 @@ function QueueAttachmentsForm({ initial, ports, available, pick, onComplete }: P
             return identity ? controller.attach(identity) : false;
           })
         }
-        label={gt("Attach file")}
+        label={gt`Attach file`}
       />
       {state.pendingUpload && (
         <>
@@ -106,12 +104,12 @@ function QueueAttachmentsForm({ initial, ports, available, pick, onComplete }: P
           <Button
             disabled={busy}
             onPress={() => void act(() => controller.recoverUpload())}
-            label={gt("Recover upload")}
+            label={gt`Recover upload`}
           />
           <Button
             disabled={busy || !ready}
             onPress={() => void act(() => controller.remove(state.pendingUpload!.operationId))}
-            label={gt("Remove pending upload")}
+            label={gt`Remove pending upload`}
           />
         </>
       )}
@@ -123,7 +121,7 @@ function QueueAttachmentsForm({ initial, ports, available, pick, onComplete }: P
             return controller.save();
           })
         }
-        label={gt("Save queued edit")}
+        label={gt`Save queued edit`}
       />
       {(state.phase === "unknown" || state.phase === "saving") && (
         <>
@@ -133,17 +131,17 @@ function QueueAttachmentsForm({ initial, ports, available, pick, onComplete }: P
           <Button
             disabled={busy}
             onPress={() => void act(() => controller.reconcile())}
-            label={gt("Check edit result")}
+            label={gt`Check edit result`}
           />
         </>
       )}
       <Button
         disabled={busy || !ready}
         onPress={() => void act(() => controller.cancel())}
-        label={gt("Cancel edit")}
+        label={gt`Cancel edit`}
       />
       <Text accessibilityLiveRegion="polite">
-        {state.phase === "saved" ? gt("Queued message updated.") : status}
+        {state.phase === "saved" ? gt`Queued message updated.` : status}
       </Text>
     </View>
   );

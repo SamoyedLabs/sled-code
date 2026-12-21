@@ -64,9 +64,7 @@ export function SourceMcpRelay(props: {
         try {
           await props.onConnected();
         } catch (cause) {
-          setError(
-            cause instanceof Error ? cause.message : gt("Could not save the connected app."),
-          );
+          setError(cause instanceof Error ? cause.message : gt`Could not save the connected app.`);
           setBusy(false);
         }
       }
@@ -76,7 +74,7 @@ export function SourceMcpRelay(props: {
     if (!flow || done.current || lock.current) return;
     if (Date.now() >= flow.expiresAt) {
       done.current = true;
-      setError(gt("This sign-in expired. Close it and try again."));
+      setError(gt`This sign-in expired. Close it and try again.`);
       return;
     }
     lock.current = true;
@@ -87,7 +85,7 @@ export function SourceMcpRelay(props: {
     });
     if (settled._tag === "Failure" && alive.current) {
       const cause = squashAtomCommandFailure(settled);
-      setError(cause instanceof Error ? cause.message : gt("Could not read sign-in status."));
+      setError(cause instanceof Error ? cause.message : gt`Could not read sign-in status.`);
     }
     lock.current = false;
   });
@@ -116,7 +114,7 @@ export function SourceMcpRelay(props: {
     });
     if (settled._tag === "Failure") {
       const cause = squashAtomCommandFailure(settled);
-      setError(cause instanceof Error ? cause.message : gt("Could not start sign-in."));
+      setError(cause instanceof Error ? cause.message : gt`Could not start sign-in.`);
     }
     lock.current = false;
     setBusy(false);
@@ -146,7 +144,7 @@ export function SourceMcpRelay(props: {
     if (alive.current) setBusy(false);
     if (settled._tag === "Failure") {
       const cause = squashAtomCommandFailure(settled);
-      setError(cause instanceof Error ? cause.message : gt("Could not complete sign-in."));
+      setError(cause instanceof Error ? cause.message : gt`Could not complete sign-in.`);
       throw cause;
     }
   };
@@ -157,7 +155,7 @@ export function SourceMcpRelay(props: {
       try {
         await props.execute({ operation: "provider.signInRelay.cancel", flowId: flow.flowId });
       } catch (cause) {
-        setError(cause instanceof Error ? cause.message : gt("Could not cancel sign-in."));
+        setError(cause instanceof Error ? cause.message : gt`Could not cancel sign-in.`);
         return;
       }
     }
@@ -182,7 +180,7 @@ export function SourceMcpRelay(props: {
       </p>
       {!flow && (
         <SourceButton variant="default" disabled={busy} onClick={() => void start()}>
-          {busy ? gt("Starting…") : gt("Sign in")}
+          {busy ? gt`Starting…` : gt`Sign in`}
         </SourceButton>
       )}
       {flow && !status?.result && (

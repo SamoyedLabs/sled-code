@@ -58,15 +58,12 @@ export function BotTemplates({
     c.busy || c.state.uncertain || !actions.can(request);
   const mutate = (request: TemplateRequest) =>
     Alert.alert(
-      gt("Change on selected host"),
-      gt(
-        "Confirm {operation} on {hostLabel}? Publication uploads current instructions, skills and routines using the host account.",
-        { operation: request.operation, hostLabel },
-      ),
+      gt`Change on selected host`,
+      gt`Confirm ${{ operation: request.operation }} on ${{ hostLabel }}? Publication uploads current instructions, skills and routines using the host account.`,
       [
-        { text: gt("Cancel"), style: "cancel" },
+        { text: gt`Cancel`, style: "cancel" },
         {
-          text: gt("Confirm"),
+          text: gt`Confirm`,
           onPress: () => {
             void c.run(request).then((accepted) => {
               if (accepted && request.operation === "templates.adopt") setReceipt(randomUUID());
@@ -100,7 +97,7 @@ export function BotTemplates({
       </Text>
       <Picker
         disabled={c.busy}
-        label={gt("Source")}
+        label={gt`Source`}
         value={source}
         options={[
           { id: "template", name: "Shared template" },
@@ -112,7 +109,7 @@ export function BotTemplates({
         <T>Template or listing ID</T>
       </Text>
       <AppTextInput
-        accessibilityLabel={gt("Template or listing ID")}
+        accessibilityLabel={gt`Template or listing ID`}
         value={sourceId}
         maxLength={128}
         onChangeText={setSourceId}
@@ -121,7 +118,7 @@ export function BotTemplates({
         <T>Routine timezone</T>
       </Text>
       <AppTextInput
-        accessibilityLabel={gt("Routine timezone")}
+        accessibilityLabel={gt`Routine timezone`}
         value={timezone}
         onChangeText={setTimezone}
         maxLength={255}
@@ -135,7 +132,7 @@ export function BotTemplates({
         </Text>
       )}
       <Button
-        label={gt("Review source")}
+        label={gt`Review source`}
         disabled={c.busy || !reviewAvailable || !sourceId || !actions.can(readRequest)}
         onPress={() => {
           void c.run(readRequest);
@@ -151,7 +148,7 @@ export function BotTemplates({
               <Var>{c.state.review?.kind}</Var> · <Var>{detail.id}</Var> · by{" "}
               <Var>{detail.creatorName}</Var> · revision<Var> </Var>
               <Var>{detail.updatedAt}</Var> · version{" "}
-              <Var>{detail.version ?? gt("shared template")}</Var> ·<Var> </Var>
+              <Var>{detail.version ?? gt`shared template`}</Var> ·<Var> </Var>
               <Var>{detail.versionId ?? ""}</Var>
             </T>
           </Text>
@@ -166,10 +163,7 @@ export function BotTemplates({
               {skill.name} · {skill.kind} ·{" "}
               {skill.kind === "embedded"
                 ? skill.markdown
-                : gt("version {version} ({versionId})", {
-                    version: skill.version,
-                    versionId: skill.versionId,
-                  })}
+                : gt`version ${{ version: skill.version }} (${{ versionId: skill.versionId }})`}
             </Text>
           ))}
           {detail.routines.map((routine) => (
@@ -185,14 +179,14 @@ export function BotTemplates({
             </T>
           </Text>
           <Button
-            label={gt("Add agent")}
+            label={gt`Add agent`}
             disabled={!install || disabled(install)}
             onPress={() => {
               if (install) void mutate(install);
             }}
           />
           <Button
-            label={gt("Update selected agent from this listing")}
+            label={gt`Update selected agent from this listing`}
             disabled={!update || disabled(update)}
             onPress={() => {
               if (update) void mutate(update);
@@ -202,13 +196,13 @@ export function BotTemplates({
       )}
       <Picker
         disabled={c.busy}
-        label={gt("Destination agent for publication or update")}
+        label={gt`Destination agent for publication or update`}
         value={agentId}
         options={agents.map((agent) => ({ id: agent.id, name: agent.name }))}
         onChange={setAgentId}
       />
       <Button
-        label={gt("Preview publication")}
+        label={gt`Preview publication`}
         disabled={c.busy || !selected || !actions.can({ operation: "templates.preview", agentId })}
         onPress={() => {
           void c.run({ operation: "templates.preview", agentId });
@@ -228,10 +222,7 @@ export function BotTemplates({
               {skill.name} · {skill.kind} ·{" "}
               {skill.kind === "embedded"
                 ? skill.markdown
-                : gt("version {version} ({versionId})", {
-                    version: skill.version,
-                    versionId: skill.versionId,
-                  })}
+                : gt`version ${{ version: skill.version }} (${{ versionId: skill.versionId }})`}
             </Text>
           ))}
           {preview.routines.map((routine) => (
@@ -243,13 +234,8 @@ export function BotTemplates({
           {preview.skillsError && <Text>{preview.skillsError}</Text>}
           <Text>
             {preview.publication
-              ? gt("Host reports published at {publishedAt}: {shareUrl}", {
-                  publishedAt: preview.publication.publishedAt,
-                  shareUrl: preview.publication.shareUrl,
-                })
-              : gt(
-                  "Publication unknown or absent. A signed-out or offline host also returns no publication.",
-                )}
+              ? gt`Host reports published at ${{ publishedAt: preview.publication.publishedAt }}: ${{ shareUrl: preview.publication.shareUrl }}`
+              : gt`Publication unknown or absent. A signed-out or offline host also returns no publication.`}
           </Text>
           <Text>
             <T>
@@ -258,9 +244,7 @@ export function BotTemplates({
             </T>
           </Text>
           <Button
-            label={
-              preview.publication ? gt("Update publication") : gt("Publish link-only template")
-            }
+            label={preview.publication ? gt`Update publication` : gt`Publish link-only template`}
             disabled={
               Boolean(preview.skillsError) || disabled({ operation: "templates.publish", agentId })
             }
@@ -269,7 +253,7 @@ export function BotTemplates({
             }}
           />
           <Button
-            label={gt("Unpublish template")}
+            label={gt`Unpublish template`}
             disabled={disabled({ operation: "templates.unpublish", agentId })}
             onPress={() => {
               void mutate({ operation: "templates.unpublish", agentId });
@@ -279,7 +263,7 @@ export function BotTemplates({
       )}
       {reviewAvailable && (
         <Button
-          label={gt("Check publication status")}
+          label={gt`Check publication status`}
           disabled={
             c.busy || !selected || !actions.can({ operation: "templates.publication", agentId })
           }
@@ -291,13 +275,13 @@ export function BotTemplates({
       {c.state.publication?.agentId === agentId && (
         <Text>
           {c.state.publication.value
-            ? gt("Published: {shareUrl}", { shareUrl: c.state.publication.value.shareUrl })
-            : gt("Not published")}
+            ? gt`Published: ${{ shareUrl: c.state.publication.value.shareUrl }}`
+            : gt`Not published`}
         </Text>
       )}
       {adoptionAvailable && (
         <Button
-          label={gt("Refresh installation history")}
+          label={gt`Refresh installation history`}
           disabled={c.busy || !actions.can(templateHistoryRequest(c.state))}
           onPress={() => {
             void c.run(templateHistoryRequest(c.state));
@@ -314,19 +298,16 @@ export function BotTemplates({
             item.agentId &&
             !c.state.acknowledged.includes(item.operationId) && (
               <Button
-                label={gt("I inspected this retained agent")}
+                label={gt`I inspected this retained agent`}
                 disabled={c.busy}
                 onPress={() =>
                   Alert.alert(
-                    gt("Retained agent"),
-                    gt(
-                      "Have you inspected {agentId} on {hostLabel}? It and its work will remain. This does not retry the original change.",
-                      { agentId: item.agentId, hostLabel },
-                    ),
+                    gt`Retained agent`,
+                    gt`Have you inspected ${{ agentId: item.agentId }} on ${{ hostLabel }}? It and its work will remain. This does not retry the original change.`,
                     [
-                      { text: gt("Cancel"), style: "cancel" },
+                      { text: gt`Cancel`, style: "cancel" },
                       {
-                        text: gt("I inspected it"),
+                        text: gt`I inspected it`,
                         onPress: () => c.acknowledge(item.operationId),
                       },
                     ],

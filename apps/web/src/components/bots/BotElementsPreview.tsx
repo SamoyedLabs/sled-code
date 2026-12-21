@@ -99,7 +99,7 @@ function Avatars({ size = 30 }: { size?: number }) {
   return (
     <span
       className="flex shrink-0 items-center -space-x-3"
-      aria-label={gt("Luna Scout, Luna Writer and Luna")}
+      aria-label={gt`Luna Scout, Luna Writer and Luna`}
     >
       {bots.map((bot) => (
         <span key={bot.id} className="relative flex rounded-full bg-sidebar p-0.5">
@@ -201,11 +201,11 @@ export function BotElementsPreview() {
   return (
     <div
       className="flex h-full min-h-0 flex-1 bg-background"
-      aria-label={gt("AI Elements alternative")}
+      aria-label={gt`AI Elements alternative`}
     >
       <aside
         className="flex w-72 shrink-0 flex-col border-r bg-sidebar max-md:w-60 max-sm:w-16"
-        aria-label={gt("Preview chats")}
+        aria-label={gt`Preview chats`}
       >
         <div className="relative shrink-0">
           <SidebarChromeHeader isElectron={false} />
@@ -216,8 +216,8 @@ export function BotElementsPreview() {
             <input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder={gt("Search")}
-              aria-label={gt("Find preview conversation")}
+              placeholder={gt`Search`}
+              aria-label={gt`Find preview conversation`}
               className="w-full min-w-0 bg-transparent text-sm outline-none"
             />
             <span className="text-2xs">⌘K</span>
@@ -225,7 +225,7 @@ export function BotElementsPreview() {
           <Menu>
             <MenuTrigger
               render={
-                <Button variant="ghost-muted" size="icon-sm" aria-label={gt("Create in preview")} />
+                <Button variant="ghost-muted" size="icon-sm" aria-label={gt`Create in preview`} />
               }
             >
               <SquarePenIcon />
@@ -243,7 +243,7 @@ export function BotElementsPreview() {
           </Menu>
         </div>
         <nav
-          aria-label={gt("Preview workspace navigation")}
+          aria-label={gt`Preview workspace navigation`}
           className="space-y-0.5 px-2 pb-4 max-sm:pt-3"
         >
           {(
@@ -276,13 +276,13 @@ export function BotElementsPreview() {
             </span>
             <span className="text-2xs font-normal">4</span>
           </div>
-          <nav className="space-y-1" aria-label={gt("Alternative conversations")}>
+          <nav className="space-y-1" aria-label={gt`Alternative conversations`}>
             {group.name.toLowerCase().includes(search.toLowerCase()) && (
               <button
                 type="button"
                 onClick={() => chooseChat(group.id)}
                 aria-current={isGroup && page === "Messages" ? "page" : undefined}
-                aria-label={gt("Launch copy group")}
+                aria-label={gt`Launch copy group`}
                 className="flex min-h-16 w-full items-center gap-3 rounded-lg p-2.5 text-left outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring aria-[current=page]:bg-sidebar-row-selected aria-[current=page]:shadow-xs aria-[current=page]:ring-1 aria-[current=page]:ring-sidebar-border max-sm:justify-center max-sm:px-0"
               >
                 <Avatars size={20} />
@@ -334,7 +334,7 @@ export function BotElementsPreview() {
                 <button
                   type="button"
                   className="flex h-8 w-full items-center gap-2 rounded-md px-2 text-xs text-muted-foreground hover:bg-accent max-sm:justify-center"
-                  aria-label={gt("Preview workspace menu")}
+                  aria-label={gt`Preview workspace menu`}
                 />
               }
             >
@@ -356,7 +356,7 @@ export function BotElementsPreview() {
             </MenuPopup>
           </Menu>
           <div className="flex h-9 items-center gap-1 max-sm:justify-center">
-            <PreviewIconButton label={gt("Preview settings")} onClick={() => setPage("Settings")}>
+            <PreviewIconButton label={gt`Preview settings`} onClick={() => setPage("Settings")}>
               <Settings2Icon />
             </PreviewIconButton>
             <Menu>
@@ -365,7 +365,7 @@ export function BotElementsPreview() {
                   <Button
                     variant="ghost-muted"
                     size="icon-sm"
-                    aria-label={gt("More preview pages")}
+                    aria-label={gt`More preview pages`}
                   />
                 }
               >
@@ -403,7 +403,7 @@ export function BotElementsPreview() {
       {page === "Messages" ? (
         <section
           className="flex min-w-0 flex-1 flex-col"
-          aria-label={gt("{title} preview conversation", { title })}
+          aria-label={gt`${{ title }} preview conversation`}
         >
           <header className="flex h-14 shrink-0 items-center gap-3 border-b px-6 max-sm:px-3">
             {isGroup ? (
@@ -414,19 +414,19 @@ export function BotElementsPreview() {
             <div className="min-w-0">
               <h1 className="truncate text-sm font-medium">{title}</h1>
               <p className="text-2xs text-muted-foreground">
-                {isGroup ? gt("3 bots · coordinated by Luna Scout") : bot.role}
+                {isGroup ? gt`3 bots · coordinated by Luna Scout` : bot.role}
               </p>
             </div>
             <div className="ml-auto flex items-center gap-1">
               <PreviewIconButton
-                label={gt("Preview conversation tasks")}
+                label={gt`Preview conversation tasks`}
                 aria-pressed={tool === "Tasks"}
                 onClick={() => setTool(tool === "Tasks" ? null : "Tasks")}
               >
                 <ListTodoIcon />
               </PreviewIconButton>
               <PreviewIconButton
-                label={gt("Preview conversation files")}
+                label={gt`Preview conversation files`}
                 aria-pressed={tool === "Files"}
                 onClick={() => setTool(tool === "Files" ? null : "Files")}
               >
@@ -438,7 +438,7 @@ export function BotElementsPreview() {
                     <Button
                       variant="ghost-muted"
                       size="icon-sm"
-                      aria-label={gt("More preview conversation tools")}
+                      aria-label={gt`More preview conversation tools`}
                     />
                   }
                 >
@@ -468,7 +468,7 @@ export function BotElementsPreview() {
               </Menu>
               <div className="mx-1 h-4 border-l" />
               <PreviewIconButton
-                label={gt("Toggle preview details panel")}
+                label={gt`Toggle preview details panel`}
                 aria-pressed={tool !== null}
                 onClick={() => setTool(tool ? null : "Details")}
               >
@@ -497,14 +497,14 @@ export function BotElementsPreview() {
               variant="ghost-muted"
               size="compact"
               className="ml-auto"
-              aria-label={streaming ? gt("Stop streaming demo") : gt("Replay streaming demo")}
+              aria-label={streaming ? gt`Stop streaming demo` : gt`Replay streaming demo`}
               onClick={() => {
                 if (streaming) stopDemo();
-                else void sendMessage({ text: gt("Make it a little more playful.") });
+                else void sendMessage({ text: gt`Make it a little more playful.` });
               }}
             >
               {streaming ? <SquareIcon /> : <PlayIcon />}
-              {streaming ? gt("Stop demo") : gt("Try streaming")}
+              {streaming ? gt`Stop demo` : gt`Try streaming`}
             </Button>
             <Menu>
               <MenuTrigger
@@ -512,7 +512,7 @@ export function BotElementsPreview() {
                   <Button
                     variant="ghost-muted"
                     size="icon-xs"
-                    aria-label={gt("Streaming demo options")}
+                    aria-label={gt`Streaming demo options`}
                     disabled={streaming}
                   />
                 }
@@ -521,13 +521,11 @@ export function BotElementsPreview() {
               </MenuTrigger>
               <MenuPopup align="end">
                 <MenuItem
-                  onClick={() => void sendMessage({ text: gt("Make it a little more playful.") })}
+                  onClick={() => void sendMessage({ text: gt`Make it a little more playful.` })}
                 >
                   <T>Successful tools and reply</T>
                 </MenuItem>
-                <MenuItem
-                  onClick={() => void sendMessage({ text: gt("Show a failed tool demo.") })}
-                >
+                <MenuItem onClick={() => void sendMessage({ text: gt`Show a failed tool demo.` })}>
                   <T>Failed tool and recovery message</T>
                 </MenuItem>
               </MenuPopup>
@@ -540,7 +538,7 @@ export function BotElementsPreview() {
                 initial="instant"
                 resize="instant"
                 className="min-h-0"
-                aria-label={gt("Preview messages")}
+                aria-label={gt`Preview messages`}
               >
                 <ConversationContent className="mx-auto w-full max-w-3xl gap-8 px-8 py-10 max-sm:px-4">
                   <div className="text-center text-2xs text-muted-foreground">
@@ -566,18 +564,14 @@ export function BotElementsPreview() {
                     </span>
                     <Message from="assistant">
                       <div className="flex items-center gap-2 text-xs">
-                        <span className="font-medium">{isGroup ? gt("Luna Scout") : bot.name}</span>
+                        <span className="font-medium">{isGroup ? gt`Luna Scout` : bot.name}</span>
                         <span className="text-2xs text-muted-foreground">10:42</span>
                       </div>
                       <MessageContent>
                         <p className="leading-relaxed">
                           {isGroup
-                            ? gt(
-                                "I’ll check the brief and pass the strongest angle to Writer. We’ll keep it short and avoid unsupported claims.",
-                              )
-                            : gt(
-                                "Of course. Share the brief, the audience, and the one thing you want people to remember.",
-                              )}
+                            ? gt`I’ll check the brief and pass the strongest angle to Writer. We’ll keep it short and avoid unsupported claims.`
+                            : gt`Of course. Share the brief, the audience, and the one thing you want people to remember.`}
                         </p>
                       </MessageContent>
                     </Message>
@@ -601,30 +595,28 @@ export function BotElementsPreview() {
                       <Message from="assistant">
                         <div className="flex items-center gap-2 text-xs">
                           <span className="font-medium">
-                            {isGroup ? gt("Luna Writer") : bot.name}
+                            {isGroup ? gt`Luna Writer` : bot.name}
                           </span>
                           <span className="text-2xs text-muted-foreground">10:43</span>
                         </div>
                         <MessageContent>
                           <p className="mb-1 leading-relaxed">
                             {isGroup
-                              ? gt("Here’s a starting point:")
-                              : gt("Here’s how I’d approach it:")}
+                              ? gt`Here’s a starting point:`
+                              : gt`Here’s how I’d approach it:`}
                           </p>
                           <p className="text-base font-medium leading-relaxed">{response}</p>
                           <p className="mt-2 leading-relaxed text-muted-foreground">
                             {isGroup
-                              ? gt("Want it to feel more playful, more premium, or more direct?")
-                              : gt("We can shape it together from there.")}
+                              ? gt`Want it to feel more playful, more premium, or more direct?`
+                              : gt`We can shape it together from there.`}
                           </p>
                         </MessageContent>
                         <MessageActions>
                           <Button
                             variant="ghost-muted"
                             size="icon-xs"
-                            aria-label={
-                              copied ? gt("Copied example reply") : gt("Copy example reply")
-                            }
+                            aria-label={copied ? gt`Copied example reply` : gt`Copy example reply`}
                             onClick={() => {
                               void navigator.clipboard
                                 .writeText(response)
@@ -683,7 +675,7 @@ export function BotElementsPreview() {
                                 <div className="flex items-center gap-2 text-xs">
                                   <span className="font-medium">{writer.name}</span>
                                   <span className="text-2xs text-muted-foreground">
-                                    {stopped ? gt("Demo stopped") : gt("Local demo")}
+                                    {stopped ? gt`Demo stopped` : gt`Local demo`}
                                   </span>
                                 </div>
                                 <MessageContent>
@@ -717,7 +709,7 @@ export function BotElementsPreview() {
                     </p>
                   )}
                 </ConversationContent>
-                <ConversationScrollButton aria-label={gt("Go to latest preview message")} />
+                <ConversationScrollButton aria-label={gt`Go to latest preview message`} />
               </Conversation>
               <div className="mx-auto w-full max-w-3xl shrink-0 px-8 pb-5 pt-3 max-sm:px-4">
                 <form
@@ -737,7 +729,7 @@ export function BotElementsPreview() {
                       <Button
                         variant="ghost-muted"
                         size="icon-tiny"
-                        aria-label={gt("Remove sample attachment")}
+                        aria-label={gt`Remove sample attachment`}
                         onClick={() => setAttachment(false)}
                       >
                         <XIcon />
@@ -745,7 +737,7 @@ export function BotElementsPreview() {
                     </div>
                   )}
                   <Textarea
-                    aria-label={gt("Preview message")}
+                    aria-label={gt`Preview message`}
                     value={draft}
                     onChange={(e) =>
                       setDrafts((current) => ({ ...current, [selected]: e.target.value }))
@@ -757,7 +749,7 @@ export function BotElementsPreview() {
                       }
                     }}
                     placeholder={
-                      isGroup ? gt("Message the group…") : gt("Message {name}…", { name: bot.name })
+                      isGroup ? gt`Message the group…` : gt`Message ${{ name: bot.name }}…`
                     }
                     unstyled
                     size="compact"
@@ -772,7 +764,7 @@ export function BotElementsPreview() {
                               type="button"
                               variant="ghost-muted"
                               size="icon-sm"
-                              aria-label={gt("Preview attachments")}
+                              aria-label={gt`Preview attachments`}
                             />
                           }
                         >
@@ -791,11 +783,11 @@ export function BotElementsPreview() {
                             <Button
                               variant="ghost-muted"
                               size="xs"
-                              aria-label={gt("Preview recipient and model")}
+                              aria-label={gt`Preview recipient and model`}
                             />
                           }
                         >
-                          {isGroup ? recipient : gt("Codex Luna")}
+                          {isGroup ? recipient : gt`Codex Luna`}
                           <ChevronDownIcon className="size-3" />
                         </MenuTrigger>
                         <MenuPopup side="top" align="start">
@@ -819,7 +811,7 @@ export function BotElementsPreview() {
                       variant="default"
                       size="icon-sm"
                       disabled={!draft.trim() || streaming}
-                      aria-label={gt("Add preview message")}
+                      aria-label={gt`Add preview message`}
                     >
                       <ArrowUpIcon />
                     </Button>

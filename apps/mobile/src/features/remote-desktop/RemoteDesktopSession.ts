@@ -1,4 +1,3 @@
-// @effect-diagnostics globalTimers:off -- This route-owned React Native controller cancels every timer on stop/background/unmount.
 import {
   RemoteDesktopError,
   type EnvironmentId,
@@ -87,9 +86,9 @@ export interface DesktopNativeState {
   readonly path?: "direct" | "relayed";
   readonly available?: boolean;
 }
-// @effect-diagnostics-next-line extendsNativeError:off - Internal sentinels stay inside this Promise-based native controller.
+// oxlint-disable-next-line effecttsgo/extends-native-error -- Internal sentinels stay inside this Promise-based native controller.
 class ConnectionLost extends Error {}
-// @effect-diagnostics-next-line extendsNativeError:off - Internal sentinels stay inside this Promise-based native controller.
+// oxlint-disable-next-line effecttsgo/extends-native-error -- Internal sentinels stay inside this Promise-based native controller.
 class SetupRequired extends Error {}
 function tagged(error: unknown, tag: string): boolean {
   return typeof error === "object" && error !== null && "_tag" in error && error._tag === tag;

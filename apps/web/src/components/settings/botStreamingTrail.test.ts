@@ -1,7 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
-import { unified } from "unified";
-import remarkParse from "remark-parse";
-import remarkRehype from "remark-rehype";
+import { wordsHast } from "../../markdown/wordsHast";
 import { botStreamingTrailPlugin, splitBotStreamingTrail } from "./botStreamingTrail";
 
 describe("OpenBot streaming opacity trail", () => {
@@ -18,11 +16,19 @@ describe("OpenBot streaming opacity trail", () => {
 
   it("renders fading text as inert spans while preserving links and excluding fenced code", async () => {
     const text = "Old [new words](https://example.com)\n\n```js\nconst code = 1;\n```";
-    const processor = unified()
-      .use(remarkParse)
-      .use(botStreamingTrailPlugin(text, [{ length: text.length - 4, revealedAt: 100 }], 140))
-      .use(remarkRehype);
-    const rendered = await processor.run(processor.parse(text));
+    const rendered = wordsHast(text, {
+      math: false,
+      breaks: false,
+      escapeHtml: false,
+      insights: false,
+      extensions: {
+        transformText: botStreamingTrailPlugin(
+          text,
+          [{ length: text.length - 4, revealedAt: 100 }],
+          140,
+        ),
+      },
+    });
     const json = JSON.stringify(rendered);
     expect(json).toContain('"className":["ob-chat-stream-word"]');
     expect(json).toContain('"style":"animation-delay: -40ms"');

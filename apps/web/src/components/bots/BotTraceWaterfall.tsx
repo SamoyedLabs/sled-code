@@ -177,7 +177,7 @@ export function BotTraceWaterfall({
   return (
     <section
       ref={root}
-      aria-label={gt("Turn trace")}
+      aria-label={gt`Turn trace`}
       className="min-w-0 space-y-4"
       onKeyDown={(event) => {
         if (
@@ -201,8 +201,8 @@ export function BotTraceWaterfall({
         <Input
           ref={search}
           type="search"
-          aria-label={gt("Search trace")}
-          placeholder={gt("Search trace…")}
+          aria-label={gt`Search trace`}
+          placeholder={gt`Search trace…`}
           value={query}
           onChange={(event) => setQuery(event.target.value)}
           className="max-w-60"
@@ -239,7 +239,7 @@ export function BotTraceWaterfall({
       <div
         className="max-h-80 overflow-auto"
         role="treegrid"
-        aria-label={gt("Trace steps")}
+        aria-label={gt`Trace steps`}
         aria-colcount={2}
       >
         <div className="min-w-[520px]">
@@ -302,7 +302,7 @@ export function BotTraceWaterfall({
                     type="button"
                     data-trace-row={span.id}
                     tabIndex={(focused ?? displayed[0]?.span.id) === span.id ? 0 : -1}
-                    aria-label={gt("Show step: {name}", { name: span.name })}
+                    aria-label={gt`Show step: ${{ name: span.name }}`}
                     className="flex min-w-0 items-center gap-2 text-left hover:underline"
                     onFocus={() => setFocused(span.id)}
                     onClick={() =>
@@ -386,10 +386,10 @@ export function BotTraceWaterfall({
           <p className="mt-1 text-muted-foreground">
             {active.kind} ·{" "}
             {active.failed
-              ? gt("Provider reported failure or refusal")
+              ? gt`Provider reported failure or refusal`
               : active.end === null
-                ? gt("Not completed at this point")
-                : gt("Completed span")}
+                ? gt`Not completed at this point`
+                : gt`Completed span`}
           </p>
           {active.detail && (
             <pre className="mt-2 max-h-40 overflow-auto whitespace-pre-wrap break-words">
@@ -403,11 +403,7 @@ export function BotTraceWaterfall({
           size="icon-xs"
           variant="outline"
           aria-label={
-            replaying
-              ? gt("Pause replay")
-              : replay === null
-                ? gt("Replay trace")
-                : gt("Resume replay")
+            replaying ? gt`Pause replay` : replay === null ? gt`Replay trace` : gt`Resume replay`
           }
           disabled={fullDuration === 0}
           onClick={() => {
@@ -420,7 +416,7 @@ export function BotTraceWaterfall({
         <Button
           size="icon-xs"
           variant="ghost-muted"
-          aria-label={gt("Restart replay")}
+          aria-label={gt`Restart replay`}
           disabled={fullDuration === 0}
           onClick={restart}
         >
@@ -430,7 +426,7 @@ export function BotTraceWaterfall({
           <Button
             size="icon-xs"
             variant="ghost-muted"
-            aria-label={gt("Stop replay")}
+            aria-label={gt`Stop replay`}
             onClick={() => {
               setPlaying(false);
               setReplay(null);
@@ -442,7 +438,7 @@ export function BotTraceWaterfall({
         <label className="flex items-center gap-2 text-xs text-muted-foreground">
           <T>Speed</T>
           <select
-            aria-label={gt("Replay speed")}
+            aria-label={gt`Replay speed`}
             value={speed}
             onChange={(event) => setSpeed(Number(event.target.value))}
             className="rounded-md border bg-popover px-2 py-1"
@@ -455,7 +451,7 @@ export function BotTraceWaterfall({
           </select>
         </label>
         <ul
-          aria-label={gt("Span kinds")}
+          aria-label={gt`Span kinds`}
           className="ml-auto flex flex-wrap gap-3 text-xs text-muted-foreground"
         >
           {Object.entries(kinds).map(([kind, Icon]) => (

@@ -10,14 +10,14 @@ export function GitHubPanel({ controller: { state, run, busy, setError }, allowe
   const gt = useGT();
   const [visible, setVisible] = useState(40);
   const status = state.github;
-  const failed = () => setError(gt("Could not open the connection page."));
+  const failed = () => setError(gt`Could not open the connection page.`);
   return (
     <View className="gap-3">
       <Text className="text-foreground-muted">
         <T>The GitHub connection is shared by bots on this host.</T>
       </Text>
       <Button
-        label={gt("Check GitHub connection")}
+        label={gt`Check GitHub connection`}
         disabled={!allowed || busy}
         onPress={() => void run([{ operation: "connector.github.status" }])}
       />
@@ -35,14 +35,14 @@ export function GitHubPanel({ controller: { state, run, busy, setError }, allowe
             <View className="flex-row flex-wrap gap-2">
               {status.state !== "connected" && (
                 <Button
-                  label={gt("Connect GitHub")}
+                  label={gt`Connect GitHub`}
                   disabled={!allowed || busy || status.state === "pending"}
                   onPress={() => void run([{ operation: "connector.github.connect" }])}
                 />
               )}
               {status.state === "pending" && (
                 <Button
-                  label={gt("Cancel sign-in")}
+                  label={gt`Cancel sign-in`}
                   disabled={!allowed || busy}
                   onPress={() => void run([{ operation: "connector.github.cancel" }])}
                 />
@@ -50,17 +50,17 @@ export function GitHubPanel({ controller: { state, run, busy, setError }, allowe
               {status.state === "connected" && (
                 <>
                   <Button
-                    label={gt("Load repositories")}
+                    label={gt`Load repositories`}
                     disabled={!allowed || busy}
                     onPress={() => void run([{ operation: "connector.github.repositories" }])}
                   />
                   <Button
-                    label={gt("Disconnect GitHub")}
+                    label={gt`Disconnect GitHub`}
                     tone="danger"
                     disabled={!allowed || busy}
                     onPress={() =>
                       confirm(
-                        gt("Disconnect GitHub from every bot on this host?"),
+                        gt`Disconnect GitHub from every bot on this host?`,
                         () => void run([{ operation: "connector.github.disconnect" }]),
                       )
                     }
@@ -79,19 +79,19 @@ export function GitHubPanel({ controller: { state, run, busy, setError }, allowe
           <ExternalLink
             disabled={!allowed || busy}
             address={status.verificationUri}
-            label={gt("Open GitHub sign-in")}
+            label={gt`Open GitHub sign-in`}
             onFailure={failed}
           />
           <ExternalLink
             disabled={!allowed || busy}
             address={status.installUrl}
-            label={gt("Manage repository access")}
+            label={gt`Manage repository access`}
             onFailure={failed}
           />
           <ExternalLink
             disabled={!allowed || busy}
             address={status.revokeUrl}
-            label={gt("Manage GitHub authorization")}
+            label={gt`Manage GitHub authorization`}
             onFailure={failed}
           />
           {status.error && (
@@ -111,11 +111,11 @@ export function GitHubPanel({ controller: { state, run, busy, setError }, allowe
           {state.repositories.repositories.slice(0, visible).map((row) => (
             <Text key={row.fullName}>
               {row.fullName}
-              {row.private ? gt(" · Private") : ""}
+              {row.private ? gt` · Private` : ""}
             </Text>
           ))}
           {state.repositories.repositories.length > visible && (
-            <Button label={gt("Show more repositories")} onPress={() => setVisible(visible + 40)} />
+            <Button label={gt`Show more repositories`} onPress={() => setVisible(visible + 40)} />
           )}
         </View>
       )}

@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off -- shared server/engine authentication boundary.
+// oxlint-disable effecttsgo/node-builtin-import -- shared server/engine authentication boundary.
 import * as NodeCrypto from "node:crypto";
 
 export interface FilesPrincipalBindingRequest {

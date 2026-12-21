@@ -24,8 +24,8 @@ export function SettingsPanelHeader({
   paneRoot?: boolean;
 }) {
   const gt = useGT();
-  const backLabel = rawBackLabel ?? gt("Back");
-  const closeLabel = rawCloseLabel ?? gt("Close settings");
+  const backLabel = rawBackLabel ?? gt`Back`;
+  const closeLabel = rawCloseLabel ?? gt`Close settings`;
   return (
     <header
       data-pane-root={paneRoot || undefined}

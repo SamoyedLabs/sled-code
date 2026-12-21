@@ -25,7 +25,7 @@ export function BotFiles(props: Props) {
   return (
     <View className="gap-3">
       <Button
-        label={expanded ? gt("Close files") : gt("Files")}
+        label={expanded ? gt`Close files` : gt`Files`}
         size="compact"
         onPress={() => setExpanded(!expanded)}
       />
@@ -153,7 +153,7 @@ function FilesPanel({ environmentId, hostId, agentId }: Props) {
       setError(
         cause instanceof Error
           ? cause.message
-          : gt("Could not transfer this file. Refresh and try again."),
+          : gt`Could not transfer this file. Refresh and try again.`,
       );
     }
     lock.current = false;
@@ -217,7 +217,7 @@ function FilesPanel({ environmentId, hostId, agentId }: Props) {
       </Text>
       <View className="flex-row flex-wrap gap-2">
         <Button
-          label={gt("Refresh files")}
+          label={gt`Refresh files`}
           size="compact"
           disabled={busy}
           onPress={() => {
@@ -229,7 +229,7 @@ function FilesPanel({ environmentId, hostId, agentId }: Props) {
         />
         {workspace.data?.parentPath && (
           <Button
-            label={gt("Parent folder")}
+            label={gt`Parent folder`}
             size="compact"
             disabled={busy}
             onPress={() => {
@@ -260,7 +260,7 @@ function FilesPanel({ environmentId, hostId, agentId }: Props) {
           <View className="flex-row flex-wrap gap-2">
             {entry.kind === "directory" ? (
               <Button
-                label={gt("Open folder")}
+                label={gt`Open folder`}
                 size="compact"
                 disabled={busy}
                 onPress={() => {
@@ -271,15 +271,15 @@ function FilesPanel({ environmentId, hostId, agentId }: Props) {
             ) : (
               <>
                 <Button
-                  label={gt("Preview")}
-                  accessibilityLabel={gt("Preview {name}", { name: entry.name })}
+                  label={gt`Preview`}
+                  accessibilityLabel={gt`Preview ${{ name: entry.name }}`}
                   size="compact"
                   disabled={busy || !canRead}
                   onPress={() => void open({ kind: "workspace", path: entry.path }, agentId, false)}
                 />
                 <Button
-                  label={gt("Save or share")}
-                  accessibilityLabel={gt("Save or share {name}", { name: entry.name })}
+                  label={gt`Save or share`}
+                  accessibilityLabel={gt`Save or share ${{ name: entry.name }}`}
                   size="compact"
                   disabled={busy || !canRead}
                   onPress={() => void open({ kind: "workspace", path: entry.path }, agentId, true)}
@@ -291,7 +291,7 @@ function FilesPanel({ environmentId, hostId, agentId }: Props) {
       ))}
       {(workspace.data?.entries.length ?? 0) > visible && (
         <Button
-          label={gt("Show more files")}
+          label={gt`Show more files`}
           size="compact"
           onPress={() => setVisible(visible + 25)}
         />
@@ -306,14 +306,14 @@ function FilesPanel({ environmentId, hostId, agentId }: Props) {
           <T>Conversation for files</T>
         </Text>
         <Menu
-          title={gt("Conversation for files")}
-          accessibilityLabel={gt("Choose conversation for files")}
+          title={gt`Conversation for files`}
+          accessibilityLabel={gt`Choose conversation for files`}
           actions={[
-            { id: "main", title: gt("Main conversation") },
-            { id: "new-task", title: gt("Start a new task") },
+            { id: "main", title: gt`Main conversation` },
+            { id: "new-task", title: gt`Start a new task` },
             ...(channels ?? []).map((channel) => ({
               id: `channel:${channel.id}`,
-              title: gt("Channel: {name}", { name: channel.name }),
+              title: gt`Channel: ${{ name: channel.name }}`,
             })),
             ...(tasks?.map((task) => ({
               id: `task:${task.id}`,
@@ -333,15 +333,15 @@ function FilesPanel({ environmentId, hostId, agentId }: Props) {
       </View>
       <Text className="font-t3-medium">
         {target.kind === "task"
-          ? gt("Search files in this task")
-          : gt("Search files across main bot conversations")}
+          ? gt`Search files in this task`
+          : gt`Search files across main bot conversations`}
       </Text>
       <AppTextInput
-        accessibilityLabel={gt("Conversation file name")}
+        accessibilityLabel={gt`Conversation file name`}
         value={query}
         maxLength={255}
         onChangeText={setQuery}
-        placeholder={gt("File name")}
+        placeholder={gt`File name`}
         className="min-h-12 rounded-xl bg-subtle p-3"
         returnKeyType="search"
         onSubmitEditing={() => {
@@ -351,7 +351,7 @@ function FilesPanel({ environmentId, hostId, agentId }: Props) {
         }}
       />
       <Button
-        label={gt("Search")}
+        label={gt`Search`}
         size="compact"
         disabled={busy}
         onPress={() => {
@@ -361,7 +361,7 @@ function FilesPanel({ environmentId, hostId, agentId }: Props) {
         }}
       />
       {target.kind === "channel" && (
-        <View className="gap-2" accessibilityLabel={gt("Channel message files")}>
+        <View className="gap-2" accessibilityLabel={gt`Channel message files`}>
           <Text>
             <T>Recent channel attachments</T>
           </Text>
@@ -370,7 +370,7 @@ function FilesPanel({ environmentId, hostId, agentId }: Props) {
               <Button
                 key={`${message.id}:${attachment.id}`}
                 disabled={busy || !canRead}
-                label={gt("Save or share {name}", { name: attachment.name })}
+                label={gt`Save or share ${{ name: attachment.name }}`}
                 onPress={() =>
                   void open(
                     {
@@ -389,12 +389,12 @@ function FilesPanel({ environmentId, hostId, agentId }: Props) {
           )}
           <Button
             disabled={busy || channelFiles?.olderCursor == null}
-            label={gt("Older channel files")}
+            label={gt`Older channel files`}
             onPress={() => setChannelBefore(channelFiles?.olderCursor ?? undefined)}
           />
           <Button
             disabled={busy || channelBefore === undefined}
-            label={gt("Latest channel files")}
+            label={gt`Latest channel files`}
             onPress={() => setChannelBefore(undefined)}
           />
         </View>
@@ -420,7 +420,7 @@ function FilesPanel({ environmentId, hostId, agentId }: Props) {
           </Text>
           <View className="flex-row flex-wrap gap-2">
             <Button
-              label={gt("Preview")}
+              label={gt`Preview`}
               size="compact"
               disabled={busy || !canRead}
               onPress={() =>
@@ -437,7 +437,7 @@ function FilesPanel({ environmentId, hostId, agentId }: Props) {
               }
             />
             <Button
-              label={gt("Save or share")}
+              label={gt`Save or share`}
               size="compact"
               disabled={busy || !canRead}
               onPress={() =>
@@ -458,7 +458,7 @@ function FilesPanel({ environmentId, hostId, agentId }: Props) {
       ))}
       {(search.data?.results.length ?? 0) > visibleSearch && (
         <Button
-          label={gt("Show more results")}
+          label={gt`Show more results`}
           size="compact"
           onPress={() => setVisibleSearch(visibleSearch + 25)}
         />
@@ -466,7 +466,7 @@ function FilesPanel({ environmentId, hostId, agentId }: Props) {
       <View className="flex-row flex-wrap gap-2">
         {cursors.length > 0 && (
           <Button
-            label={gt("Previous results")}
+            label={gt`Previous results`}
             size="compact"
             onPress={() => {
               setCursors(cursors.slice(0, -1));
@@ -476,7 +476,7 @@ function FilesPanel({ environmentId, hostId, agentId }: Props) {
         )}
         {search.data?.nextCursor && (
           <Button
-            label={gt("Next results")}
+            label={gt`Next results`}
             size="compact"
             onPress={() => {
               setCursors([...cursors, search.data!.nextCursor!]);
@@ -493,8 +493,8 @@ function FilesPanel({ environmentId, hostId, agentId }: Props) {
           Send files to <Var>{targetLabel}</Var>.<Var> </Var>
           <Var>
             {target.kind === "task"
-              ? gt("Task file search covers the latest conversation snapshot.")
-              : gt("Choose an existing task or start a new one above.")}
+              ? gt`Task file search covers the latest conversation snapshot.`
+              : gt`Choose an existing task or start a new one above.`}
           </Var>
         </T>
       </Text>
@@ -504,14 +504,14 @@ function FilesPanel({ environmentId, hostId, agentId }: Props) {
         </Text>
       )}
       <Button
-        label={gt("Choose file")}
+        label={gt`Choose file`}
         size="compact"
         disabled={busy || !canUpload}
         onPress={() => void pick()}
       />
       <AppTextInput
-        accessibilityLabel={gt("Message to send with a file")}
-        placeholder={gt("Tell the bot what to do with this file")}
+        accessibilityLabel={gt`Message to send with a file`}
+        placeholder={gt`Tell the bot what to do with this file`}
         value={text}
         onChangeText={setText}
         multiline
@@ -529,12 +529,8 @@ function FilesPanel({ environmentId, hostId, agentId }: Props) {
           {draft.state === "sending" && (
             <Text textRole="footnote" className="text-foreground-muted">
               {draft.target?.kind === "new-task"
-                ? gt(
-                    "Creation could not be confirmed. Check task conversations before starting another task.",
-                  )
-                : gt(
-                    "Delivery was not confirmed. Retry sends the same file and original message using its saved receipt.",
-                  )}
+                ? gt`Creation could not be confirmed. Check task conversations before starting another task.`
+                : gt`Delivery was not confirmed. Retry sends the same file and original message using its saved receipt.`}
             </Text>
           )}
           {draft.state === "reconciliation-required" && (
@@ -548,17 +544,17 @@ function FilesPanel({ environmentId, hostId, agentId }: Props) {
           {draft.state === "sent" && (
             <Text textRole="footnote" className="text-foreground-muted">
               {draft.target?.kind === "channel"
-                ? gt("Delivered to channel {channelId}.", { channelId: draft.target.channelId })
+                ? gt`Delivered to channel ${{ channelId: draft.target.channelId }}.`
                 : draft.taskId
-                  ? gt("Delivered to task {taskId}.", { taskId: draft.taskId })
-                  : gt("Delivered to the main conversation.")}
+                  ? gt`Delivered to task ${{ taskId: draft.taskId }}.`
+                  : gt`Delivered to the main conversation.`}
             </Text>
           )}
           {draft.state === "sent" &&
             draft.conversationMessageId &&
             draft.committedAttachments === null && (
               <Button
-                label={gt("Refresh sent file")}
+                label={gt`Refresh sent file`}
                 size="compact"
                 disabled={busy || !canSend}
                 onPress={() =>
@@ -584,7 +580,7 @@ function FilesPanel({ environmentId, hostId, agentId }: Props) {
                 <Text selectable>{file.name}</Text>
                 <View className="flex-row flex-wrap gap-2">
                   <Button
-                    label={gt("Preview sent file")}
+                    label={gt`Preview sent file`}
                     size="compact"
                     disabled={busy || !canRead}
                     onPress={() =>
@@ -601,7 +597,7 @@ function FilesPanel({ environmentId, hostId, agentId }: Props) {
                     }
                   />
                   <Button
-                    label={gt("Save sent file")}
+                    label={gt`Save sent file`}
                     size="compact"
                     disabled={busy || !canRead}
                     onPress={() =>
@@ -627,7 +623,7 @@ function FilesPanel({ environmentId, hostId, agentId }: Props) {
           )}
           {draft.state === "sent" && draft.taskId && (
             <Button
-              label={gt("Task files")}
+              label={gt`Task files`}
               size="compact"
               disabled={busy}
               onPress={() => {
@@ -643,11 +639,11 @@ function FilesPanel({ environmentId, hostId, agentId }: Props) {
                 label={
                   draft.state === "sending"
                     ? draft.target?.kind === "new-task"
-                      ? gt("Review delivery")
-                      : gt("Retry delivery")
+                      ? gt`Review delivery`
+                      : gt`Retry delivery`
                     : target.kind === "new-task"
-                      ? gt("Start task with file")
-                      : gt("Send file")
+                      ? gt`Start task with file`
+                      : gt`Send file`
                 }
                 size="compact"
                 disabled={busy || !canSend || (draft.state === "ready" && targetClosed)}
@@ -668,7 +664,7 @@ function FilesPanel({ environmentId, hostId, agentId }: Props) {
               />
               {draft.state === "ready" && (
                 <Button
-                  label={gt("Discard draft")}
+                  label={gt`Discard draft`}
                   size="compact"
                   tone="danger"
                   disabled={busy || !canSend || (draft.state === "ready" && targetClosed)}
@@ -706,7 +702,7 @@ function FilesPanel({ environmentId, hostId, agentId }: Props) {
         source={preview}
         onRequestClose={() => setPreview(null)}
         onOpenError={() => {
-          setError(gt("Could not preview this file. Try saving it instead."));
+          setError(gt`Could not preview this file. Try saving it instead.`);
           setPreview(null);
         }}
       />

@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off -- Native encryption identity must be set before Electron initializes its Keychain service.
+// oxlint-disable effecttsgo/node-builtin-import -- Native encryption identity must be set before Electron initializes its Keychain service.
 import * as NodeOS from "node:os";
 import * as NodePath from "node:path";
 import * as NodeProcess from "node:process";

@@ -67,7 +67,7 @@ function VaultHost({ environmentId, hostId }: { environmentId: EnvironmentId; ho
     } catch (cause) {
       return {
         ok: false,
-        error: cause instanceof Error ? cause.message : gt("Vault request failed."),
+        error: cause instanceof Error ? cause.message : gt`Vault request failed.`,
       };
     }
   });
@@ -168,7 +168,7 @@ function VaultHost({ environmentId, hostId }: { environmentId: EnvironmentId; ho
         type="file"
         accept=".csv,text/csv"
         hidden
-        aria-label={gt("Choose password export CSV")}
+        aria-label={gt`Choose password export CSV`}
         onChange={(event) => {
           const file = event.target.files?.[0] ?? null;
           event.target.value = "";
@@ -176,7 +176,7 @@ function VaultHost({ environmentId, hostId }: { environmentId: EnvironmentId; ho
         }}
       />
       {!c.state ? (
-        <p role={c.error ? "alert" : "status"}>{c.error ?? gt("Loading vault…")}</p>
+        <p role={c.error ? "alert" : "status"}>{c.error ?? gt`Loading vault…`}</p>
       ) : (
         <VaultPanel
           state={c.state}

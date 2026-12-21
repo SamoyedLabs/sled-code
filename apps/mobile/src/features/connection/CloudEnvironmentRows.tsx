@@ -39,6 +39,7 @@ interface CloudEnvironmentRowsProps {
   readonly connectedCloudEnvironments: ReadonlyArray<ConnectedEnvironmentSummary>;
   readonly onOpenEnvironment?: (environmentId: EnvironmentId) => void;
   readonly onSetEnvironmentEnabled: (environmentId: EnvironmentId, enabled: boolean) => void;
+  readonly onSetEnvironmentPinned?: (environmentId: EnvironmentId, pinned: boolean) => void;
   readonly onRemoveEnvironment: (environmentId: EnvironmentId) => void;
   readonly showcaseAvailableEnvironments?: ReadonlyArray<RelayEnvironmentView>;
   readonly showcaseSignedIn?: boolean;
@@ -118,6 +119,11 @@ function CloudEnvironmentRowsContent(
               onSetEnabled={(enabled) =>
                 props.onSetEnvironmentEnabled(environment.environmentId, enabled)
               }
+              onSetPinned={
+                props.onSetEnvironmentPinned
+                  ? (pinned) => props.onSetEnvironmentPinned?.(environment.environmentId, pinned)
+                  : undefined
+              }
               onRemove={() => props.onRemoveEnvironment(environment.environmentId)}
               onOpen={
                 props.onOpenEnvironment
@@ -132,7 +138,6 @@ function CloudEnvironmentRowsContent(
             <CloudEnvironmentRow
               key={environment.environment.environmentId}
               environment={environment}
-              showChevron={props.onOpenEnvironment !== undefined}
               onConnect={() => handleConnectCloudEnvironment(environment)}
               errorExpanded={expandedErrorId === environment.environment.environmentId}
               onToggleError={() => handleToggleCloudError(environment.environment.environmentId)}
@@ -159,14 +164,14 @@ function CloudEnvironmentRowsContent(
       !controller.relayDiscovery.isRefreshing ? (
         <View collapsable={false} className="gap-3 rounded-[24px] bg-grouped-card p-5">
           <Text className="text-base font-t3-bold text-foreground">
-            {gt("Could not load {product} environments", { product: "Sled Connect" })}
+            {gt`Could not load ${{ product: "Sled Connect" }} environments`}
           </Text>
           <Text className="text-sm text-foreground-muted">{controller.relayDiscovery.error}</Text>
           {controller.relayDiscovery.errorTraceId ? (
             <CopyTraceIdButton traceId={controller.relayDiscovery.errorTraceId} />
           ) : null}
           <Button
-            label={gt("Try again")}
+            label={gt`Try again`}
             tone="secondary"
             onPress={() => {
               void controller.refreshRelayEnvironments();
@@ -183,6 +188,7 @@ function ConnectedCloudEnvironmentRow(props: {
   readonly descriptor: ExecutionEnvironmentDescriptor | undefined;
   readonly errorExpanded: boolean;
   readonly onSetEnabled: (enabled: boolean) => void;
+  readonly onSetPinned?: ((pinned: boolean) => void) | undefined;
   readonly onRemove: () => void;
   readonly onOpen?: (() => void) | undefined;
   readonly onToggleError: () => void;
@@ -220,13 +226,17 @@ function ConnectedCloudEnvironmentRow(props: {
         serverConfig ?? (lastDescriptor === undefined ? null : { environment: lastDescriptor }),
       )}
       onValueChange={props.onSetEnabled}
+      pinned={props.environment.isPinned}
+      onTogglePinned={
+        props.onSetPinned ? () => props.onSetPinned?.(!props.environment.isPinned) : undefined
+      }
       onToggleError={props.onToggleError}
       disabled={unsupported && !canRetry}
       {...(enabled || unsupported
         ? diagnosis
           ? { statusText: diagnosis.headline }
           : {}
-        : { statusText: gt("Off", { $context: "environment is switched off" }) })}
+        : { statusText: gt({ context: "environment is switched off" })`Off` })}
       value={enabled}
     />
   );
@@ -234,7 +244,6 @@ function ConnectedCloudEnvironmentRow(props: {
 
 function CloudEnvironmentRow(props: {
   readonly environment: RelayEnvironmentView;
-  readonly showChevron: boolean;
   readonly errorExpanded: boolean;
   readonly onConnect: () => void;
   readonly onToggleError: () => void;
@@ -252,7 +261,6 @@ function CloudEnvironmentRow(props: {
 
   return (
     <CloudEnvironmentRowShell
-      showChevron={props.showChevron}
       connectionError={presentation.connectionError}
       connectionErrorTraceId={presentation.connectionErrorTraceId}
       connectionState={presentation.connectionState}
@@ -277,7 +285,6 @@ function CloudEnvironmentRow(props: {
 }
 
 function CloudEnvironmentRowShell(props: {
-  readonly showChevron?: boolean;
   readonly opensDetails?: boolean;
   readonly onOpen?: (() => void) | undefined;
   readonly onRemove?: (() => void) | undefined;
@@ -293,6 +300,8 @@ function CloudEnvironmentRowShell(props: {
   readonly machine: EnvironmentMachineKind;
   readonly onToggleError: () => void;
   readonly onValueChange: (enabled: boolean) => void;
+  readonly pinned?: boolean;
+  readonly onTogglePinned?: (() => void) | undefined;
   readonly statusText?: string;
   readonly value: boolean;
 }) {
@@ -325,7 +334,7 @@ function CloudEnvironmentRowShell(props: {
   } | null>(null);
   const errorTraceId = props.connectionErrorTraceId;
   const measuredErrorText = errorTraceId
-    ? `${statusText} ${gt("Trace ID:")} ${errorTraceId}`
+    ? `${statusText} ${gt`Trace ID:`} ${errorTraceId}`
     : statusText;
   const errorLineCount =
     errorMeasurement?.text === measuredErrorText ? errorMeasurement.lineCount : 0;
@@ -333,7 +342,6 @@ function CloudEnvironmentRowShell(props: {
   const isErrorExpanded = errorCanExpand && props.errorExpanded;
   const StatusContainer = errorCanExpand ? Pressable : View;
   const ContentContainer = props.onOpen || props.onRemove ? Pressable : View;
-  const ChevronContainer = props.onOpen || props.onRemove ? Pressable : View;
   const onMeasuredErrorTextLayout = (event: TextLayoutEvent) => {
     if (!props.connectionError) {
       return;
@@ -346,19 +354,18 @@ function CloudEnvironmentRowShell(props: {
         : { text: measuredErrorText, lineCount: nextLineCount },
     );
   };
+  const rowActionLabel = props.onOpen
+    ? gt`Manage ${{ environment: props.label }}`
+    : props.onRemove
+      ? gt`Remove ${{ environment: props.label }} from this device`
+      : undefined;
   return (
     <View collapsable={false} className="flex-row items-center gap-3 bg-grouped-card px-4 py-3.5">
       <ContentContainer
-        className="min-w-0 flex-1 gap-0.5"
-        accessibilityHint={props.onRemove ? gt("Long press to remove from this device") : undefined}
+        className="min-w-0 flex-1 gap-0.5 active:opacity-70"
+        accessibilityHint={props.onRemove ? gt`Long press to remove from this device` : undefined}
         accessibilityRole={props.onOpen ? "button" : undefined}
-        accessibilityLabel={
-          props.onOpen
-            ? gt("Manage {environment}", { environment: props.label })
-            : props.onRemove
-              ? gt("Remove {environment} from this device", { environment: props.label })
-              : undefined
-        }
+        accessibilityLabel={rowActionLabel}
         onPress={props.onOpen}
         onLongPress={props.onRemove}
       >
@@ -379,6 +386,7 @@ function CloudEnvironmentRowShell(props: {
         {props.connectionError ? (
           <Text
             aria-hidden
+            pointerEvents="none"
             onTextLayout={onMeasuredErrorTextLayout}
             className={cn("absolute inset-x-0 -z-[1] text-xs opacity-0", statusClassName)}
           >
@@ -422,39 +430,34 @@ function CloudEnvironmentRowShell(props: {
           ) : null}
         </StatusContainer>
       </ContentContainer>
+      {props.onTogglePinned ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={
+            props.pinned
+              ? gt`Unpin ${{ environment: props.label }}`
+              : gt`Pin ${{ environment: props.label }}`
+          }
+          accessibilityState={{ selected: props.pinned === true }}
+          onPress={props.onTogglePinned}
+          className="min-h-10 min-w-10 items-center justify-center rounded-xl active:opacity-65"
+        >
+          <SymbolView
+            name="pin"
+            size={15}
+            tintColorClassName={props.pinned ? "accent-foreground" : "accent-icon-muted"}
+            type="monochrome"
+          />
+        </Pressable>
+      ) : null}
+      {props.opensDetails ? <View className="h-6 w-px bg-icon-muted opacity-60" /> : null}
       <ThemedSwitch
-        accessibilityLabel={gt("Enable {environment}", { environment: props.label })}
+        accessibilityLabel={gt`Enable ${{ environment: props.label }}`}
         style={{ alignSelf: "center" }}
         disabled={props.disabled}
         onValueChange={props.onValueChange}
         value={props.value}
       />
-      {props.opensDetails || props.showChevron ? (
-        <ChevronContainer
-          accessibilityRole={props.onOpen ? "button" : undefined}
-          accessibilityLabel={
-            props.onOpen
-              ? gt("Manage {environment}", { environment: props.label })
-              : props.onRemove
-                ? gt("Remove {environment} from this device", { environment: props.label })
-                : undefined
-          }
-          accessibilityHint={
-            props.onRemove ? gt("Long press to remove from this device") : undefined
-          }
-          onPress={props.onOpen}
-          onLongPress={props.onRemove}
-          style={{
-            opacity: props.opensDetails ? 1 : 0.4,
-            minWidth: 44,
-            minHeight: 44,
-            alignItems: "center",
-            justifyContent: "center",
-          }}
-        >
-          <SymbolView name="chevron.right" size={12} tintColorClassName="accent-icon-subtle" />
-        </ChevronContainer>
-      ) : null}
     </View>
   );
 }
@@ -463,7 +466,7 @@ function CopyTraceIdButton(props: { readonly traceId: string }) {
   const gt = useGT();
   return (
     <Button
-      label={gt("Copy trace ID")}
+      label={gt`Copy trace ID`}
       tone="secondary"
       onPress={() => {
         copyTextWithHaptic(props.traceId, { target: "connection-trace-id" });

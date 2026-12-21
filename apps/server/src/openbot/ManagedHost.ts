@@ -1,6 +1,7 @@
-// @effect-diagnostics nodeBuiltinImport:off - this Node adapter owns the Electron child and its readiness/close events.
+// oxlint-disable effecttsgo/node-builtin-import -- this Node adapter owns the Electron child and its readiness/close events.
 import * as NodeChildProcess from "node:child_process";
 import * as NodePath from "node:path";
+import * as Cause from "effect/Cause";
 import * as Context from "effect/Context";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
@@ -76,7 +77,6 @@ export class ManagedHost extends Context.Service<
   }
 >()("t3/openbot/ManagedHost") {}
 
-// Launch/readiness contract: Openbot v0.60.0, 0c7753fa622c38419939cd230657f40e5883d098.
 const READY_PREFIX = "OPENBOT_LOCAL_SERVER_READY ";
 const MAX_LINE_BYTES = 16_384;
 
@@ -145,6 +145,7 @@ const parseReady = (line: string): HostReady => {
 const make = Effect.fn("ManagedHost.make")(function* (config: ManagedHostConfig | undefined) {
   const fileSystem = yield* FileSystem.FileSystem;
   const environment = yield* HostProcess.Environment;
+  const windows = yield* HostProcess.isWindows;
   const gate = yield* Semaphore.make(1);
   let state: HostStatus = { status: config?.executablePath ? "stopped" : "disabled" };
   let executablePath = config?.executablePath;
@@ -170,6 +171,8 @@ const make = Effect.fn("ManagedHost.make")(function* (config: ManagedHostConfig 
     if (!active) return;
     active.stopping = true;
     active.child.stdin?.end();
+    const control = active.child.stdio[3];
+    if (control && "end" in control) control.end();
     const graceful = yield* waitForClose(active).pipe(Effect.timeoutOption(6_000));
     if (Option.isNone(graceful)) {
       yield* Effect.sync(() => {
@@ -235,7 +238,8 @@ const make = Effect.fn("ManagedHost.make")(function* (config: ManagedHostConfig 
           [...(config.args ?? []), `--user-data-dir=${config.userDataDirectory}`],
           {
             env: childEnvironment,
-            stdio: ["pipe", "pipe", "ignore"],
+            // OpenBot 0.92 on Windows watches fd 3. Older versions still watch stdin.
+            stdio: ["pipe", "pipe", "ignore", windows ? "pipe" : "ignore"],
             windowsHide: true,
           },
         ),
@@ -247,6 +251,7 @@ const make = Effect.fn("ManagedHost.make")(function* (config: ManagedHostConfig 
     let buffer = "";
     let settled = false;
     child.stdin?.on("error", () => {});
+    child.stdio[3]?.on("error", () => {});
     child.once("error", (cause) => {
       Deferred.doneUnsafe(ready, Exit.fail(new ManagedHostError({ reason: "spawn", cause })));
     });
@@ -340,23 +345,21 @@ const make = Effect.fn("ManagedHost.make")(function* (config: ManagedHostConfig 
           setState({ status: selected ? "stopped" : "disabled" });
           if (selected === null || options?.start === false) return null;
           return yield* restore(start()).pipe(
-            Effect.onExit((exit) =>
-              Exit.isSuccess(exit)
-                ? Effect.void
-                : Effect.gen(function* () {
-                    yield* stopOwned();
-                    executablePath = previous;
-                    setState({ status: previous ? "stopped" : "disabled" });
-                    if (previous && !Exit.hasInterrupts(exit) && options?.start !== false)
-                      yield* start().pipe(
-                        Effect.catch((error) =>
-                          Effect.gen(function* () {
-                            yield* stopOwned();
-                            setState({ status: "failed", reason: error.reason });
-                          }),
-                        ),
-                      );
-                  }),
+            Effect.onError((cause) =>
+              Effect.gen(function* () {
+                yield* stopOwned();
+                executablePath = previous;
+                setState({ status: previous ? "stopped" : "disabled" });
+                if (previous && !Cause.hasInterrupts(cause) && options?.start !== false)
+                  yield* start().pipe(
+                    Effect.catch((error) =>
+                      Effect.gen(function* () {
+                        yield* stopOwned();
+                        setState({ status: "failed", reason: error.reason });
+                      }),
+                    ),
+                  );
+              }),
             ),
           );
         }),

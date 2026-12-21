@@ -21,6 +21,9 @@ export class ComputerViewError extends Schema.TaggedError<ComputerViewError>()(
     return "The computer session is unavailable or expired.";
   }
 }
+// Never forward upstream socket errors with private connection details to a viewer.
+const transportError = () => new ComputerViewError({ reason: "transport" });
+
 export class ComputerViewHost extends Context.Service<
   ComputerViewHost,
   {
@@ -64,7 +67,7 @@ const make = Effect.gen(function* () {
     });
     const upstream = yield* Effect.try({
       try: () => entry.session.dial(),
-      catch: () => new ComputerViewError({ reason: "transport" }),
+      catch: transportError,
     });
     const output = yield* Queue.bounded<string | Uint8Array | null, ComputerViewError>(32);
     let pending = 0;
@@ -73,7 +76,7 @@ const make = Effect.gen(function* () {
       if (stopped) return;
       stopped = true;
       upstream.close(1000, "Computer session ended");
-      Queue.failCauseUnsafe(output, Cause.fail(new ComputerViewError({ reason: "transport" })));
+      Queue.failCauseUnsafe(output, Cause.fail(transportError()));
     };
     entry.stops.add(stop);
     const receive = (data: import("@effect/platform-node/NodeWS").RawData, binary: boolean) => {
@@ -108,11 +111,11 @@ const make = Effect.gen(function* () {
         return;
       }
       if (upstream.readyState !== WebSocket.CONNECTING) {
-        resume(Effect.fail(new ComputerViewError({ reason: "transport" })));
+        resume(Effect.fail(transportError()));
         return;
       }
       const opened = () => resume(Effect.void);
-      const failed = () => resume(Effect.fail(new ComputerViewError({ reason: "transport" })));
+      const failed = () => resume(Effect.fail(transportError()));
       upstream.once("open", opened);
       upstream.once("error", failed);
       upstream.once("close", failed);
@@ -121,54 +124,51 @@ const make = Effect.gen(function* () {
         upstream.off("error", failed);
         upstream.off("close", failed);
       });
-    }).pipe(
-      Effect.timeout("10 seconds"),
-      Effect.mapError(() => new ComputerViewError({ reason: "transport" })),
-    );
+    }).pipe(Effect.timeout("10 seconds"), Effect.mapError(transportError));
     return {
-      run: Effect.fn("ComputerViewGateway.stream")(
-        function* (socket: Socket.Socket, bufferedBytes: () => number) {
-          const reader = yield* socket.reader;
-          const writer = yield* socket.writer;
-          const check = Effect.tryPromise({
-            try: () => views.access(id, cookie),
-            catch: () => new ComputerViewError({ reason: "unavailable" }),
-          });
-          const send = Queue.take(output).pipe(
-            Effect.flatMap((value) =>
-              Effect.gen(function* () {
-                if (value === null || bufferedBytes() > 4 * 1024 * 1024)
-                  return yield* new ComputerViewError({ reason: "transport" });
-                yield* check;
-                pending -= typeof value === "string" ? Buffer.byteLength(value) : value.byteLength;
-                yield* writer.write(value);
-              }),
+      run: Effect.fn("ComputerViewGateway.stream")(function* (
+        socket: Socket.Socket,
+        bufferedBytes: () => number,
+      ) {
+        const reader = yield* socket.reader;
+        const writer = yield* socket.writer;
+        const check = Effect.tryPromise({
+          try: () => views.access(id, cookie),
+          catch: () => new ComputerViewError({ reason: "unavailable" }),
+        });
+        const send = Queue.take(output).pipe(
+          Effect.flatMap((value) =>
+            Effect.gen(function* () {
+              if (value === null || bufferedBytes() > 4 * 1024 * 1024)
+                return yield* transportError();
+              yield* check;
+              pending -= typeof value === "string" ? Buffer.byteLength(value) : value.byteLength;
+              yield* writer.write(value);
+            }),
+          ),
+        );
+        const input = reader.pull.pipe(
+          Effect.flatMap((chunks) =>
+            Effect.forEach(
+              chunks,
+              (chunk) =>
+                Effect.gen(function* () {
+                  yield* check;
+                  if (
+                    (typeof chunk === "string" ? Buffer.byteLength(chunk) : chunk.byteLength) >
+                      1024 * 1024 + 69 ||
+                    upstream.readyState !== WebSocket.OPEN ||
+                    upstream.bufferedAmount > 4 * 1024 * 1024
+                  )
+                    return yield* transportError();
+                  upstream.send(chunk);
+                }),
+              { discard: true },
             ),
-          );
-          const input = reader.pull.pipe(
-            Effect.flatMap((chunks) =>
-              Effect.forEach(
-                chunks,
-                (chunk) =>
-                  Effect.gen(function* () {
-                    yield* check;
-                    if (
-                      (typeof chunk === "string" ? Buffer.byteLength(chunk) : chunk.byteLength) >
-                        1024 * 1024 + 69 ||
-                      upstream.readyState !== WebSocket.OPEN ||
-                      upstream.bufferedAmount > 4 * 1024 * 1024
-                    )
-                      return yield* new ComputerViewError({ reason: "transport" });
-                    upstream.send(chunk);
-                  }),
-                { discard: true },
-              ),
-            ),
-          );
-          return yield* Effect.raceFirst(Effect.forever(send), Effect.forever(input));
-        },
-        Effect.mapError(() => new ComputerViewError({ reason: "transport" })),
-      ),
+          ),
+        );
+        return yield* Effect.raceFirst(Effect.forever(send), Effect.forever(input));
+      }, Effect.mapError(transportError)),
     };
   });
   const command = Effect.fn("ComputerViewGateway.command")(

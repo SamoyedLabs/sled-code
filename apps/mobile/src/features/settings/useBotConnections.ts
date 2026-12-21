@@ -25,7 +25,7 @@ export function useBotConnections(execute: BotConnectionExecute) {
       const result = await execute(request).catch(
         (): Awaited<ReturnType<BotConnectionExecute>> => ({
           ok: false,
-          error: gt("Could not update this connection. Refresh and try again."),
+          error: gt`Could not update this connection. Refresh and try again.`,
         }),
       );
       if (!result.ok) {
@@ -36,7 +36,7 @@ export function useBotConnections(execute: BotConnectionExecute) {
       const projected = botConnectionResult(next, request, result.value);
       if (!projected) {
         setError(
-          gt("This engine returned unsupported connection settings. Refresh before changing them."),
+          gt`This engine returned unsupported connection settings. Refresh before changing them.`,
         );
         success = false;
         break;

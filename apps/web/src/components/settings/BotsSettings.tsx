@@ -48,7 +48,7 @@ export function BotsSettings() {
             }}
             items={BOT_HOST_SETTINGS.map((item) => ({ value: item.id, label: item.navLabel }))}
           >
-            <SelectTrigger aria-label={gt("Bot settings section")}>
+            <SelectTrigger aria-label={gt`Bot settings section`}>
               <SelectValue />
             </SelectTrigger>
             <SelectPopup>
@@ -73,7 +73,7 @@ export function BotsSettings() {
                 label: item.label,
               }))}
             >
-              <SelectTrigger aria-label={gt("Bot settings computer")}>
+              <SelectTrigger aria-label={gt`Bot settings computer`}>
                 <SelectValue />
               </SelectTrigger>
               <SelectPopup>
@@ -144,7 +144,7 @@ function BotHostPreferences({
       host.refresh();
     });
     if (settled._tag === "Failure") {
-      setError(gt("Could not change bot hosting. Refresh and try again."));
+      setError(gt`Could not change bot hosting. Refresh and try again.`);
     }
     setBusy(false);
   };
@@ -172,10 +172,10 @@ function BotHostPreferences({
               </p>
               <p role="status" className="text-xs text-muted-foreground">
                 {host.isPending
-                  ? gt("Checking hosting…")
+                  ? gt`Checking hosting…`
                   : running
-                    ? gt("Hosting is running")
-                    : gt("Hosting: {value}", { value: host.data?.state ?? "unavailable" })}
+                    ? gt`Hosting is running`
+                    : gt`Hosting: ${{ value: host.data?.state ?? "unavailable" }}`}
               </p>
             </div>
             <Button
@@ -184,7 +184,7 @@ function BotHostPreferences({
               disabled={busy || host.isPending || (running ? !canStop : !canStart)}
               onClick={() => void change()}
             >
-              {busy ? gt("Updating…") : running ? gt("Stop hosting") : gt("Start hosting")}
+              {busy ? gt`Updating…` : running ? gt`Stop hosting` : gt`Start hosting`}
             </Button>
           </section>
         </SettingsGroup>
@@ -246,7 +246,7 @@ function BotHostPreferences({
               </T>
             </p>
             <Button variant="outline" disabled={busy || !canStart} onClick={() => void change()}>
-              {busy ? gt("Starting…") : gt("Start hosting")}
+              {busy ? gt`Starting…` : gt`Start hosting`}
             </Button>
           </div>
         )
@@ -294,8 +294,8 @@ function UnifiedBotPreferences({
               disabled={!agents.data?.length}
               items={agents.data?.map((agent) => ({ value: agent.id, label: agent.name })) ?? []}
             >
-              <SelectTrigger aria-label={gt("Bot preferences target")}>
-                <SelectValue placeholder={gt("Choose a bot")} />
+              <SelectTrigger aria-label={gt`Bot preferences target`}>
+                <SelectValue placeholder={gt`Choose a bot`} />
               </SelectTrigger>
               <SelectPopup>
                 {agents.data?.map((agent) => (
@@ -354,7 +354,7 @@ function UnifiedBotPreferences({
 function BotSettingsLoading() {
   const gt = useGT();
   return (
-    <div role="status" aria-label={gt("Loading bot settings")} className="space-y-4">
+    <div role="status" aria-label={gt`Loading bot settings`} className="space-y-4">
       <span className="sr-only">
         <T>Loading bot settings…</T>
       </span>

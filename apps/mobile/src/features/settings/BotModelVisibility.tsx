@@ -60,7 +60,7 @@ export function BotModelVisibility({
     if (result._tag === "Failure") setError(String(squashAtomCommandFailure(result)));
     else {
       const value = botModelVisibility(result.value, provider);
-      if (!value) setError(gt("This engine returned unsupported model visibility settings."));
+      if (!value) setError(gt`This engine returned unsupported model visibility settings.`);
       else {
         setSettings(value);
         setDraft(null);
@@ -76,7 +76,7 @@ export function BotModelVisibility({
         <T>Models shown in pickers</T>
       </Text>
       <Button
-        label={gt("Load model visibility")}
+        label={gt`Load model visibility`}
         tone="secondary"
         size="compact"
         disabled={!allowed || busy}
@@ -96,13 +96,13 @@ export function BotModelVisibility({
             </T>
           </Text>
           <AppTextInput
-            accessibilityLabel={gt("Filter bot models")}
+            accessibilityLabel={gt`Filter bot models`}
             value={search}
             onChangeText={(value) => {
               setSearch(value);
               setLimit(50);
             }}
-            placeholder={gt("Filter by name or model ID")}
+            placeholder={gt`Filter by name or model ID`}
             autoCapitalize="none"
             autoCorrect={false}
           />
@@ -115,7 +115,7 @@ export function BotModelVisibility({
                 </Text>
               </View>
               <ThemedSwitch
-                accessibilityLabel={gt("Show {name}", { name: model.name })}
+                accessibilityLabel={gt`Show ${{ name: model.name }}`}
                 value={selected.includes(model.id)}
                 disabled={!allowed || busy}
                 onValueChange={(checked) =>
@@ -133,7 +133,7 @@ export function BotModelVisibility({
           )}
           {filtered.length > limit && (
             <Button
-              label={gt("Show more models")}
+              label={gt`Show more models`}
               tone="secondary"
               size="compact"
               onPress={() => setLimit(limit + 50)}
@@ -141,19 +141,19 @@ export function BotModelVisibility({
           )}
           <View className="flex-row flex-wrap gap-2">
             <Button
-              label={gt("Save model visibility")}
+              label={gt`Save model visibility`}
               disabled={!allowed || busy || draft === null}
               onPress={() => void run(selected)}
             />
             <Button
-              label={gt("Restore host defaults")}
+              label={gt`Restore host defaults`}
               tone="secondary"
               disabled={!allowed || busy || !settings.changed}
               onPress={() => void run(null)}
             />
             {draft !== null && (
               <Button
-                label={gt("Discard selection")}
+                label={gt`Discard selection`}
                 tone="secondary"
                 disabled={busy}
                 onPress={() => setDraft(null)}

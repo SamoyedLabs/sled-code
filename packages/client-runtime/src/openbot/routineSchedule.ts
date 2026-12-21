@@ -1,4 +1,4 @@
-// @effect-diagnostics globalDate:off -- Pure civil-calendar and Intl schedule computation outside an Effect runtime.
+// oxlint-disable effecttsgo/global-date -- Pure civil-calendar and Intl schedule computation outside an Effect runtime.
 import * as Schema from "effect/Schema";
 import { OpenbotRoutineSchedule } from "@t3tools/contracts";
 type RoutineSchedule =
@@ -40,7 +40,7 @@ interface CronSpec {
 }
 
 /** A routine request the caller can correct. Other errors are faults. */
-// @effect-diagnostics-next-line extendsNativeError:off
+// oxlint-disable-next-line effecttsgo/extends-native-error -- Routine validation reports user-correctable errors to non-Effect callers.
 export class RoutineInputError extends Error {}
 
 export function validateStoredRoutineSchedule(schedule: RoutineSchedule, timezone: string): void {

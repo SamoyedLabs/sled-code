@@ -217,7 +217,7 @@ export function OpenbotThreadTabs(props: OpenbotThreadTabsProps) {
       if (settled._tag === "Success" && settled.value) {
         setRename(null);
         finished = true;
-      } else setRenameError(gt("The thread title could not be saved."));
+      } else setRenameError(gt`The thread title could not be saved.`);
     }
     if (refocus && finished)
       requestAnimationFrame(() =>
@@ -269,7 +269,7 @@ export function OpenbotThreadTabs(props: OpenbotThreadTabsProps) {
             <div
               ref={list}
               role="tablist"
-              aria-label={props.taskChats ? gt("Open task chats") : gt("Open threads")}
+              aria-label={props.taskChats ? gt`Open task chats` : gt`Open threads`}
               className="agent-threads-tabs ui-sliding-tabs"
             >
               <span
@@ -291,7 +291,7 @@ export function OpenbotThreadTabs(props: OpenbotThreadTabsProps) {
                             : -1
                         }
                         aria-selected={task.id === selectedId}
-                        aria-label={task.title || gt("New task")}
+                        aria-label={task.title || gt`New task`}
                         aria-keyshortcuts="Delete F2"
                         className="agent-threads-tab ui-sliding-tabs-trigger"
                         data-selected={task.id === selectedId ? "" : undefined}
@@ -306,12 +306,10 @@ export function OpenbotThreadTabs(props: OpenbotThreadTabsProps) {
                               : undefined
                         }
                         onDoubleClick={(event) => {
-                          if (
-                            !(
-                              event.target instanceof Element &&
-                              event.target.closest(".agent-threads-tab-close")
-                            )
-                          )
+                          if (!(
+                            event.target instanceof Element &&
+                            event.target.closest(".agent-threads-tab-close")
+                          ))
                             startRename(task.id);
                         }}
                         onAuxClick={(event) => {
@@ -385,10 +383,10 @@ export function OpenbotThreadTabs(props: OpenbotThreadTabsProps) {
                       <XIcon className="agent-threads-tab-x" />
                     </span>
                     <span className="agent-threads-tab-title" dir="auto">
-                      {task.title || gt("New task")}
+                      {task.title || gt`New task`}
                     </span>
                   </TooltipTrigger>
-                  <TooltipPopup>{task.title || gt("New task")}</TooltipPopup>
+                  <TooltipPopup>{task.title || gt`New task`}</TooltipPopup>
                 </Tooltip>
               ))}
             </div>
@@ -398,7 +396,7 @@ export function OpenbotThreadTabs(props: OpenbotThreadTabsProps) {
               <ContextMenu.Popup
                 className="ui-action-menu agent-threads-tab-menu"
                 ref={menuMotionRef(undefined)}
-                aria-label={gt("Thread actions")}
+                aria-label={gt`Thread actions`}
               >
                 <ContextMenu.Item
                   disabled={!focusedTask}
@@ -481,7 +479,7 @@ export function OpenbotThreadTabs(props: OpenbotThreadTabsProps) {
               }
             }}
             className="agent-threads-rename ui-input"
-            aria-label={gt("Thread title")}
+            aria-label={gt`Thread title`}
             maxLength={120}
             style={{ left: rename.left, width: rename.width }}
             value={rename.title}
@@ -556,7 +554,7 @@ export function OpenbotThreadTabs(props: OpenbotThreadTabsProps) {
               <>
                 <ChatIcon size={14} />
                 <span className="agent-threads-switcher-title">
-                  {active?.title ?? (props.taskChats ? gt("Choose task chat") : gt("Threads"))}
+                  {active?.title ?? (props.taskChats ? gt`Choose task chat` : gt`Threads`)}
                 </span>
                 <ChevronDown size={12} />
               </>
@@ -591,7 +589,7 @@ export function OpenbotThreadTabs(props: OpenbotThreadTabsProps) {
               }}
               disabled={task.state === "closed" && !props.onRestore}
             >
-              {task.title || gt("New task")}
+              {task.title || gt`New task`}
               {task.state === "closed" && (
                 <span>
                   <T>Archived</T>

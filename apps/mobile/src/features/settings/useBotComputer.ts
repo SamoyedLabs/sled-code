@@ -84,7 +84,7 @@ export function useBotComputer(actions: ComputerActions) {
     if (result._tag === "Failure" || !result.value) {
       setCapabilities(null);
       setSetup(null);
-      setError(gt("The computer request failed. Refresh host capabilities before retrying."));
+      setError(gt`The computer request failed. Refresh host capabilities before retrying.`);
     }
     lock.current = false;
     setBusy(false);
@@ -103,7 +103,7 @@ export function useBotComputer(actions: ComputerActions) {
     if (result._tag === "Success") {
       owned.current = result.value;
       setViewer(result.value);
-    } else setError(gt("The computer viewer could not start. Check host setup and retry."));
+    } else setError(gt`The computer viewer could not start. Check host setup and retry.`);
     lock.current = false;
     setBusy(false);
   };
@@ -116,7 +116,7 @@ export function useBotComputer(actions: ComputerActions) {
     if (result._tag === "Success") {
       owned.current = null;
       setViewer(null);
-    } else setError(gt("The viewer could not stop. Retry to close your session."));
+    } else setError(gt`The viewer could not stop. Retry to close your session.`);
     lock.current = false;
     setBusy(false);
   };

@@ -43,7 +43,7 @@ describe("Scribe composer capture", () => {
     const prepared = await capture.transcriber.prepare({ signal });
     const ownUri = capture.recorder.uri!;
     await capture.recorder.prepareToRecordAsync();
-    capture.recorder.record({ forDuration: 60 });
+    capture.recorder.record();
 
     native.audio();
     expect(native.startCapture).toHaveBeenCalledWith("stream");
@@ -62,7 +62,7 @@ describe("Scribe composer capture", () => {
     const prepared = await capture.transcriber.prepare({ signal: controller.signal });
     const ownUri = capture.recorder.uri!;
     await capture.recorder.prepareToRecordAsync();
-    capture.recorder.record({ forDuration: 60 });
+    capture.recorder.record();
     controller.abort();
 
     native.audio();

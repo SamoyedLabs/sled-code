@@ -47,7 +47,7 @@ export function BotConversationQueue({
       .filter((d) => d.status === "queued")
       .sort((a, b) => (a.position ?? 0) - (b.position ?? 0)) ?? [];
   return (
-    <section aria-label={gt("Bot queue")} className="space-y-3">
+    <section aria-label={gt`Bot queue`} className="space-y-3">
       <h3>
         <T>Queue</T>
       </h3>
@@ -158,7 +158,7 @@ export function BotConversationQueue({
                 </Button>
               ))}
               <Textarea
-                aria-label={gt("Edit queued message")}
+                aria-label={gt`Edit queued message`}
                 value={edit.text}
                 maxLength={100000}
                 disabled={disabled}

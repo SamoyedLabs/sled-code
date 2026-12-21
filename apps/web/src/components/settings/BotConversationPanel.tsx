@@ -306,7 +306,7 @@ function ConversationBody({
       : [],
   );
   const shownSections = c.hasOlder
-    ? [{ key: "", label: gt("Earlier messages"), start: 0 }, ...railSections]
+    ? [{ key: "", label: gt`Earlier messages`, start: 0 }, ...railSections]
     : railSections;
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Around-page navigation must reveal its original row after the new virtualized range commits, including a quote outside the mounted viewport.
@@ -347,7 +347,7 @@ function ConversationBody({
       taskId,
     );
     if (!source) {
-      setCopyError(gt("The quoted attachment is unavailable in this conversation."));
+      setCopyError(gt`The quoted attachment is unavailable in this conversation.`);
       return;
     }
     const settled = await settlePromise(async () => {
@@ -362,7 +362,7 @@ function ConversationBody({
     if (settled._tag === "Failure" && request === quoteRequest.current) {
       const cause = squashAtomCommandFailure(settled);
       setCopyError(
-        cause instanceof Error ? cause.message : gt("The quoted file could not be opened."),
+        cause instanceof Error ? cause.message : gt`The quoted file could not be opened.`,
       );
     }
   };
@@ -390,7 +390,7 @@ function ConversationBody({
       if (editor.current?.insertQuote(id, text)) {
         if (!botFileQuoteTarget(id)) c.setReply(id);
         setCopyError(null);
-      } else setCopyError(gt("This quote would exceed the message length limit."));
+      } else setCopyError(gt`This quote would exceed the message length limit.`);
     },
   };
   usePublishBotFileSelection(publishFileSelection, fileSelection);
@@ -407,7 +407,7 @@ function ConversationBody({
   return (
     <BotFileSelectionContext value={fileSelection}>
       <section
-        aria-label={gt("Bot conversation")}
+        aria-label={gt`Bot conversation`}
         className={cn("ob-chat", composerAccessory && "[--conversation-column-width:800px]!")}
         data-workspace={workspace || undefined}
       >
@@ -419,7 +419,7 @@ function ConversationBody({
             </button>
           )}
           <Menu>
-            <MenuTrigger className="ob-chat-action-button" aria-label={gt("Conversation actions")}>
+            <MenuTrigger className="ob-chat-action-button" aria-label={gt`Conversation actions`}>
               <MoreHorizontalIcon />
             </MenuTrigger>
             <MenuPopup className="ob-chat-menu" align="end">
@@ -618,7 +618,7 @@ function ConversationBody({
                               <button
                                 type="button"
                                 className="ob-chat-reply-quote"
-                                aria-label={gt("Show replied message")}
+                                aria-label={gt`Show replied message`}
                                 onClick={() => {
                                   const id = message.replyToMessageId;
                                   if (!id) return;
@@ -630,12 +630,12 @@ function ConversationBody({
                                 {(
                                   c.messages.find((m) => m.id === message.replyToMessageId) ??
                                   c.references[message.replyToMessageId]
-                                )?.text.slice(0, 200) ?? gt("Earlier message")}
+                                )?.text.slice(0, 200) ?? gt`Earlier message`}
                               </button>
                             )}
                             {!message.text && message.status === "streaming" && (
                               <BotTypingIndicator
-                                label={gt("{value} is typing", { value: agentName ?? "Bot" })}
+                                label={gt`${{ value: agentName ?? "Bot" }} is typing`}
                               />
                             )}
                             {message.text && (
@@ -695,12 +695,12 @@ function ConversationBody({
                       <div
                         className="ob-chat-message-actions"
                         role="toolbar"
-                        aria-label={gt("Message actions")}
+                        aria-label={gt`Message actions`}
                       >
                         <button
                           type="button"
                           className="ob-chat-action-button"
-                          aria-label={copiedId === message.id ? gt("Copied") : gt("Copy message")}
+                          aria-label={copiedId === message.id ? gt`Copied` : gt`Copy message`}
                           onClick={() => {
                             void writeTextToClipboard(
                               message.text,
@@ -710,7 +710,7 @@ function ConversationBody({
                                 setCopiedId(message.id);
                                 setCopyError(null);
                               },
-                              () => setCopyError(gt("Could not copy this message.")),
+                              () => setCopyError(gt`Could not copy this message.`),
                             );
                           }}
                         >
@@ -720,7 +720,7 @@ function ConversationBody({
                           <Menu>
                             <MenuTrigger
                               className="ob-chat-action-button"
-                              aria-label={gt("Add reaction")}
+                              aria-label={gt`Add reaction`}
                               disabled={disabled}
                             >
                               <MessageGlyph kind="reaction" />
@@ -730,7 +730,7 @@ function ConversationBody({
                                 {["👍", "👎", "❤️", "😂", "🎉", "😮"].map((emoji) => (
                                   <MenuItem
                                     key={emoji}
-                                    aria-label={gt("React {emoji}", { emoji })}
+                                    aria-label={gt`React ${{ emoji }}`}
                                     onClick={() =>
                                       void c.act({
                                         operation: "conversation.react",
@@ -745,7 +745,7 @@ function ConversationBody({
                                 ))}
                                 <MenuItem
                                   closeOnClick={false}
-                                  aria-label={gt("More emoji")}
+                                  aria-label={gt`More emoji`}
                                   onClick={() => setExpandedReactions(message.id)}
                                 >
                                   <PlusIcon />
@@ -756,7 +756,7 @@ function ConversationBody({
                                   {["🔥", "👏", "🙏", "🤔", "👀", "✅", "🚀", "💯"].map((emoji) => (
                                     <MenuItem
                                       key={emoji}
-                                      aria-label={gt("React {emoji}", { emoji })}
+                                      aria-label={gt`React ${{ emoji }}`}
                                       onClick={() =>
                                         void c.act({
                                           operation: "conversation.react",
@@ -789,7 +789,7 @@ function ConversationBody({
                         <button
                           type="button"
                           className="ob-chat-action-button"
-                          aria-label={gt("Reply")}
+                          aria-label={gt`Reply`}
                           disabled={disabled || Boolean(c.fileAttempt)}
                           onClick={() => {
                             c.setReply(message.id);
@@ -802,7 +802,7 @@ function ConversationBody({
                           <button
                             type="button"
                             className="ob-chat-action-button"
-                            aria-label={gt("Branch here")}
+                            aria-label={gt`Branch here`}
                             disabled={
                               disabled ||
                               message.status === "streaming" ||
@@ -816,7 +816,7 @@ function ConversationBody({
                         <Menu>
                           <MenuTrigger
                             className="ob-chat-action-button"
-                            aria-label={gt("More message actions")}
+                            aria-label={gt`More message actions`}
                           >
                             <MoreHorizontalIcon />
                           </MenuTrigger>
@@ -832,7 +832,7 @@ function ConversationBody({
                       </time>
                       {(message.status === "failed" || message.status === "interrupted") && (
                         <span className="ob-chat-message-status">
-                          {message.status === "failed" ? gt("Failed") : gt("Interrupted")}
+                          {message.status === "failed" ? gt`Failed` : gt`Interrupted`}
                         </span>
                       )}
                     </div>
@@ -850,11 +850,9 @@ function ConversationBody({
                     <SourceAgentAvatar agent={agent} size={32} />
                   </span>
                 )}
-                <div className="ob-live-message-author">{agentName ?? gt("Bot")}</div>
+                <div className="ob-live-message-author">{agentName ?? gt`Bot`}</div>
                 <div className="ob-chat-bubble-content">
-                  <BotTypingIndicator
-                    label={gt("{value} is typing", { value: agentName ?? "Bot" })}
-                  />
+                  <BotTypingIndicator label={gt`${{ value: agentName ?? "Bot" }} is typing`} />
                 </div>
               </li>
             )}
@@ -881,12 +879,12 @@ function ConversationBody({
                   </T>
                 </span>
                 <blockquote className="ob-chat-reply-quote">
-                  {replyMessage?.text.slice(0, 200) ?? gt("Earlier message")}
+                  {replyMessage?.text.slice(0, 200) ?? gt`Earlier message`}
                 </blockquote>
               </div>
               <button
                 type="button"
-                aria-label={gt("Cancel reply")}
+                aria-label={gt`Cancel reply`}
                 disabled={Boolean(c.fileAttempt)}
                 onClick={() => c.setReply(null)}
               >
@@ -955,7 +953,7 @@ function ConversationBody({
                 environmentId={environmentId}
                 hostId={hostId}
                 agentId={agentId}
-                placeholder={c.reply ? gt("Reply…") : gt("Message…")}
+                placeholder={c.reply ? gt`Reply…` : gt`Message…`}
                 disabled={c.busy || Boolean(c.fileAttempt) || voice.busy}
                 value={c.text}
                 attachments={selectedFiles.map((draft) => ({
@@ -992,7 +990,7 @@ function ConversationBody({
                   <BotComposerSend
                     stop={stop}
                     busy={c.busy && !stop}
-                    aria-label={stop ? gt("Stop turn") : gt("Send message")}
+                    aria-label={stop ? gt`Stop turn` : gt`Send message`}
                     onClick={stop ? stopTurn : undefined}
                     disabled={
                       stop
@@ -1009,7 +1007,7 @@ function ConversationBody({
               <Menu>
                 <MenuTrigger
                   render={<ComposerControl className="size-8 px-0" />}
-                  aria-label={gt("Add to message")}
+                  aria-label={gt`Add to message`}
                   disabled={c.busy || Boolean(c.fileAttempt) || voice.busy}
                 >
                   <PlusIcon />
@@ -1077,12 +1075,12 @@ function ConversationBody({
             <DialogHeader>
               <DialogTitle>
                 {detailsMessage
-                  ? gt("Message details")
+                  ? gt`Message details`
                   : panel === "files"
-                    ? gt("Choose uploaded files")
+                    ? gt`Choose uploaded files`
                     : panel === "thread"
-                      ? gt("Thread settings")
-                      : gt("Queue")}
+                      ? gt`Thread settings`
+                      : gt`Queue`}
               </DialogTitle>
             </DialogHeader>
             <DialogPanel>
@@ -1151,7 +1149,7 @@ function ConversationBody({
               {panel === "thread" && taskId && (
                 <div className="space-y-3">
                   <Input
-                    aria-label={gt("Thread title")}
+                    aria-label={gt`Thread title`}
                     maxLength={120}
                     value={title}
                     onChange={(event) => setTitle(event.target.value)}

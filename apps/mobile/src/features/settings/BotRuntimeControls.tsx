@@ -28,7 +28,7 @@ export function BotRuntimeControls({ environmentId }: { environmentId: Environme
   return (
     <View className="gap-3">
       <Button
-        label={expanded ? gt("Hide engine releases") : gt("Manage engine releases")}
+        label={expanded ? gt`Hide engine releases` : gt`Manage engine releases`}
         tone="secondary"
         onPress={() => setExpanded(!expanded)}
       />
@@ -78,7 +78,7 @@ function RuntimePanel({ environmentId }: { environmentId: EnvironmentId }) {
                   : await activate({ environmentId, input });
     });
     if (settled._tag === "Failure") {
-      setError(gt("Could not finish the engine update. Refresh and try again."));
+      setError(gt`Could not finish the engine update. Refresh and try again.`);
     } else if (settled.value?._tag === "Failure") {
       setError(String(squashAtomCommandFailure(settled.value)));
     }
@@ -98,23 +98,23 @@ function RuntimePanel({ environmentId }: { environmentId: EnvironmentId }) {
         {busy
           ? actionStatus[busy]
           : query.isPending
-            ? gt("Loading engine releases…")
+            ? gt`Loading engine releases…`
             : status?.installation?.active
-              ? gt("Active: {version}", { version: status.installation.active.version })
-              : gt("No managed release is active.")}
+              ? gt`Active: ${{ version: status.installation.active.version }}`
+              : gt`No managed release is active.`}
       </Text>
       <View className="flex-row flex-wrap gap-2">
         <Button
-          label={gt("Check supported release")}
+          label={gt`Check supported release`}
           disabled={busy !== null || !status || !canCheck}
           onPress={() => void act("supported")}
         />
         <Button
-          label={gt("Check latest release")}
+          label={gt`Check latest release`}
           disabled={busy !== null || !status || !canCheck}
           onPress={() => void act("latest")}
         />
-        <Button label={gt("Refresh releases")} disabled={busy !== null} onPress={query.refresh} />
+        <Button label={gt`Refresh releases`} disabled={busy !== null} onPress={query.refresh} />
       </View>
       {release && asset && (
         <View className="gap-2">
@@ -127,14 +127,14 @@ function RuntimePanel({ environmentId }: { environmentId: EnvironmentId }) {
             </Text>
           )}
           <Button
-            label={gt("Download release")}
+            label={gt`Download release`}
             disabled={busy !== null || !canCheck}
             onPress={() =>
               void act("download", { version: release.version, platform: asset.platform })
             }
           />
           <Button
-            label={gt("Install downloaded release")}
+            label={gt`Install downloaded release`}
             disabled={
               busy !== null ||
               platform === "win32-x64" ||
@@ -158,11 +158,11 @@ function RuntimePanel({ environmentId }: { environmentId: EnvironmentId }) {
           <Text>
             {entry.version}
             {status?.installation?.active?.sha256 === entry.sha256
-              ? gt(" · active")
-              : gt(" · installed")}
+              ? gt` · active`
+              : gt` · installed`}
           </Text>
           <Button
-            label={gt("Activate {version}", { version: entry.version })}
+            label={gt`Activate ${{ version: entry.version }}`}
             disabled={
               busy !== null ||
               !canActivate ||
@@ -186,7 +186,7 @@ function RuntimePanel({ environmentId }: { environmentId: EnvironmentId }) {
       )}
       {status?.installation?.previous && (
         <Button
-          label={gt("Roll back to {version}", { version: status.installation.previous.version })}
+          label={gt`Roll back to ${{ version: status.installation.previous.version }}`}
           disabled={busy !== null || !canRollback || !status.activationAllowed}
           onPress={() => void act("rollback")}
         />

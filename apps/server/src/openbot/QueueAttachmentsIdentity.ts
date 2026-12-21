@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off -- Exact released producer receipt identity.
+// oxlint-disable effecttsgo/node-builtin-import -- Exact released producer receipt identity.
 import * as NodeCrypto from "node:crypto";
 import type { QueueAttachmentEdit } from "@t3tools/contracts/openbot-queue-attachments";
 export function queueAttachmentRequestHash(input: QueueAttachmentEdit, principal: string): string {

@@ -111,7 +111,7 @@ export function DiscordAccess(props: {
     });
     if (settled._tag === "Failure") {
       const cause = squashAtomCommandFailure(settled);
-      setError(cause instanceof Error ? cause.message : gt("Could not read roles."));
+      setError(cause instanceof Error ? cause.message : gt`Could not read roles.`);
     }
     setBusy(false);
   };
@@ -134,7 +134,7 @@ export function DiscordAccess(props: {
                     ? held.length
                       ? held.map((role) => role.name).join(", ")
                       : t("connector.discord.accessEveryone")
-                    : gt("Reading access…")
+                    : gt`Reading access…`
               }
             >
               {supported && (
@@ -182,7 +182,7 @@ export function DiscordAccess(props: {
           });
           if (settled._tag === "Failure") {
             const cause = squashAtomCommandFailure(settled);
-            setError(cause instanceof Error ? cause.message : gt("Could not save Discord access."));
+            setError(cause instanceof Error ? cause.message : gt`Could not save Discord access.`);
           }
           setBusy(false);
         }}

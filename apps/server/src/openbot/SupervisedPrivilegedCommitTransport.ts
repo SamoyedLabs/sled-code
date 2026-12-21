@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off -- private inherited process channel, never HTTP/WS.
+// oxlint-disable effecttsgo/node-builtin-import -- private inherited process channel, never HTTP/WS.
 import type * as NodeChildProcess from "node:child_process";
 import * as NodeStream from "node:stream";
 import type { DurablePrivilegedCommitAuthority } from "./DurablePrivilegedCommitAuthority.ts";

@@ -38,11 +38,11 @@ export function BotAgentImport({
       file.write(instruction.text);
       await Sharing.shareAsync(file.uri, {
         mimeType: "text/markdown",
-        dialogTitle: gt("Save {label} export instructions", { label: instruction.label }),
+        dialogTitle: gt`Save ${{ label: instruction.label }} export instructions`,
       });
     })()
       .catch(() => {
-        setShareNotice(gt("Could not open sharing. You can read the instructions below."));
+        setShareNotice(gt`Could not open sharing. You can read the instructions below.`);
       })
       .finally(() => {
         try {
@@ -68,13 +68,13 @@ export function BotAgentImport({
       {IMPORT_INSTRUCTIONS.map((instruction) => (
         <View key={instruction.id} className="gap-2">
           <Button
-            label={gt("Read {label} export instructions", { label: instruction.label })}
+            label={gt`Read ${{ label: instruction.label }} export instructions`}
             onPress={() =>
               setInstructionId(instructionId === instruction.id ? null : instruction.id)
             }
           />
           <Button
-            label={gt("Save {label} instructions", { label: instruction.label })}
+            label={gt`Save ${{ label: instruction.label }} instructions`}
             disabled={sharing}
             onPress={() => void saveInstruction(instruction)}
           />
@@ -89,12 +89,12 @@ export function BotAgentImport({
         </T>
       </Text>
       <Button
-        label={gt("Recover / refresh import")}
+        label={gt`Recover / refresh import`}
         disabled={s.busy}
         onPress={() => void c.refresh()}
       />
       <Button
-        label={gt("Choose ZIP (up to 100 MiB)")}
+        label={gt`Choose ZIP (up to 100 MiB)`}
         disabled={s.busy || s.uncertain || (!!s.receipt && s.receipt.state !== "discarded")}
         onPress={() => {
           void chooseArchive()
@@ -127,7 +127,7 @@ export function BotAgentImport({
               <Text>
                 {s.keys.includes(agent.key) ? "✓ " : "○ "}
                 {agent.name}
-                {agent.nameExists ? gt(" (name already exists)") : ""}
+                {agent.nameExists ? gt` (name already exists)` : ""}
               </Text>
               <Text>{agent.description}</Text>
               <Text>
@@ -172,12 +172,12 @@ export function BotAgentImport({
             </T>
           </Text>
           <Button
-            label={gt("Import selected into {destination}", { destination })}
+            label={gt`Import selected into ${{ destination }}`}
             disabled={locked || !s.keys.length}
             onPress={() => void c.apply(Intl.DateTimeFormat().resolvedOptions().timeZone)}
           />
           <Button
-            label={s.receipt.state === "complete" ? gt("Dismiss result") : gt("Discard archive")}
+            label={s.receipt.state === "complete" ? gt`Dismiss result` : gt`Discard archive`}
             disabled={s.busy || s.uncertain || !["staged", "complete"].includes(s.receipt.state)}
             onPress={() => void c.discard()}
           />

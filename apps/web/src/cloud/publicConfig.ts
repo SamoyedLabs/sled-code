@@ -6,6 +6,8 @@ import { normalizeSecureRelayUrl } from "@t3tools/shared/relayUrl";
 import * as Schema from "effect/Schema";
 import { savedPersonalRelayUrl } from "./personalRelay";
 
+import { isHostedStaticApp } from "../hostedPairing";
+
 export class CloudPublicConfigMissingError extends Schema.TaggedError<CloudPublicConfigMissingError>()(
   "CloudPublicConfigMissingError",
   {
@@ -41,15 +43,25 @@ function normalizeSecureUrl(value: string): string | null {
   }
 }
 
+function resolveConnectConfig() {
+  const clerkPublishableKey = trimNonEmpty(import.meta.env.VITE_CLERK_PUBLISHABLE_KEY);
+  const clerkJwtTemplate = trimNonEmpty(import.meta.env.VITE_CLERK_JWT_TEMPLATE);
+  const relayUrl = trimNonEmpty(import.meta.env.VITE_T3CODE_RELAY_URL);
+
+  // Keep each deployment's Clerk identity and relay together, even with a partial override.
+  if (!clerkPublishableKey && !clerkJwtTemplate && !relayUrl && typeof window !== "undefined") {
+    const bundled = window.desktopBridge?.connectConfig;
+    if (bundled) return bundled;
+  }
+  return { clerkPublishableKey, clerkJwtTemplate, relayUrl };
+}
+
 export function resolveCloudPublicConfig(): CloudPublicConfig {
+  const { clerkPublishableKey, clerkJwtTemplate, relayUrl } = resolveConnectConfig();
   return {
-    clerkPublishableKey: trimNonEmpty(
-      import.meta.env.VITE_CLERK_PUBLISHABLE_KEY as string | undefined,
-    ),
-    clerkJwtTemplate: trimNonEmpty(import.meta.env.VITE_CLERK_JWT_TEMPLATE as string | undefined),
-    relayUrl:
-      savedPersonalRelayUrl() ??
-      normalizeSecureRelayUrl((import.meta.env.VITE_T3CODE_RELAY_URL as string | undefined) ?? ""),
+    clerkPublishableKey,
+    clerkJwtTemplate,
+    relayUrl: savedPersonalRelayUrl() ?? normalizeSecureRelayUrl(relayUrl ?? ""),
     relayTracing: {
       tracesUrl: normalizeSecureUrl(
         (import.meta.env.VITE_RELAY_OTLP_TRACES_URL as string | undefined) ?? "",
@@ -63,12 +75,19 @@ export function resolveCloudPublicConfig(): CloudPublicConfig {
 }
 
 let desktopRelayTelemetry: boolean | null = null;
+let serverRelayTelemetry: boolean | null = null;
 
-/** Whether relay spans may be exported now; the desktop host may not know yet at startup. */
+export function setServerRelayTelemetry(allowed: boolean | null): void {
+  serverRelayTelemetry = allowed;
+}
+
 export function relayTelemetryEnabled(): boolean | null {
-  if (typeof window === "undefined" || !window.desktopBridge) return true;
-  desktopRelayTelemetry ??= window.desktopBridge.getRelayTelemetryEnabled();
-  return desktopRelayTelemetry;
+  if (typeof window === "undefined") return true;
+  if (window.desktopBridge) {
+    desktopRelayTelemetry ??= window.desktopBridge.getRelayTelemetryEnabled();
+    return desktopRelayTelemetry;
+  }
+  return serverRelayTelemetry ?? (isHostedStaticApp() ? true : null);
 }
 
 export function resolveRelayTracingConfig() {
@@ -86,9 +105,8 @@ export function resolveRelayTracingConfig() {
     : null;
 }
 
-export function hasCloudPublicConfig(): boolean {
-  const config = resolveCloudPublicConfig();
-  if (!config.clerkPublishableKey || !config.clerkJwtTemplate) {
+export function hasCloudPublicConfig(config = resolveCloudPublicConfig()): boolean {
+  if (!config.clerkPublishableKey || !config.clerkJwtTemplate || !config.relayUrl) {
     return false;
   }
 

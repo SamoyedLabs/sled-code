@@ -1,4 +1,4 @@
-// @effect-diagnostics-next-line nodeBuiltinImport:off -- Effect Crypto does not expose the HMAC required by coturn's REST credential format.
+// oxlint-disable-next-line effecttsgo/node-builtin-import -- Effect Crypto does not expose the HMAC required by coturn's REST credential format.
 import * as NodeCrypto from "node:crypto";
 import {
   isRemoteDesktopTurnUrl,

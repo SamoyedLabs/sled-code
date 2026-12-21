@@ -50,7 +50,7 @@ export function BotSettings({
           <View className="gap-2 rounded border p-3" key={form.id}>
             <Text accessibilityRole="header">{form.label}</Text>
             <Button
-              label={gt("Refresh")}
+              label={gt`Refresh`}
               disabled={c.busy || !read || !actions.can(read)}
               onPress={() => {
                 void c.run(form.read, form.agent && agentId ? { agentId } : {}).then((result) => {
@@ -101,7 +101,7 @@ export function BotSettings({
                 );
               })}
             <Button
-              label={gt("Save")}
+              label={gt`Save`}
               disabled={c.busy || value === undefined || !save || !actions.can(save)}
               onPress={() => {
                 void c.run(form.update, body);

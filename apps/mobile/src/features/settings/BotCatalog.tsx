@@ -28,9 +28,9 @@ export function BotCatalog({ actions }: { actions: CatalogActions }) {
   const showMore = Math.max(entryCount, installedCount) > visible;
   const install = selected ? registryInstall(selected, agentId, distribution, name) : null;
   const mutate = (request: OpenbotCatalogAdminRequest) =>
-    Alert.alert(gt("Registry change on selected host"), registryConfirmation(request), [
-      { text: gt("Cancel"), style: "cancel" },
-      { text: gt("Confirm"), onPress: () => void catalog.run(request) },
+    Alert.alert(gt`Registry change on selected host`, registryConfirmation(request), [
+      { text: gt`Cancel`, style: "cancel" },
+      { text: gt`Confirm`, onPress: () => void catalog.run(request) },
     ]);
   return (
     <View className="gap-3">
@@ -47,13 +47,13 @@ export function BotCatalog({ actions }: { actions: CatalogActions }) {
         <T>Search registry</T>
       </Text>
       <AppTextInput
-        accessibilityLabel={gt("Search registry")}
+        accessibilityLabel={gt`Search registry`}
         value={query}
         maxLength={256}
         onChangeText={setQuery}
       />
       <Button
-        label={gt("Search registry")}
+        label={gt`Search registry`}
         disabled={catalog.busy || !actions.can({ operation: "registry.search", query })}
         onPress={() => {
           setSelected(null);
@@ -62,12 +62,12 @@ export function BotCatalog({ actions }: { actions: CatalogActions }) {
         }}
       />
       <Button
-        label={gt("Refresh host status")}
+        label={gt`Refresh host status`}
         disabled={catalog.busy || !actions.can({ operation: "registry.status" })}
         onPress={() => void catalog.run({ operation: "registry.status" })}
       />
       <Button
-        label={gt("Refresh installed agents")}
+        label={gt`Refresh installed agents`}
         disabled={catalog.busy || !actions.can({ operation: "registry.installed" })}
         onPress={() => void catalog.run({ operation: "registry.installed" })}
       />
@@ -85,7 +85,7 @@ export function BotCatalog({ actions }: { actions: CatalogActions }) {
           </Text>
           {item.state === "installing" && (
             <Button
-              label={gt("Cancel {registryId}", { registryId: item.registryId })}
+              label={gt`Cancel ${{ registryId: item.registryId }}`}
               disabled={
                 catalog.busy ||
                 catalog.uncertain ||
@@ -107,7 +107,7 @@ export function BotCatalog({ actions }: { actions: CatalogActions }) {
             {item.registryId} · {item.customAgentId} · v{item.version} · {item.distribution}
           </Text>
           <Button
-            label={gt("Remove {registryId}", { registryId: item.registryId })}
+            label={gt`Remove ${{ registryId: item.registryId }}`}
             tone="danger"
             disabled={
               catalog.busy ||
@@ -137,7 +137,7 @@ export function BotCatalog({ actions }: { actions: CatalogActions }) {
             </T>
           </Text>
           <Button
-            label={gt("Select {name}", { name: entry.name })}
+            label={gt`Select ${{ name: entry.name }}`}
             disabled={catalog.busy}
             onPress={() => {
               setSelected(entry);
@@ -149,7 +149,7 @@ export function BotCatalog({ actions }: { actions: CatalogActions }) {
         </View>
       ))}
       {showMore && (
-        <Button label={gt("Show more registry entries")} onPress={() => setVisible(visible + 40)} />
+        <Button label={gt`Show more registry entries`} onPress={() => setVisible(visible + 40)} />
       )}
       {selected && (
         <View className="gap-2">
@@ -162,7 +162,7 @@ export function BotCatalog({ actions }: { actions: CatalogActions }) {
             <T>Custom provider ID</T>
           </Text>
           <AppTextInput
-            accessibilityLabel={gt("Custom provider ID")}
+            accessibilityLabel={gt`Custom provider ID`}
             value={agentId}
             maxLength={40}
             editable={!selected.customAgentId && !catalog.busy}
@@ -172,13 +172,13 @@ export function BotCatalog({ actions }: { actions: CatalogActions }) {
             <T>Provider name</T>
           </Text>
           <AppTextInput
-            accessibilityLabel={gt("Provider name")}
+            accessibilityLabel={gt`Provider name`}
             value={name}
             maxLength={80}
             onChangeText={setName}
           />
           <Picker
-            label={gt("Installation distribution")}
+            label={gt`Installation distribution`}
             value={distribution}
             options={selected.distributions.map((id) => ({ id, name: id }))}
             disabled={catalog.busy}
@@ -191,7 +191,7 @@ export function BotCatalog({ actions }: { actions: CatalogActions }) {
             </T>
           </Text>
           <Button
-            label={gt("Confirm install or update")}
+            label={gt`Confirm install or update`}
             disabled={
               !install ||
               catalog.busy ||

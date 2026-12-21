@@ -29,7 +29,7 @@ export function BotConnections(props: { environmentId: EnvironmentId; hostId: st
   return (
     <View className="gap-3">
       <Button
-        label={expanded ? gt("Close connected tools") : gt("Connected tools")}
+        label={expanded ? gt`Close connected tools` : gt`Connected tools`}
         onPress={() => setExpanded(!expanded)}
       />
       {expanded && <ConnectionsPanel key={`${props.environmentId}:${props.hostId}`} {...props} />}
@@ -48,7 +48,7 @@ function ConnectionsPanel({
   const admin = useAtomCommand(openbot.adminToHost, { reportFailure: false });
   const controller = useBotConnections(async (request) => {
     if (!allowed)
-      return { ok: false, error: gt("Settings permission is required to manage connected tools.") };
+      return { ok: false, error: gt`Settings permission is required to manage connected tools.` };
     const result = await admin({ environmentId, input: { hostId, request } });
     return result._tag === "Failure"
       ? { ok: false, error: String(squashAtomCommandFailure(result)) }
@@ -58,7 +58,7 @@ function ConnectionsPanel({
   return (
     <View className="gap-4">
       <Picker
-        label={gt("Connection type")}
+        label={gt`Connection type`}
         value={selected}
         options={choices}
         disabled={controller.busy}

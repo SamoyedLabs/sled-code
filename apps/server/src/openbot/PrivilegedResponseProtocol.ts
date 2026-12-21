@@ -10,6 +10,8 @@ export class PrivilegedResponseUnavailable extends Schema.TaggedError<Privileged
   "PrivilegedResponseUnavailable",
   {},
 ) {}
+// The signed request may contain credentials or approval replies.
+const unavailable = () => new PrivilegedResponseUnavailable({});
 
 const paths = {
   "privilegedResponse.context": "/v1/sled/privileged-responses/context",
@@ -29,23 +31,20 @@ export const dispatch = Effect.fn("OpenbotPrivilegedResponse.dispatch")(function
     readonly post: (path: string, body: string) => Effect.Effect<unknown, E>;
   },
 ) {
-  if (!ports.capabilities.has(PRIVILEGED_RESPONSE_CAPABILITY))
-    return yield* new PrivilegedResponseUnavailable({});
+  if (!ports.capabilities.has(PRIVILEGED_RESPONSE_CAPABILITY)) return yield* unavailable();
   const parsed = decodeRequest(input, {
     onExcessProperty: "error",
   });
-  if (parsed._tag === "None") return yield* new PrivilegedResponseUnavailable({});
+  if (parsed._tag === "None") return yield* unavailable();
   const request = parsed.value;
-  yield* ports.authorize().pipe(Effect.mapError(() => new PrivilegedResponseUnavailable({})));
+  yield* ports.authorize().pipe(Effect.mapError(unavailable));
   // Serialize once: the dedicated transport signs and sends these exact UTF8 bytes.
-  const body = yield* encodeRequest(request).pipe(
-    Effect.mapError(() => new PrivilegedResponseUnavailable({})),
-  );
+  const body = yield* encodeRequest(request).pipe(Effect.mapError(unavailable));
   const result = yield* ports
     .post(paths[request.operation], body)
-    .pipe(Effect.mapError(() => new PrivilegedResponseUnavailable({})));
+    .pipe(Effect.mapError(unavailable));
   const decoded = decodeResult(result);
   if (decoded._tag === "None" || ("nonce" in request && decoded.value.nonce !== request.nonce))
-    return yield* new PrivilegedResponseUnavailable({});
+    return yield* unavailable();
   return decoded.value;
 });

@@ -14,7 +14,6 @@ import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as DateTime from "effect/DateTime";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
-import * as Exit from "effect/Exit";
 import * as Layer from "effect/Layer";
 import * as Queue from "effect/Queue";
 import * as Scope from "effect/Scope";
@@ -263,9 +262,7 @@ const make = Effect.gen(function* () {
           return yield* new RemoteDesktopError({ reason: "transport" });
         return reply;
       });
-      return yield* operation.pipe(
-        Effect.onExit((exit) => (Exit.isFailure(exit) ? close(session) : Effect.void)),
-      );
+      return yield* operation.pipe(Effect.onError(() => close(session)));
     }),
     restart: Effect.fn("RemoteDesktop.restart")(function* (owner, input) {
       const session = yield* find(owner, input.sessionId);
@@ -322,7 +319,7 @@ const make = Effect.gen(function* () {
             session.connectivityExpiresAt = connectivityExpiresAt;
             yield* Queue.offer(session.renewals, undefined);
             return reply;
-          }).pipe(Effect.onExit((exit) => (Exit.isFailure(exit) ? close(session) : Effect.void)));
+          }).pipe(Effect.onError(() => close(session)));
         }),
       );
     }),

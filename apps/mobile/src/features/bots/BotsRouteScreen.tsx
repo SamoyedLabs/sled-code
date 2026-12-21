@@ -318,7 +318,7 @@ function BotsRouteScreen({
   const scopedHome = environmentId !== undefined && categoryLabel === undefined;
   return (
     <SettingsScreen
-      title={categoryLabel ?? (environmentId ? gt("Server settings") : gt("Bots"))}
+      title={categoryLabel ?? (environmentId ? gt`Server settings` : gt`Bots`)}
       menus={environmentId ? undefined : [environmentMenu]}
     >
       <ScreenScrollView
@@ -332,7 +332,7 @@ function BotsRouteScreen({
               <T>Persistent teammates for ongoing responsibilities, tasks, and coding work.</T>
             </Text>
             <Button
-              label={workspace ? gt("Bot hosting and providers") : gt("Open bot workspace")}
+              label={workspace ? gt`Bot hosting and providers` : gt`Open bot workspace`}
               tone="secondary"
               onPress={() => navigation.navigate(workspace ? "SettingsBots" : "Bots")}
             />
@@ -371,10 +371,10 @@ function BotsRouteScreen({
         {targets.length === 0 && (
           <Text>
             {environmentId
-              ? gt("Reconnect this computer to manage its bots.")
+              ? gt`Reconnect this computer to manage its bots.`
               : availableTargets.length === 0
-                ? gt("Connect an environment to manage its bots.")
-                : gt("No environments match these filters.")}
+                ? gt`Connect an environment to manage its bots.`
+                : gt`No environments match these filters.`}
           </Text>
         )}
       </ScreenScrollView>
@@ -408,7 +408,7 @@ function BotEnvironment({
         input: {
           name: "permission check",
           description: "",
-          initialMessage: gt("permission check"),
+          initialMessage: gt`permission check`,
         },
       },
     }),
@@ -449,18 +449,16 @@ function BotEnvironment({
             )}
             <Text accessibilityLiveRegion="polite">
               {host.isPending
-                ? gt("Checking bot hosting…")
+                ? gt`Checking bot hosting…`
                 : state === "ready"
-                  ? gt("Bot hosting is running")
+                  ? gt`Bot hosting is running`
                   : state === "disabled"
-                    ? gt("Bot hosting is not configured on this computer")
+                    ? gt`Bot hosting is not configured on this computer`
                     : state === "starting"
-                      ? gt("Enabling bot hosting…")
+                      ? gt`Enabling bot hosting…`
                       : state === "failed"
-                        ? gt("Bot hosting failed: {value}", {
-                            value: host.data?.reason ?? "unknown",
-                          })
-                        : gt("Bot hosting is off")}
+                        ? gt`Bot hosting failed: ${{ value: host.data?.reason ?? "unknown" }}`
+                        : gt`Bot hosting is off`}
             </Text>
             {(error || host.error || agents.error) && (
               <Text accessibilityRole="alert" className="text-danger">
@@ -469,7 +467,7 @@ function BotEnvironment({
             )}
             <View className="flex-row flex-wrap gap-2">
               <Button
-                label={gt("Refresh")}
+                label={gt`Refresh`}
                 size="compact"
                 disabled={engineBusy !== null}
                 onPress={() => {
@@ -481,10 +479,10 @@ function BotEnvironment({
                 <Button
                   label={
                     engineBusy === "start"
-                      ? gt("Enabling…")
+                      ? gt`Enabling…`
                       : host.data?.desiredRunning && state !== "ready"
-                        ? gt("Retry bot hosting")
-                        : gt("Enable bot hosting")
+                        ? gt`Retry bot hosting`
+                        : gt`Enable bot hosting`
                   }
                   size="compact"
                   disabled={
@@ -499,7 +497,7 @@ function BotEnvironment({
               )}
               {!workspace && state && (state !== "disabled" || host.data?.desiredRunning) && (
                 <Button
-                  label={engineBusy === "stop" ? gt("Disabling…") : gt("Disable bot hosting")}
+                  label={engineBusy === "stop" ? gt`Disabling…` : gt`Disable bot hosting`}
                   size="compact"
                   disabled={!canManage || engineBusy === "stop"}
                   onPress={() => void act("stop")}
@@ -522,7 +520,7 @@ function BotEnvironment({
             {!workspace && (
               <>
                 <Button
-                  label={gt("Connect to another computer")}
+                  label={gt`Connect to another computer`}
                   tone="secondary"
                   onPress={() => navigation.navigate("Connections")}
                 />
@@ -570,8 +568,8 @@ function BotEnvironment({
           <Text accessibilityRole={host.error ? "alert" : "status"}>
             {host.error ??
               (host.isPending
-                ? gt("Checking bot hosting…")
-                : gt("Enable bot hosting in General to continue."))}
+                ? gt`Checking bot hosting…`
+                : gt`Enable bot hosting in General to continue.`)}
           </Text>
         )}
         {workspace && (
@@ -583,12 +581,12 @@ function BotEnvironment({
                 tone={view === value ? "primary" : "secondary"}
                 label={
                   value === "bots"
-                    ? gt("Bots")
+                    ? gt`Bots`
                     : value === "approvals"
-                      ? gt("Needs attention")
+                      ? gt`Needs attention`
                       : value === "channels"
-                        ? gt("Channels")
-                        : gt("Workflows")
+                        ? gt`Channels`
+                        : gt`Workflows`
                 }
                 onPress={() => setView(value)}
               />
@@ -641,7 +639,7 @@ function BotEnvironment({
               <BotHostAgentDefaults environmentId={environmentId} hostId={host.data.hostId} />
               <BotHostLearning environmentId={environmentId} hostId={host.data.hostId} />
               <Button
-                label={gt("Provider setup")}
+                label={gt`Provider setup`}
                 tone="secondary"
                 onPress={() => {
                   if (host.data?.hostId)
@@ -656,7 +654,7 @@ function BotEnvironment({
         {workspace && view === "bots" && state === "ready" && (
           <>
             <Button
-              label={gt("Create bot")}
+              label={gt`Create bot`}
               icon="plus"
               size="compact"
               disabled={!canCreate || !host.data?.hostId}
@@ -731,7 +729,7 @@ export function SettingsBotNewRouteScreen({
         input: {
           name: "permission check",
           description: "",
-          initialMessage: gt("permission check"),
+          initialMessage: gt`permission check`,
         },
       },
     }),
@@ -760,7 +758,7 @@ export function SettingsBotNewRouteScreen({
     setBusy(false);
   };
   return (
-    <SettingsScreen title={gt("Create bot")}>
+    <SettingsScreen title={gt`Create bot`}>
       <ScreenScrollView
         keyboardShouldPersistTaps="handled"
         contentInsetAdjustmentBehavior="automatic"
@@ -770,7 +768,7 @@ export function SettingsBotNewRouteScreen({
           <T>Name</T>
         </Text>
         <AppTextInput
-          accessibilityLabel={gt("Bot name")}
+          accessibilityLabel={gt`Bot name`}
           defaultValue=""
           onChangeText={setName}
           maxLength={80}
@@ -780,7 +778,7 @@ export function SettingsBotNewRouteScreen({
           <T>Responsibility and instructions</T>
         </Text>
         <AppTextInput
-          accessibilityLabel={gt("Responsibility and instructions")}
+          accessibilityLabel={gt`Responsibility and instructions`}
           defaultValue=""
           onChangeText={setInstructions}
           maxLength={2000}
@@ -802,14 +800,14 @@ export function SettingsBotNewRouteScreen({
           </T>
         </Text>
         <Button
-          label={gt("Provider setup")}
+          label={gt`Provider setup`}
           tone="secondary"
           onPress={() =>
             navigation.navigate("SettingsBotProviders", { environmentId, hostId: expectedHostId })
           }
         />
         <Button
-          label={gt("Refresh providers")}
+          label={gt`Refresh providers`}
           tone="text"
           onPress={() => {
             modelsQuery.refresh();
@@ -820,7 +818,7 @@ export function SettingsBotNewRouteScreen({
           <Text accessibilityRole="alert" className="text-danger">
             {modelsQuery.error ??
               statusQuery.error ??
-              gt("The bot engine changed. Reopen this form before creating a bot.")}
+              gt`The bot engine changed. Reopen this form before creating a bot.`}
           </Text>
         )}
         {error && (
@@ -829,7 +827,7 @@ export function SettingsBotNewRouteScreen({
           </Text>
         )}
         <Button
-          label={gt("Create bot")}
+          label={gt`Create bot`}
           loading={busy}
           disabled={
             !canAdmin ||
@@ -932,9 +930,9 @@ export function BotDetail({
   };
   const deleteBot = () =>
     Dialog.confirm({
-      title: gt("Delete bot?"),
-      message: gt("This deletes the bot and its conversations."),
-      confirmText: gt("Delete bot"),
+      title: gt`Delete bot?`,
+      message: gt`This deletes the bot and its conversations.`,
+      confirmText: gt`Delete bot`,
       destructive: true,
       onConfirm: () => {
         void (async () => {
@@ -964,8 +962,8 @@ export function BotDetail({
           <Text accessibilityRole="alert">
             <T>Reconnect to the original bot engine or select the bot again before continuing.</T>
           </Text>
-          <Button label={gt("Refresh engine")} onPress={host.refresh} />
-          <Button label={gt("Back to bots")} onPress={() => navigation.goBack()} />
+          <Button label={gt`Refresh engine`} onPress={host.refresh} />
+          <Button label={gt`Back to bots`} onPress={() => navigation.goBack()} />
         </View>
       </SettingsScreen>
     );
@@ -984,12 +982,12 @@ export function BotDetail({
               key={value}
               label={
                 value === "conversation"
-                  ? gt("Chat")
+                  ? gt`Chat`
                   : value === "task"
-                    ? gt("Tasks")
+                    ? gt`Tasks`
                     : value === "memory"
-                      ? gt("Memory")
-                      : gt("Routines")
+                      ? gt`Memory`
+                      : gt`Routines`
               }
               tone={tab === value ? "primary" : "secondary"}
               size="compact"
@@ -1004,7 +1002,7 @@ export function BotDetail({
             />
           ))}
         </View>
-        <Button label={gt("Refresh")} size="compact" onPress={query.refresh} />
+        <Button label={gt`Refresh`} size="compact" onPress={query.refresh} />
         {(error || query.error) && (
           <Text accessibilityRole="alert" className="text-danger">
             {error ?? query.error}
@@ -1017,7 +1015,7 @@ export function BotDetail({
         )}
         {selectedTask && (
           <Button
-            label={gt("Back to tasks")}
+            label={gt`Back to tasks`}
             size="compact"
             tone="text"
             onPress={() => {
@@ -1054,7 +1052,7 @@ export function BotDetail({
           <View key={task.id} className="gap-2 rounded-xl bg-grouped-card p-3">
             <Text>{task.title}</Text>
             <Button
-              label={gt("Open task")}
+              label={gt`Open task`}
               size="compact"
               onPress={() => {
                 setSelectedTask(task.id);
@@ -1068,7 +1066,7 @@ export function BotDetail({
             </Text>
             <View className="flex-row flex-wrap gap-2">
               <Button
-                label={task.state === "closed" ? gt("Reopen") : gt("Close task")}
+                label={task.state === "closed" ? gt`Reopen` : gt`Close task`}
                 size="compact"
                 disabled={busy || !canWrite}
                 onPress={() =>
@@ -1081,7 +1079,7 @@ export function BotDetail({
               />
               {task.state === "running" && (
                 <Button
-                  label={gt("Stop")}
+                  label={gt`Stop`}
                   size="compact"
                   disabled={busy || !canWrite}
                   onPress={() => void send({ operation: "task.stop", agentId, taskId: task.id })}
@@ -1094,7 +1092,7 @@ export function BotDetail({
           <View key={memory.id} className="gap-2 rounded-xl bg-grouped-card p-3">
             <Text selectable>{memory.text}</Text>
             <Button
-              label={gt("Edit memory")}
+              label={gt`Edit memory`}
               size="compact"
               tone="text"
               disabled={busy || !canAdmin}
@@ -1105,7 +1103,7 @@ export function BotDetail({
               }}
             />
             <Button
-              label={gt("Delete memory")}
+              label={gt`Delete memory`}
               size="compact"
               tone="text"
               disabled={busy || !canAdmin}
@@ -1127,12 +1125,12 @@ export function BotDetail({
         {routines?.map((routine) => (
           <View key={routine.id} className="gap-2 rounded-xl bg-grouped-card p-3">
             <Text>
-              {routine.name} · {routine.active ? gt("Active") : gt("Paused")}
+              {routine.name} · {routine.active ? gt`Active` : gt`Paused`}
             </Text>
             <Text className="text-foreground-muted">{routine.instruction}</Text>
             <View className="flex-row flex-wrap gap-2">
               <Button
-                label={routine.active ? gt("Pause") : gt("Resume")}
+                label={routine.active ? gt`Pause` : gt`Resume`}
                 size="compact"
                 disabled={busy || !canAdmin || !canWrite}
                 onPress={() =>
@@ -1148,7 +1146,7 @@ export function BotDetail({
                 }
               />
               <Button
-                label={gt("Run now")}
+                label={gt`Run now`}
                 size="compact"
                 disabled={busy || !canWrite}
                 onPress={() =>
@@ -1169,8 +1167,8 @@ export function BotDetail({
         <Button
           label={
             configurationOpen
-              ? gt("Hide bot configuration")
-              : gt("Model, instructions and coding destinations")
+              ? gt`Hide bot configuration`
+              : gt`Model, instructions and coding destinations`
           }
           tone="text"
           onPress={() => setConfigurationOpen(!configurationOpen)}
@@ -1233,9 +1231,9 @@ export function BotDetail({
             agentId={agentId}
           />
         )}
-        <SettingsSection title={gt("Coding work")}>
+        <SettingsSection title={gt`Coding work`}>
           <View className="gap-3 p-3">
-            <Button label={gt("Refresh coding work")} size="compact" onPress={coding.refresh} />
+            <Button label={gt`Refresh coding work`} size="compact" onPress={coding.refresh} />
             {coding.error && (
               <Text accessibilityRole="alert" className="text-danger">
                 {coding.error}
@@ -1249,7 +1247,7 @@ export function BotDetail({
             {coding.data?.map((task) => (
               <View key={`${task.origin.taskId}:${task.operationId}`} className="gap-2">
                 <Button
-                  label={gt("Open coding thread · {state}", { state: task.state })}
+                  label={gt`Open coding thread · ${{ state: task.state }}`}
                   size="compact"
                   onPress={() =>
                     navigation.dispatch(
@@ -1282,7 +1280,7 @@ export function BotDetail({
           </View>
         </SettingsSection>
         <Button
-          label={gt("Delete bot")}
+          label={gt`Delete bot`}
           size="compact"
           tone="danger"
           disabled={busy || !canAdmin}
@@ -1299,12 +1297,12 @@ export function BotDetail({
         {tab !== "routine" && (tasks !== null || memories !== null) && (
           <View className="gap-2">
             <Text>
-              {tab === "task" ? gt("New task") : editingMemory ? gt("Edit memory") : gt("Remember")}
+              {tab === "task" ? gt`New task` : editingMemory ? gt`Edit memory` : gt`Remember`}
             </Text>
             <AppTextInput
               key={`${tab}:${inputRevision}`}
               accessibilityLabel={
-                tab === "task" ? gt("New task") : editingMemory ? gt("Edit memory") : gt("Remember")
+                tab === "task" ? gt`New task` : editingMemory ? gt`Edit memory` : gt`Remember`
               }
               defaultValue={text}
               onChangeText={setText}
@@ -1315,11 +1313,7 @@ export function BotDetail({
             />
             <Button
               label={
-                tab === "task"
-                  ? gt("Start task")
-                  : editingMemory
-                    ? gt("Save memory")
-                    : gt("Add memory")
+                tab === "task" ? gt`Start task` : editingMemory ? gt`Save memory` : gt`Add memory`
               }
               loading={busy}
               disabled={!text.trim() || (tab === "memory" ? !canAdmin : !canWrite)}
@@ -1404,14 +1398,14 @@ function DailyRoutineForm({
     setBusy(false);
   };
   return (
-    <SettingsSection title={gt("Create daily routine")}>
+    <SettingsSection title={gt`Create daily routine`}>
       <View className="gap-3 p-3">
         <Text>
           <T>Name</T>
         </Text>
         <AppTextInput
           key={`name:${revision}`}
-          accessibilityLabel={gt("Routine name")}
+          accessibilityLabel={gt`Routine name`}
           defaultValue=""
           onChangeText={setName}
           maxLength={80}
@@ -1422,7 +1416,7 @@ function DailyRoutineForm({
         </Text>
         <AppTextInput
           key={`instruction:${revision}`}
-          accessibilityLabel={gt("Routine instructions")}
+          accessibilityLabel={gt`Routine instructions`}
           defaultValue=""
           onChangeText={setInstruction}
           multiline
@@ -1434,7 +1428,7 @@ function DailyRoutineForm({
           <T>Time (24-hour HH:MM)</T>
         </Text>
         <AppTextInput
-          accessibilityLabel={gt("Routine time, 24-hour hours and minutes")}
+          accessibilityLabel={gt`Routine time, 24-hour hours and minutes`}
           defaultValue="09:00"
           onChangeText={setTime}
           maxLength={5}
@@ -1450,7 +1444,7 @@ function DailyRoutineForm({
           <T>Time zone</T>
         </Text>
         <AppTextInput
-          accessibilityLabel={gt("Routine time zone")}
+          accessibilityLabel={gt`Routine time zone`}
           defaultValue={timezone}
           onChangeText={setTimezone}
           maxLength={512}
@@ -1464,7 +1458,7 @@ function DailyRoutineForm({
           </Text>
         )}
         <Button
-          label={gt("Create routine")}
+          label={gt`Create routine`}
           loading={busy}
           disabled={
             !canAdmin ||
@@ -1486,7 +1480,7 @@ export function SettingsBotProvidersRouteScreen({
 }: StaticScreenProps<{ environmentId: EnvironmentId; hostId: string }>) {
   const gt = useGT();
   return (
-    <SettingsScreen title={gt("Bot providers")}>
+    <SettingsScreen title={gt`Bot providers`}>
       <ScreenScrollView
         keyboardShouldPersistTaps="handled"
         contentInsetAdjustmentBehavior="automatic"

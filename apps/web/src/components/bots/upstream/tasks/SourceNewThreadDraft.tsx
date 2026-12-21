@@ -167,7 +167,7 @@ function NewThreadDraft({
         setError(
           cause instanceof Error
             ? cause.message
-            : gt("The original sign-in could not be verified. No task was started."),
+            : gt`The original sign-in could not be verified. No task was started.`,
         );
         setBusy(false);
       }
@@ -194,7 +194,7 @@ function NewThreadDraft({
         /* Browser storage access itself can be refused. */
       }
       if (!saved) {
-        setError(gt("The start request could not be saved for recovery. No task was started."));
+        setError(gt`The start request could not be saved for recovery. No task was started.`);
         lock.current = false;
         setBusy(false);
         return;
@@ -245,18 +245,14 @@ function NewThreadDraft({
       if (result._tag === "Failure") {
         if (alive.current)
           setError(
-            gt("{String} Retry to check whether the thread started.", {
-              String: String(squashAtomCommandFailure(result)),
-            }),
+            gt`${{ String: String(squashAtomCommandFailure(result)) }} Retry to check whether the thread started.`,
           );
         return;
       }
       const created = decodeCreated(result.value);
       if (!Result.isSuccess(created) || created.success.agentId !== agentId) {
         if (alive.current)
-          setError(
-            gt("The host did not confirm the new thread. Retry to check whether it started."),
-          );
+          setError(gt`The host did not confirm the new thread. Retry to check whether it started.`);
         return;
       }
       if (!alive.current || readPreparedConnection(environmentId) !== connection) return;
@@ -275,25 +271,25 @@ function NewThreadDraft({
     if (settled._tag === "Failure" && alive.current) {
       const cause = squashAtomCommandFailure(settled);
       setError(
-        gt("{value} Retry checks the same request.", {
+        gt`${{
           value:
             cause instanceof Error
               ? cause.message
               : "The connection ended before the start was confirmed.",
-        }),
+        }} Retry checks the same request.`,
       );
     }
     lock.current = false;
     if (alive.current) setBusy(false);
   }
   return (
-    <section className="ob-chat" data-workspace aria-label={gt("New thread")} aria-busy={busy}>
+    <section className="ob-chat" data-workspace aria-label={gt`New thread`} aria-busy={busy}>
       <div className="ob-chat-utilities">
         {onCancel && (
           <button
             type="button"
             className="ob-chat-action-button"
-            aria-label={gt("Close new thread")}
+            aria-label={gt`Close new thread`}
             disabled={busy || attempt !== null}
             onClick={onCancel}
           >
@@ -367,7 +363,7 @@ function NewThreadDraft({
               onChange={publish}
               onSubmit={() => void submit()}
               disabled={!permission || busy || attempt !== null}
-              placeholder={gt("Message…")}
+              placeholder={gt`Message…`}
               attachments={selectedFiles.map((file) => ({ id: file.id, name: file.name }))}
               onFiles={
                 uploads.available
@@ -390,7 +386,7 @@ function NewThreadDraft({
                   disabled={!permission || busy || attempt !== null}
                 />
                 <BotComposerSend
-                  aria-label={attempt ? gt("Retry thread start") : gt("Start thread")}
+                  aria-label={attempt ? gt`Retry thread start` : gt`Start thread`}
                   busy={busy}
                   disabled={
                     !permission ||
@@ -407,7 +403,7 @@ function NewThreadDraft({
             <ComposerControl
               type="button"
               className="size-8 px-0"
-              aria-label={gt("Attach files")}
+              aria-label={gt`Attach files`}
               disabled={!permission || !uploads.available || !canSendFiles}
               onClick={() => fileInput.current?.click()}
             >

@@ -118,7 +118,7 @@ function useHostAdmin({ environmentId, hostId }: Scope) {
     setError("");
     await (async () => {
       const result = await set({ environmentId, input: { hostId, request } });
-      if (result._tag === "Failure") setError(gt("The bot computer did not confirm the change."));
+      if (result._tag === "Failure") setError(gt`The bot computer did not confirm the change.`);
       refresh();
     })().finally(() => {
       pending.current = false;
@@ -206,7 +206,7 @@ export function BotHostAgentDefaults(scope: Scope) {
   const listed = data?.agents.filter(({ agentId }) => known.has(agentId)) ?? [];
   return (
     <>
-      <SettingsSection title={gt("Bot defaults")}>
+      <SettingsSection title={gt`Bot defaults`}>
         {(query.error || error) && (
           <Text accessibilityRole="alert" className="px-4 py-2 text-destructive">
             {error || query.error}
@@ -237,7 +237,7 @@ export function BotHostAgentDefaults(scope: Scope) {
           <AdminMenu
             actions={[true, false].map((enabled) => ({
               id: String(enabled),
-              title: enabled ? gt("On") : gt("Off"),
+              title: enabled ? gt`On` : gt`Off`,
               state: data.defaults.commitCoAuthor === enabled ? "on" : "off",
             }))}
             onPressAction={({ nativeEvent }) =>
@@ -246,8 +246,8 @@ export function BotHostAgentDefaults(scope: Scope) {
             disabled={!canChange}
           >
             <ListRowLayout
-              label={gt("Add a bot co-author to commits")}
-              detail={data.defaults.commitCoAuthor ? gt("On") : gt("Off")}
+              label={gt`Add a bot co-author to commits`}
+              detail={data.defaults.commitCoAuthor ? gt`On` : gt`Off`}
             />
           </AdminMenu>
         )}
@@ -263,7 +263,7 @@ export function BotHostAgentDefaults(scope: Scope) {
                 {error}
               </Text>
             )}
-            <SettingsSection title={gt("Host default")}>
+            <SettingsSection title={gt`Host default`}>
               <AdminMenu
                 disabled={!canChange}
                 actions={choices.slice(1).map((choice) => ({
@@ -303,7 +303,7 @@ export function BotHostAgentDefaults(scope: Scope) {
                   }
                 >
                   <ListRowLayout
-                    label={gt("Start a plan after")}
+                    label={gt`Start a plan after`}
                     detail={planStartLabel(data.defaults.planStartAfterMs)}
                   />
                 </AdminMenu>
@@ -325,13 +325,13 @@ export function BotHostAgentDefaults(scope: Scope) {
                   }
                 >
                   <ListRowLayout
-                    label={gt("Runs per hour")}
+                    label={gt`Runs per hour`}
                     detail={String(data.defaults.automationRunsPerHour)}
                   />
                 </AdminMenu>
               )}
             </SettingsSection>
-            <SettingsSection title={gt("Bot overrides")}>
+            <SettingsSection title={gt`Bot overrides`}>
               {listed.length > 0 && (
                 <AdminMenu
                   disabled={!canChange}
@@ -349,7 +349,7 @@ export function BotHostAgentDefaults(scope: Scope) {
                       );
                   }}
                 >
-                  <ListRowLayout label={gt("Set all")} />
+                  <ListRowLayout label={gt`Set all`} />
                 </AdminMenu>
               )}
               {listed.map((entry) => {
@@ -437,11 +437,11 @@ export function BotBackgroundProcesses(scope: Scope) {
     <>
       <SettingsSection>
         <Pressable accessibilityRole="button" onPress={() => setOpen(true)}>
-          <ListRowLayout label={gt("Background programs")} />
+          <ListRowLayout label={gt`Background programs`} />
         </Pressable>
       </SettingsSection>
       {open && (
-        <Sheet title={gt("Background programs")} onClose={() => setOpen(false)}>
+        <Sheet title={gt`Background programs`} onClose={() => setOpen(false)}>
           <ScreenScrollView
             contentInsetAdjustmentBehavior="automatic"
             contentContainerClassName="gap-3 px-5 py-4"
@@ -471,15 +471,13 @@ export function BotBackgroundProcesses(scope: Scope) {
                     key={row.id}
                     disabled={!allowStop || busy}
                     actions={[
-                      { id: "stop", title: gt("Stop program"), attributes: { destructive: true } },
+                      { id: "stop", title: gt`Stop program`, attributes: { destructive: true } },
                     ]}
                     onPressAction={() =>
                       Dialog.confirm({
-                        title: gt("Stop background program?"),
-                        message: gt("This stops PID {pid} and its children on this bot computer.", {
-                          pid: row.pid,
-                        }),
-                        confirmText: gt("Stop program"),
+                        title: gt`Stop background program?`,
+                        message: gt`This stops PID ${{ pid: row.pid }} and its children on this bot computer.`,
+                        confirmText: gt`Stop program`,
                         destructive: true,
                         onConfirm: () =>
                           void run(
@@ -498,9 +496,7 @@ export function BotBackgroundProcesses(scope: Scope) {
                       </Text>
                       <Text className="text-xs text-foreground-muted">
                         PID {row.pid}
-                        {row.ports.length
-                          ? gt(" · Ports {value}", { value: row.ports.join(", ") })
-                          : ""}
+                        {row.ports.length ? gt` · Ports ${{ value: row.ports.join(", ") }}` : ""}
                       </Text>
                     </View>
                   </AdminMenu>
@@ -552,7 +548,7 @@ export function BotHostLearning(scope: Scope) {
   const available = learningSettings.filter(({ capability }) => capabilities.includes(capability));
   if (!available.length) return null;
   return (
-    <SettingsSection title={gt("Learning")}>
+    <SettingsSection title={gt`Learning`}>
       {available.map((setting) => (
         <HostLearningSetting key={setting.key} scope={scope} setting={setting} />
       ))}

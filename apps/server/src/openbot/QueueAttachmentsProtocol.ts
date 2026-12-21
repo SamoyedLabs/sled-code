@@ -12,6 +12,9 @@ export class QueueAttachmentsUnavailable extends Schema.TaggedError<QueueAttachm
   "QueueAttachmentsUnavailable",
   {},
 ) {}
+// Encoding failures may retain private attachment data.
+const unavailable = () => new QueueAttachmentsUnavailable({});
+
 const decodeEdit = Schema.decodeOption(QueueAttachmentEdit);
 const encodeEdit = Schema.encodeEffect(Schema.fromJsonString(QueueAttachmentEdit));
 const decodeReceipt = Schema.decodeUnknownOption(QueueAttachmentReceipt);
@@ -28,14 +31,11 @@ export const dispatch = Effect.fn("QueueAttachments.dispatch")(function* <E>(
     post: (path: string, body: string) => Effect.Effect<unknown, E>;
   },
 ) {
-  if (!ports.capabilities.has(QUEUE_ATTACHMENTS_CAPABILITY))
-    return yield* new QueueAttachmentsUnavailable({});
+  if (!ports.capabilities.has(QUEUE_ATTACHMENTS_CAPABILITY)) return yield* unavailable();
   const request = decodeEdit(input, { onExcessProperty: "error" });
-  if (request._tag === "None") return yield* new QueueAttachmentsUnavailable({});
-  yield* ports.authorize().pipe(Effect.mapError(() => new QueueAttachmentsUnavailable({})));
-  const body = yield* encodeEdit(request.value).pipe(
-    Effect.mapError(() => new QueueAttachmentsUnavailable({})),
-  );
+  if (request._tag === "None") return yield* unavailable();
+  yield* ports.authorize().pipe(Effect.mapError(unavailable));
+  const body = yield* encodeEdit(request.value).pipe(Effect.mapError(unavailable));
   const raw = yield* ports.post(
     `/v1/sled/queue-attachments/${resultOnly ? "result" : "save"}`,
     body,
@@ -49,7 +49,7 @@ export const dispatch = Effect.fn("QueueAttachments.dispatch")(function* <E>(
     receipt.value.expectedRevision !== input.expectedRevision ||
     receipt.value.requestHash !== queueAttachmentRequestHash(input, ports.principal)
   )
-    return yield* new QueueAttachmentsUnavailable({});
+    return yield* unavailable();
   return receipt.value;
 });
 
@@ -61,14 +61,11 @@ export const context = Effect.fn("QueueAttachments.context")(function* <E>(
     post: (path: string, body: string) => Effect.Effect<unknown, E>;
   },
 ) {
-  if (!ports.capabilities.has(QUEUE_ATTACHMENTS_CAPABILITY))
-    return yield* new QueueAttachmentsUnavailable({});
-  yield* ports.authorize().pipe(Effect.mapError(() => new QueueAttachmentsUnavailable({})));
-  const body = yield* encodeTarget(input).pipe(
-    Effect.mapError(() => new QueueAttachmentsUnavailable({})),
-  );
+  if (!ports.capabilities.has(QUEUE_ATTACHMENTS_CAPABILITY)) return yield* unavailable();
+  yield* ports.authorize().pipe(Effect.mapError(unavailable));
+  const body = yield* encodeTarget(input).pipe(Effect.mapError(unavailable));
   const raw = yield* ports.post("/v1/sled/queue-attachments/context", body);
   const result = decodeContext(raw);
-  if (result._tag === "None") return yield* new QueueAttachmentsUnavailable({});
+  if (result._tag === "None") return yield* unavailable();
   return result.value;
 });

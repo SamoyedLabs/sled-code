@@ -1,5 +1,5 @@
-// @effect-diagnostics globalTimers:off globalDate:off globalDateInEffect:off preferSchemaOverJson:off -- retained OS owner protocol runs outside Effect fibers.
-// @effect-diagnostics nodeBuiltinImport:off -- retained supervisor transport and bootstrap.
+// oxlint-disable effecttsgo/global-timers, effecttsgo/global-date-in-effect -- retained OS owner protocol runs outside Effect fibers.
+// oxlint-disable effecttsgo/node-builtin-import -- retained supervisor transport and bootstrap.
 import * as NodeChildProcess from "node:child_process";
 import * as NodeEvents from "node:events";
 import * as NodeNet from "node:net";
@@ -126,7 +126,7 @@ const make = Effect.fn("RetainedManagedHost.make")(function* (
         }
         if (descriptor?.state === "starting") throw unavailable();
         if (descriptor?.state === "exited") await NodeFSP.unlink(descriptorPath);
-        // @effect-diagnostics-next-line globalJsonInEffect:off
+        // oxlint-disable-next-line effecttsgo/global-json-in-effect -- The standalone host owner reads this fixed JSON protocol outside Effect.
         await NodeFSP.writeFile(descriptorPath, JSON.stringify({ state: "starting" }), {
           flag: "wx",
           mode: 0o600,
@@ -159,7 +159,7 @@ const make = Effect.fn("RetainedManagedHost.make")(function* (
         const pipe = owner.stdio[3];
         if (!pipe || !("end" in pipe)) throw unavailable();
         pipe.on("error", () => {});
-        // @effect-diagnostics-next-line globalJsonInEffect:off
+        // oxlint-disable-next-line effecttsgo/global-json-in-effect -- The standalone host owner reads this fixed JSON protocol outside Effect.
         pipe.end(JSON.stringify(config));
         owner.unref();
         const deadline = Date.now() + (configuration.host.startupTimeoutMs ?? 90000);

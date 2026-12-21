@@ -32,12 +32,10 @@ function QueueAttachmentsForm({ initial, ports, available, pick, onComplete }: P
     const settled = await settlePromise(action);
     setStatus(
       settled._tag === "Success" && settled.value
-        ? gt("Updated.")
+        ? gt`Updated.`
         : ports.current() === null
-          ? gt(
-              "The original connection or access changed. After reconnecting, close this editor and resume the original edit before continuing.",
-            )
-          : gt("Not confirmed. Check the original result before continuing."),
+          ? gt`The original connection or access changed. After reconnecting, close this editor and resume the original edit before continuing.`
+          : gt`Not confirmed. Check the original result before continuing.`,
     );
     setState(controller.state);
     setBusy(false);
@@ -51,7 +49,7 @@ function QueueAttachmentsForm({ initial, ports, available, pick, onComplete }: P
     );
   const ready = state.phase === "ready";
   return (
-    <section aria-label={gt("Files for queued edit")} aria-busy={busy} className="space-y-2">
+    <section aria-label={gt`Files for queued edit`} aria-busy={busy} className="space-y-2">
       <label className="block">
         <T>Queued message</T>
         <textarea
@@ -107,7 +105,7 @@ function QueueAttachmentsForm({ initial, ports, available, pick, onComplete }: P
         type="file"
         hidden
         tabIndex={-1}
-        aria-label={gt("File for queued edit")}
+        aria-label={gt`File for queued edit`}
         onChange={(event) => {
           const file = event.currentTarget.files?.[0];
           event.currentTarget.value = "";
@@ -166,7 +164,7 @@ function QueueAttachmentsForm({ initial, ports, available, pick, onComplete }: P
           </T>
         </p>
       )}
-      <p role="status">{state.phase === "saved" ? gt("Queued message updated.") : status}</p>
+      <p role="status">{state.phase === "saved" ? gt`Queued message updated.` : status}</p>
     </section>
   );
 }

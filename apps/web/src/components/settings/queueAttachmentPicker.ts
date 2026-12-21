@@ -42,7 +42,7 @@ export async function pickQueueAttachment(
       transport: (url) =>
         Effect.tryPromise({
           try: (signal) =>
-            // @effect-diagnostics-next-line globalFetchInEffect:off
+            // oxlint-disable-next-line effecttsgo/global-fetch-in-effect -- The browser streams the upload with the caller’s abort signal.
             fetch(url, {
               method: "POST",
               body: file,

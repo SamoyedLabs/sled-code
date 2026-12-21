@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off -- dedicated synchronous SQLite/process adapter.
+// oxlint-disable effecttsgo/node-builtin-import -- dedicated synchronous SQLite/process adapter.
 import * as NodeSqlite from "node:sqlite";
 import * as NodeCrypto from "node:crypto";
 import type * as NodeChildProcess from "node:child_process";

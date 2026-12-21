@@ -71,7 +71,7 @@ export function GroupSidePanel({
         ref={handle}
         className="ob-group-panel-resizer"
         tabIndex={0}
-        aria-label={gt("Resize group panel")}
+        aria-label={gt`Resize group panel`}
         aria-controls={id}
         aria-orientation="vertical"
         aria-valuemin={settings ? 360 : 220}

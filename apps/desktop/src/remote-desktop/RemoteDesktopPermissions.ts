@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off -- Read-only native TCC probes run in the same helper/responsible app as capture and input.
+// oxlint-disable effecttsgo/node-builtin-import -- Read-only native TCC probes run in the same helper/responsible app as capture and input.
 import * as NodeChildProcess from "node:child_process";
 import { app, dialog } from "electron";
 import * as Schema from "effect/Schema";

@@ -89,7 +89,7 @@ export function useBotChannelGrants(props: ChannelGrantsProps) {
       }
     });
     if (settled._tag === "Failure") {
-      setError(gt("The permission request could not complete. Refresh before approving again."));
+      setError(gt`The permission request could not complete. Refresh before approving again.`);
     }
     setBusy(false);
     lock.current = false;

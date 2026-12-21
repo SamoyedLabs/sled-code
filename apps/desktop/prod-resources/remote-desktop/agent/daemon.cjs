@@ -33,6 +33,7 @@ try {
 }
 let pendingSettings = false;
 let backend,
+  backendReadyFrame,
   native,
   config,
   ready = false,
@@ -259,11 +260,19 @@ function startBackend() {
   child.on("error", () => {});
   for (const fd of [3, 4, 6, 8]) child.stdio[fd].on("error", () => {});
   child.stdio[3].end(JSON.stringify(config.bootstrap) + "\n");
-  for (const fd of [5, 7])
-    child.stdio[fd].on("data", (data) => {
-      const proxy = [...proxies][0];
-      if (proxy) send(proxy, { type: "fd", fd, data: data.toString("base64") });
-    });
+  // The server announces readiness once. A reopened window can reattach to this same child.
+  const control = readline.createInterface({ input: child.stdio[5] });
+  control.on("line", (line) => {
+    const frame = { type: "fd", fd: 5, data: Buffer.from(line + "\n").toString("base64") };
+    try {
+      const message = JSON.parse(line);
+      if (message?.version === 1 && message.type === "serverReady") backendReadyFrame = frame;
+    } catch {}
+    for (const proxy of proxies) send(proxy, frame);
+  });
+  child.stdio[7].on("data", (data) => {
+    for (const proxy of proxies) send(proxy, { type: "fd", fd: 7, data: data.toString("base64") });
+  });
   const commands = readline.createInterface({ input: child.stdio[9] });
   commands.on("line", (line) => {
     if (line.length > 262144) return;
@@ -297,8 +306,10 @@ function startBackend() {
       });
   });
   child.once("close", () => {
+    control.close();
     commands.close();
     if (backend !== child) return;
+    backendReadyFrame = undefined;
     backend = null;
     for (const s of proxies) send(s, { type: "backend-exit" });
     if (exiting) return;
@@ -394,6 +405,7 @@ const server = net.createServer((s) => {
       startNative();
       applySettings();
       send(s, { type: "attached" });
+      if (backendReadyFrame) send(s, backendReadyFrame);
       publish();
     } else if (
       message.type === "fd" &&

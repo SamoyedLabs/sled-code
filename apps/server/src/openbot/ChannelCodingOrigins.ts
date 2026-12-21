@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off preferSchemaOverJson:off -- Canonical sorted JSON is the persisted hash format; Node crypto creates opaque origin references.
+// oxlint-disable effecttsgo/node-builtin-import -- Canonical sorted JSON is the persisted hash format; Node crypto creates opaque origin references.
 import * as NodeCrypto from "node:crypto";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";

@@ -50,7 +50,7 @@ import {
 } from "./globalTaskStart";
 import "./tasks.css";
 import "./tasks-adapter.css";
-import { T, useGT } from "gt-react";
+import { T, useGT, useMessages } from "gt-react";
 
 type Agent = {
   id: string;
@@ -70,6 +70,7 @@ export function TasksPage(props: TasksPageProps) {
 }
 function TasksBody({ environmentId, hostId, hostName = "", agents, onBack }: TasksPageProps) {
   const gt = useGT();
+  const messages = useMessages();
   const registry = useContext(RegistryContext);
   const agentIds = JSON.stringify(agents.map((agent) => agent.id));
   // oxlint-disable-next-line t3code/no-manual-memo -- Query atom identity owns live subscriptions and must stay stable while composer state changes.
@@ -92,7 +93,7 @@ function TasksBody({ environmentId, hostId, hostName = "", agents, onBack }: Tas
   const loaded = results.every((result) => result._tag === "Success");
   const loadError = results.flatMap((result) =>
     result._tag === "Failure"
-      ? [formatEnvironmentQueryError(result.cause)]
+      ? [formatEnvironmentQueryError(result.cause, messages)]
       : result._tag === "Success" && taskSnapshot(result.value) === null
         ? ["The host returned an unsupported task list."]
         : [],
@@ -200,7 +201,7 @@ function TasksBody({ environmentId, hostId, hostName = "", agents, onBack }: Tas
     setBusy(false);
     if (settled._tag === "Failure") {
       const cause = squashAtomCommandFailure(settled);
-      setError(cause instanceof Error ? cause.message : gt("The task request failed. Try again."));
+      setError(cause instanceof Error ? cause.message : gt`The task request failed. Try again.`);
       return null;
     }
     return settled.value;
@@ -289,7 +290,7 @@ function TasksBody({ environmentId, hostId, hostName = "", agents, onBack }: Tas
       setError(
         cause instanceof Error
           ? cause.message
-          : gt("The original task start could not be confirmed. Check it before starting another."),
+          : gt`The original task start could not be confirmed. Check it before starting another.`,
       );
     }
     lock.current = false;
@@ -331,7 +332,7 @@ function TasksBody({ environmentId, hostId, hostName = "", agents, onBack }: Tas
     });
     if (settled._tag === "Failure") {
       const cause = squashAtomCommandFailure(settled);
-      setError(cause instanceof Error ? cause.message : gt("The task could not be queued."));
+      setError(cause instanceof Error ? cause.message : gt`The task could not be queued.`);
     }
     lock.current = false;
     setBusy(false);
@@ -340,7 +341,7 @@ function TasksBody({ environmentId, hostId, hostName = "", agents, onBack }: Tas
     if (pendingRef.current?.phase !== "queued" || lock.current) return;
     if (timer.current) clearTimeout(timer.current);
     if (!clearGlobalTaskAttempt(startScope, window.sessionStorage)) {
-      setError(gt("The cancellation could not be saved. The original pending start is retained."));
+      setError(gt`The cancellation could not be saved. The original pending start is retained.`);
       return;
     }
     setDraft(pendingRef.current.text);
@@ -399,7 +400,7 @@ function TasksBody({ environmentId, hostId, hostName = "", agents, onBack }: Tas
       const cause = squashAtomCommandFailure(settled);
       if (stagedMove) void uploads.discardUnused(stagedMove);
       setError(
-        cause instanceof Error ? cause.message : gt("The original pending start is retained."),
+        cause instanceof Error ? cause.message : gt`The original pending start is retained.`,
       );
     }
     lock.current = false;
@@ -448,12 +449,12 @@ function TasksBody({ environmentId, hostId, hostName = "", agents, onBack }: Tas
   const selectedTask = tasks.find((task) => task.id === shown);
   const empty = loaded && tasks.length === 0;
   return (
-    <section className="tasks-page" aria-label={gt("Tasks")} data-empty={empty ? "" : undefined}>
+    <section className="tasks-page" aria-label={gt`Tasks`} data-empty={empty ? "" : undefined}>
       <div className="tasks-page-scroll">
         <div className="tasks-page-column">
           <header className="tasks-page-header">
             {onBack && (
-              <button className="ui-icon-button" aria-label={gt("Back")} onClick={onBack}>
+              <button className="ui-icon-button" aria-label={gt`Back`} onClick={onBack}>
                 <ArrowLeft size={16} />
               </button>
             )}
@@ -519,7 +520,7 @@ function TasksBody({ environmentId, hostId, hostName = "", agents, onBack }: Tas
                 type="file"
                 multiple
                 hidden
-                aria-label={gt("Choose task attachments")}
+                aria-label={gt`Choose task attachments`}
                 onChange={(event) => {
                   void uploads.add(
                     Array.from(event.currentTarget.files ?? []),
@@ -552,7 +553,7 @@ function TasksBody({ environmentId, hostId, hostName = "", agents, onBack }: Tas
                   onChange={setDraft}
                   onSubmit={() => void start()}
                   disabled={!permission || busy || voice.busy || pending !== null || !agentId}
-                  placeholder={gt("What would you like done?")}
+                  placeholder={gt`What would you like done?`}
                   attachments={selectedFiles.map((file) => ({ id: file.id, name: file.name }))}
                   onFiles={
                     uploads.available
@@ -565,7 +566,7 @@ function TasksBody({ environmentId, hostId, hostName = "", agents, onBack }: Tas
                 actions={
                   <>
                     <BotComposerRecipient
-                      label={gt("Task agent")}
+                      label={gt`Task agent`}
                       value={agentId}
                       onChange={(id) => void changeAgent(id)}
                       choices={agents}
@@ -584,7 +585,7 @@ function TasksBody({ environmentId, hostId, hostName = "", agents, onBack }: Tas
                       disabled={!permission || busy || Boolean(pending)}
                     />
                     <BotComposerSend
-                      aria-label={gt("Start task")}
+                      aria-label={gt`Start task`}
                       busy={busy}
                       disabled={
                         (!draft.trim() && !selectedFileIds.length) ||
@@ -603,7 +604,7 @@ function TasksBody({ environmentId, hostId, hostName = "", agents, onBack }: Tas
                 <ComposerControl
                   type="button"
                   className="size-8 px-0"
-                  aria-label={gt("Attach task files")}
+                  aria-label={gt`Attach task files`}
                   disabled={
                     !permission ||
                     !uploads.available ||
@@ -629,13 +630,13 @@ function TasksBody({ environmentId, hostId, hostName = "", agents, onBack }: Tas
               <div className="tasks-page-took">
                 <span>
                   {agents.find((item) => item.id === (pending?.agentId ?? took?.agentId))?.name}{" "}
-                  {pending?.phase === "attempted" ? gt("is confirming") : "took"} “
-                  {pending?.text || (pending?.fileIds.length ? gt("attached files") : took?.title)}”
+                  {pending?.phase === "attempted" ? gt`is confirming` : "took"} “
+                  {pending?.text || (pending?.fileIds.length ? gt`attached files` : took?.title)}”
                 </span>
                 {pending ? (
                   <>
                     <select
-                      aria-label={gt("Pending task agent")}
+                      aria-label={gt`Pending task agent`}
                       value={pending.agentId}
                       disabled={busy || uploads.busy || pending.phase === "attempted"}
                       onChange={(event) => void changeAgent(event.target.value)}
@@ -660,7 +661,7 @@ function TasksBody({ environmentId, hostId, hostName = "", agents, onBack }: Tas
                         void commit();
                       }}
                     >
-                      {pending.phase === "attempted" ? gt("Check original start") : gt("Start now")}
+                      {pending.phase === "attempted" ? gt`Check original start` : gt`Start now`}
                     </button>
                   </>
                 ) : (
@@ -671,7 +672,7 @@ function TasksBody({ environmentId, hostId, hostName = "", agents, onBack }: Tas
                       </button>
                       <button
                         className="ui-icon-button"
-                        aria-label={gt("Dismiss")}
+                        aria-label={gt`Dismiss`}
                         onClick={() => setTook(null)}
                       >
                         <X size={14} />
@@ -722,7 +723,7 @@ function TasksBody({ environmentId, hostId, hostName = "", agents, onBack }: Tas
                                   : undefined
                             }
                           >
-                            {waitingFor(task) ? gt("Needs you") : taskStatus(task)}
+                            {waitingFor(task) ? gt`Needs you` : taskStatus(task)}
                           </span>
                           <BotAvatar
                             seed={
@@ -741,9 +742,7 @@ function TasksBody({ environmentId, hostId, hostName = "", agents, onBack }: Tas
                       aria-expanded={showClosed}
                       onClick={() => setShowClosed(!showClosed)}
                     >
-                      {showClosed
-                        ? gt("Show less")
-                        : gt("Show all {count}", { count: section.count })}
+                      {showClosed ? gt`Show less` : gt`Show all ${{ count: section.count }}`}
                     </button>
                   )}
                 </section>
@@ -757,14 +756,14 @@ function TasksBody({ environmentId, hostId, hostName = "", agents, onBack }: Tas
           <div className="tasks-page-side-content">
             <aside
               className="browser-panel tasks-panel"
-              aria-label={gt("Task: {title}", { title: selectedTask.title })}
+              aria-label={gt`Task: ${{ title: selectedTask.title }}`}
             >
               <header className="file-preview-header">
                 <h2>{selectedTask.title}</h2>
                 {selectedTask.state === "running" || selectedTask.state === "queued" ? (
                   <button
                     className="ui-icon-button"
-                    aria-label={gt("Stop task")}
+                    aria-label={gt`Stop task`}
                     disabled={!permission || busy}
                     onClick={() =>
                       void act({
@@ -780,7 +779,7 @@ function TasksBody({ environmentId, hostId, hostName = "", agents, onBack }: Tas
                   <button
                     className="ui-icon-button"
                     aria-label={
-                      selectedTask.state === "closed" ? gt("Restore task") : gt("Archive task")
+                      selectedTask.state === "closed" ? gt`Restore task` : gt`Archive task`
                     }
                     disabled={!permission || busy}
                     onClick={() =>
@@ -800,7 +799,7 @@ function TasksBody({ environmentId, hostId, hostName = "", agents, onBack }: Tas
                 )}
                 <button
                   className="ui-icon-button"
-                  aria-label={gt("Close task panel")}
+                  aria-label={gt`Close task panel`}
                   onClick={() => selectTask(null)}
                 >
                   <X size={14} />

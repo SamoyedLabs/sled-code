@@ -160,7 +160,9 @@ function harness(uncertainLaunch = false) {
     }),
     Layer.mock(ThreadManagement.ThreadManagementService)({}),
     Layer.mock(PeerLinks.PeerLinks)({
-      enabled: Effect.sync(() => state.enabled),
+      get disabled() {
+        return state.enabled ? undefined : "disabled";
+      },
       get: () => Effect.sync(() => Option.some({ ...link, linkedAt: state.linkedAt })),
     }),
     Layer.mock(PeerMcpClient.PeerMcpClient)({

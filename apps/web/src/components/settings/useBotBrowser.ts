@@ -31,7 +31,7 @@ export function useBotBrowser(environmentId: EnvironmentId, hostId: string) {
       if (result._tag === "Failure") {
         setDisplay(null);
         setProfiles(null);
-        setError(gt("The browser request failed. Refresh before retrying."));
+        setError(gt`The browser request failed. Refresh before retrying.`);
         return;
       } else if (request.operation === "browser.display") setDisplay(browserDisplay(result.value));
       else if (request.operation === "browser.profiles.list")
@@ -57,7 +57,7 @@ export function useBotBrowser(environmentId: EnvironmentId, hostId: string) {
     if (settled._tag === "Failure") {
       setDisplay(null);
       setProfiles(null);
-      setError(gt("The browser request failed. Refresh before retrying."));
+      setError(gt`The browser request failed. Refresh before retrying.`);
     }
     lock.current = false;
     setBusy(false);

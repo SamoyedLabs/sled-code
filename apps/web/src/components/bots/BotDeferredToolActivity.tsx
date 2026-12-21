@@ -128,7 +128,7 @@ export function BotDeferredToolActivity({ scope }: { scope: BotTraceScope }) {
         disabled={state.phase === "loading"}
         onClick={() => void load()}
       >
-        {state.phase === "loading" ? gt("Loading activity…") : gt("Activity")}
+        {state.phase === "loading" ? gt`Loading activity…` : gt`Activity`}
         <ChevronRightIcon className="size-3" aria-hidden="true" />
       </Button>
       {state.phase === "error" && (

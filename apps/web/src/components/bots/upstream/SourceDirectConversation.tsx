@@ -113,7 +113,7 @@ export function SourceDirectConversation({
   return (
     <section
       className="direct-conversation"
-      aria-label={gt("Conversation with {personName}", { personName: personName(member) })}
+      aria-label={gt`Conversation with ${{ personName: personName(member) }}`}
     >
       <header className="direct-conversation-header">
         <div className="direct-conversation-person">
@@ -122,7 +122,7 @@ export function SourceDirectConversation({
             <h1>{personName(member)}</h1>
             <span className={member.online ? "online" : undefined}>
               <i />
-              {member.online ? gt("Online") : gt("Offline")}
+              {member.online ? gt`Online` : gt`Offline`}
             </span>
           </div>
         </div>
@@ -164,7 +164,7 @@ export function SourceDirectConversation({
         ref={list}
         className="direct-message-list"
         role="log"
-        aria-label={gt("Direct messages")}
+        aria-label={gt`Direct messages`}
         onScroll={(event) => {
           const element = event.currentTarget;
           sticky.current = element.scrollHeight - element.scrollTop - element.clientHeight <= 80;
@@ -270,7 +270,7 @@ export function SourceDirectConversation({
                 <button
                   type="button"
                   className="scroll-to-latest-button"
-                  aria-label={gt("Scroll to latest message")}
+                  aria-label={gt`Scroll to latest message`}
                   onClick={latest}
                 >
                   <ArrowDownIcon />
@@ -299,8 +299,8 @@ export function SourceDirectConversation({
             value={text}
             rows={1}
             maxLength={20_000}
-            aria-label={gt("Message {personName}", { personName: personName(member) })}
-            placeholder={gt("Message {personName}", { personName: personName(member) })}
+            aria-label={gt`Message ${{ personName: personName(member) }}`}
+            placeholder={gt`Message ${{ personName: personName(member) }}`}
             disabled={busy || uncertain || !canSend}
             onChange={(event) => onText(event.currentTarget.value)}
             onKeyDown={(event) => {
@@ -318,7 +318,7 @@ export function SourceDirectConversation({
           />
           <button
             type="button"
-            aria-label={uncertain ? gt("Retry same message") : gt("Send message")}
+            aria-label={uncertain ? gt`Retry same message` : gt`Send message`}
             disabled={!text.trim() || busy || !canSend}
             onClick={send}
           >

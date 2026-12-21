@@ -33,7 +33,7 @@ export function BotMessageActivity({
     <>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={gt("Activity")}
+        accessibilityLabel={gt`Activity`}
         style={{
           flexDirection: "row",
           alignItems: "center",
@@ -53,7 +53,7 @@ export function BotMessageActivity({
       </Pressable>
       {open && (
         <Sheet
-          title={gt("Activity")}
+          title={gt`Activity`}
           onClose={() => {
             clear();
             setOpen(false);
@@ -84,8 +84,8 @@ export function BotMessageActivity({
               <View key={step.id} className="gap-1 rounded-xl bg-grouped-card px-4 py-3">
                 <Text className="font-t3-medium">
                   {step.kind === "reasoning"
-                    ? (trace?.thoughtTitles?.[step.id] ?? gt("Thinking"))
-                    : step.text || gt("Tool call")}
+                    ? (trace?.thoughtTitles?.[step.id] ?? gt`Thinking`)
+                    : step.text || gt`Tool call`}
                 </Text>
                 {step.command && (
                   <Text selectable className="text-foreground-muted">

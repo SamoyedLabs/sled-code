@@ -34,9 +34,9 @@ export function BotSettingsAdvanced({
       void c.run(request.operation, request.parameters);
     };
     if (control.confirm)
-      Alert.alert(control.label, gt("Apply this change on the selected host?"), [
-        { text: gt("Cancel"), style: "cancel" },
-        { text: gt("Confirm"), onPress: run },
+      Alert.alert(control.label, gt`Apply this change on the selected host?`, [
+        { text: gt`Cancel`, style: "cancel" },
+        { text: gt`Confirm`, onPress: run },
       ]);
     else run();
   };

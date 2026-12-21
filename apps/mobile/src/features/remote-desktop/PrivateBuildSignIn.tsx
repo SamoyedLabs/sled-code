@@ -21,9 +21,7 @@ export function PrivateBuildSignIn() {
     try {
       await startHostedAuth({ redirectUrl: Linking.createURL("callback"), mode: "sign-in" });
     } catch (cause) {
-      setError(
-        cause instanceof Error ? cause.message : gt("Sign-in could not complete. Try again."),
-      );
+      setError(cause instanceof Error ? cause.message : gt`Sign-in could not complete. Try again.`);
     }
     pending.current = false;
     setBusy(false);
@@ -31,9 +29,9 @@ export function PrivateBuildSignIn() {
 
   return (
     <View className="flex-1 justify-center gap-5 px-6">
-      <AppText className="text-2xl font-t3-bold">{gt("Sign in to Sled")}</AppText>
-      <AppText>{gt("Continue securely in your browser to connect your development Mac.")}</AppText>
-      <Button label={gt("Sign in")} tone="primary" loading={busy} onPress={() => void signIn()} />
+      <AppText className="text-2xl font-t3-bold">{gt`Sign in to Sled`}</AppText>
+      <AppText>{gt`Continue securely in your browser to connect your development Mac.`}</AppText>
+      <Button label={gt`Sign in`} tone="primary" loading={busy} onPress={() => void signIn()} />
       {error ? <AppText accessibilityRole="alert">{error}</AppText> : null}
     </View>
   );

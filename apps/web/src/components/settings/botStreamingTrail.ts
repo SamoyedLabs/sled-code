@@ -1,5 +1,4 @@
-import type { Parent, Root, RootContent } from "mdast";
-import type { Plugin } from "unified";
+import type { Element, Root, ElementContent } from "hast";
 
 export type BotStreamingChunk = { length: number; revealedAt: number };
 
@@ -36,17 +35,26 @@ export function botStreamingTrailPlugin(
   trail: readonly BotStreamingChunk[],
   now: number,
   fadeMs = 300,
-): Plugin<[], Root> {
-  return () => (tree) => {
-    const visit = (parent: Parent) => {
-      const children: RootContent[] = [];
+) {
+  return (tree: Root) => {
+    let cursor = 0;
+    const visit = (parent: Element | Root) => {
+      const children: ElementContent[] = [];
       for (const node of parent.children) {
-        if ("children" in node) visit(node);
-        const offset = node.position?.end.offset;
-        if (node.type !== "text" || offset === undefined) {
+        if (node.type === "doctype") continue;
+        if (node.type === "element") {
+          cursor = Math.max(cursor, node.position?.start.offset ?? 0);
+          if (!["code", "pre", "svg"].includes(node.tagName)) visit(node);
+          cursor = Math.max(cursor, node.position?.end.offset ?? 0);
+        }
+        // Words positions elements but leaves their text unpositioned.
+        const start = node.type === "text" ? body.indexOf(node.value, cursor) : -1;
+        if (node.type !== "text" || start < 0) {
           children.push(node);
           continue;
         }
+        const offset = start + node.value.length;
+        cursor = offset;
         const split = splitBotStreamingTrail(node.value, trail, Math.max(0, body.length - offset));
         if (split.prefix) children.push({ type: "text", value: split.prefix });
         for (const chunk of split.chunks) {
@@ -56,14 +64,12 @@ export function botStreamingTrailPlugin(
             continue;
           }
           children.push({
-            type: "emphasis",
+            type: "element",
+            tagName: "span",
             children: [{ type: "text", value: chunk.text }],
-            data: {
-              hName: "span",
-              hProperties: {
-                className: ["ob-chat-stream-word"],
-                style: `animation-delay: -${elapsed}ms`,
-              },
+            properties: {
+              className: ["ob-chat-stream-word"],
+              style: `animation-delay: -${elapsed}ms`,
             },
           });
         }

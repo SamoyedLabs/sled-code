@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off -- Private temporary transfer journals.
+// oxlint-disable effecttsgo/node-builtin-import -- Private temporary transfer journals.
 import * as NodeFSP from "node:fs/promises";
 import * as NodeOS from "node:os";
 import * as NodePath from "node:path";

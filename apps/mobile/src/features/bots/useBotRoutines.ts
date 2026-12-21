@@ -185,7 +185,7 @@ export function useBotEvents(
       const response = await admin({ environmentId, input: { hostId, request: input } });
       if (response._tag === "Failure") {
         if (input.operation === "events.save" && !input.id) setReadOnly(true);
-        setError(gt("The request could not complete. Reload before retrying a creation or test."));
+        setError(gt`The request could not complete. Reload before retrying a creation or test.`);
         return null;
       }
       const value = response.value;
@@ -200,7 +200,7 @@ export function useBotEvents(
         if (selectId !== undefined) {
           loadRoutine(selectId, available);
           if (!available.some((entry) => entry.id === selectId))
-            setError(gt("This routine is no longer available on this host."));
+            setError(gt`This routine is no longer available on this host.`);
         }
       }
       if (input.operation === "events.save") {
@@ -213,7 +213,7 @@ export function useBotEvents(
           savedOwner.id !== input.owner.id
         ) {
           setError(
-            gt("The saved routine could not be identified. Reload routines before saving again."),
+            gt`The saved routine could not be identified. Reload routines before saving again.`,
           );
           setReadOnly(true);
           return null;
@@ -262,7 +262,7 @@ export function useBotEvents(
     setBusy(false);
     if (settled._tag === "Failure") {
       if (input.operation === "events.save" && !input.id) setReadOnly(true);
-      setError(gt("The outcome is uncertain. Reload before retrying a creation or test."));
+      setError(gt`The outcome is uncertain. Reload before retrying a creation or test.`);
       return null;
     }
     return settled.value;
@@ -322,12 +322,12 @@ export function useBotRoutineFlows(environmentId: EnvironmentId, hostId: string,
       const response = await write({ environmentId, input: { hostId, request } });
       if (response._tag === "Failure")
         setError(
-          gt("The flow change was refused. Check your permissions for every bot in this flow."),
+          gt`The flow change was refused. Check your permissions for every bot in this flow.`,
         );
       query.refresh();
     });
     if (settled._tag === "Failure")
-      setError(gt("The flow change could not complete. Reload before retrying."));
+      setError(gt`The flow change could not complete. Reload before retrying.`);
     lock.current = false;
     setBusy(false);
   };

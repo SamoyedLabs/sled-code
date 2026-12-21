@@ -97,7 +97,7 @@ export function SettingsBotConversationsRouteScreen() {
     }
   };
   return (
-    <SettingsScreen title={gt("Bot conversations")}>
+    <SettingsScreen title={gt`Bot conversations`}>
       <ScreenScrollView
         contentInsetAdjustmentBehavior="automatic"
         contentContainerClassName="gap-6 px-5 py-4"
@@ -105,7 +105,7 @@ export function SettingsBotConversationsRouteScreen() {
         <SettingsSection>
           <SettingsRow
             icon="eye.slash"
-            label={gt("Hidden chats")}
+            label={gt`Hidden chats`}
             onPress={() =>
               navigation.dispatch(
                 StackActions.push("Bots", { openRoster: true, showHiddenChats: true }),
@@ -113,12 +113,9 @@ export function SettingsBotConversationsRouteScreen() {
             }
           />
         </SettingsSection>
-        <SettingsSection
-          title={gt("Message field")}
-          footer="Compact expands as the keyboard opens."
-        >
+        <SettingsSection title={gt`Message field`} footer="Compact expands as the keyboard opens.">
           <SettingsPictureChoice
-            label={gt("Message field")}
+            label={gt`Message field`}
             value={feedback.compactComposer && !reducedMotion}
             disabled={reducedMotion}
             options={composerPictures}
@@ -132,12 +129,9 @@ export function SettingsBotConversationsRouteScreen() {
             }}
           />
         </SettingsSection>
-        <SettingsSection
-          title={gt("Swipe left")}
-          footer="Choose what opens from a direct bot chat."
-        >
+        <SettingsSection title={gt`Swipe left`} footer="Choose what opens from a direct bot chat.">
           <SettingsPictureChoice
-            label={gt("Swipe left")}
+            label={gt`Swipe left`}
             value={appearance.swipeAction}
             options={swipePictures}
             onChange={(swipeAction) => save({ swipeAction })}
@@ -145,24 +139,22 @@ export function SettingsBotConversationsRouteScreen() {
         </SettingsSection>
         <SettingsSection>
           <ConversationToggle
-            label={gt("Pull up for chat info")}
-            description={gt("Pull past the latest message to open details for the bot or group.")}
+            label={gt`Pull up for chat info`}
+            description={gt`Pull past the latest message to open details for the bot or group.`}
             value={appearance.pullInfo}
             onValueChange={(pullInfo) => save({ pullInfo })}
           />
         </SettingsSection>
-        <SettingsSection title={gt("Media")}>
+        <SettingsSection title={gt`Media`}>
           <ConversationToggle
-            label={gt("Download large files automatically")}
-            description={gt(
-              "Download visible attachments from 10 to 100 MB while the chat is open.",
-            )}
+            label={gt`Download large files automatically`}
+            description={gt`Download visible attachments from 10 to 100 MB while the chat is open.`}
             value={appearance.automaticLargeFiles}
             onValueChange={(automaticLargeFiles) => save({ automaticLargeFiles })}
           />
           <ConversationToggle
-            label={gt("Send photos at full quality")}
-            description={gt("Keep the original size and format of photos you attach.")}
+            label={gt`Send photos at full quality`}
+            description={gt`Keep the original size and format of photos you attach.`}
             value={appearance.fullQualityPhotos}
             onValueChange={(fullQualityPhotos) => save({ fullQualityPhotos })}
           />

@@ -82,9 +82,7 @@ export function useBotChannelExtras(environmentId: EnvironmentId, hostId: string
       else refresh();
     } catch {
       setError(
-        gt(
-          "The channel request could not complete. Refresh to check the saved state before retrying.",
-        ),
+        gt`The channel request could not complete. Refresh to check the saved state before retrying.`,
       );
     }
     lock.current = false;

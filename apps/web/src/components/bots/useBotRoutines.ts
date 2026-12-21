@@ -88,7 +88,7 @@ export function useBotRoutineFlows(environmentId: EnvironmentId, hostId: string,
         });
         if (settled._tag === "Failure")
           setError(
-            gt("The flow change could not be confirmed. Refresh the canvas before continuing."),
+            gt`The flow change could not be confirmed. Refresh the canvas before continuing.`,
           );
         return settled._tag === "Success";
       })

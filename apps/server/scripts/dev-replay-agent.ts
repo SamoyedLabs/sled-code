@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// @effect-diagnostics nodeBuiltinImport:off globalTimers:off globalFetch:off
+// oxlint-disable effecttsgo/node-builtin-import, effecttsgo/global-timers
 /**
  * A free ACP agent for dev servers. It plays recorded ACP transcripts with simulated
  * streaming, so the real adapter, orchestration, and UI run without a paid model.
@@ -32,13 +32,17 @@ interface JsonRpcMessage {
   readonly error?: unknown;
 }
 
+type ReplayFrame = { readonly frame: LogicalFrame; readonly afterMs?: number };
+
 export interface ReplayTurn {
   /** Frames the agent sends: session updates and agent-to-client requests. */
-  readonly frames: ReadonlyArray<{ readonly frame: LogicalFrame; readonly afterMs?: number }>;
+  readonly frames: ReadonlyArray<ReplayFrame>;
   readonly stopReason: string;
+  /** Frames recorded after the prompt's response: work that outlived the turn. Played on v2. */
+  readonly after: ReadonlyArray<ReplayFrame>;
 }
 
-const FIXTURES = "../src/orchestration-v2/testkit/fixtures";
+const FIXTURES = "../testkit/fixtures";
 
 // Recorded fixtures the replay tests already pin, plus a hand-written UI showcase.
 // Use acpRegistry transcripts: vendor transcripts carry state in frames this agent drops.
@@ -69,17 +73,23 @@ export const SCENARIOS = [
     name: "Command output",
     file: "./dev-replay/command_output_transcript.ndjson",
   },
+  // scripts/metrics/web/client-metrics.ts: a heavy timeline that seeds fast, and a turn that streams for minutes.
+  { id: "bench-heavy", name: "Heavy turn", file: "./dev-replay/bench_heavy_transcript.ndjson" },
+  { id: "bench-stream", name: "Long stream", file: "./dev-replay/bench_stream_transcript.ndjson" },
+] as const;
+
+// `--acp-v2` offers these instead: subagents and background terminals exist only on v2 state
+// updates. `<child:name>` names a subagent session; frames after the response outlive the turn.
+export const V2_SCENARIOS = [
+  { id: "subagents", name: "Subagents", file: "./dev-replay/v2_subagents_transcript.ndjson" },
   {
-    id: "delegate-remote",
-    name: "Delegate to a linked environment",
-    file: "./dev-replay/delegate_remote_transcript.ndjson",
-  },
-  {
-    id: "remote-child",
-    name: "E2E suite run",
-    file: "./dev-replay/remote_child_transcript.ndjson",
+    id: "background-shell",
+    name: "Background shell",
+    file: "./dev-replay/v2_background_shell_transcript.ndjson",
   },
 ] as const;
+
+const PROTOCOL_V2 = process.argv.includes("--acp-v2");
 
 // Session setup and vendor state stay out: they would replace the replay agent's own models.
 const REPLAYED_UPDATES = new Set([
@@ -94,29 +104,37 @@ const REPLAYED_UPDATES = new Set([
   "usage_update",
 ]);
 
-const MCP_CALL = "t3/mcp_call";
-
 // Only requests that ask the user. A replayed terminal/create would run a real command.
-// `t3/mcp_call` is this agent's own: it calls a T3 tool over the session's MCP server.
-const REPLAYED_REQUESTS = new Set(["session/request_permission", "elicitation/create", MCP_CALL]);
+const REPLAYED_REQUESTS = new Set(["session/request_permission", "elicitation/create"]);
 
 const CHUNK_DELAY_MS = 30;
 const FRAME_DELAY_MS = 250;
-const MAX_RECORDED_DELAY_MS = 2_000;
+// Tests shorten every wait with T3_DEV_REPLAY_MAX_DELAY_MS.
+const delayCapSetting = Number(process.env.T3_DEV_REPLAY_MAX_DELAY_MS);
+const DELAY_CAP_MS = delayCapSetting >= 0 ? delayCapSetting : Infinity;
+const MAX_RECORDED_DELAY_MS = Math.min(2_000, DELAY_CAP_MS);
+const MAX_BACKGROUND_DELAY_MS = Math.min(60_000, DELAY_CAP_MS);
 const WORDS_PER_CHUNK = 3;
 
-function isReplayedFrame(frame: LogicalFrame): boolean {
+function isReplayedFrame(frame: LogicalFrame, protocolV2: boolean): boolean {
   if (frame.kind === "request") return REPLAYED_REQUESTS.has(frame.method);
   if (frame.kind !== "notification" || frame.method !== "session/update") return false;
+  // v2 transcripts are hand-written for this agent, so every update in them is meant to play.
+  if (protocolV2) return true;
   const update = (frame.params as { update?: { sessionUpdate?: unknown } } | undefined)?.update;
   return typeof update?.sessionUpdate === "string" && REPLAYED_UPDATES.has(update.sessionUpdate);
 }
 
 /** Splits a recorded transcript into the turns that follow each `session/prompt`. */
-export function parseReplayTurns(ndjson: string): ReadonlyArray<ReplayTurn> {
-  const turns: Array<{ frames: Array<ReplayTurn["frames"][number]>; stopReason: string }> = [];
+export function parseReplayTurns(ndjson: string, protocolV2 = false): ReadonlyArray<ReplayTurn> {
+  const turns: Array<{
+    frames: Array<ReplayFrame>;
+    stopReason: string;
+    after: Array<ReplayFrame>;
+  }> = [];
   // Frames after a prompt's response belong to background work, not to that turn.
   let turn: (typeof turns)[number] | undefined;
+  let ended: (typeof turns)[number] | undefined;
   for (const line of ndjson.split("\n")) {
     if (line.trim().length === 0) continue;
     const entry = JSON.parse(line) as ReplayEntry;
@@ -127,19 +145,22 @@ export function parseReplayTurns(ndjson: string): ReadonlyArray<ReplayTurn> {
       frame.kind === "request" &&
       frame.method === "session/prompt"
     ) {
-      turn = { frames: [], stopReason: "end_turn" };
+      turn = { frames: [], stopReason: "end_turn", after: [] };
       turns.push(turn);
+      ended = undefined;
       continue;
     }
-    if (entry.type !== "emit_inbound" || turn === undefined) continue;
-    if (frame.kind === "response" && frame.method === "session/prompt") {
+    if (entry.type !== "emit_inbound") continue;
+    if (turn !== undefined && frame.kind === "response" && frame.method === "session/prompt") {
       const stopReason = (frame.result as { stopReason?: unknown } | undefined)?.stopReason;
       if (typeof stopReason === "string") turn.stopReason = stopReason;
+      ended = turn;
       turn = undefined;
       continue;
     }
-    if (isReplayedFrame(frame)) {
-      turn.frames.push(entry.afterMs === undefined ? { frame } : { frame, afterMs: entry.afterMs });
+    const target = turn?.frames ?? ended?.after;
+    if (target !== undefined && isReplayedFrame(frame, protocolV2)) {
+      target.push(entry.afterMs === undefined ? { frame } : { frame, afterMs: entry.afterMs });
     }
   }
   return turns;
@@ -155,43 +176,30 @@ export function streamChunks(text: string): ReadonlyArray<string> {
   return chunks.length === 0 ? [text] : chunks;
 }
 
-/**
- * Values a recording can name as `<var:name>`, read per turn from the JSON file at
- * T3_DEV_REPLAY_VARS, for ids that change every run such as another environment's.
- */
-function readReplayVars(): Record<string, string> {
-  const file = process.env.T3_DEV_REPLAY_VARS;
-  if (file === undefined || file === "") return {};
-  try {
-    return JSON.parse(NodeFS.readFileSync(file, "utf8")) as Record<string, string>;
-  } catch {
-    return {};
-  }
-}
+// v2 transcripts also key messages and terminals per prompt: the client keys rows by them.
+const PER_TURN_KEYS = new Set(
+  PROTOCOL_V2 ? ["toolCallId", "messageId", "terminalId"] : ["toolCallId"],
+);
 
-/** Fills the live session, workspace, vars, and per-prompt tool ids, so repeated turns add rows. */
+/** Fills the live session, workspace, and per-prompt ids, so repeated turns add rows. */
 function materialize(
   value: unknown,
-  live: {
-    readonly sessionId: string;
-    readonly workspace: string;
-    readonly turnKey: string;
-    readonly vars: Record<string, string>;
-  },
+  live: { readonly sessionId: string; readonly workspace: string; readonly turnKey: string },
 ): unknown {
   if (typeof value === "string") {
     return value
-      .replaceAll("<workspace>", live.workspace)
-      .replace(/<var:([\w-]+)>/g, (match, name: string) => live.vars[name] ?? match);
+      .replaceAll("<workspace>", () => live.workspace)
+      .replaceAll("<session-id>", () => live.sessionId)
+      .replaceAll(/<child:([^>]+)>/g, (_, name: string) => `${live.turnKey}-${name}`);
   }
   if (Array.isArray(value)) return value.map((entry) => materialize(entry, live));
   if (typeof value !== "object" || value === null) return value;
   return Object.fromEntries(
     Object.entries(value).map(([key, entry]) => [
       key,
-      key === "sessionId"
+      key === "sessionId" && !String(entry).startsWith("<child:")
         ? live.sessionId
-        : key === "toolCallId"
+        : PER_TURN_KEYS.has(key)
           ? `${live.turnKey}-${String(entry)}`
           : materialize(entry, live),
     ]),
@@ -212,66 +220,21 @@ function permissionRejectedToolCallId(request: LogicalFrame, answer: unknown): s
   return rejected ? params.toolCall?.toolCallId : undefined;
 }
 
-interface McpServer {
-  readonly endpoint: string;
-  readonly authorization: string;
-}
-
-/** The T3 MCP server T3 hands the agent in session/new, through the stdio bridge's env. */
-function t3McpServer(servers: unknown): McpServer | undefined {
-  if (!Array.isArray(servers)) return undefined;
-  for (const server of servers as ReadonlyArray<{
-    env?: ReadonlyArray<{ name: string; value: string }>;
-  }>) {
-    const env = new Map((server.env ?? []).map((entry) => [entry.name, entry.value]));
-    const endpoint = env.get("T3_ACP_MCP_ENDPOINT");
-    const authorization = env.get("T3_ACP_MCP_AUTHORIZATION");
-    if (endpoint !== undefined && authorization !== undefined) return { endpoint, authorization };
-  }
-  return undefined;
-}
-
-/** One MCP tools/call over streamable HTTP: initialize, initialized, then the call. */
-async function callT3Tool(server: McpServer, name: string, args: unknown): Promise<unknown> {
-  let sessionHeader: string | undefined;
-  const post = async (body: object) => {
-    const response = await fetch(server.endpoint, {
-      method: "POST",
-      headers: {
-        authorization: server.authorization,
-        accept: "application/json, text/event-stream",
-        "content-type": "application/json",
-        ...(sessionHeader === undefined ? {} : { "mcp-session-id": sessionHeader }),
-      },
-      body: JSON.stringify({ jsonrpc: "2.0", ...body }),
-    });
-    sessionHeader = response.headers.get("mcp-session-id") ?? sessionHeader;
-    const text = await response.text();
-    // A streamed answer carries the JSON-RPC message on a `data:` line.
-    const data = text.split("\n").find((line) => line.startsWith("data:"));
-    return text.length === 0 ? undefined : JSON.parse(data === undefined ? text : data.slice(5));
-  };
-  await post({
-    id: 1,
-    method: "initialize",
-    params: {
-      protocolVersion: "2025-06-18",
-      capabilities: {},
-      clientInfo: { name: "t3-dev-replay", version: "1" },
-    },
-  });
-  await post({ method: "notifications/initialized" });
-  return post({ id: 2, method: "tools/call", params: { name, arguments: args } });
-}
-
 function runAgent(): void {
+  const scenarios: ReadonlyArray<{
+    readonly id: string;
+    readonly name: string;
+    readonly file: string;
+  }> = PROTOCOL_V2 ? V2_SCENARIOS : SCENARIOS;
+  const defaultScenario = scenarios[0]!;
   const turnsByScenario = new Map<string, ReadonlyArray<ReplayTurn>>();
   const loadTurns = (scenarioId: string) => {
     const cached = turnsByScenario.get(scenarioId);
     if (cached !== undefined) return cached;
-    const scenario = SCENARIOS.find((candidate) => candidate.id === scenarioId) ?? SCENARIOS[0];
+    const scenario = scenarios.find((candidate) => candidate.id === scenarioId) ?? defaultScenario;
     const turns = parseReplayTurns(
       NodeFS.readFileSync(new URL(scenario.file, import.meta.url), "utf8"),
+      PROTOCOL_V2,
     );
     turnsByScenario.set(scenarioId, turns);
     return turns;
@@ -284,7 +247,8 @@ function runAgent(): void {
       model: string;
       promptCount: number;
       cancel: (() => void) | undefined;
-      mcp: McpServer | undefined;
+      /** Stops work a v2 turn left running. */
+      readonly background: AbortController;
     }
   >();
   const pendingAgentRequests = new Map<string, (result: unknown) => void>();
@@ -292,6 +256,8 @@ function runAgent(): void {
 
   const send = (message: JsonRpcMessage) =>
     process.stdout.write(`${JSON.stringify({ jsonrpc: "2.0", ...message })}\n`);
+  const sendUpdate = (sessionId: string, update: Record<string, unknown>) =>
+    send({ method: "session/update", params: { sessionId, update } });
   // Resolves when `promise` settles or the turn is cancelled, whichever comes first.
   const untilAbort = (promise: Promise<unknown>, signal: AbortSignal) =>
     new Promise<void>((resolve) => {
@@ -303,48 +269,20 @@ function runAgent(): void {
         resolve();
       });
     });
-  const sleep = (ms: number, signal: AbortSignal) =>
-    untilAbort(
-      new Promise((resolve) => setTimeout(resolve, Math.min(ms, MAX_RECORDED_DELAY_MS))),
-      signal,
-    );
+  const sleep = (ms: number, signal: AbortSignal, maxMs = MAX_RECORDED_DELAY_MS) =>
+    untilAbort(new Promise((resolve) => setTimeout(resolve, Math.min(ms, maxMs))), signal);
 
   const playTurn = async (
     sessionId: string,
-    turn: ReplayTurn,
+    frames: ReadonlyArray<ReplayFrame>,
     signal: AbortSignal,
+    live: { readonly sessionId: string; readonly workspace: string; readonly turnKey: string },
+    maxDelayMs = MAX_RECORDED_DELAY_MS,
   ): Promise<"cancelled" | undefined> => {
-    const session = sessions.get(sessionId)!;
-    // Random, so a session loaded after a restart cannot reuse earlier tool rows.
-    const live = {
-      sessionId,
-      workspace: session.cwd,
-      turnKey: NodeCrypto.randomUUID(),
-      vars: readReplayVars(),
-    };
-    for (const recorded of turn.frames) {
+    for (const recorded of frames) {
       const frame = materialize(recorded.frame, live) as LogicalFrame;
-      if (frame.kind === "request" && frame.method === MCP_CALL) {
-        await sleep(recorded.afterMs ?? FRAME_DELAY_MS, signal);
-        if (signal.aborted) return;
-        const call = frame.params as { name: string; arguments?: unknown };
-        if (session.mcp === undefined) {
-          process.stderr.write(`dev replay agent has no T3 MCP server for ${call.name}\n`);
-          continue;
-        }
-        const result = await callT3Tool(session.mcp, call.name, call.arguments ?? {}).catch(
-          (error: unknown) => ({ error: String(error) }),
-        );
-        const failed = result as { error?: unknown; result?: { isError?: boolean } } | undefined;
-        if (failed?.error !== undefined || failed?.result?.isError === true) {
-          process.stderr.write(
-            `dev replay agent: ${call.name} failed: ${JSON.stringify(result)}\n`,
-          );
-        }
-        continue;
-      }
       if (frame.kind === "request") {
-        await sleep(recorded.afterMs ?? FRAME_DELAY_MS, signal);
+        await sleep(recorded.afterMs ?? FRAME_DELAY_MS, signal, maxDelayMs);
         if (signal.aborted) return;
         const id = nextAgentRequestId++;
         let answer: unknown;
@@ -381,7 +319,7 @@ function runAgent(): void {
       const firstDelay = recorded.afterMs ?? (text === undefined ? FRAME_DELAY_MS : CHUNK_DELAY_MS);
       const chunks = text === undefined ? [undefined] : streamChunks(text);
       for (const [index, chunk] of chunks.entries()) {
-        await sleep(index === 0 ? firstDelay : CHUNK_DELAY_MS, signal);
+        await sleep(index === 0 ? firstDelay : CHUNK_DELAY_MS, signal, maxDelayMs);
         if (signal.aborted) return;
         send({
           method: frame.method,
@@ -394,56 +332,85 @@ function runAgent(): void {
     }
   };
 
+  const modelConfigOptions = (currentValue: string) => [
+    {
+      configId: "model",
+      name: "Model",
+      category: "model",
+      type: "select",
+      currentValue,
+      options: scenarios.map((scenario) => ({ value: scenario.id, name: scenario.name })),
+    },
+  ];
+  const openSession = (sessionId: string, cwd: unknown) =>
+    sessions.set(sessionId, {
+      cwd: typeof cwd === "string" ? cwd : process.cwd(),
+      model: defaultScenario.id,
+      promptCount: 0,
+      cancel: undefined,
+      background: new AbortController(),
+    });
+  const selectScenario = (sessionId: unknown, scenarioId: unknown) => {
+    if (!scenarios.some((scenario) => scenario.id === scenarioId)) {
+      throw Object.assign(new Error(`Unknown replay scenario ${String(scenarioId)}`), {
+        code: -32602,
+      });
+    }
+    const session = sessions.get(String(sessionId));
+    if (session !== undefined && session.model !== scenarioId) {
+      session.model = String(scenarioId);
+      session.promptCount = 0;
+    }
+  };
+
   const handleRequest = async (message: JsonRpcMessage): Promise<unknown> => {
     const params = message.params ?? {};
     switch (message.method) {
       case "initialize":
-        return {
-          protocolVersion: 1,
-          agentCapabilities: {
-            loadSession: true,
-            promptCapabilities: { image: false, audio: false, embeddedContext: true },
-          },
-          authMethods: [],
-          agentInfo: { name: "t3-dev-replay", version: "1" },
-        };
+        return PROTOCOL_V2
+          ? {
+              protocolVersion: 2,
+              info: { name: "t3-dev-replay", version: "1" },
+              capabilities: { session: { prompt: { audio: {}, embeddedContext: {} } } },
+            }
+          : {
+              protocolVersion: 1,
+              agentCapabilities: {
+                loadSession: true,
+                // Lets voice notes send raw audio in dev; replayed turns ignore the prompt.
+                promptCapabilities: { image: false, audio: true, embeddedContext: true },
+              },
+              authMethods: [],
+              agentInfo: { name: "t3-dev-replay", version: "1" },
+            };
       case "session/new":
-      case "session/load": {
+      case "session/load":
+      case "session/resume": {
         // T3 starts one agent process per thread, so ids must be unique across processes.
         // Loading after a restart keeps the thread usable; T3 already holds its history.
         const sessionId =
-          message.method === "session/load" ? String(params.sessionId) : NodeCrypto.randomUUID();
-        const cwd = typeof params.cwd === "string" ? params.cwd : process.cwd();
-        sessions.set(sessionId, {
-          cwd,
-          model: SCENARIOS[0].id,
-          promptCount: 0,
-          cancel: undefined,
-          mcp: t3McpServer(params.mcpServers),
-        });
-        return {
-          ...(message.method === "session/new" ? { sessionId } : {}),
-          models: {
-            currentModelId: SCENARIOS[0].id,
-            availableModels: SCENARIOS.map((scenario) => ({
-              modelId: scenario.id,
-              name: scenario.name,
-            })),
-          },
-        };
+          message.method === "session/new" ? NodeCrypto.randomUUID() : String(params.sessionId);
+        openSession(sessionId, params.cwd);
+        const setup = PROTOCOL_V2
+          ? { configOptions: modelConfigOptions(defaultScenario.id) }
+          : {
+              models: {
+                currentModelId: defaultScenario.id,
+                availableModels: scenarios.map((scenario) => ({
+                  modelId: scenario.id,
+                  name: scenario.name,
+                })),
+              },
+            };
+        return { ...(message.method === "session/new" ? { sessionId } : {}), ...setup };
       }
-      case "session/set_model": {
-        const session = sessions.get(String(params.sessionId));
-        if (!SCENARIOS.some((scenario) => scenario.id === params.modelId)) {
-          throw Object.assign(new Error(`Unknown replay scenario ${String(params.modelId)}`), {
-            code: -32602,
-          });
-        }
-        if (session !== undefined && session.model !== params.modelId) {
-          session.model = String(params.modelId);
-          session.promptCount = 0;
-        }
+      case "session/set_model":
+        selectScenario(params.sessionId, params.modelId);
         return {};
+      case "session/set_config_option": {
+        if (params.configId === "model") selectScenario(params.sessionId, params.value);
+        const session = sessions.get(String(params.sessionId));
+        return { configOptions: modelConfigOptions(session?.model ?? defaultScenario.id) };
       }
       case "session/prompt": {
         const sessionId = String(params.sessionId);
@@ -454,23 +421,64 @@ function runAgent(): void {
         session.promptCount += 1;
         const controller = new AbortController();
         session.cancel = () => controller.abort();
+        // Random, so a session loaded after a restart cannot reuse earlier rows.
+        const live = { sessionId, workspace: session.cwd, turnKey: NodeCrypto.randomUUID() };
+        if (PROTOCOL_V2) {
+          // v2 clients settle a turn on the agent's state: accept the prompt, then run.
+          sendUpdate(sessionId, {
+            sessionUpdate: "user_message",
+            messageId: `${live.turnKey}-user`,
+            content: params.prompt,
+          });
+          sendUpdate(sessionId, { sessionUpdate: "state_update", state: "running" });
+        }
         let ended: "cancelled" | undefined;
         try {
-          if (turn !== undefined) ended = await playTurn(sessionId, turn, controller.signal);
+          if (turn !== undefined) {
+            ended = await playTurn(sessionId, turn.frames, controller.signal, live);
+          }
         } finally {
           session.cancel = undefined;
         }
-        return {
-          stopReason:
-            controller.signal.aborted || ended === "cancelled"
-              ? "cancelled"
-              : (turn?.stopReason ?? "end_turn"),
-        };
+        const stopReason =
+          controller.signal.aborted || ended === "cancelled"
+            ? "cancelled"
+            : (turn?.stopReason ?? "end_turn");
+        if (!PROTOCOL_V2) return { stopReason };
+        const last = turn?.frames.at(-1)?.frame.params as
+          | { update?: { sessionUpdate?: unknown; state?: unknown } }
+          | undefined;
+        if (
+          stopReason === "cancelled" ||
+          last?.update?.sessionUpdate !== "state_update" ||
+          last.update.state !== "idle"
+        ) {
+          sendUpdate(sessionId, { sessionUpdate: "state_update", state: "idle", stopReason });
+        }
+        if (stopReason !== "cancelled" && turn !== undefined && turn.after.length > 0) {
+          // Work that outlives the turn reports on its own clock, so it may take a while. Its
+          // recorded idle state would end whichever prompt is running by then, so it is dropped.
+          void playTurn(
+            sessionId,
+            turn.after.filter(
+              (recorded) =>
+                (recorded.frame.params as { update?: { sessionUpdate?: unknown } } | undefined)
+                  ?.update?.sessionUpdate !== "state_update",
+            ),
+            session.background.signal,
+            live,
+            MAX_BACKGROUND_DELAY_MS,
+          );
+        }
+        return {};
       }
-      case "session/close":
-        sessions.get(String(params.sessionId))?.cancel?.();
+      case "session/close": {
+        const session = sessions.get(String(params.sessionId));
+        session?.cancel?.();
+        session?.background.abort();
         sessions.delete(String(params.sessionId));
         return {};
+      }
       case "authenticate":
       case "session/set_mode":
         return {};

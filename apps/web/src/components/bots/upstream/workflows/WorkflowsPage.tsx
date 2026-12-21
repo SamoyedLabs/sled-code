@@ -607,7 +607,7 @@ function WorkflowCanvas({
     if (next) {
       change(next.graph);
       setSelection(next.ids);
-    } else c.reportError(gt("This copy would exceed the canvas size limit."));
+    } else c.reportError(gt`This copy would exceed the canvas size limit.`);
   }
   function fit() {
     if (!graph?.nodes.length) {
@@ -639,7 +639,7 @@ function WorkflowCanvas({
       setConnection(null);
     } else
       c.reportError(
-        gt("These ports cannot connect. Choose compatible content and a different step."),
+        gt`These ports cannot connect. Choose compatible content and a different step.`,
       );
   }
   function undoEdit() {
@@ -659,18 +659,18 @@ function WorkflowCanvas({
   const currentRun = c.activeRun;
   const stepFor = (id: string) => currentRun?.steps.findLast((step) => step.nodeId === id);
   const tools = [
-    { id: "select" as const, label: gt("Select"), Icon: MousePointer2 },
-    { id: "pan" as const, label: gt("Pan"), Icon: Hand },
-    { id: "draw" as const, label: gt("Draw"), Icon: Pencil },
-    { id: "note" as const, label: gt("Sticky note"), Icon: StickyNote },
-    { id: "shape" as const, label: gt("Shape"), Icon: Square },
+    { id: "select" as const, label: gt`Select`, Icon: MousePointer2 },
+    { id: "pan" as const, label: gt`Pan`, Icon: Hand },
+    { id: "draw" as const, label: gt`Draw`, Icon: Pencil },
+    { id: "note" as const, label: gt`Sticky note`, Icon: StickyNote },
+    { id: "shape" as const, label: gt`Shape`, Icon: Square },
   ];
   return (
     <main
       className="wfn-stage wfn-canvas"
       data-frame="window"
       data-tool={tool}
-      aria-label={gt("Workflows")}
+      aria-label={gt`Workflows`}
       onCopy={(event) => {
         if (!graph || !selection.length || hasTextSelection()) return;
         const key = randomUUID();
@@ -793,7 +793,7 @@ function WorkflowCanvas({
           }}
           className="wfn-viewport"
           tabIndex={0}
-          aria-label={gt("Workflow canvas")}
+          aria-label={gt`Workflow canvas`}
           onPointerLeave={() => setEraser(null)}
           onPointerDown={(event) => pointerDown(event)}
           onPointerMove={pointerMove}
@@ -825,7 +825,7 @@ function WorkflowCanvas({
               } as CSSProperties
             }
           >
-            <svg className="wfn-react-connections" aria-label={gt("Workflow connections")}>
+            <svg className="wfn-react-connections" aria-label={gt`Workflow connections`}>
               {graph?.edges.map((edge) => {
                 const from = graph.nodes.find((node) => node.id === edge.from),
                   to = graph.nodes.find((node) => node.id === edge.to);
@@ -845,10 +845,7 @@ function WorkflowCanvas({
                     <path
                       role="button"
                       tabIndex={0}
-                      aria-label={gt("Disconnect {workflowNodeTitle} from {workflowNodeTitle2}", {
-                        workflowNodeTitle: workflowNodeTitle(graph, edge.from),
-                        workflowNodeTitle2: workflowNodeTitle(graph, edge.to),
-                      })}
+                      aria-label={gt`Disconnect ${{ workflowNodeTitle: workflowNodeTitle(graph, edge.from) }} from ${{ workflowNodeTitle2: workflowNodeTitle(graph, edge.to) }}`}
                       d={`M${x},${y} C${x + 100},${y} ${endX - 100},${endY} ${endX},${endY}`}
                       fill="none"
                       stroke="transparent"
@@ -1005,7 +1002,7 @@ function WorkflowCanvas({
                       <div className="wfn-react-node-actions">
                         <button
                           className="wfn-tool-action"
-                          aria-label={node.locked ? gt("Unlock step") : gt("Lock step")}
+                          aria-label={node.locked ? gt`Unlock step` : gt`Lock step`}
                           disabled={!editable}
                           onClick={() =>
                             change({
@@ -1020,7 +1017,7 @@ function WorkflowCanvas({
                         </button>
                         <button
                           className="wfn-tool-action"
-                          aria-label={gt("Delete step")}
+                          aria-label={gt`Delete step`}
                           disabled={!editable || node.locked}
                           onClick={() => {
                             change(workflowRemoveNode(graph, node.id));
@@ -1083,9 +1080,9 @@ function WorkflowCanvas({
                           <Play size={12} />
                           {node.kind === "trigger"
                             ? node.fields.trigger === "manual"
-                              ? gt("Run workflow")
-                              : gt("Run now")
-                            : gt("Run step")}
+                              ? gt`Run workflow`
+                              : gt`Run now`
+                            : gt`Run step`}
                         </button>
                       )}
                     {stepFor(node.id) && (
@@ -1112,10 +1109,7 @@ function WorkflowCanvas({
                           <span key={type} className="wfn-port-slot" data-side="in">
                             <button
                               className="wfn-port"
-                              aria-label={gt("Connect {type} to {nodeName}", {
-                                type,
-                                nodeName: nodeName(node),
-                              })}
+                              aria-label={gt`Connect ${{ type }} to ${{ nodeName: nodeName(node) }}`}
                               disabled={!editable || !connection || connection.type !== type}
                               data-target={connection?.type === type ? "" : undefined}
                               onClick={() => connect(node.id)}
@@ -1135,10 +1129,7 @@ function WorkflowCanvas({
                           <span key={port} className="wfn-port-slot" data-side="out">
                             <button
                               className="wfn-port"
-                              aria-label={gt("Connect {port} from {nodeName}", {
-                                port,
-                                nodeName: nodeName(node),
-                              })}
+                              aria-label={gt`Connect ${{ port }} from ${{ nodeName: nodeName(node) }}`}
                               disabled={!editable}
                               data-armed={connection?.from === node.id ? "" : undefined}
                               onClick={() =>
@@ -1180,10 +1171,7 @@ function WorkflowCanvas({
                         data-corner={handle}
                         data-side={handle.length === 1 ? "" : undefined}
                         data-wfn-resize={node.id}
-                        aria-label={gt("Resize {nodeName} {handle}", {
-                          nodeName: nodeName(node),
-                          handle,
-                        })}
+                        aria-label={gt`Resize ${{ nodeName: nodeName(node) }} ${{ handle }}`}
                         onPointerDown={(event) => beginResize(event, node, handle)}
                         onDoubleClick={() =>
                           change({
@@ -1207,7 +1195,7 @@ function WorkflowCanvas({
             <ContextMenu.Popup
               className="ui-action-menu wfn-menu"
               ref={menuMotionRef(undefined)}
-              aria-label={gt("Canvas actions")}
+              aria-label={gt`Canvas actions`}
             >
               <ContextMenu.Item
                 disabled={!selection.length}
@@ -1294,21 +1282,21 @@ function WorkflowCanvas({
       <div className="wfn-hud-top">
         <div className="wfn-hud wfn-hud-title">
           {onBack && (
-            <button className="wfn-hud-tool" aria-label={gt("Back")} onClick={onBack}>
+            <button className="wfn-hud-tool" aria-label={gt`Back`} onClick={onBack}>
               <ArrowLeft size={16} />
             </button>
           )}
           <Menu.Root>
             <Menu.Trigger className="wfn-hud-switcher">
               <span className="wfn-hud-switcher-name">
-                {c.detail?.summary.title ?? gt("Workflows")}
+                {c.detail?.summary.title ?? gt`Workflows`}
               </span>
               <ChevronDown size={13} />
             </Menu.Trigger>
             <MenuPopup align="start">
               <input
-                aria-label={gt("Search workflows")}
-                placeholder={gt("Search workflows…")}
+                aria-label={gt`Search workflows`}
+                placeholder={gt`Search workflows…`}
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
               />
@@ -1328,7 +1316,7 @@ function WorkflowCanvas({
               <Menu.Item
                 disabled={!c.canManage || c.busy || Boolean(c.draft)}
                 onClick={() =>
-                  void c.act({ operation: "workflow.create", title: gt("Untitled workflow") })
+                  void c.act({ operation: "workflow.create", title: gt`Untitled workflow` })
                 }
               >
                 <Plus size={14} />
@@ -1375,7 +1363,7 @@ function WorkflowCanvas({
               }}
             >
               <input
-                aria-label={gt("Workflow name")}
+                aria-label={gt`Workflow name`}
                 value={rename}
                 maxLength={160}
                 onChange={(event) => setRename(event.target.value)}
@@ -1383,11 +1371,7 @@ function WorkflowCanvas({
               <button type="submit">
                 <T>Save</T>
               </button>
-              <button
-                type="button"
-                aria-label={gt("Cancel rename")}
-                onClick={() => setRename(null)}
-              >
+              <button type="button" aria-label={gt`Cancel rename`} onClick={() => setRename(null)}>
                 <X size={12} />
               </button>
             </form>
@@ -1404,7 +1388,7 @@ function WorkflowCanvas({
             )}
             <button
               className="wfn-hud-tool"
-              aria-label={gt("Run history")}
+              aria-label={gt`Run history`}
               aria-pressed={panel === "history"}
               onClick={() => setPanel(panel === "history" ? null : "history")}
             >
@@ -1448,8 +1432,8 @@ function WorkflowCanvas({
             <>
               <span>
                 {c.draft.conflict
-                  ? gt("A newer version exists. Your draft is retained.")
-                  : gt("Unsaved changes")}
+                  ? gt`A newer version exists. Your draft is retained.`
+                  : gt`Unsaved changes`}
               </span>
               <button disabled={!editable || Boolean(c.draft.conflict)} onClick={c.save}>
                 <T>Save</T>
@@ -1487,10 +1471,10 @@ function WorkflowCanvas({
         <div className="wfn-react-empty">
           <h2>
             {preview
-              ? gt("Loading version…")
+              ? gt`Loading version…`
               : c.loading
-                ? gt("Loading workflows…")
-                : gt("Connect your work.")}
+                ? gt`Loading workflows…`
+                : gt`Connect your work.`}
           </h2>
           {!c.loading && !preview && (
             <>
@@ -1500,7 +1484,7 @@ function WorkflowCanvas({
               <button
                 disabled={!c.canManage || c.busy}
                 onClick={() =>
-                  void c.act({ operation: "workflow.create", title: gt("Untitled workflow") })
+                  void c.act({ operation: "workflow.create", title: gt`Untitled workflow` })
                 }
               >
                 <T>Create workflow</T>
@@ -1543,7 +1527,7 @@ function WorkflowCanvas({
           <>
             <button
               className="wfn-hud-tool"
-              aria-label={gt("Pen")}
+              aria-label={gt`Pen`}
               aria-pressed={drawMode === "pen"}
               onClick={() => setDrawMode("pen")}
             >
@@ -1551,7 +1535,7 @@ function WorkflowCanvas({
             </button>
             <button
               className="wfn-hud-tool"
-              aria-label={gt("Marker")}
+              aria-label={gt`Marker`}
               aria-pressed={drawMode === "marker"}
               onClick={() => setDrawMode("marker")}
             >
@@ -1559,7 +1543,7 @@ function WorkflowCanvas({
             </button>
             <button
               className="wfn-hud-tool"
-              aria-label={gt("Eraser")}
+              aria-label={gt`Eraser`}
               aria-pressed={drawMode === "eraser"}
               onClick={() => setDrawMode("eraser")}
             >
@@ -1569,7 +1553,7 @@ function WorkflowCanvas({
               <button
                 key={color}
                 className="wfn-hud-tool wfn-ink-swatch"
-                aria-label={gt("Ink {color}", { color })}
+                aria-label={gt`Ink ${{ color }}`}
                 aria-pressed={inkColor === color}
                 onClick={() => {
                   setInkColor(color);
@@ -1594,7 +1578,7 @@ function WorkflowCanvas({
         {selection.length > 0 && (
           <button
             className="wfn-hud-tool"
-            aria-label={gt("Duplicate selection")}
+            aria-label={gt`Duplicate selection`}
             disabled={!editable}
             onClick={() => paste(true)}
           >
@@ -1603,7 +1587,7 @@ function WorkflowCanvas({
         )}
         <button
           className="wfn-hud-tool"
-          aria-label={gt("Paste copied nodes")}
+          aria-label={gt`Paste copied nodes`}
           disabled={!editable || !clipboard}
           onClick={() => paste()}
         >
@@ -1619,7 +1603,7 @@ function WorkflowCanvas({
               (kind) => (
                 <Menu.Item key={kind} onClick={() => add(kind)}>
                   {kind === "llm"
-                    ? gt("LLM Assistant")
+                    ? gt`LLM Assistant`
                     : kind.charAt(0).toUpperCase() + kind.slice(1)}
                 </Menu.Item>
               ),
@@ -1630,7 +1614,7 @@ function WorkflowCanvas({
       <div className="wfn-hud wfn-hud-zoom">
         <button
           className="wfn-hud-tool"
-          aria-label={gt("Zoom out")}
+          aria-label={gt`Zoom out`}
           onClick={() => setCamera({ ...camera, zoom: Math.max(0.25, camera.zoom / 1.2) })}
         >
           <Minus size={16} />
@@ -1638,17 +1622,17 @@ function WorkflowCanvas({
         <span>{Math.round(camera.zoom * 100)}%</span>
         <button
           className="wfn-hud-tool"
-          aria-label={gt("Zoom in")}
+          aria-label={gt`Zoom in`}
           onClick={() => setCamera({ ...camera, zoom: Math.min(2, camera.zoom * 1.2) })}
         >
           <Plus size={16} />
         </button>
-        <button className="wfn-hud-tool" aria-label={gt("Fit workflow")} onClick={fit}>
+        <button className="wfn-hud-tool" aria-label={gt`Fit workflow`} onClick={fit}>
           <Scan size={16} />
         </button>
         <button
           className="wfn-hud-tool"
-          aria-label={gt("Undo")}
+          aria-label={gt`Undo`}
           disabled={!editable || !undo.length}
           onClick={undoEdit}
         >
@@ -1656,7 +1640,7 @@ function WorkflowCanvas({
         </button>
         <button
           className="wfn-hud-tool"
-          aria-label={gt("Redo")}
+          aria-label={gt`Redo`}
           disabled={!editable || !redo.length}
           onClick={redoEdit}
         >
@@ -1674,11 +1658,11 @@ function WorkflowCanvas({
       {panel && (
         <aside
           className="wfn-react-history"
-          aria-label={panel === "history" ? gt("Run history") : gt("Version history")}
+          aria-label={panel === "history" ? gt`Run history` : gt`Version history`}
         >
           <header>
-            <h2>{panel === "history" ? gt("Run history") : gt("Version history")}</h2>
-            <button aria-label={gt("Close history")} onClick={() => setPanel(null)}>
+            <h2>{panel === "history" ? gt`Run history` : gt`Version history`}</h2>
+            <button aria-label={gt`Close history`} onClick={() => setPanel(null)}>
               <X size={16} />
             </button>
           </header>

@@ -30,12 +30,12 @@ export function BotToolActivity({
     type: "dynamic-tool",
     toolName: step.command ? "terminal_command" : "tool",
     toolCallId: step.id,
-    title: step.command ? gt("Terminal command") : step.text || gt("Tool call"),
+    title: step.command ? gt`Terminal command` : step.text || gt`Tool call`,
     ...(step.failed
       ? {
           state: "output-error" as const,
           input: step.command ? { command: step.command } : {},
-          errorText: gt("The provider reported this step as failed or declined."),
+          errorText: gt`The provider reported this step as failed or declined.`,
         }
       : step.endedAt || !streaming
         ? {

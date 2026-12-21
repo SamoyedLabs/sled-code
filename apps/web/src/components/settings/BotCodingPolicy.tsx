@@ -43,7 +43,7 @@ export function BotCodingPolicy(props: Props) {
   );
   const state = botCodingPolicyView(query.data);
   return (
-    <section className="space-y-3" aria-label={gt("Coding delegation")}>
+    <section className="space-y-3" aria-label={gt`Coding delegation`}>
       <p className="text-sm font-medium">
         <T>Coding delegation</T>
       </p>
@@ -160,7 +160,7 @@ function PolicyForm({
         }}
       >
         <SelectTrigger aria-label={label}>
-          <SelectValue placeholder={gt("Choose {value}", { value: label.toLowerCase() })} />
+          <SelectValue placeholder={gt`Choose ${{ value: label.toLowerCase() }}`} />
         </SelectTrigger>
         <SelectContent>
           {options.map((row) => (
@@ -215,10 +215,10 @@ function PolicyForm({
         "Mode",
         choice.interactionMode,
         [
-          { id: "default", label: gt("Work") },
+          { id: "default", label: gt`Work` },
           ...(destination?.environmentId === environmentId &&
           provider?.showInteractionModeToggle === true
-            ? [{ id: "plan", label: gt("Plan") }]
+            ? [{ id: "plan", label: gt`Plan` }]
             : []),
         ],
         (value) => {
@@ -230,8 +230,8 @@ function PolicyForm({
         "Workspace",
         choice.workspaceMode,
         [
-          { id: "worktree", label: gt("New worktree") },
-          { id: "root", label: gt("Project checkout") },
+          { id: "worktree", label: gt`New worktree` },
+          { id: "root", label: gt`Project checkout` },
         ],
         (value) => {
           if (value === "worktree" || value === "root")
@@ -286,10 +286,10 @@ function PolicyForm({
           onClick={() => void save()}
         >
           {state.pending?.action === "enable"
-            ? gt("Retry enabling")
+            ? gt`Retry enabling`
             : state.status === "enabled"
-              ? gt("Update coding policy")
-              : gt("Enable coding delegation")}
+              ? gt`Update coding policy`
+              : gt`Enable coding delegation`}
         </Button>
         {state.status !== "disabled" && (
           <Button
@@ -304,8 +304,8 @@ function PolicyForm({
             onClick={() => void remove()}
           >
             {state.pending?.action === "disable"
-              ? gt("Retry disabling")
-              : gt("Disable coding delegation")}
+              ? gt`Retry disabling`
+              : gt`Disable coding delegation`}
           </Button>
         )}
       </div>
@@ -314,11 +314,7 @@ function PolicyForm({
           <summary className="text-sm">
             <T>Managed guidance for review</T>
           </summary>
-          <Textarea
-            value={state.managedBlock}
-            readOnly
-            aria-label={gt("Managed coding guidance")}
-          />
+          <Textarea value={state.managedBlock} readOnly aria-label={gt`Managed coding guidance`} />
         </details>
       )}
       {error && (

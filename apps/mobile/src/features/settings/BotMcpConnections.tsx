@@ -23,7 +23,7 @@ export function McpPanel({ controller: { state, run, busy, setError }, allowed }
     if (!editing) return;
     const request = botMcpPatchRequest(editing.id, editing.patch);
     if (!request) {
-      setError(gt("Enter a JSON object containing MCP configuration fields to replace."));
+      setError(gt`Enter a JSON object containing MCP configuration fields to replace.`);
       return;
     }
     setEditing(null);
@@ -37,9 +37,7 @@ export function McpPanel({ controller: { state, run, busy, setError }, allowed }
     const request = botMcpRequest(draft);
     if (!request || request.operation !== "mcp.save") {
       setError(
-        gt(
-          "Enter a name and address or command, a JSON argument array, and JSON objects for environment variables and headers.",
-        ),
+        gt`Enter a name and address or command, a JSON argument array, and JSON objects for environment variables and headers.`,
       );
       return;
     }
@@ -47,14 +45,11 @@ export function McpPanel({ controller: { state, run, busy, setError }, allowed }
     await run(test ? [{ operation: "mcp.test", config: request.config }] : [request]);
   };
   const remove = (id: string) =>
-    confirm(
-      gt("Delete this MCP server connection? Its saved configuration will be removed."),
-      () => {
-        const requests: OpenbotAdminRequest[] =
-          state.activeMcpId === id ? [{ operation: "mcp.signIn.cancelById", mcpServerId: id }] : [];
-        void run([...requests, { operation: "mcp.delete", mcpServerId: id }]);
-      },
-    );
+    confirm(gt`Delete this MCP server connection? Its saved configuration will be removed.`, () => {
+      const requests: OpenbotAdminRequest[] =
+        state.activeMcpId === id ? [{ operation: "mcp.signIn.cancelById", mcpServerId: id }] : [];
+      void run([...requests, { operation: "mcp.delete", mcpServerId: id }]);
+    });
   return (
     <View className="gap-3">
       <Text className="text-foreground-muted">
@@ -62,12 +57,12 @@ export function McpPanel({ controller: { state, run, busy, setError }, allowed }
       </Text>
       <View className="flex-row flex-wrap gap-2">
         <Button
-          label={gt("Load MCP servers")}
+          label={gt`Load MCP servers`}
           disabled={!allowed || busy}
           onPress={() => void run([{ operation: "mcp.list" }, { operation: "mcp.signIn.list" }])}
         />
         <Button
-          label={gt("Add MCP server")}
+          label={gt`Add MCP server`}
           disabled={!allowed || busy}
           onPress={() => setDraft({ ...EMPTY_BOT_MCP_DRAFT })}
         />
@@ -80,43 +75,43 @@ export function McpPanel({ controller: { state, run, busy, setError }, allowed }
       {state.mcps?.slice(0, visible).map((row) => (
         <View key={row.id} className="gap-2 border-t border-border pt-3">
           <Text className="font-t3-medium">
-            {row.name} · {row.enabled ? gt("Enabled") : gt("Disabled")}
+            {row.name} · {row.enabled ? gt`Enabled` : gt`Disabled`}
           </Text>
           <Text className="text-foreground-muted">
-            {row.transport === "http" ? row.url : gt("Command on this host")}
+            {row.transport === "http" ? row.url : gt`Command on this host`}
             {state.signIns?.find((signIn) => signIn.mcpServerId === row.id)?.signedIn
-              ? gt(" · Signed in")
+              ? gt` · Signed in`
               : ""}
           </Text>
           <View className="flex-row flex-wrap gap-2">
             <Button
-              label={gt("Edit configuration")}
+              label={gt`Edit configuration`}
               disabled={!allowed || busy}
               onPress={() => setEditing({ id: row.id, patch: "{}" })}
             />
             <Button
-              label={row.enabled ? gt("Disable") : gt("Enable")}
+              label={row.enabled ? gt`Disable` : gt`Enable`}
               disabled={!allowed || busy}
               onPress={() =>
                 void run([{ operation: "mcp.toggle", mcpServerId: row.id, enabled: !row.enabled }])
               }
             />
             <Button
-              label={gt("Test connection")}
+              label={gt`Test connection`}
               disabled={!allowed || busy}
               onPress={() => void run([{ operation: "mcp.testById", mcpServerId: row.id }])}
             />
             {row.transport === "http" && (
               <>
                 <Button
-                  label={gt("Sign in on host")}
+                  label={gt`Sign in on host`}
                   disabled={!allowed || busy}
                   onPress={() =>
                     void run([{ operation: "mcp.signIn.startById", mcpServerId: row.id }])
                   }
                 />
                 <Button
-                  label={gt("Check sign-in")}
+                  label={gt`Check sign-in`}
                   disabled={!allowed || busy}
                   onPress={() =>
                     void run([
@@ -126,7 +121,7 @@ export function McpPanel({ controller: { state, run, busy, setError }, allowed }
                   }
                 />
                 <Button
-                  label={gt("Sign out")}
+                  label={gt`Sign out`}
                   disabled={!allowed || busy}
                   onPress={() => void run([{ operation: "mcp.signOut", mcpServerId: row.id }])}
                 />
@@ -134,7 +129,7 @@ export function McpPanel({ controller: { state, run, busy, setError }, allowed }
             )}
             {state.activeMcpId === row.id && (
               <Button
-                label={gt("Cancel sign-in")}
+                label={gt`Cancel sign-in`}
                 disabled={!allowed || busy}
                 onPress={() =>
                   void run([{ operation: "mcp.signIn.cancelById", mcpServerId: row.id }])
@@ -151,7 +146,7 @@ export function McpPanel({ controller: { state, run, busy, setError }, allowed }
         </View>
       ))}
       {state.mcps && state.mcps.length > visible && (
-        <Button label={gt("Show more MCP servers")} onPress={() => setVisible(visible + 20)} />
+        <Button label={gt`Show more MCP servers`} onPress={() => setVisible(visible + 20)} />
       )}
       {editing && (
         <View className="gap-2 border-t border-border pt-3">
@@ -159,7 +154,7 @@ export function McpPanel({ controller: { state, run, busy, setError }, allowed }
             <T>Configuration changes (JSON object)</T>
           </Text>
           <AppTextInput
-            accessibilityLabel={gt("MCP configuration changes")}
+            accessibilityLabel={gt`MCP configuration changes`}
             secureTextEntry
             autoCapitalize="none"
             autoCorrect={false}
@@ -175,11 +170,11 @@ export function McpPanel({ controller: { state, run, busy, setError }, allowed }
           </Text>
           <View className="flex-row flex-wrap gap-2">
             <Button
-              label={gt("Save changes")}
+              label={gt`Save changes`}
               disabled={!allowed || busy}
               onPress={() => void savePatch()}
             />
-            <Button label={gt("Cancel changes")} disabled={busy} onPress={() => setEditing(null)} />
+            <Button label={gt`Cancel changes`} disabled={busy} onPress={() => setEditing(null)} />
           </View>
         </View>
       )}
@@ -189,13 +184,13 @@ export function McpPanel({ controller: { state, run, busy, setError }, allowed }
             <T>Name</T>
           </Text>
           <AppTextInput
-            accessibilityLabel={gt("MCP server name")}
+            accessibilityLabel={gt`MCP server name`}
             value={draft.name}
             editable={!busy && allowed}
             onChangeText={(value) => update("name", value)}
           />
           <Picker
-            label={gt("Transport")}
+            label={gt`Transport`}
             value={draft.transport}
             options={[
               { id: "http", name: "HTTP" },
@@ -242,16 +237,16 @@ export function McpPanel({ controller: { state, run, busy, setError }, allowed }
           </Text>
           <View className="flex-row flex-wrap gap-2">
             <Button
-              label={gt("Save MCP server")}
+              label={gt`Save MCP server`}
               disabled={busy || !allowed}
               onPress={() => void save(false)}
             />
             <Button
-              label={gt("Test draft")}
+              label={gt`Test draft`}
               disabled={busy || !allowed}
               onPress={() => void save(true)}
             />
-            <Button label={gt("Cancel")} disabled={busy} onPress={() => setDraft(null)} />
+            <Button label={gt`Cancel`} disabled={busy} onPress={() => setDraft(null)} />
           </View>
         </View>
       )}

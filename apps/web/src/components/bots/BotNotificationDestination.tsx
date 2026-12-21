@@ -19,12 +19,10 @@ export function BotNotificationDestination({ target }: { target: OpenbotNotifica
     return (
       <p role="status">
         {host.isPending || agents.isPending
-          ? gt("Connecting to the notification’s bot…")
+          ? gt`Connecting to the notification’s bot…`
           : host.error ||
             agents.error ||
-            gt(
-              "This bot or host is unavailable. Reconnect its environment to review the notification.",
-            )}
+            gt`This bot or host is unavailable. Reconnect its environment to review the notification.`}
       </p>
     );
   if (target.channelId)

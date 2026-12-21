@@ -95,7 +95,7 @@ export function DiagramWebhookConfig({
     });
     if (settled._tag === "Failure") {
       const e = squashAtomCommandFailure(settled);
-      setError(e instanceof Error ? e.message : gt("The webhook change failed."));
+      setError(e instanceof Error ? e.message : gt`The webhook change failed.`);
     }
     setBusy(false);
   };
@@ -106,12 +106,12 @@ export function DiagramWebhookConfig({
       </h3>
       <p className="diagram-inspector-muted">
         {endpoint.busy && !endpoint.value
-          ? gt("Checking connection…")
+          ? gt`Checking connection…`
           : usesSledConnect
             ? url
-              ? gt("Public webhook URL provided by Sled Connect.")
-              : gt("Connect this hosting computer to Sled Connect to receive external webhooks.")
-            : gt("Update this bot host to enable Sled Connect webhooks.")}
+              ? gt`Public webhook URL provided by Sled Connect.`
+              : gt`Connect this hosting computer to Sled Connect to receive external webhooks.`
+            : gt`Update this bot host to enable Sled Connect webhooks.`}
       </p>
       {!url && (
         <p className="diagram-inspector-muted">
@@ -126,7 +126,7 @@ export function DiagramWebhookConfig({
       <SourceButton
         variant="ghost"
         disabled={busy || endpoint.busy}
-        aria-label={gt("Check webhook connection")}
+        aria-label={gt`Check webhook connection`}
         onClick={() => void endpoint.refresh()}
       >
         <T>Check connection</T>
@@ -136,7 +136,7 @@ export function DiagramWebhookConfig({
           <code className="diagram-webhook-url">{url}</code>
           <SourceButton
             variant="ghost"
-            aria-label={gt("Copy webhook URL")}
+            aria-label={gt`Copy webhook URL`}
             onClick={() => copyToClipboard(url, undefined)}
           >
             <Copy />
@@ -148,7 +148,7 @@ export function DiagramWebhookConfig({
         <input
           className="ui-input"
           value={eventType}
-          placeholder={gt("Any event")}
+          placeholder={gt`Any event`}
           disabled={busy}
           onChange={(e) => setEventType(e.target.value)}
         />
@@ -184,7 +184,7 @@ export function DiagramWebhookConfig({
           <SourceButton
             variant="ghost"
             disabled={busy}
-            aria-label={gt("Remove filter")}
+            aria-label={gt`Remove filter`}
             onClick={() => setFilters((old) => old.filter((_, i) => i !== index))}
           >
             <X />
@@ -240,7 +240,7 @@ export function DiagramWebhookConfig({
           </p>
           <code>{secret}</code>
           <SourceButton
-            aria-label={gt("Copy webhook secret")}
+            aria-label={gt`Copy webhook secret`}
             onClick={() => copyToClipboard(secret, undefined)}
           >
             <T>Copy secret</T>

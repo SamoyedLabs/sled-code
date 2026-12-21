@@ -64,7 +64,7 @@ export function WorkspaceViewSwitcher({
   const gt = useGT();
   return (
     <nav
-      aria-label={gt("Workspace views")}
+      aria-label={gt`Workspace views`}
       className="workspace-view-switcher"
       data-mode={bots ? "bots" : "threads"}
     >
@@ -118,7 +118,7 @@ export function WorkspaceModeRail() {
   return (
     <TooltipProvider>
       <nav
-        aria-label={gt("Workspace navigation")}
+        aria-label={gt`Workspace navigation`}
         className="relative z-20 flex shrink-0 flex-col items-center gap-2 pb-3"
         style={{
           width: "var(--workspace-mode-rail-width)",
@@ -168,7 +168,7 @@ export function WorkspaceModeRail() {
               render={
                 <button
                   type="button"
-                  aria-label={gt("Pull requests")}
+                  aria-label={gt`Pull requests`}
                   aria-current={location.pathname === "/pull-requests" ? "page" : undefined}
                   className={item}
                   onClick={() =>
@@ -193,7 +193,7 @@ export function WorkspaceModeRail() {
               render={
                 <button
                   type="button"
-                  aria-label={gt("Issues")}
+                  aria-label={gt`Issues`}
                   aria-current={location.pathname === "/issues" ? "page" : undefined}
                   className={item}
                   onClick={() =>
@@ -238,7 +238,7 @@ export function WorkspaceModeRail() {
           </Tooltip>
         ))}
         <div className="mt-auto" />
-        <ul className="m-0 flex list-none flex-col items-center p-0" aria-label={gt("Updates")}>
+        <ul className="m-0 flex list-none flex-col items-center p-0" aria-label={gt`Updates`}>
           <SidebarUpdatePill rail />
         </ul>
         <WorkspaceRailUsage />
@@ -247,7 +247,7 @@ export function WorkspaceModeRail() {
             render={
               <Link
                 to="/settings/general"
-                aria-label={gt("Settings")}
+                aria-label={gt`Settings`}
                 aria-current={location.pathname.startsWith("/settings") ? "page" : undefined}
                 className={item}
               />

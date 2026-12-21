@@ -4,7 +4,7 @@ import type { Atom } from "effect/reactivity";
 import type * as EnvironmentRegistry from "../connection/registry.ts";
 import { request } from "../rpc/client.ts";
 import { createEnvironmentQueryAtomFamily, createEnvironmentRpcCommand } from "../state/runtime.ts";
-import { mFallback, msg } from "gt-i18n";
+import { mSource, msg } from "gt-i18n";
 export function createOpenbotContinuityAtoms<R, E>(
   runtime: Atom.AtomRuntime<EnvironmentRegistry.EnvironmentRegistry | R, E>,
   refreshTrigger: (target: { readonly environmentId: EnvironmentId }) => Atom.Atom<unknown>,
@@ -18,7 +18,7 @@ export function createOpenbotContinuityAtoms<R, E>(
   return {
     continuity,
     continuityCommand: createEnvironmentRpcCommand(runtime, {
-      label: mFallback(msg("Configure bot background notifications")),
+      label: mSource(msg("Configure bot background notifications")),
       tag: WS_METHODS.openbotContinuityCommand,
       onSuccess: ({ environmentId }, registry) =>
         Effect.sync(() => registry.refresh(continuity({ environmentId, input: {} }))),

@@ -54,18 +54,16 @@ export function WorkflowChoice({
       }}
     >
       <Menu.Trigger className="wfn-row-value wfn-row-choice" disabled={disabled} aria-label={label}>
-        <span>
-          {selected?.label ?? (value || gt("Choose {value}", { value: label.toLowerCase() }))}
-        </span>
+        <span>{selected?.label ?? (value || gt`Choose ${{ value: label.toLowerCase() }}`)}</span>
         <ChevronDown size={12} />
       </Menu.Trigger>
       <MenuPopup align="end">
         <div data-wfn-portal="">
           <input
             className="wfn-picker-search"
-            aria-label={gt("Search {label}", { label })}
+            aria-label={gt`Search ${{ label }}`}
             value={search}
-            placeholder={gt("Search…")}
+            placeholder={gt`Search…`}
             onChange={(event) => setSearch(event.target.value)}
           />
           {choices
@@ -326,7 +324,7 @@ export function WorkflowFields({
   );
   const modelPill = (
     <WorkflowChoice
-      label={gt("Model")}
+      label={gt`Model`}
       value={JSON.stringify([field("provider"), field("model")])}
       choices={offeredModels.map((item) => ({
         value: JSON.stringify([item.provider, item.id]),
@@ -396,9 +394,9 @@ export function WorkflowFields({
             aria-label={primary}
             placeholder={
               node.kind === "agent"
-                ? gt("What should this agent do?")
+                ? gt`What should this agent do?`
                 : node.kind === "prompt"
-                  ? gt("Write a prompt…")
+                  ? gt`Write a prompt…`
                   : primary
             }
             value={field(primary)}
@@ -419,7 +417,7 @@ export function WorkflowFields({
             <div className="wfn-field-foot">
               <BotAvatar seed={field("agentId", node.id)} size={20} />
               <WorkflowChoice
-                label={gt("Agent")}
+                label={gt`Agent`}
                 value={field("agentId")}
                 choices={agents.map((agent) => ({ value: agent.id, label: agent.name }))}
                 disabled={disabled}
@@ -435,7 +433,7 @@ export function WorkflowFields({
             <div className="wfn-field-foot">
               {modelPill}
               <WorkflowChoice
-                label={gt("Effort")}
+                label={gt`Effort`}
                 value={field("effort")}
                 choices={choices(model?.supportedReasoningEfforts ?? [])}
                 disabled={disabled || !model?.supportedReasoningEfforts.length}
@@ -449,8 +447,8 @@ export function WorkflowFields({
         <div className="wfn-field wfn-field-system">
           <textarea
             className="wfn-input"
-            aria-label={gt("System prompt")}
-            placeholder={gt("Optional system prompt…")}
+            aria-label={gt`System prompt`}
+            placeholder={gt`Optional system prompt…`}
             value={field("system")}
             disabled={disabled}
             maxLength={20000}
@@ -556,7 +554,7 @@ export function WorkflowFields({
               {label(
                 "Channel",
                 <WorkflowChoice
-                  label={gt("Channel")}
+                  label={gt`Channel`}
                   value={JSON.stringify([field("connectionId"), field("placeId")])}
                   choices={catalogs.connections.flatMap((connection) =>
                     connection.places.map((place) => ({
@@ -586,7 +584,7 @@ export function WorkflowFields({
                 "Repository",
                 [
                   ...(node.kind === "output"
-                    ? [{ value: "trigger", label: gt("From trigger") }]
+                    ? [{ value: "trigger", label: gt`From trigger` }]
                     : []),
                   ...(catalogs.github?.repositories.map((item) => ({
                     value: item.fullName,

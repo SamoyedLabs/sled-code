@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off -- Authored Ed25519 credentials exercise the signed receiver without live accounts.
+// oxlint-disable effecttsgo/node-builtin-import -- Authored Ed25519 credentials exercise the signed receiver without live accounts.
 import * as NodeCrypto from "node:crypto";
 import * as NodeCryptoLayer from "@effect/platform-node/NodeCrypto";
 import * as NodeSqliteClient from "@t3tools/shared/nodeSqliteClient";

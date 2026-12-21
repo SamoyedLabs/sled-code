@@ -66,7 +66,7 @@ function BotThreadRenameSheet({
   const trimmed = title.trim();
   const canSave = !busy && trimmed.length > 0 && trimmed.length <= 120;
   return (
-    <Sheet title={gt("Rename thread")} onClose={onClose}>
+    <Sheet title={gt`Rename thread`} onClose={onClose}>
       <ScreenScrollView
         contentInsetAdjustmentBehavior="automatic"
         contentContainerClassName="gap-4 px-4 py-5"
@@ -77,11 +77,11 @@ function BotThreadRenameSheet({
             <T>Thread title</T>
           </Text>
           <AppTextInput
-            accessibilityLabel={gt("Thread title")}
+            accessibilityLabel={gt`Thread title`}
             autoFocus
             editable={!busy}
             maxLength={120}
-            placeholder={gt("Enter a thread title")}
+            placeholder={gt`Enter a thread title`}
             returnKeyType="done"
             value={title}
             onChangeText={setTitle}
@@ -98,11 +98,11 @@ function BotThreadRenameSheet({
         ) : null}
         <View className="flex-row gap-3">
           <View className="flex-1">
-            <Button label={gt("Cancel")} tone="secondary" disabled={busy} onPress={onClose} />
+            <Button label={gt`Cancel`} tone="secondary" disabled={busy} onPress={onClose} />
           </View>
           <View className="flex-1">
             <Button
-              label={busy ? gt("Saving…") : gt("Save")}
+              label={busy ? gt`Saving…` : gt`Save`}
               tone="primary"
               disabled={!canSave}
               onPress={() => void onSave(trimmed)}
@@ -153,18 +153,14 @@ export function BotThreadsRoute({ route }: StaticScreenProps<Agent>) {
         input: { hostId, request: { operation: "thread.rename", agentId, taskId, title } },
       });
       if (response._tag !== "Success") {
-        setManageError(
-          gt("Could not rename this thread. Check the host connection and try again."),
-        );
+        setManageError(gt`Could not rename this thread. Check the host connection and try again.`);
         return;
       }
       setRenaming(null);
       result.refresh();
     })()
       .catch(() => {
-        setManageError(
-          gt("Could not rename this thread. Check the host connection and try again."),
-        );
+        setManageError(gt`Could not rename this thread. Check the host connection and try again.`);
       })
       .finally(() => {
         setManageBusy(false);
@@ -173,10 +169,8 @@ export function BotThreadsRoute({ route }: StaticScreenProps<Agent>) {
   const deleteThread = (taskId: string) => {
     if (manageBusy || !canWrite) return;
     Dialog.confirm({
-      title: gt("Delete this thread?"),
-      message: gt(
-        "OpenBot deletes the thread, its messages and its files for good. The main chat does not change.",
-      ),
+      title: gt`Delete this thread?`,
+      message: gt`OpenBot deletes the thread, its messages and its files for good. The main chat does not change.`,
       confirmText: "Delete",
       destructive: true,
       onConfirm: () => {
@@ -187,13 +181,13 @@ export function BotThreadsRoute({ route }: StaticScreenProps<Agent>) {
             input: { hostId, request: { operation: "thread.delete", agentId, taskId } },
           });
           if (response._tag !== "Success") {
-            Dialog.alert(gt("Could not delete thread"), gt("The host refused the request."));
+            Dialog.alert(gt`Could not delete thread`, gt`The host refused the request.`);
             return;
           }
           result.refresh();
         })()
           .catch(() => {
-            Dialog.alert(gt("Could not delete thread"), gt("The host refused the request."));
+            Dialog.alert(gt`Could not delete thread`, gt`The host refused the request.`);
           })
           .finally(() => {
             setManageBusy(false);
@@ -241,7 +235,7 @@ export function BotThreadsRoute({ route }: StaticScreenProps<Agent>) {
             keyboardAvoidance,
           ]}
         >
-          <NativeStackScreenOptions options={{ title: gt("New thread") }} />
+          <NativeStackScreenOptions options={{ title: gt`New thread` }} />
           {failed && (
             <Text accessibilityRole="alert">
               <T>The host has not confirmed this thread. Send again to retry the same request.</T>
@@ -255,7 +249,7 @@ export function BotThreadsRoute({ route }: StaticScreenProps<Agent>) {
             }}
           >
             <BotMessageComposer
-              label={gt("First message")}
+              label={gt`First message`}
               text={text}
               onChangeText={setText}
               editable={!busy && !failed}
@@ -293,7 +287,7 @@ export function BotThreadsRoute({ route }: StaticScreenProps<Agent>) {
       <SettingsSection>
         <ListActionRow
           icon="plus"
-          label={gt("New thread")}
+          label={gt`New thread`}
           disabled={!canStart}
           onPress={() => setComposing(true)}
         />
@@ -330,10 +324,10 @@ export function BotThreadsRoute({ route }: StaticScreenProps<Agent>) {
                   {canWrite ? (
                     <Menu
                       actions={[
-                        { id: "rename", title: gt("Rename thread") },
+                        { id: "rename", title: gt`Rename thread` },
                         {
                           id: "delete",
-                          title: gt("Delete thread"),
+                          title: gt`Delete thread`,
                           attributes: { destructive: true },
                         },
                       ]}
@@ -347,7 +341,7 @@ export function BotThreadsRoute({ route }: StaticScreenProps<Agent>) {
                     >
                       <View className="pe-2">
                         <BotIconButton
-                          label={gt("Thread actions for {label}", { label })}
+                          label={gt`Thread actions for ${{ label }}`}
                           icon="ellipsis"
                           disabled={manageBusy}
                         />
@@ -363,10 +357,10 @@ export function BotThreadsRoute({ route }: StaticScreenProps<Agent>) {
         <Text className="p-4 text-foreground-muted">
           {result.error ??
             (result.isPending
-              ? gt("Loading threads…")
+              ? gt`Loading threads…`
               : rows
-                ? gt("No threads yet")
-                : gt("Threads unavailable"))}
+                ? gt`No threads yet`
+                : gt`Threads unavailable`)}
         </Text>
       )}
     </ScreenScrollView>
@@ -412,18 +406,14 @@ export function BotAgentThreadRoute({ route }: StaticScreenProps<AgentThread>) {
         },
       });
       if (response._tag !== "Success") {
-        setManageError(
-          gt("Could not rename this thread. Check the host connection and try again."),
-        );
+        setManageError(gt`Could not rename this thread. Check the host connection and try again.`);
         return;
       }
       setTitle(nextTitle);
       setRenaming(false);
     })()
       .catch(() => {
-        setManageError(
-          gt("Could not rename this thread. Check the host connection and try again."),
-        );
+        setManageError(gt`Could not rename this thread. Check the host connection and try again.`);
       })
       .finally(() => {
         setManageBusy(false);
@@ -433,10 +423,8 @@ export function BotAgentThreadRoute({ route }: StaticScreenProps<AgentThread>) {
   const deleteThread = () => {
     if (!taskId || manageBusy || !canWrite) return;
     Dialog.confirm({
-      title: gt("Delete this thread?"),
-      message: gt(
-        "OpenBot deletes the thread, its messages and its files for good. The main chat does not change.",
-      ),
+      title: gt`Delete this thread?`,
+      message: gt`OpenBot deletes the thread, its messages and its files for good. The main chat does not change.`,
       confirmText: "Delete",
       destructive: true,
       onConfirm: () => {
@@ -447,13 +435,13 @@ export function BotAgentThreadRoute({ route }: StaticScreenProps<AgentThread>) {
             input: { hostId, request: { operation: "thread.delete", agentId, taskId } },
           });
           if (response._tag !== "Success") {
-            Dialog.alert(gt("Could not delete thread"), gt("The host refused the request."));
+            Dialog.alert(gt`Could not delete thread`, gt`The host refused the request.`);
             return;
           }
           if (navigation.isFocused()) navigation.goBack();
         })()
           .catch(() => {
-            Dialog.alert(gt("Could not delete thread"), gt("The host refused the request."));
+            Dialog.alert(gt`Could not delete thread`, gt`The host refused the request.`);
           })
           .finally(() => {
             setManageBusy(false);
@@ -468,7 +456,7 @@ export function BotAgentThreadRoute({ route }: StaticScreenProps<AgentThread>) {
       items.push(
         withNativeGlassHeaderItem({
           type: "button" as const,
-          label: gt("Pinned messages"),
+          label: gt`Pinned messages`,
           icon: { name: "pin" as const, type: "sfSymbol" as const },
           onPress: () => navigation.navigate("BotPinnedMessages", route.params),
         }),
@@ -479,14 +467,14 @@ export function BotAgentThreadRoute({ route }: StaticScreenProps<AgentThread>) {
         withNativeGlassHeaderItem({
           type: "menu" as const,
           label: "",
-          accessibilityLabel: gt("Thread options"),
+          accessibilityLabel: gt`Thread options`,
           icon: { name: "ellipsis" as const, type: "sfSymbol" as const },
           menu: {
-            title: gt("Thread"),
+            title: gt`Thread`,
             items: [
               {
                 type: "action" as const,
-                label: gt("Rename thread"),
+                label: gt`Rename thread`,
                 onPress: () => {
                   setManageError(null);
                   setRenaming(true);
@@ -494,7 +482,7 @@ export function BotAgentThreadRoute({ route }: StaticScreenProps<AgentThread>) {
               },
               {
                 type: "action" as const,
-                label: gt("Delete thread"),
+                label: gt`Delete thread`,
                 destructive: true,
                 onPress: deleteThread,
               },

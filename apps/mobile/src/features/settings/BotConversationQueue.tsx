@@ -77,14 +77,14 @@ export function BotConversationQueue({
                 <Button
                   disabled={disabled || edit !== null}
                   onPress={() => void begin(d.id)}
-                  label={gt("Edit")}
+                  label={gt`Edit`}
                 />
                 <Button
                   disabled={disabled}
                   onPress={() =>
                     void c.act({ operation: "queue.cancel", agentId, deliveryId: d.id })
                   }
-                  label={gt("Cancel delivery")}
+                  label={gt`Cancel delivery`}
                 />
                 <Button
                   disabled={disabled || !c.snapshot?.activeTurnId}
@@ -97,7 +97,7 @@ export function BotConversationQueue({
                         expectedTurnId: c.snapshot.activeTurnId,
                       });
                   }}
-                  label={gt("Steer running turn")}
+                  label={gt`Steer running turn`}
                 />
                 <Button
                   disabled={disabled || queued.length > 100 || queued[0]?.id === d.id}
@@ -108,7 +108,7 @@ export function BotConversationQueue({
                       deliveryIds: [d.id, ...queued.filter((q) => q.id !== d.id).map((q) => q.id)],
                     })
                   }
-                  label={gt("Move first")}
+                  label={gt`Move first`}
                 />
               </View>
             )}
@@ -118,7 +118,7 @@ export function BotConversationQueue({
                 onPress={() =>
                   void c.act({ operation: "queue.acknowledgeFailure", agentId, turnId: d.turnId! })
                 }
-                label={gt("Acknowledge failure")}
+                label={gt`Acknowledge failure`}
               />
             )}
           </View>
@@ -136,7 +136,7 @@ export function BotConversationQueue({
               <Button
                 disabled={disabled}
                 onPress={() => void begin(edit.deliveryId)}
-                label={gt("Retry edit")}
+                label={gt`Retry edit`}
               />
             </>
           ) : (
@@ -144,7 +144,7 @@ export function BotConversationQueue({
               {edit.keepAttachmentIds.map((id) => (
                 <Button
                   key={id}
-                  label={gt("Remove retained file {id}", { id })}
+                  label={gt`Remove retained file ${{ id }}`}
                   disabled={disabled}
                   onPress={() =>
                     setEdit(
@@ -157,7 +157,7 @@ export function BotConversationQueue({
                 />
               ))}
               <AppTextInput
-                accessibilityLabel={gt("Edit queued message")}
+                accessibilityLabel={gt`Edit queued message`}
                 value={edit.text}
                 maxLength={100000}
                 editable={!disabled}
@@ -182,7 +182,7 @@ export function BotConversationQueue({
                     releaseOnLeave.current = null;
                   }
                 }}
-                label={gt("Save queue edit")}
+                label={gt`Save queue edit`}
               />
             </>
           )}
@@ -202,7 +202,7 @@ export function BotConversationQueue({
                 releaseOnLeave.current = null;
               }
             }}
-            label={gt("Release edit")}
+            label={gt`Release edit`}
           />
           <Text>
             <T>

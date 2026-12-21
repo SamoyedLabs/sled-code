@@ -101,7 +101,7 @@ function CreateHost(props: SourceCreateAgentProps) {
     input: {
       name: "permission check",
       description: "",
-      initialMessage: gt("permission check"),
+      initialMessage: gt`permission check`,
       avatarSeed: "first-bot",
       avatarHue: null,
     },
@@ -130,7 +130,7 @@ function CreateHost(props: SourceCreateAgentProps) {
       return;
     setError(null);
     if (!connection || readPreparedConnection(props.environmentId) !== connection) {
-      setError(gt("Reconnect the original host session before creating an agent."));
+      setError(gt`Reconnect the original host session before creating an agent.`);
       return;
     }
     let request: OpenbotAdminRequest;
@@ -143,7 +143,7 @@ function CreateHost(props: SourceCreateAgentProps) {
         input: creationInput(draft, supportsModel && Boolean(selected)),
       });
     } catch {
-      setError(gt("Check the agent name, instructions, and model before creating."));
+      setError(gt`Check the agent name, instructions, and model before creating.`);
       return;
     }
     if (
@@ -151,7 +151,7 @@ function CreateHost(props: SourceCreateAgentProps) {
         openbot.adminToHost.permissionAtom(props.environmentId, { hostId: props.hostId, request }),
       )
     ) {
-      setError(gt("You do not have permission to create an agent."));
+      setError(gt`You do not have permission to create an agent.`);
       return;
     }
     lock.current = true;
@@ -174,10 +174,7 @@ function CreateHost(props: SourceCreateAgentProps) {
       const cause = squashAtomCommandFailure(settled);
       setBlocked(true);
       setError(
-        gt(
-          "The creation could not be confirmed. Check the host’s agents before creating another. {value}",
-          { value: cause instanceof Error ? cause.message : "" },
-        ),
+        gt`The creation could not be confirmed. Check the host’s agents before creating another. ${{ value: cause instanceof Error ? cause.message : "" }}`,
       );
     }
     lock.current = false;
@@ -193,9 +190,7 @@ function CreateHost(props: SourceCreateAgentProps) {
         });
         if (settled._tag === "Failure") {
           const cause = squashAtomCommandFailure(settled);
-          setError(
-            cause instanceof Error ? cause.message : gt("Could not open the created agent."),
-          );
+          setError(cause instanceof Error ? cause.message : gt`Could not open the created agent.`);
         }
         if (alive.current) setBusy(false);
       }
@@ -207,9 +202,7 @@ function CreateHost(props: SourceCreateAgentProps) {
     blocked,
     error:
       previous?.agentId && blocked
-        ? gt(
-            "The agent was created, but the workspace could not open it. Open the created agent to continue.",
-          )
+        ? gt`The agent was created, but the workspace could not open it. Open the created agent to continue.`
         : (error ?? data?.error ?? null),
     canCreate: allowed,
     modelSupported: supportsModel,

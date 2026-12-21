@@ -1,4 +1,4 @@
-// @effect-diagnostics globalDate:off -- Keep the released calendar-date validator semantics.
+// oxlint-disable effecttsgo/global-date -- Keep the released calendar-date validator semantics.
 // Copyright 2026 Synthetify Labs spółka z ograniczoną odpowiedzialnością.
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Adapted from OpenBot v0.60.0, 0c7753fa622c38419939cd230657f40e5883d098.
@@ -333,7 +333,7 @@ export function isUiBlockId(value: unknown): value is string {
   );
 }
 
-// @effect-diagnostics-next-line extendsNativeError:off
+// oxlint-disable-next-line effecttsgo/extends-native-error -- The block parser catches this private sentinel before returning.
 class InvalidUiBlock extends Error {}
 
 function fail(): never {

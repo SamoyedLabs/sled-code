@@ -256,12 +256,12 @@ const make = Effect.gen(function* () {
             : cap.interactionMode,
       };
     }
-    if (!row.destination_environment_id || !(yield* links.enabled))
+    if (!row.destination_environment_id || links.disabled !== undefined)
       return yield* new RemoteCodingError({ reason: "destination" });
     const environmentId = EnvironmentId.make(row.destination_environment_id);
     const link = yield* links
       .get(environmentId)
-      .pipe(Effect.mapError(() => new RemoteCodingError({ reason: "destination" })));
+      .pipe(Effect.mapError((cause) => new RemoteCodingError({ reason: "destination", cause })));
     if (Option.isNone(link) || DateTime.formatIso(link.value.linkedAt) !== authority.linkedAt)
       return yield* new RemoteCodingError({ reason: "destination" });
     return yield* peers
@@ -325,8 +325,8 @@ const make = Effect.gen(function* () {
       return yield* new RemoteCodingError({ reason: "conflict" });
     const link = yield* links
       .get(input.environmentId)
-      .pipe(Effect.mapError(() => new RemoteCodingError({ reason: "destination" })));
-    if (!(yield* links.enabled) || Option.isNone(link))
+      .pipe(Effect.mapError((cause) => new RemoteCodingError({ reason: "destination", cause })));
+    if (links.disabled !== undefined || Option.isNone(link))
       return yield* new RemoteCodingError({ reason: "destination" });
     return yield* encodeAuthority({
       caller,

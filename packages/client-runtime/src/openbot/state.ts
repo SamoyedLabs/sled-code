@@ -38,7 +38,7 @@ import {
 import { createOpenbotFileAtoms } from "./files.ts";
 import { createOpenbotComputerAtoms } from "./ComputerAtoms.ts";
 import { createOpenbotBrowserAtoms } from "./browserAtoms.ts";
-import { mFallback, msg } from "gt-i18n";
+import { mSource, msg } from "gt-i18n";
 
 export function createOpenbotAtoms<R, E>(
   runtime: Atom.AtomRuntime<HttpClient.HttpClient | EnvironmentRegistry.EnvironmentRegistry | R, E>,
@@ -109,7 +109,7 @@ export function createOpenbotAtoms<R, E>(
     ...createOpenbotContinuityAtoms(runtime, refreshTrigger),
     maintenance,
     maintenanceCommand: createEnvironmentRpcCommand(runtime, {
-      label: mFallback(msg("Update upstream maintenance")),
+      label: mSource(msg("Update upstream maintenance")),
       tag: WS_METHODS.openbotMaintenanceCommand,
       onSuccess: ({ environmentId }, registry) =>
         Effect.sync(() => registry.refresh(maintenance({ environmentId, input: {} }))),
@@ -125,7 +125,7 @@ export function createOpenbotAtoms<R, E>(
     ),
     ...createOpenbotBrowserAtoms(runtime),
     liveVoiceCommand: createEnvironmentRpcCommand(runtime, {
-      label: mFallback(msg("Bot live voice")),
+      label: mSource(msg("Bot live voice")),
       tag: WS_METHODS.openbotLiveVoiceCommand,
     }),
     ...createOpenbotComputerAtoms(runtime),
@@ -135,7 +135,7 @@ export function createOpenbotAtoms<R, E>(
     ...createOpenbotSettingsAtoms(runtime),
     codingPolicy,
     codingPolicyEnable: createEnvironmentRpcCommand(runtime, {
-      label: mFallback(msg("Enable bot coding delegation")),
+      label: mSource(msg("Enable bot coding delegation")),
       tag: WS_METHODS.openbotCodingPolicyEnable,
       onSuccess: ({ environmentId, input }, registry) =>
         Effect.sync(() =>
@@ -152,7 +152,7 @@ export function createOpenbotAtoms<R, E>(
       },
     }),
     codingPolicyDisable: createEnvironmentRpcCommand(runtime, {
-      label: mFallback(msg("Disable bot coding delegation")),
+      label: mSource(msg("Disable bot coding delegation")),
       tag: WS_METHODS.openbotCodingPolicyDisable,
       onSuccess: ({ environmentId, input }, registry) =>
         Effect.sync(() =>
@@ -171,35 +171,35 @@ export function createOpenbotAtoms<R, E>(
     changes,
     upstream,
     checkRuntime: createEnvironmentRpcCommand(runtime, {
-      label: mFallback(msg("Check bot engine release")),
+      label: mSource(msg("Check bot engine release")),
       tag: WS_METHODS.openbotUpstreamCheck,
       onSuccess: ({ environmentId }, registry) =>
         Effect.sync(() => registry.refresh(upstream({ environmentId, input: {} }))),
       concurrency: { mode: "serial", key: ({ environmentId }) => environmentId },
     }),
     stageRuntime: createEnvironmentRpcCommand(runtime, {
-      label: mFallback(msg("Download bot engine release")),
+      label: mSource(msg("Download bot engine release")),
       tag: WS_METHODS.openbotUpstreamStage,
       onSuccess: ({ environmentId }, registry) =>
         Effect.sync(() => registry.refresh(upstream({ environmentId, input: {} }))),
       concurrency: { mode: "serial", key: ({ environmentId }) => environmentId },
     }),
     installRuntime: createEnvironmentRpcCommand(runtime, {
-      label: mFallback(msg("Install bot engine release")),
+      label: mSource(msg("Install bot engine release")),
       tag: WS_METHODS.openbotUpstreamInstall,
       onSuccess: ({ environmentId }, registry) =>
         Effect.sync(() => registry.refresh(upstream({ environmentId, input: {} }))),
       concurrency: { mode: "serial", key: ({ environmentId }) => environmentId },
     }),
     activateRuntime: createEnvironmentRpcCommand(runtime, {
-      label: mFallback(msg("Activate bot engine release")),
+      label: mSource(msg("Activate bot engine release")),
       tag: WS_METHODS.openbotRuntimeActivate,
       onSuccess: ({ environmentId }, registry) =>
         Effect.sync(() => registry.refresh(upstream({ environmentId, input: {} }))),
       concurrency: { mode: "serial", key: ({ environmentId }) => environmentId },
     }),
     rollbackRuntime: createEnvironmentRpcCommand(runtime, {
-      label: mFallback(msg("Roll back bot engine release")),
+      label: mSource(msg("Roll back bot engine release")),
       tag: WS_METHODS.openbotRuntimeRollback,
       onSuccess: ({ environmentId }, registry) =>
         Effect.sync(() => registry.refresh(upstream({ environmentId, input: {} }))),
@@ -207,7 +207,7 @@ export function createOpenbotAtoms<R, E>(
     }),
     attention,
     attentionRespond: createEnvironmentRpcCommand(runtime, {
-      label: mFallback(msg("Respond to bot request")),
+      label: mSource(msg("Respond to bot request")),
       tag: WS_METHODS.openbotAttentionRespond,
       onSuccess: ({ environmentId }, registry) =>
         Effect.sync(() => registry.refresh(attention({ environmentId, input: {} }))),
@@ -239,12 +239,12 @@ export function createOpenbotAtoms<R, E>(
       refreshTrigger,
     }),
     connectSledTools: createEnvironmentRpcCommand(runtime, {
-      label: mFallback(msg("Connect bots to Sled")),
+      label: mSource(msg("Connect bots to Sled")),
       tag: WS_METHODS.openbotSledToolsConnect,
       concurrency: { mode: "serial", key: ({ environmentId }) => environmentId },
     }),
     disconnectSledTools: createEnvironmentRpcCommand(runtime, {
-      label: mFallback(msg("Disconnect bots from Sled")),
+      label: mSource(msg("Disconnect bots from Sled")),
       tag: WS_METHODS.openbotSledToolsDisconnect,
       concurrency: { mode: "serial", key: ({ environmentId }) => environmentId },
     }),
@@ -255,17 +255,17 @@ export function createOpenbotAtoms<R, E>(
       refreshTrigger: scopedRefresh(["tasks", "activity"]),
     }),
     write: createEnvironmentRpcCommand(runtime, {
-      label: mFallback(msg("Update bot task")),
+      label: mSource(msg("Update bot task")),
       tag: WS_METHODS.openbotWrite,
       concurrency: { mode: "serial", key: ({ environmentId }) => environmentId },
     }),
     writeToHost: createEnvironmentRpcCommand(runtime, {
-      label: mFallback(msg("Update bot conversation or task")),
+      label: mSource(msg("Update bot conversation or task")),
       tag: WS_METHODS.openbotWriteToHost,
       concurrency: { mode: "serial", key: ({ environmentId }) => environmentId },
     }),
     admin: createEnvironmentRpcCommand(runtime, {
-      label: mFallback(msg("Update bot")),
+      label: mSource(msg("Update bot")),
       tag: WS_METHODS.openbotAdmin,
       onSuccess: ({ environmentId }, registry) =>
         Effect.sync(() => {
@@ -278,7 +278,7 @@ export function createOpenbotAtoms<R, E>(
       },
     }),
     adminToHost: createEnvironmentRpcCommand(runtime, {
-      label: mFallback(msg("Update bot engine configuration")),
+      label: mSource(msg("Update bot engine configuration")),
       tag: WS_METHODS.openbotAdminToHost,
       onSuccess: ({ environmentId }, registry) =>
         Effect.sync(() => {
@@ -292,12 +292,12 @@ export function createOpenbotAtoms<R, E>(
       },
     }),
     start: createEnvironmentRpcCommand(runtime, {
-      label: mFallback(msg("Start bot engine")),
+      label: mSource(msg("Start bot engine")),
       tag: WS_METHODS.openbotStart,
       concurrency: { mode: "singleFlight", key: ({ environmentId }) => environmentId },
     }),
     stop: createEnvironmentRpcCommand(runtime, {
-      label: mFallback(msg("Stop bot engine")),
+      label: mSource(msg("Stop bot engine")),
       tag: WS_METHODS.openbotStop,
       concurrency: { mode: "singleFlight", key: ({ environmentId }) => environmentId },
     }),

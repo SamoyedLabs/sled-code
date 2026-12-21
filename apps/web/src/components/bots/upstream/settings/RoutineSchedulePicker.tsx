@@ -178,14 +178,14 @@ function Weekdays({
   const gt = useGT();
   return (
     <ChipPopover
-      label={gt("Choose days")}
+      label={gt`Choose days`}
       kind="routine-weekday-popover"
       disabled={disabled}
       content={
         single ? (
           <RadioGroup
             className="routine-weekday-strip"
-            aria-label={gt("Day")}
+            aria-label={gt`Day`}
             value={String(days[0])}
             onValueChange={(value) => onChange([Number(value)])}
           >
@@ -201,7 +201,7 @@ function Weekdays({
             ))}
           </RadioGroup>
         ) : (
-          <fieldset className="routine-weekday-strip" aria-label={gt("Days")}>
+          <fieldset className="routine-weekday-strip" aria-label={gt`Days`}>
             {ROUTINE_EVERY_DAY.map((day) => (
               <SourceButton
                 key={day}
@@ -304,7 +304,7 @@ function ClockInput({
       {hour12 && (
         <RadioGroup
           className="routine-segmented"
-          aria-label={gt("{label} AM or PM", { label })}
+          aria-label={gt`${{ label }} AM or PM`}
           value={parts.meridiem}
           onValueChange={(value) => commit({ meridiem: value === "PM" ? "PM" : "AM" })}
         >
@@ -330,7 +330,7 @@ function Time({
   label?: string;
 }) {
   const gt = useGT();
-  const label = rawLabel ?? gt("Time");
+  const label = rawLabel ?? gt`Time`;
   return (
     <ChipPopover
       label={label}
@@ -366,20 +366,20 @@ function Hours({
       : "All day";
   return (
     <ChipPopover
-      label={gt("Choose hours")}
+      label={gt`Choose hours`}
       kind="routine-window-menu"
       disabled={disabled}
       content={
         <>
           <RadioGroup
             className="routine-window-options"
-            aria-label={gt("Hours")}
+            aria-label={gt`Hours`}
             value={draft.window ? "between" : "all-day"}
             onValueChange={choose}
           >
             {[
-              { value: "all-day", label: gt("All day") },
-              { value: "between", label: gt("Between hours") },
+              { value: "all-day", label: gt`All day` },
+              { value: "between", label: gt`Between hours` },
             ].map((item) => (
               <Radio.Root
                 className="routine-window-option-control"
@@ -397,7 +397,7 @@ function Hours({
             <div className="routine-window-range">
               <div className="routine-window-range-times">
                 <Time
-                  label={gt("Start time")}
+                  label={gt`Start time`}
                   value={draft.window.start}
                   disabled={disabled}
                   onChange={(start) =>
@@ -406,7 +406,7 @@ function Hours({
                 />
                 <span>to</span>
                 <Time
-                  label={gt("End time")}
+                  label={gt`End time`}
                   value={draft.window.end}
                   disabled={disabled}
                   onChange={(end) =>
@@ -421,7 +421,7 @@ function Hours({
               <T>Repeat every</T>
             </span>
             <RoutineChipSelect
-              label={gt("Repeat every")}
+              label={gt`Repeat every`}
               value={String(draft.everyHours)}
               options={ROUTINE_EVERY_HOURS.map((value) => ({
                 value: String(value),
@@ -481,24 +481,24 @@ export function RoutineSchedulePicker({
   });
   return (
     <div ref={root} className="routine-schedule-picker" data-density="panel">
-      <fieldset className="routine-trigger-row" aria-label={gt("Schedule")}>
+      <fieldset className="routine-trigger-row" aria-label={gt`Schedule`}>
         <span className="routine-trigger-icon" aria-hidden="true">
           <AlarmClock />
         </span>
         <span className="routine-trigger-chips">
           <RoutineChipSelect
-            label={gt("Frequency")}
+            label={gt`Frequency`}
             disabled={disabled}
             value={schedule.kind}
             valueLabel={
               schedule.kind === "hourly" && schedule.everyHours > 1
-                ? gt("Every {everyHours}h", { everyHours: schedule.everyHours })
+                ? gt`Every ${{ everyHours: schedule.everyHours }}h`
                 : undefined
             }
             options={(allowOnce ? ROUTINE_DRAFT_KIND_VALUES : ROUTINE_SAVED_DRAFT_KIND_VALUES).map(
               (value) => ({
                 value,
-                label: value === "custom" ? gt("Custom") : value[0]!.toUpperCase() + value.slice(1),
+                label: value === "custom" ? gt`Custom` : value[0]!.toUpperCase() + value.slice(1),
               }),
             )}
             onChange={(value) => {
@@ -528,7 +528,7 @@ export function RoutineSchedulePicker({
           {schedule.kind === "monthly" && (
             <Phrase word="on">
               <RoutineChipSelect
-                label={gt("Day of month")}
+                label={gt`Day of month`}
                 value={String(schedule.day)}
                 disabled={disabled}
                 options={Array.from({ length: 31 }, (_, i) => ({
@@ -544,7 +544,7 @@ export function RoutineSchedulePicker({
               <input
                 type="date"
                 className="ui-input routine-once-date"
-                aria-label={gt("Run date")}
+                aria-label={gt`Run date`}
                 disabled={disabled}
                 value={schedule.date}
                 onChange={(event) => onChange({ ...schedule, date: event.target.value })}
@@ -576,7 +576,7 @@ export function RoutineSchedulePicker({
           {schedule.kind === "custom" && (
             <input
               className="ui-input routine-cron-input"
-              aria-label={gt("Cron expression")}
+              aria-label={gt`Cron expression`}
               placeholder="0 9 * * 1-5"
               maxLength={255}
               disabled={disabled}

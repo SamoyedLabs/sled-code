@@ -113,7 +113,7 @@ export function BotTypingBubble() {
   return (
     <View
       accessible
-      accessibilityLabel={gt("Bot is typing")}
+      accessibilityLabel={gt`Bot is typing`}
       style={{
         alignSelf: "flex-start",
         flexDirection: "row",

@@ -1,7 +1,7 @@
 import type { Json } from "effect/Schema";
 import { settingRecord, settingRequest } from "./settings.ts";
 import type { OpenbotSettingsRequest } from "@t3tools/contracts/openbot-settings";
-import { mFallback, msg } from "gt-i18n";
+import { mSource, msg } from "gt-i18n";
 export type SettingControl = {
   readonly id: string;
   readonly kind: "text" | "input" | "button";
@@ -103,7 +103,7 @@ export function settingsAdvanced(
         controls.push({
           id: "previous",
           kind: "button",
-          label: mFallback(msg("Previous 25 files")),
+          label: mSource(msg("Previous 25 files")),
           inputKey: "storageOffset",
           value: String(Math.max(0, offset - 25)),
         });
@@ -111,7 +111,7 @@ export function settingsAdvanced(
         controls.push({
           id: "next",
           kind: "button",
-          label: mFallback(msg("Next 25 files")),
+          label: mSource(msg("Next 25 files")),
           inputKey: "storageOffset",
           value: String(offset + 25),
         });
@@ -129,7 +129,7 @@ export function settingsAdvanced(
         ),
       );
     }
-    sections.push({ id: "storage", title: mFallback(msg("Host storage")), controls });
+    sections.push({ id: "storage", title: mSource(msg("Host storage")), controls });
   }
   if (capabilities.includes("conversation-unread")) {
     const reads = settingRecord(values["settings.conversation-reads.read"]);
@@ -151,7 +151,7 @@ export function settingsAdvanced(
       controls.push({
         id: "previous",
         kind: "button",
-        label: mFallback(msg("Previous 25 agents")),
+        label: mSource(msg("Previous 25 agents")),
         inputKey: "readsOffset",
         value: String(Math.max(0, offset - 25)),
       });
@@ -159,13 +159,13 @@ export function settingsAdvanced(
       controls.push({
         id: "next",
         kind: "button",
-        label: mFallback(msg("Next 25 agents")),
+        label: mSource(msg("Next 25 agents")),
         inputKey: "readsOffset",
         value: String(offset + 25),
       });
     sections.push({
       id: "conversation-reads",
-      title: mFallback(msg("Conversation read states")),
+      title: mSource(msg("Conversation read states")),
       controls,
     });
   }
@@ -209,9 +209,7 @@ export function settingsAdvanced(
         controls.push({
           id: `parent:${folder.id}`,
           kind: "button",
-          label: mFallback(
-            msg("Use {String} as destination folder", { String: String(folder.name) }),
-          ),
+          label: mSource(msg`Use ${{ String: String(folder.name) }} as destination folder`),
           inputKey: "sidebarParent",
           value: folder.id,
         });
@@ -290,7 +288,7 @@ export function settingsAdvanced(
           { type: "assign", agentId, sectionId: null },
         ),
       );
-    sections.push({ id: "sidebar-folders", title: mFallback(msg("Sidebar folders")), controls });
+    sections.push({ id: "sidebar-folders", title: mSource(msg("Sidebar folders")), controls });
   }
   if (agentId && has("side-question")) {
     const answer = settingRecord(values["settings.side-question.ask"]);
@@ -336,7 +334,7 @@ export function settingsAdvanced(
         );
       }
     }
-    sections.push({ id: "side-question", title: mFallback(msg("Side question")), controls });
+    sections.push({ id: "side-question", title: mSource(msg("Side question")), controls });
   }
   if (has("workflows-github")) {
     const workflowId = drafts.githubWorkflow ?? "";
@@ -376,7 +374,7 @@ export function settingsAdvanced(
         controls.push({
           id: `${key}:prev`,
           kind: "button",
-          label: mFallback(msg("Previous 25 {label}", { label })),
+          label: mSource(msg`Previous 25 ${{ label }}`),
           inputKey: key,
           value: String(Math.max(0, offset - 25)),
         });
@@ -384,7 +382,7 @@ export function settingsAdvanced(
         controls.push({
           id: `${key}:next`,
           kind: "button",
-          label: mFallback(msg("Next 25 {label}", { label })),
+          label: mSource(msg`Next 25 ${{ label }}`),
           inputKey: key,
           value: String(offset + 25),
         });
@@ -451,7 +449,7 @@ export function settingsAdvanced(
       controls.push(text("run", `Run ${String(run.id)}: ${String(run.status ?? "accepted")}`));
     sections.push({
       id: "workflows-github",
-      title: mFallback(msg("GitHub workflow events")),
+      title: mSource(msg("GitHub workflow events")),
       controls,
     });
   }
@@ -466,7 +464,7 @@ export function settingsAdvanced(
           `${String(model.provider)} · ${String(model.id)} · ${String(model.fastServiceTier)}`,
         ),
       );
-    sections.push({ id: "fast-models", title: mFallback(msg("Available fast models")), controls });
+    sections.push({ id: "fast-models", title: mSource(msg("Available fast models")), controls });
   }
   if (agentId && has("agent-hidden")) {
     const hidden = rows(settingRecord(value("settings.agent-hidden.read")).agents).some(
@@ -474,7 +472,7 @@ export function settingsAdvanced(
     );
     sections.push({
       id: "hidden",
-      title: mFallback(msg("Agent visibility")),
+      title: mSource(msg("Agent visibility")),
       controls: [
         text("state", hidden ? "Hidden: new messages and routines are paused" : "Visible"),
         button("refresh", "Refresh visibility", "settings.agent-hidden.read", {}),
@@ -526,7 +524,7 @@ export function settingsAdvanced(
       );
     sections.push({
       id: "folders",
-      title: mFallback(msg("Additional workspace folders")),
+      title: mSource(msg("Additional workspace folders")),
       controls,
     });
   }
@@ -591,7 +589,7 @@ export function settingsAdvanced(
         }
       });
     }
-    sections.push({ id: "backups", title: mFallback(msg("Backup models")), controls });
+    sections.push({ id: "backups", title: mSource(msg("Backup models")), controls });
   }
   if (agentId && has("agent-session-settings")) {
     const data = settingRecord(value("settings.agent-session-settings.read"));
@@ -632,7 +630,7 @@ export function settingsAdvanced(
           ),
         );
       }
-    sections.push({ id: "session", title: mFallback(msg("Provider session settings")), controls });
+    sections.push({ id: "session", title: mSource(msg("Provider session settings")), controls });
   }
   if (agentId && has("agent-memories")) {
     const selection = settingRecord(values["settings.agent-memories.selection"]);
@@ -676,7 +674,7 @@ export function settingsAdvanced(
       controls.push({
         id: "previous-entries",
         kind: "button",
-        label: mFallback(msg("Previous 25 memories")),
+        label: mSource(msg("Previous 25 memories")),
         inputKey: "memoryOffset",
         value: String(Math.max(0, offset - 25)),
       });
@@ -684,7 +682,7 @@ export function settingsAdvanced(
       controls.push({
         id: "next-entries",
         kind: "button",
-        label: mFallback(msg("Next 25 memories")),
+        label: mSource(msg("Next 25 memories")),
         inputKey: "memoryOffset",
         value: String(offset + 25),
       });
@@ -712,7 +710,7 @@ export function settingsAdvanced(
       controls.push({
         id: "previous-text",
         kind: "button",
-        label: mFallback(msg("Previous 25 texts")),
+        label: mSource(msg("Previous 25 texts")),
         inputKey: "memoryTextOffset",
         value: String(Math.max(0, memoryOffset - 25)),
       });
@@ -720,7 +718,7 @@ export function settingsAdvanced(
       controls.push({
         id: "next-text",
         kind: "button",
-        label: mFallback(msg("Next 25 texts")),
+        label: mSource(msg("Next 25 texts")),
         inputKey: "memoryTextOffset",
         value: String(memoryOffset + 25),
       });
@@ -731,7 +729,7 @@ export function settingsAdvanced(
           after: page.nextCursor,
         }),
       );
-    sections.push({ id: "memories", title: mFallback(msg("Memory inclusion")), controls });
+    sections.push({ id: "memories", title: mSource(msg("Memory inclusion")), controls });
   }
   if (has("agent-notification-levels")) {
     const controls: SettingControl[] = [
@@ -755,7 +753,7 @@ export function settingsAdvanced(
       );
     sections.push({
       id: "notifications",
-      title: mFallback(msg("Notifications for the connected host member")),
+      title: mSource(msg("Notifications for the connected host member")),
       controls,
     });
   }
@@ -794,7 +792,7 @@ export function settingsAdvanced(
           true,
         ),
       );
-    sections.push({ id: "context", title: mFallback(msg("Conversation context")), controls });
+    sections.push({ id: "context", title: mSource(msg("Conversation context")), controls });
   }
   if (agentId && has("sidebar-pins")) {
     const data = settingRecord(value("settings.sidebar-pins.read"));
@@ -802,7 +800,7 @@ export function settingsAdvanced(
     const pinned = items.some((item) => item.kind === "agent" && item.id === agentId);
     sections.push({
       id: "pins",
-      title: mFallback(msg("Pinned chats")),
+      title: mSource(msg("Pinned chats")),
       controls: [
         button("read", "Refresh pinned chats", "settings.sidebar-pins.read", {}),
         ...(Array.isArray(data.items)
@@ -937,7 +935,7 @@ export function settingsAdvanced(
           );
         }
     }
-    sections.push({ id: "access", title: mFallback(msg("Roles and agent access")), controls });
+    sections.push({ id: "access", title: mSource(msg("Roles and agent access")), controls });
   }
   if (!agentId && has("discord-access")) {
     const workspaceId = drafts.discordWorkspace ?? "";
@@ -979,7 +977,7 @@ export function settingsAdvanced(
           ),
         );
       }
-    sections.push({ id: "discord", title: mFallback(msg("Discord role access")), controls });
+    sections.push({ id: "discord", title: mSource(msg("Discord role access")), controls });
   }
   if (agentId && has("routine-results")) {
     const routineId = drafts.resultRoutine ?? "";
@@ -1059,7 +1057,7 @@ export function settingsAdvanced(
         controls.push({
           id: "previous-places",
           kind: "button",
-          label: mFallback(msg("Previous destinations")),
+          label: mSource(msg("Previous destinations")),
           inputKey: "resultPlaceOffset",
           value: String(Math.max(0, offset - 25)),
         });
@@ -1067,14 +1065,14 @@ export function settingsAdvanced(
         controls.push({
           id: "next-places",
           kind: "button",
-          label: mFallback(msg("More destinations")),
+          label: mSource(msg("More destinations")),
           inputKey: "resultPlaceOffset",
           value: String(offset + 25),
         });
     }
     sections.push({
       id: "routine-results",
-      title: mFallback(msg("Routine answer delivery")),
+      title: mSource(msg("Routine answer delivery")),
       controls,
     });
   }
@@ -1133,7 +1131,7 @@ export function settingsAdvanced(
         "Locally modified skills are protected. Refresh installed skills after an interrupted change before deciding what to do next.",
       ),
     );
-    sections.push({ id: "installed-skills", title: mFallback(msg("Installed skills")), controls });
+    sections.push({ id: "installed-skills", title: mSource(msg("Installed skills")), controls });
   }
   if (capabilities.includes("local-skill-catalog-v1")) {
     const controls: SettingControl[] = [
@@ -1246,7 +1244,7 @@ export function settingsAdvanced(
     );
     sections.push({
       id: "catalog",
-      title: mFallback(msg("Marketplace and local skill library")),
+      title: mSource(msg("Marketplace and local skill library")),
       controls,
     });
   }

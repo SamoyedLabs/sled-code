@@ -43,7 +43,7 @@ export function BotWorkflows(props: Props) {
   return (
     <View className="gap-3">
       <Button
-        label={expanded ? gt("Close workflows") : gt("Workflows")}
+        label={expanded ? gt`Close workflows` : gt`Workflows`}
         onPress={() => setExpanded(!expanded)}
       />
       {expanded && <WorkflowPanel key={`${props.environmentId}:${props.hostId}`} {...props} />}
@@ -87,7 +87,7 @@ function WorkflowPanel({ environmentId, hostId }: Props) {
     const created = workflowAddNode(graph, kind, id).nodes.find((item) => item.id === id);
     const next = created && insertAtPlace(graph, place, kind, created, Crypto.randomUUID);
     if (!next) {
-      controller.reportError(gt("This step can no longer be added here."));
+      controller.reportError(gt`This step can no longer be added here.`);
       return;
     }
     changeGraph(next);
@@ -136,7 +136,7 @@ function WorkflowPanel({ environmentId, hostId }: Props) {
       before.length > 1 ||
       after.length > 1
     ) {
-      controller.reportError(gt("Move is available for unlocked steps on a single path."));
+      controller.reportError(gt`Move is available for unlocked steps on a single path.`);
       setMoving(null);
       return;
     }
@@ -152,7 +152,7 @@ function WorkflowPanel({ environmentId, hostId }: Props) {
       changeGraph(moved);
       setNodeId(source.id);
       setMoving(null);
-    } else controller.reportError(gt("Choose a compatible connection or path for this step."));
+    } else controller.reportError(gt`Choose a compatible connection or path for this step.`);
   };
   const addConnection = () => {
     if (!graph) return;
@@ -166,13 +166,13 @@ function WorkflowPanel({ environmentId, hostId }: Props) {
     if (next) changeGraph(next);
     else
       controller.reportError(
-        gt("Choose compatible steps and content. A condition needs a Yes or No branch."),
+        gt`Choose compatible steps and content. A condition needs a Yes or No branch.`,
       );
   };
   return (
     <View className="gap-4">
       {graph && place && editing && (
-        <Sheet title={gt("Add a step")} onClose={() => setPlace(null)}>
+        <Sheet title={gt`Add a step`} onClose={() => setPlace(null)}>
           <ScreenScrollView contentContainerClassName="gap-2 px-5 py-4">
             {placeKinds(graph, place, addableKinds).map((option) => (
               <ListActionRow
@@ -180,9 +180,9 @@ function WorkflowPanel({ environmentId, hostId }: Props) {
                 icon="plus"
                 label={
                   option === "llm"
-                    ? gt("Model")
+                    ? gt`Model`
                     : option === "agent"
-                      ? gt("Bot")
+                      ? gt`Bot`
                       : option[0]!.toUpperCase() + option.slice(1)
                 }
                 disabled={disabled}
@@ -204,7 +204,7 @@ function WorkflowPanel({ environmentId, hostId }: Props) {
         </T>
       </Text>
       <Button
-        label={gt("Refresh workflows")}
+        label={gt`Refresh workflows`}
         disabled={controller.busy}
         onPress={controller.refresh}
       />
@@ -229,7 +229,7 @@ function WorkflowPanel({ environmentId, hostId }: Props) {
           <T>New workflow name</T>
         </Text>
         <AppTextInput
-          accessibilityLabel={gt("New workflow name")}
+          accessibilityLabel={gt`New workflow name`}
           value={title}
           maxLength={160}
           editable={!disabled}
@@ -238,7 +238,7 @@ function WorkflowPanel({ environmentId, hostId }: Props) {
         />
       </View>
       <Button
-        label={gt("Create workflow")}
+        label={gt`Create workflow`}
         disabled={disabled || !title.trim() || Boolean(controller.draft)}
         onPress={() => void controller.act({ operation: "workflow.create", title: title.trim() })}
       />
@@ -250,11 +250,7 @@ function WorkflowPanel({ environmentId, hostId }: Props) {
       {controller.workflows?.map((workflow) => (
         <Button
           key={workflow.id}
-          label={gt("{title} · {steps} steps{value}", {
-            title: workflow.title,
-            steps: workflow.steps,
-            value: workflow.lastRun ? ` · ${workflow.lastRun.status}` : "",
-          })}
+          label={gt`${{ title: workflow.title }} · ${{ steps: workflow.steps }} steps${{ value: workflow.lastRun ? ` · ${workflow.lastRun.status}` : "" }}`}
           tone={controller.selected === workflow.id ? "primary" : "secondary"}
           disabled={controller.busy || Boolean(controller.draft)}
           onPress={() => {
@@ -289,7 +285,7 @@ function WorkflowPanel({ environmentId, hostId }: Props) {
           )}
           {!controller.draft && (
             <Button
-              label={gt("Edit workflow")}
+              label={gt`Edit workflow`}
               disabled={disabled || !workflowEditable(graph)}
               onPress={() => controller.setDraft(workflowDraft(detail))}
             />
@@ -297,19 +293,19 @@ function WorkflowPanel({ environmentId, hostId }: Props) {
           {controller.draft && (
             <View className="gap-2">
               <Button
-                label={gt("Save workflow")}
+                label={gt`Save workflow`}
                 disabled={disabled || !editing || Boolean(controller.draft.conflict)}
                 onPress={controller.save}
               />
               <Button
-                label={gt("Discard draft")}
+                label={gt`Discard draft`}
                 disabled={controller.busy}
                 onPress={() => controller.setDraft(null)}
               />
             </View>
           )}
           <Button
-            label={gt("Run workflow")}
+            label={gt`Run workflow`}
             disabled={
               controller.busy ||
               !controller.canRun ||
@@ -319,12 +315,12 @@ function WorkflowPanel({ environmentId, hostId }: Props) {
             onPress={() => controller.start("workflow.startRun")}
           />
           <Button
-            label={gt("Delete workflow")}
+            label={gt`Delete workflow`}
             tone="danger"
             disabled={disabled || Boolean(controller.draft)}
             onPress={() =>
               confirm(
-                gt("Delete {title}?", { title: detail.summary.title }),
+                gt`Delete ${{ title: detail.summary.title }}?`,
                 "This removes the workflow and its history.",
                 () =>
                   void controller.act({
@@ -346,9 +342,7 @@ function WorkflowPanel({ environmentId, hostId }: Props) {
           )}
           {controller.draft?.conflict && (
             <Button
-              label={gt("Discard my changes and use server revision {revision}", {
-                revision: controller.draft.conflict.revision,
-              })}
+              label={gt`Discard my changes and use server revision ${{ revision: controller.draft.conflict.revision }}`}
               disabled={controller.busy}
               onPress={() => {
                 const conflict = controller.draft?.conflict;
@@ -358,12 +352,12 @@ function WorkflowPanel({ environmentId, hostId }: Props) {
           )}
           <View className="flex-row gap-2">
             <Button
-              label={gt("Flow")}
+              label={gt`Flow`}
               tone={view === "flow" ? "primary" : "secondary"}
               onPress={() => setView("flow")}
             />
             <Button
-              label={gt("List")}
+              label={gt`List`}
               tone={view === "list" ? "primary" : "secondary"}
               onPress={() => setView("list")}
             />
@@ -377,7 +371,7 @@ function WorkflowPanel({ environmentId, hostId }: Props) {
                       Choose where to move <Var>{workflowNodeTitle(graph, moving)}</Var>.
                     </T>
                   </Text>
-                  <Button label={gt("Cancel move")} onPress={() => setMoving(null)} />
+                  <Button label={gt`Cancel move`} onPress={() => setMoving(null)} />
                 </View>
               )}
               <BotWorkflowFlow
@@ -399,7 +393,7 @@ function WorkflowPanel({ environmentId, hostId }: Props) {
           )}
           {view === "list" && (
             <Picker
-              label={gt("Workflow step")}
+              label={gt`Workflow step`}
               value={nodeId}
               options={graph.nodes.map((item) => ({
                 id: item.id,
@@ -420,7 +414,7 @@ function WorkflowPanel({ environmentId, hostId }: Props) {
                 <View key={field} className="gap-2">
                   {field === "agentId" && typeof value === "string" ? (
                     <Picker
-                      label={gt("Assigned bot")}
+                      label={gt`Assigned bot`}
                       value={value}
                       options={controller.agents.map((bot) => ({ id: bot.id, name: bot.name }))}
                       disabled={!editing || disabled || Boolean(node.locked)}
@@ -465,7 +459,7 @@ function WorkflowPanel({ environmentId, hostId }: Props) {
               ))}
               {editing && (
                 <Button
-                  label={node.locked ? gt("Unlock step") : gt("Lock step")}
+                  label={node.locked ? gt`Unlock step` : gt`Lock step`}
                   disabled={disabled}
                   onPress={() =>
                     changeGraph({
@@ -486,7 +480,7 @@ function WorkflowPanel({ environmentId, hostId }: Props) {
                 </Text>
               )}
               <Button
-                label={gt("Run this step")}
+                label={gt`Run this step`}
                 disabled={
                   controller.busy ||
                   !controller.canRun ||
@@ -496,7 +490,7 @@ function WorkflowPanel({ environmentId, hostId }: Props) {
                 onPress={() => controller.start("workflow.runStep", node.id)}
               />
               <Button
-                label={gt("Remove step")}
+                label={gt`Remove step`}
                 tone="danger"
                 disabled={!editing || disabled || Boolean(node.locked)}
                 onPress={() => changeGraph(workflowRemoveNode(graph, node.id))}
@@ -506,7 +500,7 @@ function WorkflowPanel({ environmentId, hostId }: Props) {
           {editing && (
             <View className="gap-3">
               <Picker
-                label={gt("New step type")}
+                label={gt`New step type`}
                 value={kind}
                 options={WORKFLOW_NODE_CHOICES.filter(
                   (value) => value !== "asset" && value !== "image",
@@ -518,7 +512,7 @@ function WorkflowPanel({ environmentId, hostId }: Props) {
                 onChange={setKind}
               />
               <Button
-                label={gt("Add step")}
+                label={gt`Add step`}
                 disabled={disabled}
                 onPress={() => {
                   const id = Crypto.randomUUID();
@@ -537,7 +531,7 @@ function WorkflowPanel({ environmentId, hostId }: Props) {
               </Text>
               {editing && (
                 <Button
-                  label={gt("Disconnect")}
+                  label={gt`Disconnect`}
                   disabled={disabled}
                   onPress={() =>
                     changeGraph({
@@ -552,7 +546,7 @@ function WorkflowPanel({ environmentId, hostId }: Props) {
           {editing && (
             <View className="gap-3">
               <Picker
-                label={gt("Connect from")}
+                label={gt`Connect from`}
                 value={from}
                 options={graph.nodes.map((item) => ({
                   id: item.id,
@@ -562,7 +556,7 @@ function WorkflowPanel({ environmentId, hostId }: Props) {
                 onChange={setFrom}
               />
               <Picker
-                label={gt("Connect to")}
+                label={gt`Connect to`}
                 value={to}
                 options={graph.nodes.map((item) => ({
                   id: item.id,
@@ -572,14 +566,14 @@ function WorkflowPanel({ environmentId, hostId }: Props) {
                 onChange={setTo}
               />
               <Picker
-                label={gt("Connection content")}
+                label={gt`Connection content`}
                 value={port}
                 options={["text", "image", "file"].map((value) => ({ id: value, name: value }))}
                 disabled={disabled}
                 onChange={setPort}
               />
               <Picker
-                label={gt("Condition branch")}
+                label={gt`Condition branch`}
                 value={branch}
                 options={[
                   { id: "none", name: "No condition" },
@@ -590,7 +584,7 @@ function WorkflowPanel({ environmentId, hostId }: Props) {
                 onChange={setBranch}
               />
               <Button
-                label={gt("Connect steps")}
+                label={gt`Connect steps`}
                 disabled={disabled || !from || !to}
                 onPress={addConnection}
               />
@@ -599,7 +593,7 @@ function WorkflowPanel({ environmentId, hostId }: Props) {
           {detail.triggers.map((trigger) => (
             <Text key={trigger.nodeId} selectable>
               {workflowNodeTitle(graph, trigger.nodeId)} · {trigger.type}
-              {trigger.nextDueAt ? gt(" · next {nextDueAt}", { nextDueAt: trigger.nextDueAt }) : ""}
+              {trigger.nextDueAt ? gt` · next ${{ nextDueAt: trigger.nextDueAt }}` : ""}
               {trigger.webhookUrl ? ` · ${trigger.webhookUrl}` : ""}
             </Text>
           ))}
@@ -609,11 +603,7 @@ function WorkflowPanel({ environmentId, hostId }: Props) {
           {controller.runs?.runs.map((run) => (
             <Button
               key={run.run.id}
-              label={gt("Run {number} · {status} · {startedAt}", {
-                number: run.run.number,
-                status: run.run.status,
-                startedAt: run.run.startedAt,
-              })}
+              label={gt`Run ${{ number: run.run.number }} · ${{ status: run.run.status }} · ${{ startedAt: run.run.startedAt }}`}
               disabled={controller.busy}
               onPress={() => {
                 controller.inspectRun(run.run.id);
@@ -624,12 +614,12 @@ function WorkflowPanel({ environmentId, hostId }: Props) {
           ))}
           <View className="gap-2">
             <Button
-              label={gt("Newest runs")}
+              label={gt`Newest runs`}
               disabled={controller.busy}
               onPress={controller.newest}
             />
             <Button
-              label={gt("Older runs")}
+              label={gt`Older runs`}
               disabled={controller.busy || !controller.runs?.nextBefore}
               onPress={controller.older}
             />
@@ -649,7 +639,7 @@ function WorkflowPanel({ environmentId, hostId }: Props) {
               )}
               {workflowRunCanStop(controller.activeRun.run.status) && (
                 <Button
-                  label={gt("Stop run")}
+                  label={gt`Stop run`}
                   disabled={controller.busy || !controller.canRun}
                   onPress={() => {
                     if (controller.activeRun)
@@ -688,7 +678,7 @@ function WorkflowPanel({ environmentId, hostId }: Props) {
                   {step.status === "approval" && (
                     <View className="gap-2">
                       <Button
-                        label={gt("Approve step")}
+                        label={gt`Approve step`}
                         disabled={controller.busy || !controller.canRun}
                         onPress={() =>
                           void controller.act({
@@ -699,7 +689,7 @@ function WorkflowPanel({ environmentId, hostId }: Props) {
                         }
                       />
                       <Button
-                        label={gt("Decline step")}
+                        label={gt`Decline step`}
                         disabled={controller.busy || !controller.canRun}
                         onPress={() =>
                           void controller.act({
@@ -713,7 +703,7 @@ function WorkflowPanel({ environmentId, hostId }: Props) {
                   )}
                   {workflowRunCanStop(step.status) && (
                     <Button
-                      label={gt("Stop step")}
+                      label={gt`Stop step`}
                       disabled={controller.busy || !controller.canRun}
                       onPress={() =>
                         void controller.act({ operation: "workflow.stopStep", stepId: step.id })
@@ -722,7 +712,7 @@ function WorkflowPanel({ environmentId, hostId }: Props) {
                   )}
                   {["failed", "stopped"].includes(step.status) && (
                     <Button
-                      label={gt("Retry step")}
+                      label={gt`Retry step`}
                       disabled={controller.busy || !controller.canRun}
                       onPress={() => controller.start("workflow.retryStep", step.id)}
                     />
@@ -731,7 +721,7 @@ function WorkflowPanel({ environmentId, hostId }: Props) {
               ))}
               {view === "list" && controller.activeRun.steps.length > shownSteps && (
                 <Button
-                  label={gt("Show more steps")}
+                  label={gt`Show more steps`}
                   onPress={() => setShownSteps(shownSteps + 25)}
                 />
               )}
@@ -759,7 +749,7 @@ function WorkflowPanel({ environmentId, hostId }: Props) {
                   {step.status === "approval" && (
                     <View className="gap-2">
                       <Button
-                        label={gt("Approve step")}
+                        label={gt`Approve step`}
                         disabled={controller.busy || !controller.canRun}
                         onPress={() =>
                           void controller.act({
@@ -770,7 +760,7 @@ function WorkflowPanel({ environmentId, hostId }: Props) {
                         }
                       />
                       <Button
-                        label={gt("Decline step")}
+                        label={gt`Decline step`}
                         disabled={controller.busy || !controller.canRun}
                         onPress={() =>
                           void controller.act({
@@ -784,7 +774,7 @@ function WorkflowPanel({ environmentId, hostId }: Props) {
                   )}
                   {workflowRunCanStop(step.status) && (
                     <Button
-                      label={gt("Stop step")}
+                      label={gt`Stop step`}
                       disabled={controller.busy || !controller.canRun}
                       onPress={() =>
                         void controller.act({ operation: "workflow.stopStep", stepId: step.id })
@@ -793,7 +783,7 @@ function WorkflowPanel({ environmentId, hostId }: Props) {
                   )}
                   {["failed", "stopped"].includes(step.status) && (
                     <Button
-                      label={gt("Retry step")}
+                      label={gt`Retry step`}
                       disabled={controller.busy || !controller.canRun}
                       onPress={() => controller.start("workflow.retryStep", step.id)}
                     />
@@ -807,7 +797,7 @@ function WorkflowPanel({ environmentId, hostId }: Props) {
               <T>Rename workflow</T>
             </Text>
             <AppTextInput
-              accessibilityLabel={gt("Rename workflow")}
+              accessibilityLabel={gt`Rename workflow`}
               value={rename}
               editable={!disabled && !controller.draft}
               placeholder={detail.summary.title}
@@ -816,7 +806,7 @@ function WorkflowPanel({ environmentId, hostId }: Props) {
               className="rounded-xl border border-border bg-grouped-card p-3 text-foreground"
             />
             <Button
-              label={gt("Rename workflow")}
+              label={gt`Rename workflow`}
               disabled={disabled || Boolean(controller.draft) || !rename.trim()}
               onPress={() =>
                 void controller.act({
@@ -839,16 +829,16 @@ function WorkflowPanel({ environmentId, hostId }: Props) {
                 </T>
               </Text>
               <Button
-                label={gt("Inspect version")}
+                label={gt`Inspect version`}
                 disabled={controller.busy}
                 onPress={() => controller.inspectVersion(version.id)}
               />
               <Button
-                label={gt("Restore version")}
+                label={gt`Restore version`}
                 disabled={disabled || Boolean(controller.draft)}
                 onPress={() =>
                   confirm(
-                    gt("Restore revision {revision}?", { revision: version.revision }),
+                    gt`Restore revision ${{ revision: version.revision }}?`,
                     "The current workflow will be kept in version history.",
                     () =>
                       void controller.act({

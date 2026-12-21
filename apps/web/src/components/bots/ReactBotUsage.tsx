@@ -126,7 +126,7 @@ export function ReactBotUsage({
             <button
               type="button"
               className="ui-button ui-icon-button"
-              aria-label={gt("Back")}
+              aria-label={gt`Back`}
               onClick={onBack}
             >
               <ArrowLeftIcon aria-hidden="true" />

@@ -178,7 +178,7 @@ function Host(props: Props) {
     if (settled._tag === "Failure") {
       const cause = squashAtomCommandFailure(settled);
       if (alive.current)
-        setError(cause instanceof Error ? cause.message : gt("Provider change failed."));
+        setError(cause instanceof Error ? cause.message : gt`Provider change failed.`);
       throw cause;
     }
   };
@@ -397,7 +397,7 @@ function Host(props: Props) {
   if (!data?.status)
     return (
       <p role={data?.error ? "alert" : "status"}>
-        {data?.error ? gt("Could not read this host’s providers.") : gt("Loading providers…")}
+        {data?.error ? gt`Could not read this host’s providers.` : gt`Loading providers…`}
       </p>
     );
   const modelsSlot = (provider: string) =>
@@ -568,8 +568,8 @@ function SignInConnection(
       type: "success",
       title: `${isAgentProvider(provider) ? agentProviderName(provider) : provider} connected`,
       description: account
-        ? gt("Signed in as {account}.", { account })
-        : gt("The sign-in finished on the other device."),
+        ? gt`Signed in as ${{ account }}.`
+        : gt`The sign-in finished on the other device.`,
     });
     props.onClose();
   };
@@ -598,10 +598,8 @@ function SignInConnection(
         if (deadline !== null && Date.now() >= deadline) {
           toastManager.add({
             type: "warning",
-            title: gt("The {value} code expired", {
-              value: isAgentProvider(provider) ? agentProviderName(provider) : provider,
-            }),
-            description: gt("Nobody entered it in time. That code no longer works."),
+            title: gt`The ${{ value: isAgentProvider(provider) ? agentProviderName(provider) : provider }} code expired`,
+            description: gt`Nobody entered it in time. That code no longer works.`,
           });
           props.onClose();
           return;

@@ -173,7 +173,7 @@ function Ready({
   const sections: AgentSettingsSection[] = [
     {
       id: "instructions",
-      label: gt("Instructions"),
+      label: gt`Instructions`,
       icon: <FileText aria-hidden="true" />,
       group: "Knows",
       fullPage: true,
@@ -182,7 +182,7 @@ function Ready({
     {
       id: "memory",
       onOpen: onOpenMemory,
-      label: gt("Memory"),
+      label: gt`Memory`,
       icon: <BookMarked aria-hidden="true" />,
       group: "Knows" as const,
       fullPage: true,
@@ -201,7 +201,7 @@ function Ready({
       ? [
           {
             id: "shared-tables",
-            label: gt("Shared tables"),
+            label: gt`Shared tables`,
             icon: <Table2 aria-hidden="true" />,
             group: "Knows" as const,
             onOpen: onOpenSharedTables,
@@ -213,7 +213,7 @@ function Ready({
       ? [
           {
             id: "routines",
-            label: gt("Routines"),
+            label: gt`Routines`,
             icon: <Clock3 aria-hidden="true" />,
             group: "Does" as const,
             onOpen: onOpenRoutines,
@@ -226,7 +226,7 @@ function Ready({
           {
             id: "files",
             onOpen: onOpenFiles ? () => onOpenFiles() : undefined,
-            label: gt("Files"),
+            label: gt`Files`,
             icon: <HardDrive aria-hidden="true" />,
             group: "Knows" as const,
             fullPage: true,
@@ -237,7 +237,7 @@ function Ready({
                 agentId={agent.id}
                 agentName={agent.name}
                 {...(fileConversation
-                  ? { conversation: { id: fileConversation, title: gt("Conversation files") } }
+                  ? { conversation: { id: fileConversation, title: gt`Conversation files` } }
                   : {})}
                 onBack={() => (fileConversation ? setFileConversation(null) : onBack())}
                 onClose={onClose}
@@ -254,7 +254,7 @@ function Ready({
       ? [
           {
             id: "skills",
-            label: gt("Skills"),
+            label: gt`Skills`,
             icon: <Puzzle aria-hidden="true" />,
             group: "Does" as const,
             fullPage: true,
@@ -266,7 +266,7 @@ function Ready({
       : []),
     {
       id: "permissions",
-      label: gt("Permissions"),
+      label: gt`Permissions`,
       icon: <ShieldCheck aria-hidden="true" />,
       group: "Rules",
       content: <AgentPermissionsPage api={api} />,
@@ -275,7 +275,7 @@ function Ready({
       ? [
           {
             id: "folders",
-            label: gt("Folders"),
+            label: gt`Folders`,
             icon: <Folder aria-hidden="true" />,
             group: "Rules" as const,
             content: <AgentFoldersPage api={api} />,
@@ -284,7 +284,7 @@ function Ready({
       : []),
     {
       id: "advanced",
-      label: gt("Advanced"),
+      label: gt`Advanced`,
       icon: <SlidersHorizontal aria-hidden="true" />,
       group: "Rules",
       content: <AgentAdvancedPage api={api} />,
@@ -293,7 +293,7 @@ function Ready({
       ? [
           {
             id: "backup-models",
-            label: gt("Backup models"),
+            label: gt`Backup models`,
             icon: <ArrowLeftRight aria-hidden="true" />,
             group: "Brain" as const,
             content: (

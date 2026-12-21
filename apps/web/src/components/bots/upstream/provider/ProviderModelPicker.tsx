@@ -446,11 +446,11 @@ export function OpenbotProviderModelPicker(props: OpenbotProviderModelPickerProp
           <TooltipPopup side="bottom">
             {props.disabledReason ??
               (foreign
-                ? gt("{value} requires a newer version of OpenBot.", {
+                ? gt`${{
                     value:
                       props.agentStatus.providers?.find((status) => status.id === foreign)
                         ?.displayName ?? foreign,
-                  })
+                  }} requires a newer version of OpenBot.`
                 : summary)}
           </TooltipPopup>
         </Tooltip>
@@ -909,9 +909,7 @@ function PickerPanel({
             <small className="provider-model-limit">
               {usageWindowLabel(headingSpent.windowDurationMins)} limit
               {formatUsageReset(headingSpent.resetsAt)
-                ? gt(" · Resets {formatUsageReset}", {
-                    formatUsageReset: formatUsageReset(headingSpent.resetsAt),
-                  })
+                ? gt` · Resets ${{ formatUsageReset: formatUsageReset(headingSpent.resetsAt) }}`
                 : ""}
             </small>
           )}
@@ -959,7 +957,7 @@ function PickerPanel({
                     setConnectError(
                       error instanceof Error
                         ? error.message
-                        : gt("The provider action failed. Try again."),
+                        : gt`The provider action failed. Try again.`,
                     ),
                   );
               }}

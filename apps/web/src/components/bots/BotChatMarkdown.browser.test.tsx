@@ -5,10 +5,10 @@ import { render } from "../../../test/render";
 import { BotChatMarkdown } from "./BotChatMarkdown";
 
 const renderMarkdown = vi.hoisted(() =>
-  vi.fn<(_: { text: string; extraRemarkPlugins: unknown }) => void>(),
+  vi.fn<(_: { text: string; extensions: unknown }) => void>(),
 );
 vi.mock("../ChatMarkdown", () => ({
-  default: memo(function Markdown(props: { text: string; extraRemarkPlugins: unknown }) {
+  default: memo(function Markdown(props: { text: string; extensions: unknown }) {
     renderMarkdown(props);
     return <p>{props.text}</p>;
   }),
@@ -43,7 +43,7 @@ it("shares static parser configuration across virtualized messages", async () =>
   );
   await expect.element(screen.getByText("First", { exact: true })).toBeVisible();
   expect(renderMarkdown).toHaveBeenCalledTimes(2);
-  expect(renderMarkdown.mock.calls[0]?.[0].extraRemarkPlugins).toBe(
-    renderMarkdown.mock.calls[1]?.[0].extraRemarkPlugins,
+  expect(renderMarkdown.mock.calls[0]?.[0].extensions).toBe(
+    renderMarkdown.mock.calls[1]?.[0].extensions,
   );
 });

@@ -112,7 +112,7 @@ export default {
           !(error instanceof joseErrors.JOSEError) &&
           !invalidInput
         ) {
-          // @effect-diagnostics-next-line globalConsole:off - Worker entry-point diagnostics omit payloads and exception messages.
+          // oxlint-disable-next-line effecttsgo/global-console -- Worker entry-point diagnostics omit payloads and exception messages.
           console.error({
             event: "sled_connect_request_failed",
             name: error instanceof Error ? error.name : "unknown",

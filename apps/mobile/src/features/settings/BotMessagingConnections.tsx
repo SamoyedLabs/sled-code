@@ -34,7 +34,7 @@ export function MessagingPanel({
     const request = botMessagingGrant(platform, value, page.nonce);
     setCallback("");
     if (!request) {
-      setError(gt("The return link must match this platform and pending connection."));
+      setError(gt`The return link must match this platform and pending connection.`);
       return;
     }
     await run([request, { operation: "connector.messaging.overview", platform }]);
@@ -43,7 +43,7 @@ export function MessagingPanel({
     const url = botConnectionUrl(page?.url ?? null);
     if (!url) return;
     if (platform === "telegram") {
-      await Linking.openURL(url).catch(() => setError(gt("Could not open Telegram.")));
+      await Linking.openURL(url).catch(() => setError(gt`Could not open Telegram.`));
       return;
     }
     if (!page?.nonce || authorizing) return;
@@ -55,7 +55,7 @@ export function MessagingPanel({
     if (result?.type === "success") await complete(result.url);
     if (result === null)
       setError(
-        gt("Could not open the connection page. Use its return link below to complete sign-in."),
+        gt`Could not open the connection page. Use its return link below to complete sign-in.`,
       );
     setAuthorizing(false);
   };
@@ -63,7 +63,7 @@ export function MessagingPanel({
   return (
     <View className="gap-3">
       <Picker
-        label={gt("Messaging platform")}
+        label={gt`Messaging platform`}
         value={platform}
         options={[
           { id: "slack", name: "Slack" },
@@ -80,12 +80,12 @@ export function MessagingPanel({
       />
       <View className="flex-row flex-wrap gap-2">
         <Button
-          label={gt("Load connections")}
+          label={gt`Load connections`}
           disabled={disabled}
           onPress={() => void run([{ operation: "connector.messaging.overview", platform }])}
         />
         <Button
-          label={platform === "telegram" ? gt("Connect group chat") : gt("Connect workspace")}
+          label={platform === "telegram" ? gt`Connect group chat` : gt`Connect workspace`}
           disabled={disabled}
           onPress={() =>
             void run([{ operation: "connector.messaging.connect", platform, place: "group" }])
@@ -93,7 +93,7 @@ export function MessagingPanel({
         />
         {platform === "telegram" && (
           <Button
-            label={gt("Connect direct chat")}
+            label={gt`Connect direct chat`}
             disabled={disabled}
             onPress={() =>
               void run([{ operation: "connector.messaging.connect", platform, place: "direct" }])
@@ -104,7 +104,7 @@ export function MessagingPanel({
       {page && (
         <View className="gap-2">
           <Button
-            label={authorizing ? gt("Waiting for sign-in…") : gt("Open connection page")}
+            label={authorizing ? gt`Waiting for sign-in…` : gt`Open connection page`}
             disabled={disabled || !page.url}
             onPress={() => void openPage()}
           />
@@ -114,7 +114,7 @@ export function MessagingPanel({
                 <T>Return link from the connection page</T>
               </Text>
               <AppTextInput
-                accessibilityLabel={gt("Connection return link")}
+                accessibilityLabel={gt`Connection return link`}
                 secureTextEntry
                 autoCapitalize="none"
                 autoCorrect={false}
@@ -123,7 +123,7 @@ export function MessagingPanel({
                 onChangeText={setCallback}
               />
               <Button
-                label={gt("Complete connection")}
+                label={gt`Complete connection`}
                 disabled={disabled || !callback.trim()}
                 onPress={() => void complete(callback)}
               />
@@ -165,7 +165,7 @@ export function MessagingPanel({
           )}
           <View className="flex-row flex-wrap gap-2">
             <Button
-              label={row.enabled ? gt("Disable") : gt("Enable")}
+              label={row.enabled ? gt`Disable` : gt`Enable`}
               disabled={disabled}
               onPress={() =>
                 void run([
@@ -180,7 +180,7 @@ export function MessagingPanel({
               }
             />
             <Button
-              label={gt("Reconnect")}
+              label={gt`Reconnect`}
               disabled={disabled}
               onPress={() =>
                 void run([
@@ -193,14 +193,12 @@ export function MessagingPanel({
               }
             />
             <Button
-              label={gt("Disconnect")}
+              label={gt`Disconnect`}
               tone="danger"
               disabled={disabled}
               onPress={() =>
                 confirm(
-                  gt(
-                    "Disconnect this workspace or chat from the host? If no other linked place uses its orchestrator, Openbot also deletes that bot. Active work may need to finish first.",
-                  ),
+                  gt`Disconnect this workspace or chat from the host? If no other linked place uses its orchestrator, Openbot also deletes that bot. Active work may need to finish first.`,
                   () =>
                     void run([
                       {

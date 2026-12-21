@@ -16,7 +16,7 @@ import {
   searchConversationFiles,
 } from "./rpc/index.ts";
 import { createEnvironmentQueryAtomFamily, createEnvironmentRpcCommand } from "../state/runtime.ts";
-import { mFallback, msg } from "gt-i18n";
+import { mSource, msg } from "gt-i18n";
 
 export function createOpenbotFileAtoms<R, E>(
   runtime: Atom.AtomRuntime<EnvironmentRegistry.EnvironmentRegistry | R, E>,
@@ -42,24 +42,24 @@ export function createOpenbotFileAtoms<R, E>(
     );
   return {
     newTaskStart: createEnvironmentRpcCommand(runtime, {
-      label: mFallback(msg("Start a new bot thread")),
+      label: mSource(msg("Start a new bot thread")),
       tag: WS_METHODS.openbotNewTaskStart,
     }),
     instanceTransfer: createEnvironmentRpcCommand(runtime, {
-      label: mFallback(msg("Transfer server agents and settings")),
+      label: mSource(msg("Transfer server agents and settings")),
       tag: WS_METHODS.openbotInstanceTransfer,
     }),
     queueAttachmentContext: createEnvironmentRpcCommand(runtime, {
-      label: mFallback(msg("Read acquired queue revision")),
+      label: mSource(msg("Read acquired queue revision")),
       tag: WS_METHODS.openbotQueueAttachmentContext,
     }),
     queueAttachmentSave: createEnvironmentRpcCommand(runtime, {
-      label: mFallback(msg("Save queued message attachments")),
+      label: mSource(msg("Save queued message attachments")),
       tag: WS_METHODS.openbotQueueAttachmentSave,
       onSuccess: refreshDrafts,
     }),
     queueAttachmentResult: createEnvironmentRpcCommand(runtime, {
-      label: mFallback(msg("Recover queued message edit")),
+      label: mSource(msg("Recover queued message edit")),
       tag: WS_METHODS.openbotQueueAttachmentResult,
       onSuccess: refreshDrafts,
     }),
@@ -88,42 +88,42 @@ export function createOpenbotFileAtoms<R, E>(
       refreshTrigger,
     }),
     importExecute: createEnvironmentRpcCommand(runtime, {
-      label: mFallback(msg("Import bot archive")),
+      label: mSource(msg("Import bot archive")),
       tag: WS_METHODS.openbotImportExecute,
     }),
     archiveUpload: createEnvironmentRpcCommand(runtime, {
-      label: mFallback(msg("Upload bot archive")),
+      label: mSource(msg("Upload bot archive")),
       tag: WS_METHODS.openbotArchiveUpload,
     }),
     fileDrafts,
     fileMaterialize: createEnvironmentRpcCommand(runtime, {
-      label: mFallback(msg("Download bot file")),
+      label: mSource(msg("Download bot file")),
       tag: WS_METHODS.openbotFilesMaterialize,
     }),
     fileOriginalUpload: createEnvironmentRpcCommand(runtime, {
-      label: mFallback(msg("Stage bot attachment")),
+      label: mSource(msg("Stage bot attachment")),
       tag: WS_METHODS.openbotFilesOriginalUpload,
     }),
     fileRecoverUpload: createEnvironmentRpcCommand(runtime, {
-      label: mFallback(msg("Recover bot attachment")),
+      label: mSource(msg("Recover bot attachment")),
       tag: WS_METHODS.openbotFilesRecoverUpload,
     }),
     fileCancelUpload: createEnvironmentRpcCommand(runtime, {
-      label: mFallback(msg("Cancel bot attachment")),
+      label: mSource(msg("Cancel bot attachment")),
       tag: WS_METHODS.openbotFilesCancelUpload,
     }),
     fileUploadDraft: createEnvironmentRpcCommand(runtime, {
-      label: mFallback(msg("Upload bot file")),
+      label: mSource(msg("Upload bot file")),
       tag: WS_METHODS.openbotFilesUploadDraft,
       onSuccess: refreshDrafts,
     }),
     fileSendDraft: createEnvironmentRpcCommand(runtime, {
-      label: mFallback(msg("Send bot file")),
+      label: mSource(msg("Send bot file")),
       tag: WS_METHODS.openbotFilesSendDraft,
       onSuccess: refreshDrafts,
     }),
     fileDiscardDraft: createEnvironmentRpcCommand(runtime, {
-      label: mFallback(msg("Discard bot file draft")),
+      label: mSource(msg("Discard bot file draft")),
       tag: WS_METHODS.openbotFilesDiscardDraft,
       onSuccess: refreshDrafts,
     }),

@@ -7,7 +7,7 @@ import {
 } from "@t3tools/contracts";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
-import { publicRoutineJson, RoutineResponseError } from "./EventProtocol.ts";
+import { publicRoutineJson, invalidRoutineResponse } from "./EventProtocol.ts";
 type Request = OpenbotRoutineFlowReadRequest | OpenbotRoutineFlowCommand;
 const paths: Readonly<Record<Request["operation"], string>> = {
   "routineFlow.canvas": "canvas",
@@ -40,16 +40,16 @@ const decodeCanvas = Schema.decodeUnknownEffect(OpenbotRoutineFlowCanvas);
 const decodeLink = Schema.decodeUnknownEffect(OpenbotRoutineFlowLink);
 const decodeEmpty = Schema.decodeUnknownEffect(Schema.Struct({}));
 const decodeJson = Schema.decodeUnknownEffect(Schema.Json);
-export const project = Effect.fn("OpenbotRoutineFlowProtocol.project")(
-  function* (operation: Request["operation"], value: unknown) {
-    const decode =
-      operation === "routineFlow.canvas"
-        ? decodeCanvas
-        : operation === "routineFlow.connect" || operation === "routineFlow.updateLink"
-          ? decodeLink
-          : decodeEmpty;
-    yield* decode(value);
-    return publicRoutineJson(yield* decodeJson(value));
-  },
-  Effect.mapError(() => new RoutineResponseError({})),
-);
+export const project = Effect.fn("OpenbotRoutineFlowProtocol.project")(function* (
+  operation: Request["operation"],
+  value: unknown,
+) {
+  const decode =
+    operation === "routineFlow.canvas"
+      ? decodeCanvas
+      : operation === "routineFlow.connect" || operation === "routineFlow.updateLink"
+        ? decodeLink
+        : decodeEmpty;
+  yield* decode(value);
+  return publicRoutineJson(yield* decodeJson(value));
+}, Effect.mapError(invalidRoutineResponse));

@@ -255,9 +255,7 @@ export function BotQueueAttachmentsEnvironment({
     });
     if (opened._tag === "Failure")
       setNotice(
-        gt(
-          "File edit unavailable or unconfirmed. Resume or release the original edit before continuing.",
-        ),
+        gt`File edit unavailable or unconfirmed. Resume or release the original edit before continuing.`,
       );
     setBusy(false);
   };
@@ -271,7 +269,7 @@ export function BotQueueAttachmentsEnvironment({
       c.taskId !== pending.taskId ||
       c.snapshot?.threadId !== pending.threadId
     ) {
-      setNotice(gt("Return to the original conversation to release this edit."));
+      setNotice(gt`Return to the original conversation to release this edit.`);
       return;
     }
     setBusy(true);
@@ -284,7 +282,7 @@ export function BotQueueAttachmentsEnvironment({
       fresh.value.value.principalId !== pending.principal
     ) {
       setBusy(false);
-      setNotice(gt("Original session unavailable."));
+      setNotice(gt`Original session unavailable.`);
       return;
     }
     if (
@@ -305,12 +303,12 @@ export function BotQueueAttachmentsEnvironment({
       );
       setPending(null);
       onActiveChange(false);
-      setNotice(gt("Edit released."));
+      setNotice(gt`Edit released.`);
     }
     setBusy(false);
   };
   return (
-    <section aria-label={gt("Edit queue with files")} className="space-y-2">
+    <section aria-label={gt`Edit queue with files`} className="space-y-2">
       {panel ? (
         <BotQueueAttachments
           initial={panel.initial}
@@ -338,7 +336,7 @@ export function BotQueueAttachmentsEnvironment({
               >
                 <span className="min-w-0 truncate">
                   <T>
-                    Edit with files: <Var>{d.text || gt("Queued message")}</Var>
+                    Edit with files: <Var>{d.text || gt`Queued message`}</Var>
                   </T>
                 </span>
               </Button>

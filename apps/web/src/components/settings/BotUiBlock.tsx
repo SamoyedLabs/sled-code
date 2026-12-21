@@ -121,7 +121,7 @@ export function BotUiBlock({
   return (
     <fieldset disabled={frozen} className="space-y-2 rounded border p-3">
       <legend>
-        {spec.title ?? gt("Choose a reply")} · {block.state.status}
+        {spec.title ?? gt`Choose a reply`} · {block.state.status}
       </legend>
       {block.state.outcome && <p>{block.state.outcome}</p>}
       {spec.type === "confirm" && (
@@ -175,7 +175,7 @@ export function BotUiBlock({
         spec.fields.map((f) => (
           <label key={f.id} className="block">
             {f.label ?? f.id}
-            {f.required ? gt(" (required)") : ""}
+            {f.required ? gt` (required)` : ""}
             {"options" in f ? (
               <select
                 aria-label={f.label ?? f.id}
@@ -206,7 +206,7 @@ export function BotUiBlock({
         <label>
           <T>Reply in your own words</T>
           <Input
-            aria-label={gt("Reply in your own words")}
+            aria-label={gt`Reply in your own words`}
             value={replyText}
             maxLength={8000}
             onChange={(event) => setReplyText(event.target.value)}
@@ -216,7 +216,7 @@ export function BotUiBlock({
             hostId={hostId}
             command={command("_text")}
             disabled={frozen || !replyText.trim()}
-            label={gt("Send reply")}
+            label={gt`Send reply`}
             onPress={() => void send("_text")}
           />
         </label>
@@ -225,7 +225,7 @@ export function BotUiBlock({
         ? spec.actions
         : spec.type === "quick_replies"
           ? spec.options
-          : [{ id: "submit", label: spec.submit ?? gt("Submit") }]
+          : [{ id: "submit", label: spec.submit ?? gt`Submit` }]
       ).map((a) => {
         const c = command(a.id);
         return (

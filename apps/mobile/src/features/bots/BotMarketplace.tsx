@@ -217,7 +217,7 @@ function MarketplacePanel({
         if (generation.current === ticket)
           setFailure({
             key: requestKey,
-            detail: cause instanceof Error ? cause.message : gt("Could not load the catalog."),
+            detail: cause instanceof Error ? cause.message : gt`Could not load the catalog.`,
           });
       })
       .finally(() => {
@@ -244,7 +244,7 @@ function MarketplacePanel({
   const scopeKey = JSON.stringify([scope.environmentId, scope.hostId]);
   return selection ? (
     <View className="gap-4">
-      <Button tone="text" label={gt("Back to Marketplace")} onPress={() => setSelection(null)} />
+      <Button tone="text" label={gt`Back to Marketplace`} onPress={() => setSelection(null)} />
       <Text className="text-2xl font-t3-semibold">{selection.value.name}</Text>
       <Text className="text-foreground-muted">{selection.value.creatorName}</Text>
       <Text>{selection.value.description}</Text>
@@ -269,8 +269,8 @@ function MarketplacePanel({
     <View className="gap-4">
       <SegmentedControl selected={tab} options={tabs} onSelect={setTab} />
       <AppTextInput
-        accessibilityLabel={gt("Search Marketplace")}
-        placeholder={tab === "agents" ? gt("Search agents") : gt("Search skills")}
+        accessibilityLabel={gt`Search Marketplace`}
+        placeholder={tab === "agents" ? gt`Search agents` : gt`Search skills`}
         value={text}
         maxLength={256}
         onChangeText={setText}
@@ -278,7 +278,7 @@ function MarketplacePanel({
       />
       <View className="flex-row flex-wrap items-center justify-between gap-2">
         <Picker
-          label={gt("Category")}
+          label={gt`Category`}
           disabled={false}
           value={category}
           options={[{ id: "all", name: "All categories" }, ...listCategories]}
@@ -289,7 +289,7 @@ function MarketplacePanel({
         <Button
           tone="text"
           icon="arrow.clockwise"
-          label={gt("Refresh catalog")}
+          label={gt`Refresh catalog`}
           disabled={loading}
           onPress={() => void read()}
         />
@@ -306,7 +306,7 @@ function MarketplacePanel({
         </Text>
       )}
       {rows.length > 0 && (
-        <SettingsSection title={tab === "agents" ? gt("Agents") : gt("Skills")}>
+        <SettingsSection title={tab === "agents" ? gt`Agents` : gt`Skills`}>
           {rows.map((row) => (
             <Pressable
               key={row.value.id}
@@ -339,7 +339,7 @@ function MarketplacePanel({
           ))}
           {current?.next && (
             <ListRow
-              label={gt("Load more")}
+              label={gt`Load more`}
               disabled={loading}
               onPress={() => void read(current.next ?? undefined)}
             />
@@ -388,7 +388,7 @@ function AgentListing({
   const recovery = templateHistoryRequest(c.state);
   return (
     <>
-      <SettingsSection title={gt("Included")}>
+      <SettingsSection title={gt`Included`}>
         <View className="gap-2 px-4 py-3">
           {info?.skills.map((skill) => (
             <Text key={skill.slug}>{skill.name}</Text>
@@ -396,7 +396,7 @@ function AgentListing({
           {info?.routines.map((routine) => (
             <Text key={routine.name}>
               {routine.name}
-              {routine.active ? gt(" (active)") : ""}
+              {routine.active ? gt` (active)` : ""}
             </Text>
           ))}
           {!info && (
@@ -413,24 +413,20 @@ function AgentListing({
       {c.state.notice && <Text accessibilityRole="status">{c.state.notice}</Text>}
       {c.state.uncertain ? (
         <Button
-          label={gt("Check installation status")}
+          label={gt`Check installation status`}
           disabled={c.busy || !actions.can(recovery)}
           onPress={() => void c.run(recovery)}
         />
       ) : (
         <Button
-          label={installed ? gt("Update agent") : gt("Add agent")}
+          label={installed ? gt`Update agent` : gt`Add agent`}
           disabled={c.busy || !request || !actions.can(request)}
           onPress={() => {
             if (!request || !info) return;
             Dialog.confirm({
-              title: installed ? gt("Update this agent?") : gt("Add this agent?"),
-              message: gt("{name} includes {length} skills and {length2} routines.", {
-                name: listing.value.name,
-                length: info.skills.length,
-                length2: info.routines.length,
-              }),
-              confirmText: installed ? gt("Update") : gt("Add agent"),
+              title: installed ? gt`Update this agent?` : gt`Add this agent?`,
+              message: gt`${{ name: listing.value.name }} includes ${{ length: info.skills.length }} skills and ${{ length2: info.routines.length }} routines.`,
+              confirmText: installed ? gt`Update` : gt`Add agent`,
               onConfirm: () =>
                 void c.run(request).then((ok) => {
                   if (ok) setOperationId(randomUUID());
@@ -468,7 +464,7 @@ function SkillListing({
         await whenReady("settings.local-catalog.skill", { skillId: listing.value.id }),
       );
     } catch {
-      if (active.current) setError(gt("Could not open this skill."));
+      if (active.current) setError(gt`Could not open this skill.`);
       return;
     }
     if (next.id === listing.value.id && active.current) setDetail(next);
@@ -496,7 +492,7 @@ function SkillListing({
   return (
     <>
       {detail && (
-        <SettingsSection title={gt("Skill details")}>
+        <SettingsSection title={gt`Skill details`}>
           <View className="gap-2 px-4 py-3">
             <Text>
               <T>
@@ -511,7 +507,7 @@ function SkillListing({
       )}
       {agents.length > 0 && (
         <Picker
-          label={gt("Add to agent")}
+          label={gt`Add to agent`}
           disabled={busy}
           value={agentId}
           options={agents.map(({ id, name }) => ({ id, name }))}
@@ -527,7 +523,7 @@ function SkillListing({
         </Text>
       )}
       <Button
-        label={gt("Add skill")}
+        label={gt`Add skill`}
         disabled={busy || !install || !actions.can(install) || installed?.agentId === agentId}
         onPress={() => {
           if (!detail || !install || installing.current) return;
@@ -548,7 +544,7 @@ function SkillListing({
             })
             .catch(() => {
               if (active.current)
-                setError(gt("The skill install could not be confirmed. Check the agent’s skills."));
+                setError(gt`The skill install could not be confirmed. Check the agent’s skills.`);
             })
             .finally(() => {
               installing.current = false;

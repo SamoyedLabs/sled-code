@@ -230,7 +230,7 @@ export function useBotLiveVoice(input: Input) {
     } else
       setState({
         phase: "error",
-        caption: gt("Could not confirm that the voice message was sent."),
+        caption: gt`Could not confirm that the voice message was sent.`,
         retry: true,
       });
   }
@@ -373,7 +373,7 @@ export function useBotLiveVoice(input: Input) {
     const captureMode = audioStreaming ? "stream" : "transcribe";
     try {
       await native.startCapture(captureMode);
-      if (run.current === current) setState({ phase: "listening", caption: gt("Speak now") });
+      if (run.current === current) setState({ phase: "listening", caption: gt`Speak now` });
     } catch {
       if (run.current === current) {
         clearCapture(current);

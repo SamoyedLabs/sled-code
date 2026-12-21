@@ -40,7 +40,7 @@ export function BotChatAppearanceSection() {
       saveBotChatAppearance(update);
       setError(null);
     } catch {
-      setError(gt("Could not save your chat appearance."));
+      setError(gt`Could not save your chat appearance.`);
     }
   };
   const setBackground = (color: AvatarColor | null) =>
@@ -48,7 +48,7 @@ export function BotChatAppearanceSection() {
 
   return (
     <View className="gap-6">
-      <SettingsSection title={gt("Bot message color")} footer={error ?? undefined}>
+      <SettingsSection title={gt`Bot message color`} footer={error ?? undefined}>
         <View
           className="gap-2 px-4 py-3"
           style={{ backgroundColor: botChatCanvas(appearance, palette.scheme, palette.canvas) }}
@@ -74,7 +74,7 @@ export function BotChatAppearanceSection() {
         <View
           className="flex-row gap-2 p-3"
           accessibilityRole="radiogroup"
-          accessibilityLabel={gt("Message color")}
+          accessibilityLabel={gt`Message color`}
         >
           {modes.map(({ value, label }) => {
             const checked = appearance.messageColor === value;
@@ -101,14 +101,14 @@ export function BotChatAppearanceSection() {
         {appearance.messageColor === "custom" && (
           <>
             <Swatches
-              label={gt("Message color presets")}
+              label={gt`Message color presets`}
               choices={CHAT_COLOR_PRESETS}
               selected={appearance.customColor}
               onSelect={(color) => save({ customColor: color })}
             />
             <HexColorField
               key={appearance.customColor}
-              label={gt("Custom message color")}
+              label={gt`Custom message color`}
               value={appearance.customColor}
               onSelect={(color) => save({ customColor: color })}
             />
@@ -116,18 +116,18 @@ export function BotChatAppearanceSection() {
         )}
       </SettingsSection>
       <SettingsSection
-        title={gt("Bot chat background")}
+        title={gt`Bot chat background`}
         footer={`Applies to ${palette.scheme} mode.`}
       >
         <Swatches
-          label={gt("Chat background presets")}
+          label={gt`Chat background presets`}
           choices={CHAT_BACKGROUND_PRESETS[palette.scheme]}
           selected={background}
           onSelect={setBackground}
         />
         <HexColorField
           key={background ?? "default"}
-          label={gt("Custom chat background")}
+          label={gt`Custom chat background`}
           value={background}
           onSelect={setBackground}
         />
@@ -143,20 +143,20 @@ export function BotChatAppearanceSection() {
           </Pressable>
         )}
       </SettingsSection>
-      <SettingsSection title={gt("Bot chat details")}>
+      <SettingsSection title={gt`Bot chat details`}>
         <SettingsSwitchRow
-          label={gt("Show activity")}
-          subtitle={gt("Show expandable tool activity in bot replies.")}
+          label={gt`Show activity`}
+          subtitle={gt`Show expandable tool activity in bot replies.`}
           value={appearance.showActivity}
           onValueChange={(showActivity) => save({ showActivity })}
         />
         <SettingsSwitchRow
-          label={gt("Show subagents")}
+          label={gt`Show subagents`}
           value={appearance.showSubagents}
           onValueChange={(showSubagents) => save({ showSubagents })}
         />
         <SettingsSwitchRow
-          label={gt("Show saved memories")}
+          label={gt`Show saved memories`}
           value={appearance.showMemoryChanges}
           onValueChange={(showMemoryChanges) => save({ showMemoryChanges })}
         />

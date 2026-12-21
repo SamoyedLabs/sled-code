@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off -- bounded archive spool and durable receipt boundary.
+// oxlint-disable effecttsgo/node-builtin-import -- bounded archive spool and durable receipt boundary.
 import * as NodeCrypto from "node:crypto";
 import * as NodeFSP from "node:fs/promises";
 import * as NodePath from "node:path";

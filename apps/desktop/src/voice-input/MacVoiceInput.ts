@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off -- Own the native helper's pipes and temporary audio at the platform boundary.
+// oxlint-disable effecttsgo/node-builtin-import -- Own the native helper's pipes and temporary audio at the platform boundary.
 import * as NodeChildProcess from "node:child_process";
 import * as NodeFSP from "node:fs/promises";
 import * as NodeOS from "node:os";

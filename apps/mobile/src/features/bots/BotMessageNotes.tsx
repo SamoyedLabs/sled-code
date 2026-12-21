@@ -90,22 +90,20 @@ export function BotMessageNotes({
           label={
             workers.length
               ? `${workers.length} ${workers.length === 1 ? "subagent" : "subagents"} · ${busy ? `${busy} running` : `${completed} completed`}`
-              : gt("Subagents")
+              : gt`Subagents`
           }
           onPress={() => reveal("workers")}
         />
       )}
       {(memories.length > 0 || deferredMemory) && (
         <NoteRow
-          label={
-            memorySummary ? gt("Memory: {memorySummary}", { memorySummary }) : gt("Memory changes")
-          }
+          label={memorySummary ? gt`Memory: ${{ memorySummary }}` : gt`Memory changes`}
           onPress={() => reveal("memory")}
         />
       )}
       {open && (
         <Sheet
-          title={open === "memory" ? gt("Memory changes") : selected?.title || gt("Subagents")}
+          title={open === "memory" ? gt`Memory changes` : selected?.title || gt`Subagents`}
           onClose={close}
         >
           <ScreenScrollView
@@ -119,7 +117,7 @@ export function BotMessageNotes({
             )}
             {detail.phase === "error" && (
               <NoteRow
-                label={gt("Could not load details. Tap to retry.")}
+                label={gt`Could not load details. Tap to retry.`}
                 onPress={() => reveal(open)}
               />
             )}
@@ -158,7 +156,7 @@ export function BotMessageNotes({
               </>
             ) : selected ? (
               <>
-                <NoteRow label={gt("All subagents")} onPress={() => setSelectedId(null)} />
+                <NoteRow label={gt`All subagents`} onPress={() => setSelectedId(null)} />
                 <Text accessibilityRole="header" className="text-lg font-t3-semibold" selectable>
                   {selected.title}
                 </Text>
@@ -175,7 +173,7 @@ export function BotMessageNotes({
                 {selected.prompt && (
                   <View className="gap-1 rounded-xl bg-grouped-card px-4 py-3">
                     <Text className="text-xs text-foreground-muted">
-                      {agentName ? gt("Task from {agentName}", { agentName }) : gt("Task")}
+                      {agentName ? gt`Task from ${{ agentName }}` : gt`Task`}
                     </Text>
                     <Text selectable>{selected.prompt}</Text>
                   </View>
@@ -189,7 +187,7 @@ export function BotMessageNotes({
                     <SymbolView name={stepSymbols[step.kind]} size={16} tintColor={p.muted} />
                     <View className="min-w-0 flex-1 gap-1">
                       <Text className="font-t3-medium">
-                        {step.kind === "thinking" ? gt("Thinking") : step.kind}
+                        {step.kind === "thinking" ? gt`Thinking` : step.kind}
                       </Text>
                       {step.kind !== "thinking" && (
                         <Text
@@ -211,7 +209,7 @@ export function BotMessageNotes({
                   className="gap-1 rounded-xl bg-grouped-card px-4 py-3"
                   onPress={() => setSelectedId(item.id)}
                 >
-                  <Text className="font-t3-medium">{item.title || gt("Subagent")}</Text>
+                  <Text className="font-t3-medium">{item.title || gt`Subagent`}</Text>
                   <Text style={{ color: p.muted }}>{workerState(item, now)}</Text>
                   {lastWorkerStep(item) && <Text numberOfLines={2}>{lastWorkerStep(item)}</Text>}
                 </Pressable>

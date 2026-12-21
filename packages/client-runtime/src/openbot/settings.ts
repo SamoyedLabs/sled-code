@@ -6,7 +6,7 @@ import {
   pinnedSetting,
   type OpenbotSettingsRequest,
 } from "@t3tools/contracts/openbot-settings";
-import { mFallback, msg } from "gt-i18n";
+import { mSource, msg } from "gt-i18n";
 export type SettingsActions = {
   readonly can: (request: OpenbotSettingsRequest) => boolean;
   readonly execute: (request: OpenbotSettingsRequest) => Promise<unknown>;
@@ -55,50 +55,50 @@ export type SettingsField = {
   readonly nullable?: boolean;
 };
 const bool = [
-  { label: mFallback(msg("On")), value: true },
-  { label: mFallback(msg("Off")), value: false },
+  { label: mSource(msg("On")), value: true },
+  { label: mSource(msg("Off")), value: false },
 ] as const;
 export const SETTING_FORMS = [
   {
     id: "agent-host-settings",
-    label: mFallback(msg("Host tools and incoming messages")),
+    label: mSource(msg("Host tools and incoming messages")),
     agent: true,
     read: "settings.agent-host-settings.settings",
     update: "settings.agent-host-settings.update",
     fields: [
-      { key: "computerUse", label: mFallback(msg("Computer use")), choices: bool },
-      { key: "allowAutomation", label: mFallback(msg("Allow local automation")), choices: bool },
+      { key: "computerUse", label: mSource(msg("Computer use")), choices: bool },
+      { key: "allowAutomation", label: mSource(msg("Allow local automation")), choices: bool },
       {
         key: "busyMessageMode",
-        label: mFallback(msg("Messages while busy")),
+        label: mSource(msg("Messages while busy")),
         choices: [
-          { label: mFallback(msg("Follow host default")), value: null },
-          { label: mFallback(msg("Queue")), value: "queue" },
-          { label: mFallback(msg("Steer current work")), value: "steer" },
+          { label: mSource(msg("Follow host default")), value: null },
+          { label: mSource(msg("Queue")), value: "queue" },
+          { label: mSource(msg("Steer current work")), value: "steer" },
         ],
       },
     ],
   },
   {
     id: "agent-fast-mode",
-    label: mFallback(msg("Fast mode")),
+    label: mSource(msg("Fast mode")),
     agent: true,
     read: "settings.agent-fast-mode.settings",
     update: "settings.agent-fast-mode.update",
-    fields: [{ key: "fastMode", label: mFallback(msg("Use provider fast tier")), choices: bool }],
+    fields: [{ key: "fastMode", label: mSource(msg("Use provider fast tier")), choices: bool }],
   },
   {
     id: "agent-task-limit",
-    label: mFallback(msg("Concurrent tasks")),
+    label: mSource(msg("Concurrent tasks")),
     agent: true,
     read: "settings.agent-task-limit.settings",
     update: "settings.agent-task-limit.update",
     fields: [
       {
         key: "taskLimit",
-        label: mFallback(msg("Tasks at once")),
+        label: mSource(msg("Tasks at once")),
         choices: [
-          { label: mFallback(msg("Host default")), value: null },
+          { label: mSource(msg("Host default")), value: null },
           ...[1, 2, 3, 4].map((value) => ({ label: String(value), value })),
         ],
       },
@@ -106,81 +106,81 @@ export const SETTING_FORMS = [
   },
   {
     id: "agent-new-chat",
-    label: mFallback(msg("Automatic new chats")),
+    label: mSource(msg("Automatic new chats")),
     agent: true,
     read: "settings.agent-new-chat.settings",
     update: "settings.agent-new-chat.update",
     fields: [
       {
         key: "allowNewChat",
-        label: mFallback(msg("Allow the agent to begin a fresh chat")),
+        label: mSource(msg("Allow the agent to begin a fresh chat")),
         choices: bool,
       },
     ],
   },
   {
     id: "agent-plan-card",
-    label: mFallback(msg("Plan before long work")),
+    label: mSource(msg("Plan before long work")),
     agent: true,
     read: "settings.agent-plan-card.settings",
     update: "settings.agent-plan-card.update",
     fields: [
       {
         key: "quickAcknowledgement",
-        label: mFallback(msg("Show a plan before starting")),
+        label: mSource(msg("Show a plan before starting")),
         choices: bool,
       },
     ],
   },
   {
     id: "agent-memory-limit",
-    label: mFallback(msg("Memory capacity")),
+    label: mSource(msg("Memory capacity")),
     agent: false,
     read: "settings.agent-memory-limit.settings",
     update: "settings.agent-memory-limit.update",
-    fields: [{ key: "limit", label: mFallback(msg("Memories per agent")), hostChoices: true }],
+    fields: [{ key: "limit", label: mSource(msg("Memories per agent")), hostChoices: true }],
   },
   {
     id: "memory-review",
-    label: mFallback(msg("Background memory review")),
+    label: mSource(msg("Background memory review")),
     agent: false,
     read: "settings.memory-review.settings",
     update: "settings.memory-review.update",
     fields: [
       {
         key: "interval",
-        label: mFallback(msg("Completed turns between reviews (0 turns it off)")),
+        label: mSource(msg("Completed turns between reviews (0 turns it off)")),
         hostChoices: true,
       },
     ],
   },
   {
     id: "prompt-cache-ttl",
-    label: mFallback(msg("Prompt cache")),
+    label: mSource(msg("Prompt cache")),
     agent: false,
     read: "settings.prompt-cache-ttl.settings",
     update: "settings.prompt-cache-ttl.update",
     fields: [
       {
         key: "ttl",
-        label: mFallback(msg("Requested cache duration")),
+        label: mSource(msg("Requested cache duration")),
         choices: [
-          { label: mFallback(msg("Provider default (5 minutes)")), value: "5m" },
-          { label: mFallback(msg("One hour")), value: "1h" },
+          { label: mSource(msg("Provider default (5 minutes)")), value: "5m" },
+          { label: mSource(msg("One hour")), value: "1h" },
         ],
       },
     ],
   },
   {
     id: "host-timezone",
-    label: mFallback(msg("Default routine timezone")),
+    label: mSource(msg("Default routine timezone")),
     agent: false,
     read: "settings.host-timezone.settings",
     update: "settings.host-timezone.update",
     fields: [
       {
         key: "timezone",
-        label: mFallback(msg("Timezone (blank follows this machine)")),
+        label: mSource(msg("Timezone (blank follows this machine)")),
         text: true,
         nullable: true,
       },

@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off - Loopback fixture holds the upstream websocket handshake.
+// oxlint-disable effecttsgo/node-builtin-import -- Loopback fixture holds the upstream websocket handshake.
 import * as NodeHttp from "node:http";
 import { WebSocket, WebSocketServer } from "@effect/platform-node/NodeWS";
 import { expect, it } from "@effect/vitest";

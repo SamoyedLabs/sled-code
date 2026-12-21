@@ -151,9 +151,7 @@ function ChannelSettings({ controller }: { controller: Controller }) {
   const disabled = controller.busy || !controller.canManage;
   return (
     <div className="space-y-3">
-      <h3 className="text-base font-medium">
-        {edit.update ? gt("Group settings") : gt("New group")}
-      </h3>
+      <h3 className="text-base font-medium">{edit.update ? gt`Group settings` : gt`New group`}</h3>
       <label className="block space-y-1 text-sm">
         <span>
           <T>Group name</T>
@@ -224,14 +222,14 @@ function ChannelSettings({ controller }: { controller: Controller }) {
         <p className="text-sm text-muted-foreground">
           <T>
             <Var>{unavailable.length}</Var> unlisted{" "}
-            <Var>{unavailable.length === 1 ? gt("member is") : gt("members are")}</Var>
+            <Var>{unavailable.length === 1 ? gt`member is` : gt`members are`}</Var>
             <Var> </Var>
             retained. Changing visible members keeps them in this group.
           </T>
         </p>
       )}
       <Choice
-        label={gt("Lead bot")}
+        label={gt`Lead bot`}
         value={edit.value.leadAgentId}
         empty="No lead"
         options={edit.value.members.map((member) => ({
@@ -265,7 +263,7 @@ function ChannelSettings({ controller }: { controller: Controller }) {
           disabled={disabled || controller.conflict || !edit.value.name.trim()}
           onClick={controller.save}
         >
-          {edit.update ? gt("Save settings") : gt("Create group")}
+          {edit.update ? gt`Save settings` : gt`Create group`}
         </Button>
         <Button
           variant="outline"
@@ -295,8 +293,8 @@ function TaskRow({ controller, task }: { controller: Controller; task: OpenbotCh
       <p className="text-sm font-medium">
         {task.ownerAgentId
           ? (controller.agents.find((agent) => agent.id === task.ownerAgentId)?.name ??
-            gt("Unlisted bot"))
-          : gt("Waiting for assignment")}{" "}
+            gt`Unlisted bot`)
+          : gt`Waiting for assignment`}{" "}
         · {task.state}
       </p>
       <p className="whitespace-pre-wrap break-words text-sm">{task.instruction}</p>
@@ -352,9 +350,7 @@ function TaskRow({ controller, task }: { controller: Controller; task: OpenbotCh
             disabled={disabled}
             onClick={() => {
               void confirm(
-                gt(
-                  "Cancel this task's run and all of its delegated tasks? The conversation stays available.",
-                ),
+                gt`Cancel this task's run and all of its delegated tasks? The conversation stays available.`,
               ).then((approved) => {
                 if (approved)
                   void controller.act({
@@ -373,7 +369,7 @@ function TaskRow({ controller, task }: { controller: Controller; task: OpenbotCh
       {actions.includes("reassign") && (
         <div className="space-y-2">
           <Choice
-            label={gt("Reassign task to")}
+            label={gt`Reassign task to`}
             value={assignee}
             options={options}
             empty="Choose a bot"
@@ -538,7 +534,7 @@ function GroupWorkspace({
       : [],
   );
   if (projection.rows.length > messageLimit || c.olderCursor !== null)
-    railSections.unshift({ key: "", label: gt("Earlier messages"), start: 0 });
+    railSections.unshift({ key: "", label: gt`Earlier messages`, start: 0 });
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- A read-only unread jump may load a page; scroll only after its original row enters the current virtualized timeline.
   useEffect(() => {
@@ -583,7 +579,7 @@ function GroupWorkspace({
     // oxlint-disable-next-line react/exhaustive-effect-dependencies -- Each transcript revision can change DOM height even when the scroller instance stays the same.
   }, [channel?.id, c.messages.length, lastText, messageLimit]);
   return (
-    <section aria-label={gt("Groups")} className="ob-groups" aria-busy={c.busy}>
+    <section aria-label={gt`Groups`} className="ob-groups" aria-busy={c.busy}>
       {!embedded && (
         <aside className="flex w-56 shrink-0 flex-col border-r bg-muted/15 max-sm:w-40">
           <div className="flex h-14 items-center justify-between px-4">
@@ -593,7 +589,7 @@ function GroupWorkspace({
             <Button
               variant="ghost"
               size="icon-sm"
-              aria-label={gt("New group")}
+              aria-label={gt`New group`}
               disabled={c.busy || !c.canManage || Boolean(c.edit)}
               onClick={() => {
                 c.create();
@@ -608,8 +604,8 @@ function GroupWorkspace({
               <SearchIcon className="size-3.5 shrink-0" aria-hidden="true" />
               <input
                 className="min-w-0 flex-1 bg-transparent text-xs outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring"
-                aria-label={gt("Search groups")}
-                placeholder={gt("Search groups")}
+                aria-label={gt`Search groups`}
+                placeholder={gt`Search groups`}
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
               />
@@ -624,10 +620,10 @@ function GroupWorkspace({
             {groups?.length === 0 && (
               <p className="px-2 py-3 text-xs text-muted-foreground">
                 {search
-                  ? gt("No matching groups.")
+                  ? gt`No matching groups.`
                   : archived
-                    ? gt("No archived groups.")
-                    : gt("No groups yet.")}
+                    ? gt`No archived groups.`
+                    : gt`No groups yet.`}
               </p>
             )}
             <ul className="space-y-1">
@@ -665,9 +661,7 @@ function GroupWorkspace({
                     {group.unreadCount > 0 && (
                       <span
                         className="rounded-full bg-primary px-1.5 text-3xs text-primary-foreground"
-                        aria-label={gt("{unreadCount} unread messages", {
-                          unreadCount: group.unreadCount,
-                        })}
+                        aria-label={gt`${{ unreadCount: group.unreadCount }} unread messages`}
                       >
                         {group.unreadCount}
                       </span>
@@ -688,7 +682,7 @@ function GroupWorkspace({
             <Button
               variant="ghost"
               size="icon-sm"
-              aria-label={gt("Refresh groups")}
+              aria-label={gt`Refresh groups`}
               onClick={c.refresh}
               disabled={c.busy}
             >
@@ -705,7 +699,7 @@ function GroupWorkspace({
               <button
                 type="button"
                 className="conversation-title channel-title"
-                aria-label={gt("Group settings")}
+                aria-label={gt`Group settings`}
                 aria-expanded={view === "Settings" || Boolean(c.edit)}
                 onClick={() => setView(view === "Settings" ? "Chat" : "Settings")}
                 data-avatar-hover
@@ -719,7 +713,7 @@ function GroupWorkspace({
                   />
                 )}
                 <span className="channel-header-copy">
-                  <h1>{c.edit && !c.edit.update ? gt("New group") : channel?.name}</h1>
+                  <h1>{c.edit && !c.edit.update ? gt`New group` : channel?.name}</h1>
                   {channel?.title && <span className="channel-header-title">{channel.title}</span>}
                 </span>
               </button>
@@ -734,7 +728,7 @@ function GroupWorkspace({
                 <button
                   type="button"
                   className="header-panel-toggle"
-                  aria-label={pane ? gt("Close group panel") : gt("Open group files and tasks")}
+                  aria-label={pane ? gt`Close group panel` : gt`Open group files and tasks`}
                   aria-expanded={pane}
                   onClick={() => setView(pane ? "Chat" : "Files")}
                   disabled={Boolean(c.edit)}
@@ -866,7 +860,7 @@ function GroupWorkspace({
                     <ol
                       ref={virtualRoot}
                       className="ob-group-messages virtual-chat-list"
-                      aria-label={gt("Group messages")}
+                      aria-label={gt`Group messages`}
                       style={{
                         position: "relative",
                         height: virtual.virtualized ? virtual.total : "auto",
@@ -937,9 +931,7 @@ function GroupWorkspace({
                                       <button
                                         type="button"
                                         className="ob-group-message-avatar-button"
-                                        aria-label={gt("Open chat with {name}", {
-                                          name: message.author.name,
-                                        })}
+                                        aria-label={gt`Open chat with ${{ name: message.author.name }}`}
                                         onClick={() => onSelectAgent(agent.id)}
                                       >
                                         <BotAvatar
@@ -964,9 +956,7 @@ function GroupWorkspace({
                                         type="button"
                                         className="ob-group-author-link"
                                         onClick={() => onSelectAgent(agent.id)}
-                                        aria-label={gt("Open chat with {name}", {
-                                          name: message.author.name,
-                                        })}
+                                        aria-label={gt`Open chat with ${{ name: message.author.name }}`}
                                       >
                                         {message.author.name}
                                       </button>
@@ -1021,9 +1011,7 @@ function GroupWorkspace({
                                         {!message.message.text &&
                                           message.message.status === "streaming" && (
                                             <BotTypingIndicator
-                                              label={gt("{name} is working", {
-                                                name: message.author.name,
-                                              })}
+                                              label={gt`${{ name: message.author.name }} is working`}
                                             />
                                           )}
                                         <BotStreamingMessage
@@ -1068,9 +1056,7 @@ function GroupWorkspace({
                                     <button
                                       type="button"
                                       className="ob-chat-action-button"
-                                      aria-label={gt("Reply to {name}", {
-                                        name: message.author.name,
-                                      })}
+                                      aria-label={gt`Reply to ${{ name: message.author.name }}`}
                                       disabled={composeDisabled}
                                       onClick={() => {
                                         c.setReply(message.id);
@@ -1083,7 +1069,7 @@ function GroupWorkspace({
                                       type="button"
                                       className="ob-chat-action-button"
                                       aria-label={
-                                        copiedId === message.id ? gt("Copied") : gt("Copy message")
+                                        copiedId === message.id ? gt`Copied` : gt`Copy message`
                                       }
                                       onClick={() =>
                                         void writeTextToClipboard(
@@ -1094,7 +1080,7 @@ function GroupWorkspace({
                                             setCopiedId(message.id);
                                             setCopyError(null);
                                           },
-                                          () => setCopyError(gt("Could not copy this message.")),
+                                          () => setCopyError(gt`Could not copy this message.`),
                                         )
                                       }
                                     >
@@ -1142,13 +1128,11 @@ function GroupWorkspace({
                                 size={32}
                               />
                             </div>
-                            <div className="ob-group-message-author">
-                              {agent?.name ?? gt("Bot")}
-                            </div>
+                            <div className="ob-group-message-author">{agent?.name ?? gt`Bot`}</div>
                             <div className="ob-chat-message-shell">
                               <div className="ob-chat-bubble-content">
                                 <BotTypingIndicator
-                                  label={gt("{value} is working", { value: agent?.name ?? "Bot" })}
+                                  label={gt`${{ value: agent?.name ?? "Bot" }} is working`}
                                 />
                               </div>
                             </div>
@@ -1225,7 +1209,7 @@ function GroupWorkspace({
                             Replying to<Var> </Var>
                             <Var>
                               {c.messages.find((message) => message.id === c.reply)?.author.name ??
-                                gt("an earlier message")}
+                                gt`an earlier message`}
                             </Var>
                           </T>
                         </span>
@@ -1237,7 +1221,7 @@ function GroupWorkspace({
                       </div>
                       <button
                         type="button"
-                        aria-label={gt("Cancel reply")}
+                        aria-label={gt`Cancel reply`}
                         onClick={() => c.setReply(null)}
                       >
                         <XIcon />
@@ -1266,16 +1250,16 @@ function GroupWorkspace({
                           disabled={composeDisabled}
                           placeholder={
                             channel.archived
-                              ? gt("Restore this group to continue the conversation")
-                              : gt("Message…")
+                              ? gt`Restore this group to continue the conversation`
+                              : gt`Message…`
                           }
                           attachments={[]}
                         />
                       ) : (
                         <div className="ob-chat-editor-root">
                           <textarea
-                            aria-label={gt("Message group")}
-                            placeholder={gt("Add a bot to start a conversation")}
+                            aria-label={gt`Message group`}
+                            placeholder={gt`Add a bot to start a conversation`}
                             value={c.text}
                             onChange={(event) => c.setText(event.target.value)}
                             disabled={composeDisabled}
@@ -1288,7 +1272,7 @@ function GroupWorkspace({
                       actions={
                         <>
                           <BotComposerRecipient
-                            label={gt("Message recipient")}
+                            label={gt`Message recipient`}
                             value={c.recipient ?? ""}
                             onChange={(id) => c.setRecipient(id || null)}
                             disabled={composeDisabled}
@@ -1314,7 +1298,7 @@ function GroupWorkspace({
                             disabled={disabled || channel.archived || Boolean(c.edit)}
                           />
                           <BotComposerSend
-                            aria-label={gt("Send message")}
+                            aria-label={gt`Send message`}
                             busy={c.busy}
                             disabled={composeDisabled || !c.text.trim()}
                           />
@@ -1324,7 +1308,7 @@ function GroupWorkspace({
                       <Menu>
                         <MenuTrigger
                           render={<ComposerControl className="size-8 px-0" />}
-                          aria-label={gt("Add to group message")}
+                          aria-label={gt`Add to group message`}
                         >
                           <PlusIcon />
                         </MenuTrigger>
@@ -1366,25 +1350,23 @@ function GroupWorkspace({
           {pane && (channel || c.edit) && (
             <GroupSidePanel
               settings={view === "Settings" || Boolean(c.edit)}
-              label={
-                view === "Settings" || c.edit ? gt("Group settings") : gt("Group files and tasks")
-              }
+              label={view === "Settings" || c.edit ? gt`Group settings` : gt`Group files and tasks`}
             >
               <div className="ob-group-panel-header">
                 {view === "Settings" || c.edit ? (
-                  <h2>{c.edit && !c.edit.update ? gt("New group") : gt("Group settings")}</h2>
+                  <h2>{c.edit && !c.edit.update ? gt`New group` : gt`Group settings`}</h2>
                 ) : (
                   <OpenbotSlidingTabs
                     value={view === "Tasks" ? "Tasks" : "Files"}
                     onChange={setView}
                     items={PANEL_TABS}
-                    label={gt("Group panel")}
+                    label={gt`Group panel`}
                   />
                 )}
                 <button
                   type="button"
                   className="ob-chat-action-button"
-                  aria-label={gt("Close group panel")}
+                  aria-label={gt`Close group panel`}
                   disabled={Boolean(c.edit)}
                   onClick={() => setView("Chat")}
                 >
@@ -1432,7 +1414,7 @@ function GroupWorkspace({
                                   size={24}
                                 />
                                 {c.agents.find((agent) => agent.id === member.agentId)?.name ??
-                                  gt("Unlisted bot")}
+                                  gt`Unlisted bot`}
                                 {member.agentId === channel.leadAgentId && (
                                   <span className="text-xs text-muted-foreground">
                                     <T>Lead</T>
@@ -1481,7 +1463,7 @@ function GroupWorkspace({
                                   });
                                 else
                                   void confirm(
-                                    gt("Archive this group? Running work will pause."),
+                                    gt`Archive this group? Running work will pause.`,
                                   ).then((approved) => {
                                     if (approved)
                                       void c.act({
@@ -1491,7 +1473,7 @@ function GroupWorkspace({
                                   });
                               }}
                             >
-                              {channel.archived ? gt("Restore group") : gt("Archive group")}
+                              {channel.archived ? gt`Restore group` : gt`Archive group`}
                             </Button>
                             <Button
                               variant="destructive"
@@ -1499,7 +1481,7 @@ function GroupWorkspace({
                               disabled={disabled}
                               onClick={() => {
                                 void confirm(
-                                  gt("Delete this group and its history? Active work will stop."),
+                                  gt`Delete this group and its history? Active work will stop.`,
                                 ).then((approved) => {
                                   if (approved)
                                     void c.act({

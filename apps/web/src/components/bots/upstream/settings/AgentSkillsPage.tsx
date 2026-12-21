@@ -74,7 +74,7 @@ export function AgentSkillsPage({
   return (
     <div className="agent-memories-view">
       <SettingsPanelHeader
-        title={detail ? detail.name : gt("Skills")}
+        title={detail ? detail.name : gt`Skills`}
         onBack={() => (detail ? setDetail(null) : onBack())}
         onClose={onClose}
       />
@@ -140,9 +140,7 @@ export function AgentSkillsPage({
                           <small>
                             {skill.problem ??
                               skill.description ??
-                              gt("Version {installedVersion}", {
-                                installedVersion: skill.installedVersion,
-                              })}
+                              gt`Version ${{ installedVersion: skill.installedVersion }}`}
                           </small>
                         </div>
                       </SourceButton>
@@ -161,7 +159,7 @@ export function AgentSkillsPage({
                           <Menu.Root>
                             <Menu.Trigger
                               className="ui-button ui-button-variant-ghost ui-button-size-icon-sm"
-                              aria-label={gt("Actions for {name}", { name: skill.name })}
+                              aria-label={gt`Actions for ${{ name: skill.name }}`}
                               disabled={c.busy}
                             >
                               <Ellipsis aria-hidden="true" />
@@ -192,7 +190,7 @@ export function AgentSkillsPage({
                             </MenuPopup>
                           </Menu.Root>
                           <SourceSwitch
-                            label={gt("Enable {name}", { name: skill.name })}
+                            label={gt`Enable ${{ name: skill.name }}`}
                             checked={skill.enabled !== false}
                             disabled={
                               c.busy || skill.state === "modified" || skill.state === "needs-repair"

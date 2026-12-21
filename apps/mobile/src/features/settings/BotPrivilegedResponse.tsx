@@ -59,16 +59,16 @@ function ResponseForm({ scope, spec, available, current, execute }: Props) {
     try {
       const opened = (await controller.prepare()) !== null;
       setReady(opened);
-      if (!opened) setStatus(gt("This request is unavailable."));
+      if (!opened) setStatus(gt`This request is unavailable.`);
     } catch {
-      setStatus(gt("This request is unavailable."));
+      setStatus(gt`This request is unavailable.`);
     }
   };
   const send = async () => {
     if (!action) return;
     const response = validateUiBlockResponse(spec, { actionId: action, values });
     if (!response) {
-      setStatus(gt("Check the required fields."));
+      setStatus(gt`Check the required fields.`);
       return;
     }
     setValues({});
@@ -77,8 +77,8 @@ function ResponseForm({ scope, spec, available, current, execute }: Props) {
     const result = await controller.submit(response);
     setStatus(
       result?.status === "answered"
-        ? gt("Response delivered.")
-        : gt("Delivery is not confirmed. Check the result before taking further action."),
+        ? gt`Response delivered.`
+        : gt`Delivery is not confirmed. Check the result before taking further action.`,
     );
   };
   return (
@@ -89,7 +89,7 @@ function ResponseForm({ scope, spec, available, current, execute }: Props) {
           For agent <Var>{scope.target.agentId}</Var>, thread <Var>{scope.target.threadId}</Var>.
         </T>
       </Text>
-      {!ready && <Button label={gt("Open secure response")} onPress={() => void prepare()} />}
+      {!ready && <Button label={gt`Open secure response`} onPress={() => void prepare()} />}
       {ready && (
         <>
           {spec.type === "form" &&
@@ -139,11 +139,11 @@ function ResponseForm({ scope, spec, available, current, execute }: Props) {
               <Button key={item.id} label={item.label} onPress={() => setAction(item.id)} />
             ))
           ) : (
-            <Button label={gt("Review submission")} onPress={() => setAction("submit")} />
+            <Button label={gt`Review submission`} onPress={() => setAction("submit")} />
           )}
-          {action && <Button label={gt("Confirm and submit")} onPress={() => void send()} />}
+          {action && <Button label={gt`Confirm and submit`} onPress={() => void send()} />}
           <Button
-            label={gt("Close and clear")}
+            label={gt`Close and clear`}
             onPress={() => {
               setValues({});
               setReady(false);
@@ -156,18 +156,18 @@ function ResponseForm({ scope, spec, available, current, execute }: Props) {
       <Text accessibilityLiveRegion="polite">{status}</Text>
       {status !== "" && (
         <Button
-          label={gt("Check result")}
+          label={gt`Check result`}
           onPress={() =>
             void controller
               .result()
               .then((result) =>
                 setStatus(
                   result?.status === "answered"
-                    ? gt("Response delivered.")
-                    : gt("Delivery is not confirmed."),
+                    ? gt`Response delivered.`
+                    : gt`Delivery is not confirmed.`,
                 ),
               )
-              .catch(() => setStatus(gt("Result unavailable.")))
+              .catch(() => setStatus(gt`Result unavailable.`))
           }
         />
       )}

@@ -87,7 +87,7 @@ function Card({ form, at }: { form: Form; at: DiagramPoint }) {
     <form
       ref={element}
       className="diagram-new-agent"
-      aria-label={gt("New agent")}
+      aria-label={gt`New agent`}
       data-diagram-overlay=""
       style={
         {
@@ -117,8 +117,8 @@ function Card({ form, at }: { form: Form; at: DiagramPoint }) {
       <input
         ref={name}
         className="ui-input"
-        aria-label={gt("Agent name")}
-        placeholder={gt("Name")}
+        aria-label={gt`Agent name`}
+        placeholder={gt`Name`}
         maxLength={120}
         value={draft.name}
         disabled={busy}
@@ -126,8 +126,8 @@ function Card({ form, at }: { form: Form; at: DiagramPoint }) {
       />
       <input
         className="ui-input"
-        aria-label={gt("What the agent does")}
-        placeholder={gt("What should this agent do?")}
+        aria-label={gt`What the agent does`}
+        placeholder={gt`What should this agent do?`}
         value={draft.purpose}
         disabled={busy}
         aria-invalid={draft.purpose.length > 2000}
@@ -139,7 +139,7 @@ function Card({ form, at }: { form: Form; at: DiagramPoint }) {
       {form.modelSupported && data?.status && (
         <BotModelPicker
           variant="field"
-          ariaLabel={gt("Agent model")}
+          ariaLabel={gt`Agent model`}
           provider={draft.provider}
           value={draft.model}
           modelOptions={data.modelOptions}
@@ -172,7 +172,7 @@ function Card({ form, at }: { form: Form; at: DiagramPoint }) {
             size="xs"
             disabled={busy || !form.canCreate || !draft.name.trim() || draft.purpose.length > 2000}
           >
-            {form.busy ? gt("Creating…") : gt("Create")}
+            {form.busy ? gt`Creating…` : gt`Create`}
           </SourceButton>
         )}
       </div>

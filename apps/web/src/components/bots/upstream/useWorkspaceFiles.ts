@@ -247,7 +247,7 @@ export function useWorkspaceFiles(environmentId: EnvironmentId, hostId: string |
               try: (signal) => {
                 const onAbort = () => abort.abort();
                 signal.addEventListener("abort", onAbort, { once: true });
-                // @effect-diagnostics-next-line globalFetchInEffect:off
+                // oxlint-disable-next-line effecttsgo/global-fetch-in-effect -- The browser streams the upload with the caller’s abort signal.
                 return fetch(url, {
                   method: "POST",
                   body: file,

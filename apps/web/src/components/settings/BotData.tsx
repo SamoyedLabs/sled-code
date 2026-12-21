@@ -23,12 +23,12 @@ export function BotData({ workspace = false, ...props }: Props) {
   const [expanded, setExpanded] = useState(false);
   return (
     <section
-      aria-label={props.view === "sites" ? gt("Published sites") : gt("Tables")}
+      aria-label={props.view === "sites" ? gt`Published sites` : gt`Tables`}
       className="openbot-react min-w-0"
     >
       {!workspace && !props.modal && (
         <Button variant="outline" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
-          {props.view === "sites" ? gt("Published sites") : gt("Tables")}
+          {props.view === "sites" ? gt`Published sites` : gt`Tables`}
         </Button>
       )}
       {(workspace || expanded || props.modal?.open) && <DataPanel {...props} />}
@@ -44,7 +44,7 @@ function DataPanel({ actions, agents, view = "tables", modal }: Props) {
     loading: data.tables === null && data.busy,
     error: actions.canReadTables
       ? data.errors.tables
-      : gt("You don’t have permission to view tables on this host."),
+      : gt`You don’t have permission to view tables on this host.`,
     confirmName: data.pending?.operation === "tables.delete" ? data.pending.name : null,
     deletingName:
       data.busy && data.pending?.operation === "tables.delete" ? data.pending.name : null,

@@ -83,7 +83,7 @@ export function BotProviderSettings({
     else if (request.operation === "provider.accounts.list") {
       const value = providerAccounts(result.value);
       setAccounts(value);
-      if (!value) setError(gt("This engine returned unsupported account settings."));
+      if (!value) setError(gt`This engine returned unsupported account settings.`);
     } else {
       if (request.operation === "agent.update") setDraft(null);
       agentsQuery.refresh();
@@ -126,7 +126,7 @@ export function BotProviderSettings({
             disabled={busy || !canEdit}
           />
           <Button
-            label={gt("Save provider and model")}
+            label={gt`Save provider and model`}
             disabled={busy || !canEdit || !draft || !validProviderChoice(models, providers, choice)}
             onPress={() => {
               const request = botProviderUpdateRequest(agentId, choice, models);
@@ -137,12 +137,12 @@ export function BotProviderSettings({
       ) : (
         <Text className="text-foreground-muted">
           {agentsQuery.isPending || modelsQuery.isPending || statusQuery.isPending
-            ? gt("Loading provider settings…")
-            : gt("Provider settings are unavailable. Refresh before editing.")}
+            ? gt`Loading provider settings…`
+            : gt`Provider settings are unavailable. Refresh before editing.`}
         </Text>
       )}
       <Button
-        label={gt("Refresh providers")}
+        label={gt`Refresh providers`}
         tone="text"
         size="compact"
         onPress={() => {
@@ -155,7 +155,7 @@ export function BotProviderSettings({
         <T>Account for this bot</T>
       </Text>
       <Button
-        label={gt("Load accounts")}
+        label={gt`Load accounts`}
         tone="secondary"
         size="compact"
         disabled={busy || !canAccounts}
@@ -165,12 +165,12 @@ export function BotProviderSettings({
         <>
           <Text className="text-foreground-muted">
             <T>
-              Accounts belong to <Var>{current?.provider ?? gt("this provider")}</Var>. Manage
+              Accounts belong to <Var>{current?.provider ?? gt`this provider`}</Var>. Manage
               sign-ins from Provider setup.
             </T>
           </Text>
           <Button
-            label={gt("Provider's own sign-in")}
+            label={gt`Provider's own sign-in`}
             tone={assigned === "default" ? "primary" : "secondary"}
             disabled={busy || !canAccounts || Boolean(current?.pendingRuntime)}
             onPress={() =>

@@ -86,7 +86,8 @@ const make = Effect.gen(function* () {
                   .pipe(Effect.mapError(unavailable)),
             }).pipe(
               Effect.mapError(
-                () => new TeamClient.TeamClientError({ reason: "invalid-configuration" }),
+                (cause) =>
+                  new TeamClient.TeamClientError({ reason: "invalid-configuration", cause }),
               ),
             );
           }),

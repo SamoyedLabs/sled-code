@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off - Vitest loads this helper outside the application runtime.
+// oxlint-disable effecttsgo/node-builtin-import -- Vitest loads this helper outside the application runtime.
 import * as NodePath from "node:path";
 
 import { BaseSequencer, type TestSpecification } from "vite-plus/test/node";

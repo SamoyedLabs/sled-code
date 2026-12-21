@@ -46,7 +46,7 @@ export function RoutineDisclosure({ label, children }: { label: string; children
         aria-controls={id}
         onClick={() => setExpanded(!expanded)}
       >
-        {expanded ? gt("Close {value}", { value: label.toLowerCase() }) : label}
+        {expanded ? gt`Close ${{ value: label.toLowerCase() }}` : label}
       </Button>
       {expanded && <div id={id}>{children}</div>}
     </section>
@@ -112,7 +112,7 @@ export function RoutineChoice({
         <SelectTrigger aria-label={label}>
           <SelectValue>
             {options.find((option) => option.id === value)?.name ??
-              gt("Choose {value}", { value: label.toLowerCase() })}
+              gt`Choose ${{ value: label.toLowerCase() }}`}
           </SelectValue>
         </SelectTrigger>
         <SelectContent>

@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off globalTimers:off - Private socket leases own identities and event delivery.
+// oxlint-disable effecttsgo/node-builtin-import -- Private socket leases own identities and event delivery.
 import * as NodeEvents from "node:events";
 import * as NodeCrypto from "node:crypto";
 import { WebSocket, type RawData } from "@effect/platform-node/NodeWS";

@@ -71,7 +71,7 @@ export function BotTemplates({
       ? { operation: "templates.detail", templateId: sourceId }
       : { operation: "templates.listing", listingId: sourceId };
   return (
-    <section aria-label={gt("Agent templates")} aria-busy={c.busy} className="space-y-3">
+    <section aria-label={gt`Agent templates`} aria-busy={c.busy} className="space-y-3">
       <h3>
         <T>Agent templates</T>
       </h3>
@@ -141,7 +141,7 @@ export function BotTemplates({
           void c.run(readRequest);
         }}
       >
-        {gt("Review source")}
+        {gt`Review source`}
       </Button>
       {detail && (
         <div className="space-y-2">
@@ -153,7 +153,7 @@ export function BotTemplates({
               <Var>{c.state.review?.kind}</Var> · <Var>{detail.id}</Var> · by{" "}
               <Var>{detail.creatorName}</Var> · revision<Var> </Var>
               <Var>{detail.updatedAt}</Var> · version{" "}
-              <Var>{detail.version ?? gt("shared template")}</Var> ·<Var> </Var>
+              <Var>{detail.version ?? gt`shared template`}</Var> ·<Var> </Var>
               <Var>{detail.versionId ?? ""}</Var>
             </T>
           </p>
@@ -168,10 +168,7 @@ export function BotTemplates({
               {skill.name} · {skill.kind} ·{" "}
               {skill.kind === "embedded"
                 ? skill.markdown
-                : gt("version {version} ({versionId})", {
-                    version: skill.version,
-                    versionId: skill.versionId,
-                  })}
+                : gt`version ${{ version: skill.version }} (${{ versionId: skill.versionId }})`}
             </p>
           ))}
           {detail.routines.map((routine) => (
@@ -193,7 +190,7 @@ export function BotTemplates({
               if (install) void mutate(install);
             }}
           >
-            {gt("Add agent")}
+            {gt`Add agent`}
           </Button>
           <Button
             variant="outline"
@@ -202,7 +199,7 @@ export function BotTemplates({
               if (update) void mutate(update);
             }}
           >
-            {gt("Update selected agent from this listing")}
+            {gt`Update selected agent from this listing`}
           </Button>
         </div>
       )}
@@ -233,7 +230,7 @@ export function BotTemplates({
           void c.run({ operation: "templates.preview", agentId });
         }}
       >
-        {gt("Preview publication")}
+        {gt`Preview publication`}
       </Button>
       {preview && (
         <div className="space-y-2">
@@ -249,10 +246,7 @@ export function BotTemplates({
               {skill.name} · {skill.kind} ·{" "}
               {skill.kind === "embedded"
                 ? skill.markdown
-                : gt("version {version} ({versionId})", {
-                    version: skill.version,
-                    versionId: skill.versionId,
-                  })}
+                : gt`version ${{ version: skill.version }} (${{ versionId: skill.versionId }})`}
             </p>
           ))}
           {preview.routines.map((routine) => (
@@ -264,13 +258,8 @@ export function BotTemplates({
           {preview.skillsError && <p>{preview.skillsError}</p>}
           <p>
             {preview.publication
-              ? gt("Host reports published at {publishedAt}: {shareUrl}", {
-                  publishedAt: preview.publication.publishedAt,
-                  shareUrl: preview.publication.shareUrl,
-                })
-              : gt(
-                  "Publication unknown or absent. A signed-out or offline host also returns no publication.",
-                )}
+              ? gt`Host reports published at ${{ publishedAt: preview.publication.publishedAt }}: ${{ shareUrl: preview.publication.shareUrl }}`
+              : gt`Publication unknown or absent. A signed-out or offline host also returns no publication.`}
           </p>
           <p>
             <T>
@@ -287,7 +276,7 @@ export function BotTemplates({
               void mutate({ operation: "templates.publish", agentId });
             }}
           >
-            {preview.publication ? gt("Update publication") : gt("Publish link-only template")}
+            {preview.publication ? gt`Update publication` : gt`Publish link-only template`}
           </Button>
           <Button
             variant="outline"
@@ -296,7 +285,7 @@ export function BotTemplates({
               void mutate({ operation: "templates.unpublish", agentId });
             }}
           >
-            {gt("Unpublish template")}
+            {gt`Unpublish template`}
           </Button>
         </div>
       )}
@@ -316,8 +305,8 @@ export function BotTemplates({
       {c.state.publication?.agentId === agentId && (
         <p role="status">
           {c.state.publication.value
-            ? gt("Published: {shareUrl}", { shareUrl: c.state.publication.value.shareUrl })
-            : gt("Not published")}
+            ? gt`Published: ${{ shareUrl: c.state.publication.value.shareUrl }}`
+            : gt`Not published`}
         </p>
       )}
       {adoptionAvailable && (

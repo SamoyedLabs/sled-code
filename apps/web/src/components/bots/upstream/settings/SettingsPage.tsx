@@ -122,7 +122,7 @@ export function SettingsPage({
   label?: string;
 }) {
   const gt = useGT();
-  const label = rawLabel ?? gt("Settings");
+  const label = rawLabel ?? gt`Settings`;
   const [selected, setSelected] = useState(initialSection ?? sections[0]?.id);
   const current = sections.find((section) => section.id === selected) ?? sections[0];
   const titleId = useId();

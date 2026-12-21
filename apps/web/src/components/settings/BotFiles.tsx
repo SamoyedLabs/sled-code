@@ -56,7 +56,7 @@ export function BotFiles(props: Props) {
   const gt = useGT();
   const [expanded, setExpanded] = useState(props.initiallyExpanded ?? false);
   return (
-    <section className="space-y-3" aria-label={gt("Bot files")}>
+    <section className="space-y-3" aria-label={gt`Bot files`}>
       {!props.workspace && (
         <Button
           variant="outline"
@@ -64,7 +64,7 @@ export function BotFiles(props: Props) {
           aria-expanded={expanded}
           onClick={() => setExpanded(!expanded)}
         >
-          {expanded ? gt("Close files") : gt("Files")}
+          {expanded ? gt`Close files` : gt`Files`}
         </Button>
       )}
       {(props.workspace || expanded) && (
@@ -209,7 +209,7 @@ function FilesPanel({ environmentId, hostId, agentId, initialTarget }: Props) {
       setError(
         cause instanceof Error
           ? cause.message
-          : gt("Could not transfer this file. Refresh and try again."),
+          : gt`Could not transfer this file. Refresh and try again.`,
       );
     }
     lock.current = false;
@@ -267,7 +267,7 @@ function FilesPanel({ environmentId, hostId, agentId, initialTarget }: Props) {
           transport: (url) =>
             Effect.tryPromise({
               try: (signal) =>
-                // @effect-diagnostics-next-line globalFetchInEffect:off
+                // oxlint-disable-next-line effecttsgo/global-fetch-in-effect -- The browser sends the file directly to its signed upload URL.
                 fetch(url, {
                   method: "POST",
                   body: file,
@@ -343,7 +343,7 @@ function FilesPanel({ environmentId, hostId, agentId, initialTarget }: Props) {
             <T>Refresh</T>
           </Button>
         </header>
-        <div className="flex gap-1 border-b pb-2" role="group" aria-label={gt("File location")}>
+        <div className="flex gap-1 border-b pb-2" role="group" aria-label={gt`File location`}>
           <Button
             size="sm"
             variant="ghost"
@@ -367,7 +367,7 @@ function FilesPanel({ environmentId, hostId, agentId, initialTarget }: Props) {
         {view === "workspace" && (
           <>
             <nav
-              aria-label={gt("Folder breadcrumb")}
+              aria-label={gt`Folder breadcrumb`}
               className="flex flex-wrap items-center gap-1 text-sm"
             >
               {trail.map((part, index) => (
@@ -393,8 +393,8 @@ function FilesPanel({ environmentId, hostId, agentId, initialTarget }: Props) {
                 </InputGroupAddon>
                 <InputGroupInput
                   type="search"
-                  aria-label={gt("Find workspace files")}
-                  placeholder={gt("Find a file…")}
+                  aria-label={gt`Find workspace files`}
+                  placeholder={gt`Find a file…`}
                   value={filter}
                   onChange={(event) => {
                     setFilter(event.target.value);
@@ -408,8 +408,8 @@ function FilesPanel({ environmentId, hostId, agentId, initialTarget }: Props) {
                   if (value === "name" || value === "size") setSort(value);
                 }}
               >
-                <SelectTrigger className="w-32" aria-label={gt("Sort files")}>
-                  <SelectValue>{sort === "name" ? gt("Name") : gt("Largest")}</SelectValue>
+                <SelectTrigger className="w-32" aria-label={gt`Sort files`}>
+                  <SelectValue>{sort === "name" ? gt`Name` : gt`Largest`}</SelectValue>
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="name">
@@ -430,12 +430,12 @@ function FilesPanel({ environmentId, hostId, agentId, initialTarget }: Props) {
               <div className="rounded-xl border border-dashed p-8 text-center">
                 <FolderOpen className="mx-auto mb-3 size-6 text-muted-foreground" />
                 <p className="text-sm font-medium">
-                  {filter ? gt("No matching files") : gt("This folder is empty")}
+                  {filter ? gt`No matching files` : gt`This folder is empty`}
                 </p>
                 <p className="mt-1 text-sm text-muted-foreground">
                   {filter
-                    ? gt("Try a different file name.")
-                    : gt("Files your bot creates here will appear in this list.")}
+                    ? gt`Try a different file name.`
+                    : gt`Files your bot creates here will appear in this list.`}
                 </p>
               </div>
             )}
@@ -475,7 +475,7 @@ function FilesPanel({ environmentId, hostId, agentId, initialTarget }: Props) {
                           <span className="block truncate text-sm">{entry.name}</span>
                           <span className="block text-xs tabular-nums text-muted-foreground">
                             {entry.kind === "directory"
-                              ? gt("Folder")
+                              ? gt`Folder`
                               : formatAttachmentSize(entry.size)}
                           </span>
                         </span>
@@ -488,7 +488,7 @@ function FilesPanel({ environmentId, hostId, agentId, initialTarget }: Props) {
                           variant="ghost"
                           size="icon"
                           disabled={busy || !canRead}
-                          aria-label={gt("Download {name}", { name: entry.name })}
+                          aria-label={gt`Download ${{ name: entry.name }}`}
                           onClick={() =>
                             void open({ kind: "workspace", path: entry.path }, agentId, true)
                           }
@@ -527,8 +527,8 @@ function FilesPanel({ environmentId, hostId, agentId, initialTarget }: Props) {
               >
                 <label className="text-sm font-medium" htmlFor={`bot-files-${agentId}`}>
                   {target.kind === "task"
-                    ? gt("Search files in this task")
-                    : gt("Search files across main bot conversations")}
+                    ? gt`Search files in this task`
+                    : gt`Search files across main bot conversations`}
                 </label>
                 <div className="flex gap-2">
                   <Input
@@ -536,7 +536,7 @@ function FilesPanel({ environmentId, hostId, agentId, initialTarget }: Props) {
                     value={query}
                     maxLength={255}
                     onChange={(event) => setQuery(event.target.value)}
-                    placeholder={gt("File name")}
+                    placeholder={gt`File name`}
                   />
                   <Button type="submit" variant="outline" disabled={busy}>
                     <T>Search</T>
@@ -545,7 +545,7 @@ function FilesPanel({ environmentId, hostId, agentId, initialTarget }: Props) {
               </form>
             )}
             {target.kind === "channel" && (
-              <div className="space-y-2" aria-label={gt("Channel message files")}>
+              <div className="space-y-2" aria-label={gt`Channel message files`}>
                 <p>
                   <T>Recent channel attachments</T>
                 </p>
@@ -691,7 +691,7 @@ function FilesPanel({ environmentId, hostId, agentId, initialTarget }: Props) {
       )}
       <aside
         className="space-y-4 rounded-xl border bg-muted/15 p-4 xl:self-start"
-        aria-label={gt("Send files")}
+        aria-label={gt`Send files`}
       >
         <h3 className="flex items-center gap-2 text-sm font-semibold">
           <Upload className="size-4" />
@@ -738,10 +738,10 @@ function FilesPanel({ environmentId, hostId, agentId, initialTarget }: Props) {
             Send files to <Var>{targetLabel}</Var>.<Var> </Var>
             <Var>
               {target.kind === "task"
-                ? gt("Task file search covers the latest conversation snapshot.")
+                ? gt`Task file search covers the latest conversation snapshot.`
                 : target.kind === "channel"
-                  ? gt("The group’s bots can use files sent here.")
-                  : gt("Choose an existing task or start a new one above.")}
+                  ? gt`The group’s bots can use files sent here.`
+                  : gt`Choose an existing task or start a new one above.`}
             </Var>
           </T>
         </p>
@@ -754,7 +754,7 @@ function FilesPanel({ environmentId, hostId, agentId, initialTarget }: Props) {
           ref={picker}
           type="file"
           className="hidden"
-          aria-label={gt("Choose a file for this bot")}
+          aria-label={gt`Choose a file for this bot`}
           onChange={(event) => {
             const file = event.currentTarget.files?.[0];
             event.currentTarget.value = "";
@@ -771,8 +771,8 @@ function FilesPanel({ environmentId, hostId, agentId, initialTarget }: Props) {
           <T>Choose file</T>
         </Button>
         <Textarea
-          aria-label={gt("Message to send with a file")}
-          placeholder={gt("Tell the bot what to do with this file")}
+          aria-label={gt`Message to send with a file`}
+          placeholder={gt`Tell the bot what to do with this file`}
           maxLength={100_000}
           value={text}
           onChange={(event) => setText(event.target.value)}
@@ -786,12 +786,8 @@ function FilesPanel({ environmentId, hostId, agentId, initialTarget }: Props) {
             {draft.state === "sending" && (
               <p className="text-xs text-muted-foreground">
                 {draft.target?.kind === "new-task"
-                  ? gt(
-                      "Creation could not be confirmed. Check task conversations before starting another task.",
-                    )
-                  : gt(
-                      "Delivery was not confirmed. Retry sends the same file and original message using its saved receipt.",
-                    )}
+                  ? gt`Creation could not be confirmed. Check task conversations before starting another task.`
+                  : gt`Delivery was not confirmed. Retry sends the same file and original message using its saved receipt.`}
               </p>
             )}
             {draft.state === "reconciliation-required" && (
@@ -805,10 +801,10 @@ function FilesPanel({ environmentId, hostId, agentId, initialTarget }: Props) {
             {draft.state === "sent" && (
               <p className="text-xs text-muted-foreground">
                 {draft.target?.kind === "channel"
-                  ? gt("Delivered to channel {channelId}.", { channelId: draft.target.channelId })
+                  ? gt`Delivered to channel ${{ channelId: draft.target.channelId }}.`
                   : draft.taskId
-                    ? gt("Delivered to task {taskId}.", { taskId: draft.taskId })
-                    : gt("Delivered to the main conversation.")}
+                    ? gt`Delivered to task ${{ taskId: draft.taskId }}.`
+                    : gt`Delivered to the main conversation.`}
               </p>
             )}
             {draft.state === "sent" &&
@@ -930,11 +926,11 @@ function FilesPanel({ environmentId, hostId, agentId, initialTarget }: Props) {
                 >
                   {draft.state === "sending"
                     ? draft.target?.kind === "new-task"
-                      ? gt("Review delivery")
-                      : gt("Retry delivery")
+                      ? gt`Review delivery`
+                      : gt`Retry delivery`
                     : target.kind === "new-task"
-                      ? gt("Start task with file")
-                      : gt("Send file")}
+                      ? gt`Start task with file`
+                      : gt`Send file`}
                 </Button>
                 {draft.state === "ready" && (
                   <Button
@@ -991,7 +987,7 @@ function ConversationFileRow({
         size="multiline"
         className="min-w-0 flex-1 justify-start text-left"
         disabled={disabled}
-        aria-label={gt("Preview {name}", { name })}
+        aria-label={gt`Preview ${{ name }}`}
         onClick={onPreview}
       >
         <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-muted">
@@ -1009,7 +1005,7 @@ function ConversationFileRow({
         variant="ghost"
         size="icon"
         disabled={disabled}
-        aria-label={gt("Download {name}", { name })}
+        aria-label={gt`Download ${{ name }}`}
         onClick={onDownload}
       >
         <Download className="size-4" />

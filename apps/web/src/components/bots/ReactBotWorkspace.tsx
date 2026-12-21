@@ -129,7 +129,7 @@ export function ReactBotWorkspace({ active }: { active: boolean }) {
                 });
               }}
             >
-              <SelectTrigger aria-label={gt("Bots computer")}>
+              <SelectTrigger aria-label={gt`Bots computer`}>
                 <SelectValue />
               </SelectTrigger>
               <SelectPopup>
@@ -422,7 +422,7 @@ function EnvironmentWorkspace({
     });
     if (settled._tag === "Failure" && getNavigationScope() === captured) {
       const cause = squashAtomCommandFailure(settled);
-      setThreadError(cause instanceof Error ? cause.message : gt("Conversation lookup failed."));
+      setThreadError(cause instanceof Error ? cause.message : gt`Conversation lookup failed.`);
     }
   };
   const moveHistory = (step: -1 | 1) => {
@@ -576,9 +576,7 @@ function EnvironmentWorkspace({
           renameLock.current = false;
           if (result._tag === "Failure" || result.value._tag === "Failure") {
             setThreadError(
-              gt(
-                "Thread rename was refused or its outcome is unknown. Refresh the thread list before trying again.",
-              ),
+              gt`Thread rename was refused or its outcome is unknown. Refresh the thread list before trying again.`,
             );
             return false;
           }
@@ -649,9 +647,7 @@ function EnvironmentWorkspace({
                   <EmptyDescription>
                     {host.error ??
                       host.data?.reason ??
-                      gt(
-                        "Connect to the computer that hosts your bots, or enable hosting on this computer.",
-                      )}
+                      gt`Connect to the computer that hosts your bots, or enable hosting on this computer.`}
                   </EmptyDescription>
                 </EmptyHeader>
                 <EmptyContent>
@@ -679,7 +675,7 @@ function EnvironmentWorkspace({
               />
             ) : (
               <p role="status" className="p-4">
-                {people.error ?? gt("This person is no longer available on this host.")}
+                {people.error ?? gt`This person is no longer available on this host.`}
               </p>
             )
           ) : section === "groups" ? (
@@ -1055,31 +1051,31 @@ function EnvironmentWorkspace({
           actions={[
             {
               id: "new-agent",
-              label: gt("New agent"),
+              label: gt`New agent`,
               group: "actions",
               run: () => setSection("manage"),
             },
             {
               id: "marketplace",
-              label: gt("Marketplace"),
+              label: gt`Marketplace`,
               group: "actions",
               run: () => setSection("marketplace"),
             },
             {
               id: "schedule",
-              label: gt("Schedule"),
+              label: gt`Schedule`,
               group: "actions",
               run: () => setSection("schedule"),
             },
             {
               id: "app-settings",
-              label: gt("App settings"),
+              label: gt`App settings`,
               group: "settings",
               run: () => setSection("settings"),
             },
             {
               id: "host-settings",
-              label: gt("Server settings"),
+              label: gt`Server settings`,
               group: "settings",
               run: () => setSection("host-settings"),
             },
@@ -1106,7 +1102,7 @@ function BotWorkspaceLoading() {
   return (
     <div
       role="status"
-      aria-label={gt("Loading bot workspace")}
+      aria-label={gt`Loading bot workspace`}
       className="mx-auto flex w-full max-w-4xl flex-col gap-6 p-6"
     >
       <span className="sr-only">

@@ -24,14 +24,14 @@ export function BotGptVoiceSettings({ disabled }: { disabled: boolean }) {
     try {
       saveBotGptVoiceSettings(next);
     } catch {
-      Dialog.alert(gt("Could not save GPT live voice settings"), gt("Try again."));
+      Dialog.alert(gt`Could not save GPT live voice settings`, gt`Try again.`);
     }
   }
   return (
     <SettingsSection footer="Uses the Codex sign-in on your bot computer for live voice in direct bot chats.">
       <SettingsSwitchRow
         icon="mic"
-        label={gt("GPT live voice")}
+        label={gt`GPT live voice`}
         value={settings.enabled}
         disabled={disabled}
         onValueChange={(enabled) => save({ ...settings, enabled })}
@@ -50,7 +50,7 @@ export function BotGptVoiceSettings({ disabled }: { disabled: boolean }) {
         >
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={gt("GPT live voice selection")}
+            accessibilityLabel={gt`GPT live voice selection`}
             disabled={disabled}
             className="min-h-11 flex-row items-center justify-between px-4"
           >
@@ -58,7 +58,7 @@ export function BotGptVoiceSettings({ disabled }: { disabled: boolean }) {
               <T>Voice</T>
             </AppText>
             <AppText className="text-foreground-muted">
-              {choices.find((choice) => choice.id === settings.voice)?.title ?? gt("Automatic")}
+              {choices.find((choice) => choice.id === settings.voice)?.title ?? gt`Automatic`}
             </AppText>
           </Pressable>
         </Menu>

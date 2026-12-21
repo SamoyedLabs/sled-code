@@ -19,7 +19,7 @@ import { useAtomCommand } from "../../state/use-atom-command";
 import { botSharedFilePath } from "./botSharedFileLink";
 import { useGT } from "gt-react";
 
-const STATIC_BOT_REMARK_PLUGINS = [botQuoteReferencesPlugin];
+const BOT_EXTENSIONS = { transformLinks: botQuoteReferencesPlugin };
 const renderBotCodeBlock: NonNullable<ComponentProps<typeof ChatMarkdown>["renderCodeBlock"]> = (
   block,
 ) => <SourceCodeBlock {...block} />;
@@ -30,15 +30,12 @@ export function BotChatMarkdown({
   hostId,
   agentId,
   onOpenQuote,
-  extraRemarkPlugins = [],
+  extensions,
   ...props
 }: Scope &
   Omit<ComponentProps<typeof ChatMarkdown>, "cwd" | "renderLink"> & {
     onOpenQuote?: ((id: string, text: string) => void) | undefined;
   }) {
-  const plugins = extraRemarkPlugins.length
-    ? [...STATIC_BOT_REMARK_PLUGINS, ...extraRemarkPlugins]
-    : STATIC_BOT_REMARK_PLUGINS;
   const renderLink = (href: string, children: ReactNode) => {
     const quote = botQuoteReference(href);
     if (quote) return <QuoteReference {...quote} onOpen={onOpenQuote} />;
@@ -59,7 +56,7 @@ export function BotChatMarkdown({
     <ChatMarkdown
       {...props}
       cwd={undefined}
-      extraRemarkPlugins={plugins}
+      extensions={extensions ? { ...extensions, ...BOT_EXTENSIONS } : BOT_EXTENSIONS}
       renderCodeBlock={renderBotCodeBlock}
       renderLink={renderLink}
     />
@@ -92,7 +89,7 @@ function SharedFileLink({
     });
     if (settled._tag === "Failure") {
       const cause = squashAtomCommandFailure(settled);
-      setError(cause instanceof Error ? cause.message : gt("Could not open this file."));
+      setError(cause instanceof Error ? cause.message : gt`Could not open this file.`);
     }
     setBusy(false);
   };
@@ -104,7 +101,7 @@ function SharedFileLink({
         disabled={!canRead || busy}
         onClick={() => void open()}
       >
-        {busy ? gt("Opening…") : children}
+        {busy ? gt`Opening…` : children}
       </button>
       {error && (
         <span role="alert" className="ml-2 text-xs text-destructive">
@@ -119,7 +116,7 @@ function SharedFileLink({
       >
         <DialogPopup className="max-w-3xl" bottomStickOnMobile={false}>
           <DialogHeader>
-            <DialogTitle>{file?.name ?? gt("File preview")}</DialogTitle>
+            <DialogTitle>{file?.name ?? gt`File preview`}</DialogTitle>
           </DialogHeader>
           {file && (
             <BotFilePreview
@@ -166,7 +163,7 @@ function QuoteReference({
               type="button"
               className="reference-chip message-reference-chip message-quote-tag"
               data-kind="quote"
-              aria-label={gt("Show quoted text: {text}", { text })}
+              aria-label={gt`Show quoted text: ${{ text }}`}
               onClick={() => onOpen(id, text)}
             />
           ) : (

@@ -1,16 +1,16 @@
 {
-  "verifiedAt": "2026-11-21",
+  "verifiedAt": "2026-12-20",
   "t3code": {
     "repository": "https://github.com/pingdotgg/t3code.git",
     "channel": "nightly",
-    "tag": "v0.1.12-nightly.20261121.5024",
-    "commit": "6357d17a4963e546aa71a6094ae2b3d3bb04edb1",
+    "tag": "v0.1.18-nightly.20261220.6546",
+    "commit": "4c66f86f102f3b3c745faa258dc848eddbf786e3",
     "checkout": ".",
     "desktopPath": "apps/desktop",
     "mobilePath": "apps/mobile",
     "mobilePreviewProfile": "preview:dev",
     "mobileIOSBetaProfile": "testflight",
-    "latestReleaseVerifiedAtUTC": "2026-11-21"
+    "latestReleaseVerifiedAtUTC": "2026-12-20"
   },
   "sill": {
     "repository": "https://github.com/Saffsanity/sill.git",

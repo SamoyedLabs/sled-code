@@ -1,5 +1,5 @@
 /** Maintained Openbot service extension. No HTTP route or runtime capability is implied. */
-// @effect-diagnostics-next-line extendsNativeError:off
+// oxlint-disable-next-line effecttsgo/extends-native-error -- The standalone OpenBot extension has no Effect runtime.
 class ChannelCodingAuthorityError extends Error {
   override readonly name = "ChannelCodingAuthorityError";
 }

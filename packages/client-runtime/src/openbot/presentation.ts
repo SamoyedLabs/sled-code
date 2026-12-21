@@ -86,7 +86,7 @@ export function routineViews(value: unknown) {
 }
 
 import type { OpenbotReadRequest } from "@t3tools/contracts";
-import { mFallback, msg } from "gt-i18n";
+import { mSource, msg } from "gt-i18n";
 export function botViewRequest(
   agentId: string,
   view: "conversation" | "task" | "memory" | "routine",
@@ -128,11 +128,11 @@ export function instructionView(value: unknown) {
 }
 
 export const sledToolAccessOptions = [
-  { value: "read-only", label: mFallback(msg("Read only")) },
-  { value: "approval-required", label: mFallback(msg("Ask before actions")) },
-  { value: "auto-accept-edits", label: mFallback(msg("Allow edits")) },
-  { value: "auto", label: mFallback(msg("Automatic")) },
-  { value: "full-access", label: mFallback(msg("Full access")) },
+  { value: "read-only", label: mSource(msg("Read only")) },
+  { value: "approval-required", label: mSource(msg("Ask before actions")) },
+  { value: "auto-accept-edits", label: mSource(msg("Allow edits")) },
+  { value: "auto", label: mSource(msg("Automatic")) },
+  { value: "full-access", label: mSource(msg("Full access")) },
 ] as const;
 export {
   browserDisplay,

@@ -55,7 +55,7 @@ export function BotCodingPolicy(props: Props) {
         </T>
       </Text>
       <Button
-        label={gt("Refresh coding policy")}
+        label={gt`Refresh coding policy`}
         disabled={query.isPending}
         onPress={query.refresh}
       />
@@ -204,10 +204,10 @@ function PolicyForm({
         "Mode",
         choice.interactionMode,
         [
-          { id: "default", label: gt("Work") },
+          { id: "default", label: gt`Work` },
           ...(destination?.environmentId === environmentId &&
           provider?.showInteractionModeToggle === true
-            ? [{ id: "plan", label: gt("Plan") }]
+            ? [{ id: "plan", label: gt`Plan` }]
             : []),
         ],
         (value) => {
@@ -219,8 +219,8 @@ function PolicyForm({
         "Workspace",
         choice.workspaceMode,
         [
-          { id: "worktree", label: gt("New worktree") },
-          { id: "root", label: gt("Project checkout") },
+          { id: "worktree", label: gt`New worktree` },
+          { id: "root", label: gt`Project checkout` },
         ],
         (value) => {
           if (value === "worktree" || value === "root")
@@ -233,7 +233,7 @@ function PolicyForm({
             <T>Base branch or revision</T>
           </Text>
           <AppTextInput
-            accessibilityLabel={gt("Base branch or revision")}
+            accessibilityLabel={gt`Base branch or revision`}
             value={choice.baseRef}
             editable={!locked}
             onChangeText={(value) => setChoice({ ...choice, baseRef: value })}
@@ -269,10 +269,10 @@ function PolicyForm({
         <Button
           label={
             state.pending?.action === "enable"
-              ? gt("Retry enabling")
+              ? gt`Retry enabling`
               : state.status === "enabled"
-                ? gt("Update coding policy")
-                : gt("Enable coding delegation")
+                ? gt`Update coding policy`
+                : gt`Enable coding delegation`
           }
           disabled={
             !allowed ||
@@ -287,8 +287,8 @@ function PolicyForm({
           <Button
             label={
               state.pending?.action === "disable"
-                ? gt("Retry disabling")
-                : gt("Disable coding delegation")
+                ? gt`Retry disabling`
+                : gt`Disable coding delegation`
             }
             disabled={
               !disableAllowed ||

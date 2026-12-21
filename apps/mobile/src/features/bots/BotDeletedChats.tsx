@@ -31,7 +31,7 @@ export function BotDeletedChats({
   const deleted = channel.channels?.filter((entry) => entry.archived) ?? [];
   const p = useBotPalette();
   return (
-    <Sheet title={gt("Deleted chats")} onClose={onClose}>
+    <Sheet title={gt`Deleted chats`} onClose={onClose}>
       <ScreenScrollView
         contentInsetAdjustmentBehavior="automatic"
         keyboardShouldPersistTaps="handled"
@@ -47,7 +47,7 @@ export function BotDeletedChats({
         )}
         {deleted.length === 0 ? (
           <Text style={{ color: p.muted }}>
-            {channel.loading ? gt("Loading…") : gt("No deleted chats")}
+            {channel.loading ? gt`Loading…` : gt`No deleted chats`}
           </Text>
         ) : (
           <View style={{ borderRadius: 22, overflow: "hidden", backgroundColor: p.control }}>
@@ -64,7 +64,7 @@ export function BotDeletedChats({
               >
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel={gt("Preview {name}", { name: entry.name })}
+                  accessibilityLabel={gt`Preview ${{ name: entry.name }}`}
                   onPress={() => onOpen(entry.id, entry.name)}
                   style={{
                     flex: 1,
@@ -83,14 +83,14 @@ export function BotDeletedChats({
                       {entry.name}
                     </Text>
                     <Text numberOfLines={1} style={{ color: p.muted, fontSize: 13 }}>
-                      {entry.lastMessage?.text ?? gt("No messages yet")}
+                      {entry.lastMessage?.text ?? gt`No messages yet`}
                     </Text>
                   </View>
                 </Pressable>
                 {channel.canManage && (
                   <Pressable
                     accessibilityRole="button"
-                    accessibilityLabel={gt("Restore {name}", { name: entry.name })}
+                    accessibilityLabel={gt`Restore ${{ name: entry.name }}`}
                     disabled={channel.busy}
                     onPress={() =>
                       void channel.act({ operation: "channel.restore", channelId: entry.id })

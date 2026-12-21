@@ -42,9 +42,7 @@ export function MarketplaceDraftDialog({
     if (onCompose(agentId, request.text)) onClose();
     else
       setError(
-        gt(
-          "The selected host or session changed. Reopen the Marketplace before adding this draft.",
-        ),
+        gt`The selected host or session changed. Reopen the Marketplace before adding this draft.`,
       );
   };
   return (
@@ -64,9 +62,9 @@ export function MarketplaceDraftDialog({
         <label className="flex flex-col gap-2 text-sm">
           <T>Bot</T>
           <Select value={agentId} onValueChange={(value) => setAgentId(value ?? "")}>
-            <SelectTrigger aria-label={gt("Draft bot")}>
+            <SelectTrigger aria-label={gt`Draft bot`}>
               <SelectValue>
-                {choices.find((agent) => agent.id === agentId)?.name ?? gt("Choose a bot")}
+                {choices.find((agent) => agent.id === agentId)?.name ?? gt`Choose a bot`}
               </SelectValue>
             </SelectTrigger>
             <SelectContent>

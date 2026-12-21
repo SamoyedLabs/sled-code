@@ -287,7 +287,7 @@ export function CustomProviderDialog({
               aria-label={t(`customProvider.${kind}.${kind === "model" ? "id" : "name"}`, {
                 number: index + 1,
               })}
-              placeholder={kind === "model" ? "model-id" : gt("Header-Name")}
+              placeholder={kind === "model" ? "model-id" : gt`Header-Name`}
               value={row.id}
               autoComplete="off"
               spellCheck={false}

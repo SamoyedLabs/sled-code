@@ -49,11 +49,11 @@ export function BotBrowserProfiles({
   const p = useBotPalette();
   const clearOrDelete = (profile: Profile, remove: boolean) =>
     Dialog.confirm({
-      title: remove ? gt("Delete browser profile?") : gt("Clear browser data?"),
+      title: remove ? gt`Delete browser profile?` : gt`Clear browser data?`,
       message: remove
-        ? gt("This closes its tabs and moves its bots to the shared profile.")
-        : gt("This closes its tabs and signs it out of every site."),
-      confirmText: remove ? gt("Delete profile") : gt("Clear data"),
+        ? gt`This closes its tabs and moves its bots to the shared profile.`
+        : gt`This closes its tabs and signs it out of every site.`,
+      confirmText: remove ? gt`Delete profile` : gt`Clear data`,
       destructive: true,
       onConfirm: () =>
         void act({
@@ -66,18 +66,18 @@ export function BotBrowserProfiles({
   ) => {
     if (!agentId) return;
     Dialog.confirm({
-      title: gt("Switch browser profile?"),
-      message: gt("This closes the bot’s current tabs."),
-      confirmText: gt("Switch profile"),
+      title: gt`Switch browser profile?`,
+      message: gt`This closes the bot’s current tabs.`,
+      confirmText: gt`Switch profile`,
       onConfirm: () => void act({ operation: "browser.profile.assign", agentId, profile }),
     });
   };
   const named = (profile?: Profile) =>
     Dialog.prompt({
-      title: profile ? gt("Rename browser profile") : gt("New browser profile"),
+      title: profile ? gt`Rename browser profile` : gt`New browser profile`,
       initialValue: profile?.name ?? "",
-      placeholder: gt("Profile name"),
-      confirmText: profile ? gt("Save") : gt("Create"),
+      placeholder: gt`Profile name`,
+      confirmText: profile ? gt`Save` : gt`Create`,
       onConfirm: (value) => {
         const name = value.trim().slice(0, 60);
         if (name)
@@ -96,7 +96,7 @@ export function BotBrowserProfiles({
     >
       {profiles === null ? (
         <Button
-          label={busy ? gt("Loading profiles…") : gt("Load profiles")}
+          label={busy ? gt`Loading profiles…` : gt`Load profiles`}
           disabled={busy}
           onPress={() => void act({ operation: "browser.profiles.list" })}
         />
@@ -106,19 +106,19 @@ export function BotBrowserProfiles({
             <Menu
               key={profile.id}
               actions={[
-                { id: "rename", title: gt("Rename") },
+                { id: "rename", title: gt`Rename` },
                 {
                   id: "color",
-                  title: gt("Color"),
+                  title: gt`Color`,
                   subactions: colors.map((hue, index) => ({
                     id: `color:${hue}`,
                     title: colorLabels[index]!,
                     state: hue === profile.hue ? "on" : "off",
                   })),
                 },
-                ...(agentId ? [{ id: "assign", title: gt("Use for this bot") }] : []),
-                { id: "clear", title: gt("Clear browser data"), attributes: { destructive: true } },
-                { id: "delete", title: gt("Delete profile"), attributes: { destructive: true } },
+                ...(agentId ? [{ id: "assign", title: gt`Use for this bot` }] : []),
+                { id: "clear", title: gt`Clear browser data`, attributes: { destructive: true } },
+                { id: "delete", title: gt`Delete profile`, attributes: { destructive: true } },
               ]}
               onPressAction={({ nativeEvent }) => {
                 const event = nativeEvent.event;
@@ -139,7 +139,7 @@ export function BotBrowserProfiles({
             >
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={gt("{name}, browser profile", { name: profile.name })}
+                accessibilityLabel={gt`${{ name: profile.name }}, browser profile`}
                 style={{
                   padding: 13,
                   borderRadius: 14,
@@ -170,15 +170,15 @@ export function BotBrowserProfiles({
               </Pressable>
             </Menu>
           ))}
-          <Button label={gt("New profile")} onPress={() => named()} disabled={busy} />
+          <Button label={gt`New profile`} onPress={() => named()} disabled={busy} />
           {agentId && (
             <Menu
               actions={[
-                { id: "shared", title: gt("Shared profile") },
-                { id: "agent", title: gt("Bot-only profile") },
+                { id: "shared", title: gt`Shared profile` },
+                { id: "agent", title: gt`Bot-only profile` },
                 {
                   id: "clear-agent",
-                  title: gt("Clear bot browser data"),
+                  title: gt`Clear bot browser data`,
                   attributes: { destructive: true },
                 },
               ]}
@@ -187,9 +187,9 @@ export function BotBrowserProfiles({
                 if (event === "shared" || event === "agent") assign({ kind: event });
                 else if (event === "clear-agent")
                   Dialog.confirm({
-                    title: gt("Clear this bot’s browser data?"),
-                    message: gt("This closes its private tabs and signs it out."),
-                    confirmText: gt("Clear data"),
+                    title: gt`Clear this bot’s browser data?`,
+                    message: gt`This closes its private tabs and signs it out.`,
+                    confirmText: gt`Clear data`,
                     destructive: true,
                     onConfirm: () => void act({ operation: "browser.profile.clearAgent", agentId }),
                   });
@@ -197,7 +197,7 @@ export function BotBrowserProfiles({
             >
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={gt("Choose bot browser profile")}
+                accessibilityLabel={gt`Choose bot browser profile`}
                 style={{ padding: 13, borderRadius: 14, backgroundColor: p.control }}
               >
                 <Text style={{ color: p.text }}>

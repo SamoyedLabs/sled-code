@@ -28,5 +28,5 @@ export const CONTEXT_COMPACT_CODECS: ReadonlyMap<string, OptionalRouteCodec> = n
 ]);
 
 /** The host cannot compact the context now. Its text is a sentence for the member. */
-// @effect-diagnostics-next-line extendsNativeError:off
+// oxlint-disable-next-line effecttsgo/extends-native-error -- Callers distinguish compaction refusal from transport failure.
 export class ContextCompactRefusedError extends Error {}

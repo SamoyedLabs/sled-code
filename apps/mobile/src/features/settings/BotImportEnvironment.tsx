@@ -152,7 +152,7 @@ export function BotImportEnvironment({
       <Button
         tone="secondary"
         disabled={busy || !authenticated || !permission || !uploadPermission}
-        label={visible ? gt("Close import") : busy ? gt("Checking import…") : gt("Import agents")}
+        label={visible ? gt`Close import` : busy ? gt`Checking import…` : gt`Import agents`}
         onPress={() => (visible ? setPanel(null) : void show())}
       />
       {(!permission || !uploadPermission) && (

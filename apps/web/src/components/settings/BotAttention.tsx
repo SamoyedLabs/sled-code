@@ -35,7 +35,7 @@ export function BotAttention({
   const ready = snapshot?.state === "ready" && !query.error && !changes.error && !query.isPending;
   return (
     <WorkspacePageContainer>
-      <section aria-label={gt("Bot requests")} className="space-y-5">
+      <section aria-label={gt`Bot requests`} className="space-y-5">
         <header className="space-y-2">
           <h2 className="text-balance text-xl font-semibold">
             <T>Needs your input</T>
@@ -53,8 +53,8 @@ export function BotAttention({
           <div role="status" className="space-y-3 rounded-xl border border-border/60 p-5">
             <p className="text-sm text-muted-foreground">
               {snapshot?.state === "disconnected"
-                ? gt("Bot requests are unavailable while the engine is offline.")
-                : gt("Connecting to live bot requests…")}
+                ? gt`Bot requests are unavailable while the engine is offline.`
+                : gt`Connecting to live bot requests…`}
             </p>
             {query.isPending && (
               <>
@@ -161,12 +161,12 @@ export function BotAttentionRequest({
         {request.kind === "approval"
           ? `${request.approvalKind ?? "Action"} approval`
           : request.kind === "prompt"
-            ? gt("Question")
-            : gt("Browser help")}
+            ? gt`Question`
+            : gt`Browser help`}
       </p>
       {(busy || submitted) && (
         <p role="status" className="text-sm text-muted-foreground">
-          {busy ? gt("Sending response…") : gt("Response sent. Waiting for the bot…")}
+          {busy ? gt`Sending response…` : gt`Response sent. Waiting for the bot…`}
         </p>
       )}
       {error && (
@@ -220,12 +220,11 @@ export function BotAttentionRequest({
                     <T>Requested permissions</T>
                   </dt>
                   <dd>
-                    <T>Read:</T> {approval.permissions.fileSystem.read.join(", ") || gt("None")}
+                    <T>Read:</T> {approval.permissions.fileSystem.read.join(", ") || gt`None`}
                     <br />
-                    <T>Write:</T> {approval.permissions.fileSystem.write.join(", ") || gt("None")}
+                    <T>Write:</T> {approval.permissions.fileSystem.write.join(", ") || gt`None`}
                     <br />
-                    <T>Network:</T>{" "}
-                    {approval.permissions.network ? gt("Allowed") : gt("Not requested")}
+                    <T>Network:</T> {approval.permissions.network ? gt`Allowed` : gt`Not requested`}
                   </dd>
                 </div>
               )}
@@ -305,7 +304,7 @@ export function BotAttentionRequest({
         >
           {request.questions?.map((question) => (
             <fieldset key={question.id} disabled={unavailable} className="space-y-2">
-              <legend className="text-sm font-medium">{question.header || gt("Question")}</legend>
+              <legend className="text-sm font-medium">{question.header || gt`Question`}</legend>
               <p className="text-sm">{question.question}</p>
               {!question.isSecret && question.options?.length ? (
                 <div className="space-y-2">
@@ -379,17 +378,15 @@ export function BotAttentionRequest({
         <>
           <p className="text-sm">
             {request.takeoverReason === "sign-in-blocked"
-              ? gt(
-                  "The website blocked sign-in. Finish signing in using the bot’s browser on its host.",
-                )
-              : gt("This bot needs you to finish a step in its browser on the host.")}
+              ? gt`The website blocked sign-in. Finish signing in using the bot’s browser on its host.`
+              : gt`This bot needs you to finish a step in its browser on the host.`}
           </p>
           {request.browserSecret && (
             <p className="break-words text-sm text-muted-foreground">
               {request.browserSecret.origin} ·{" "}
               {request.browserSecret.method === "password"
-                ? gt("Password required")
-                : gt("Verification code required")}
+                ? gt`Password required`
+                : gt`Verification code required`}
             </p>
           )}
           {tabId && (

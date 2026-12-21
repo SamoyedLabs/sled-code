@@ -43,8 +43,8 @@ export function BotProviderChoice({
             if (provider) onChange({ provider, model: "", reasoningEffort: null });
           }}
         >
-          <SelectTrigger aria-label={gt("Bot provider")}>
-            <SelectValue placeholder={gt("Choose a provider")} />
+          <SelectTrigger aria-label={gt`Bot provider`}>
+            <SelectValue placeholder={gt`Choose a provider`} />
           </SelectTrigger>
           <SelectContent>
             {options.map((option) => (
@@ -72,8 +72,8 @@ export function BotProviderChoice({
             if (model) onChange({ ...value, model, reasoningEffort: null });
           }}
         >
-          <SelectTrigger aria-label={gt("Bot model")}>
-            <SelectValue placeholder={gt("Choose a model")} />
+          <SelectTrigger aria-label={gt`Bot model`}>
+            <SelectValue placeholder={gt`Choose a model`} />
           </SelectTrigger>
           <SelectContent>
             {modelOptions.map((model) => (
@@ -105,7 +105,7 @@ export function BotProviderChoice({
                 onChange({ ...value, reasoningEffort: effort === HOST_DEFAULT ? null : effort });
             }}
           >
-            <SelectTrigger aria-label={gt("Bot reasoning effort")}>
+            <SelectTrigger aria-label={gt`Bot reasoning effort`}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>

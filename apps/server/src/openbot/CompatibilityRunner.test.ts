@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off -- Authored package and patch hashes bind real local Git/build fixture execution.
+// oxlint-disable effecttsgo/node-builtin-import -- Authored package and patch hashes bind real local Git/build fixture execution.
 import * as NodeCrypto from "node:crypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import * as NodeCryptoLayer from "@effect/platform-node/NodeCrypto";

@@ -54,7 +54,7 @@ export function useBotVault(execute: VaultExecute) {
       .then(async (result) => {
         if (generation !== lifetime.current) return false;
         if (!result.ok) {
-          setError(gt("The host could not complete the vault request. Refresh before retrying."));
+          setError(gt`The host could not complete the vault request. Refresh before retrying.`);
           return false;
         }
         if (request.operation === "vault.reveal") {
@@ -69,10 +69,7 @@ export function useBotVault(execute: VaultExecute) {
         else if (request.operation === "vault.import") {
           const counts = decodeVaultImportResult(result.value);
           setNotice(
-            gt("Imported {imported}; skipped {skipped}. Refresh the vault list.", {
-              imported: counts.imported,
-              skipped: counts.skipped,
-            }),
+            gt`Imported ${{ imported: counts.imported }}; skipped ${{ skipped: counts.skipped }}. Refresh the vault list.`,
           );
         } else setState(decodeVaultState(result.value));
         return true;
@@ -80,7 +77,7 @@ export function useBotVault(execute: VaultExecute) {
       .catch(() => {
         if (generation === lifetime.current)
           setError(
-            gt("The vault request failed or returned unsupported data. Refresh before retrying."),
+            gt`The vault request failed or returned unsupported data. Refresh before retrying.`,
           );
         return false;
       });

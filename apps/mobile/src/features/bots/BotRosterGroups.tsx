@@ -138,14 +138,14 @@ export function BotRosterGroups({
             {section && organization.canEditSections && (
               <Menu
                 actions={[
-                  { id: "rename", title: gt("Rename") },
+                  { id: "rename", title: gt`Rename` },
                   ...(ancestorIds.length < 2
-                    ? [{ id: "subfolder", title: gt("Add subsection") }]
+                    ? [{ id: "subfolder", title: gt`Add subsection` }]
                     : []),
-                  { id: "up", title: gt("Move up") },
-                  { id: "down", title: gt("Move down") },
-                  ...(parentId ? [{ id: "top", title: gt("Move to top level") }] : []),
-                  { id: "delete", title: gt("Delete section"), attributes: { destructive: true } },
+                  { id: "up", title: gt`Move up` },
+                  { id: "down", title: gt`Move down` },
+                  ...(parentId ? [{ id: "top", title: gt`Move to top level` }] : []),
+                  { id: "delete", title: gt`Delete section`, attributes: { destructive: true } },
                 ]}
                 onPressAction={({ nativeEvent }) => {
                   switch (nativeEvent.event) {
@@ -173,9 +173,9 @@ export function BotRosterGroups({
                       break;
                     case "delete":
                       Dialog.confirm({
-                        title: gt("Delete this section?"),
-                        message: gt("The chats in this section stay on this server."),
-                        confirmText: gt("Delete section"),
+                        title: gt`Delete this section?`,
+                        message: gt`The chats in this section stay on this server.`,
+                        confirmText: gt`Delete section`,
                         destructive: true,
                         onConfirm: () =>
                           void organization.editSection({ type: "delete", sectionId: id }),
@@ -184,10 +184,7 @@ export function BotRosterGroups({
                   }
                 }}
               >
-                <BotIconButton
-                  label={gt("{name} section menu", { name: section.name })}
-                  icon="ellipsis"
-                />
+                <BotIconButton label={gt`${{ name: section.name }} section menu`} icon="ellipsis" />
               </Menu>
             )}
           </View>
@@ -239,7 +236,7 @@ export function BotRosterGroups({
                       actions={[
                         {
                           id: "unpin",
-                          title: gt("Unpin chat"),
+                          title: gt`Unpin chat`,
                           attributes: { disabled: !organization.canPin },
                         },
                       ]}
@@ -247,7 +244,7 @@ export function BotRosterGroups({
                     >
                       <Pressable
                         accessibilityRole="button"
-                        accessibilityLabel={gt("{name}, pinned", { name: item.name })}
+                        accessibilityLabel={gt`${{ name: item.name }}, pinned`}
                         onPress={item.open}
                         className="min-h-20 items-center gap-1.5 px-1 py-2 active:opacity-60"
                       >
@@ -323,7 +320,7 @@ export function BotHiddenChats({
   const p = useBotPalette();
   const hidden = items.filter(({ pin }) => organization.hidden.has(botRosterItemKey(pin)));
   return (
-    <Sheet title={gt("Hidden chats")} onClose={onClose}>
+    <Sheet title={gt`Hidden chats`} onClose={onClose}>
       <ScreenScrollView
         contentInsetAdjustmentBehavior="automatic"
         contentContainerClassName="gap-4 px-5 pb-6 pt-4"
@@ -346,7 +343,7 @@ export function BotHiddenChats({
           >
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={gt("Open {name}", { name: item.name })}
+              accessibilityLabel={gt`Open ${{ name: item.name }}`}
               className="min-h-14 min-w-0 flex-1 flex-row items-center gap-2"
               onPress={() => {
                 onClose();
@@ -360,7 +357,7 @@ export function BotHiddenChats({
             </Pressable>
             {organization.canHide(item.pin) && (
               <BotIconButton
-                label={gt("Show {name}", { name: item.name })}
+                label={gt`Show ${{ name: item.name }}`}
                 icon="eye"
                 onPress={() => void organization.setHidden(item.pin, false)}
               />

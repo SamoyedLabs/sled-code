@@ -1,7 +1,7 @@
 import * as Stream from "effect/Stream";
 import * as HttpClient from "effect/http/HttpClient";
 import * as HttpClientResponse from "effect/http/HttpClientResponse";
-// @effect-diagnostics nodeBuiltinImport:off - Local HTTP fixtures exercise the upstream transport contract.
+// oxlint-disable effecttsgo/node-builtin-import -- Local HTTP fixtures exercise the upstream transport contract.
 import * as NodeHttp from "node:http";
 import { expect, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";

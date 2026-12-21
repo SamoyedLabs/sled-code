@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off -- Build-time launch metadata never runs in the application or a remote session.
+// oxlint-disable effecttsgo/node-builtin-import -- Build-time launch metadata never runs in the application or a remote session.
 import * as NodeOS from "node:os";
 import * as NodePath from "node:path";
 

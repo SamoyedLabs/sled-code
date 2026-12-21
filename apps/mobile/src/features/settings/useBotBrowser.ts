@@ -29,7 +29,7 @@ export function useBotBrowser(environmentId: EnvironmentId, hostId: string) {
     const settled = await settlePromise(async () => {
       const result = await admin({ environmentId, input: { hostId, request } });
       if (result._tag === "Failure") {
-        setError(gt("The browser request failed. Refresh before retrying."));
+        setError(gt`The browser request failed. Refresh before retrying.`);
         return null;
       } else if (request.operation === "browser.display") setDisplay(browserDisplay(result.value));
       else if (request.operation === "browser.profiles.list")
@@ -57,7 +57,7 @@ export function useBotBrowser(environmentId: EnvironmentId, hostId: string) {
       return result.value;
     });
     if (settled._tag === "Failure") {
-      setError(gt("The browser request failed. Refresh before retrying."));
+      setError(gt`The browser request failed. Refresh before retrying.`);
     }
     lock.current = false;
     setBusy(false);
