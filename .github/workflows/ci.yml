@@ -1061,7 +1061,7 @@ jobs:
       CI_TIMING_JOB: Mobile Native Static Analysis
       CI_TIMING_BASELINE: ${{ needs.changes.outputs.timings }}
     if: ${{ !cancelled() && needs.changes.outputs.mobile_native != 'false' }}
-    runs-on: macos-15
+    runs-on: xcode-27
     timeout-minutes: 30
     steps:
       - name: Checkout
@@ -1074,6 +1074,8 @@ jobs:
             !/.repos/
             !/vendor/
           sparse-checkout-cone-mode: false
+
+      - uses: ./.github/actions/setup-ios-toolchain
 
       - name: Setup Vite+
         uses: ./.github/actions/setup-ci-deps

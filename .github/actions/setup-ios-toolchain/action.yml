@@ -1,0 +1,26 @@
+name: Select Sled iOS toolchain
+description: Use the release Xcode and verify both device and simulator SDKs before building.
+runs:
+  using: composite
+  steps:
+    - name: Select Xcode and verify iOS SDKs
+      shell: bash
+      run: |
+        config=config/sled-ios-toolchain.json
+        xcode=$(jq -er .xcode "$config")
+        sdk=$(jq -er .sdk "$config")
+        export DEVELOPER_DIR="/Applications/Xcode_${xcode}.app/Contents/Developer"
+        if [[ ! -d "$DEVELOPER_DIR" ]]; then
+          echo "::error::Xcode $xcode is missing from this runner"
+          exit 1
+        fi
+        xcodebuild -version
+        for platform in iphoneos iphonesimulator; do
+          actual=$(xcrun --sdk "$platform" --show-sdk-version)
+          echo "$platform $actual"
+          if [[ "$actual" != "$sdk" ]]; then
+            echo "::error::Expected $platform $sdk, found $actual"
+            exit 1
+          fi
+        done
+        echo "DEVELOPER_DIR=$DEVELOPER_DIR" >> "$GITHUB_ENV"

@@ -35,6 +35,7 @@ import tempfile
 from native_build_diagnostics import publish_progress, retain_errors
 
 ROOT = Path(__file__).resolve().parents[2]
+IOS_SDK = 'iphoneos' + json.loads((ROOT / 'config/sled-ios-toolchain.json').read_text())['sdk']
 REPO = 'SamoyedLabs/sled-code'
 PROJECT = '707658f3-e37c-410c-b0fd-74aadb09e855'
 CHANNEL = 'sled-private'
@@ -87,6 +88,9 @@ def decide(runtime, baseline):
     validate_baseline(baseline)
     if not re.fullmatch('[0-9a-f]{40}', runtime):
         raise ValueError('Expected calculated fingerprint runtime')
+    # Expo's fingerprint does not include the SDK used to compile the installed app.
+    if baseline.get('sdkName') != IOS_SDK:
+        return 'native'
     return 'ota' if runtime == baseline['runtimeVersion'] else 'native'
 
 
@@ -165,8 +169,8 @@ def evidence(directory, sha):
     if len(ipas) != 1:
         raise ValueError('Expected one retained IPA')
     ipa = verify(ipas[0])
-    if any(archive[k] != ipa[k] for k in ('build', 'version', 'runtimeVersion', 'bundleIdentifier', 'team')):
-        raise ValueError('Archive/IPA identity or runtime mismatch')
+    if any(archive[k] != ipa[k] for k in ('build', 'version', 'runtimeVersion', 'bundleIdentifier', 'team', 'sdkName')):
+        raise ValueError('Archive/IPA identity, runtime or SDK mismatch')
     status = json.loads((directory / 'status.json').read_text())
     if (not all(status.get(k) is True for k in ('archiveSucceeded', 'appStoreExportSucceeded', 'uploaded'))
             or status.get('build') != ipa['build'] or status.get('bundleIdentifier') != BUNDLE
@@ -351,6 +355,8 @@ def release():
                 archive_evidence = verify(native / 'T3CodeRemote.xcarchive')
                 ipa = next((native / 'export').glob('*.ipa'))
                 ipa_evidence = verify(ipa)
+                if archive_evidence['sdkName'] != IOS_SDK or ipa_evidence['sdkName'] != IOS_SDK:
+                    raise ValueError(f'Expected archive and IPA built with {IOS_SDK}, refusing upload')
                 if (archive_evidence['runtimeVersion'] != source_runtime
                         or ipa_evidence['runtimeVersion'] != source_runtime or runtime() != source_runtime):
                     raise ValueError('Generated source/archive/IPA runtime mismatch; refusing upload')
