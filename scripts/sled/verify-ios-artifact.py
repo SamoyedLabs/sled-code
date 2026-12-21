@@ -36,6 +36,7 @@ def verify(app, distribution):
     assert (app / 'Frameworks/LiveKitWebRTC.framework/LiveKitWebRTC').is_file(), 'Missing WebRTC binary'
     print(json.dumps({'bundleIdentifier': info['CFBundleIdentifier'], 'version': info['CFBundleShortVersionString'],
                       'build': info['CFBundleVersion'], 'team': profile['TeamIdentifier'][0],
+                      'sdkName': info['DTSDKName'],
                       'runtimeVersion': runtime, 'channel': 'sled-private', 'signatureVerified': True,
                       'appStoreProfile': distribution, 'embeddedJS': True, 'webRTC': True}, indent=2))
 

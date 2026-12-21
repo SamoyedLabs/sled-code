@@ -24,7 +24,7 @@ def baseline():
     return dict(bundleIdentifier=m.BUNDLE, team=m.TEAM, projectId=m.PROJECT, channel=m.CHANNEL,
                 signatureVerified=True, appStoreProfile=True, embeddedJS=True, webRTC=True,
                 uploaded=True, runtimeVersion='a' * 40, sourceSha='b' * 40,
-                ipaSha256='c' * 64, build='2', version='2.2.0')
+                ipaSha256='c' * 64, build='2', version='2.2.0', sdkName=m.IOS_SDK)
 
 
 class MobileReleaseTest(unittest.TestCase):
@@ -326,10 +326,15 @@ class MobileReleaseTest(unittest.TestCase):
 
     def test_native_change_requires_new_binary(self):
         self.assertEqual(m.decide('d' * 40, baseline()), 'native')
+        previous = baseline()
+        previous['sdkName'] = 'iphoneos26.2'
+        self.assertEqual(m.decide('a' * 40, previous), 'native')
+        del previous['sdkName']
+        self.assertEqual(m.decide('a' * 40, previous), 'native')
 
     def test_baseline_requires_all_verified_identity_fields(self):
         for key in baseline():
-            if key == 'version':
+            if key in ('version', 'sdkName'):
                 continue
             value = baseline()
             del value[key]

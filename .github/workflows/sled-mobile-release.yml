@@ -84,13 +84,12 @@ jobs:
     name: release (${{ needs.resolve.outputs.mode }})
     needs: resolve
     if: needs.resolve.outputs.sha != '' && contains(fromJSON('["ota","native"]'), needs.resolve.outputs.mode)
-    runs-on: ${{ needs.resolve.outputs.mode == 'ota' && 'ubuntu-24.04' || 'macos-15' }}
+    runs-on: ${{ needs.resolve.outputs.mode == 'ota' && 'ubuntu-24.04' || 'xcode-27' }}
     timeout-minutes: 90
     env:
       CI_SOURCE_SHA: ${{ needs.resolve.outputs.sha }}
       CI_TIMING_BASELINE: ${{ needs.resolve.outputs.timings }}
       CI_TIMING_JOB: release (${{ needs.resolve.outputs.mode }})
-      DEVELOPER_DIR: ${{ needs.resolve.outputs.mode == 'native' && '/Applications/Xcode_26.3.app/Contents/Developer' || '' }}
       APP_VARIANT: preview
       SLED_APPLE_TEAM_ID: ${{ vars.SLED_APPLE_TEAM_ID }}
       T3CODE_RELAY_URL: ${{ vars.T3CODE_RELAY_URL }}
@@ -106,6 +105,8 @@ jobs:
         with:
           ref: ${{ needs.resolve.outputs.sha }}
           persist-credentials: false
+      - uses: ./.github/actions/setup-ios-toolchain
+        if: needs.resolve.outputs.mode == 'native'
       - name: Select release cache directories
         run: |
           echo "SLED_METRO_CACHE_DIR=$RUNNER_TEMP/sled-mobile-metro" >> "$GITHUB_ENV"
