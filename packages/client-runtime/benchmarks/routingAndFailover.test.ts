@@ -38,9 +38,9 @@ function formatValue(value: number, unit: "ms" | "count"): string {
   return unit === "ms" ? `${value.toLocaleString("en-US")} ms` : value.toLocaleString("en-US");
 }
 
-function renderMarkdownReport(metrics: ReadonlyArray<RoutingBenchmarkMetric>): string {
+function checkMetrics(title: string, metrics: ReadonlyArray<RoutingBenchmarkMetric>) {
   const lines = [
-    "### Client multi-route failover, anti-flapping & connection hygiene",
+    `### Client routing — ${title}`,
     "",
     "| Metric | Observed | Ceiling | Headroom | Status |",
     "| --- | ---: | ---: | ---: | --- |",
@@ -54,8 +54,15 @@ function renderMarkdownReport(metrics: ReadonlyArray<RoutingBenchmarkMetric>): s
       `| ${m.label} | ${formatValue(m.observed, m.unit)} | ${formatValue(m.ceiling, m.unit)} | ${headroomText} | ${status} |`,
     );
   }
-  lines.push("");
-  return lines.join("\n");
+  process.stdout.write(`${lines.join("\n")}\n\n`);
+
+  const violations = metrics
+    .filter((m) => m.observed > m.ceiling)
+    .map(
+      (m) =>
+        `${m.id}: observed ${formatValue(m.observed, m.unit)} > ceiling ${formatValue(m.ceiling, m.unit)}`,
+    );
+  expect(violations).toEqual([]);
 }
 
 const countOpenSockets = (sockets: ReadonlyArray<FakeWebSocket>) =>
@@ -634,18 +641,10 @@ const measureColdStartRouteMemory = Effect.fn("routingBenchmark.coldStartRouteMe
 );
 
 describe("client multi-route failover, anti-flapping & connection hygiene benchmark", () => {
-  it.effect("measures routing failover, anti-flapping, resume, and disposal ceilings", () =>
+  it.effect("bounds failover time and open sockets across three routes", () =>
     Effect.gen(function* () {
       const tier3 = yield* measureThreeTierFailover();
-      const flappingDrops = yield* measureFlappingLanOver10m();
-      const refusedLanHttp = yield* measureRefusedLanProbesIn30m();
-      const silentDirectProbes = yield* measureSilentDirectProbesIn30m();
-      const relayRefused = yield* measureRelayRefusedDeadDirectAttempt();
-      const mobileResume = yield* measureMobileLongResumeDeadSocket();
-      const coldStart = yield* measureColdStartRouteMemory();
-      const disposal = yield* measureDisposalHygiene();
-
-      const metrics: ReadonlyArray<RoutingBenchmarkMetric> = [
+      checkMetrics("Three-tier failover", [
         {
           id: "failover-lan-to-tailnet-ms",
           label: "LAN -> Tailnet failover time on blackhole + network-changed",
@@ -667,6 +666,16 @@ describe("client multi-route failover, anti-flapping & connection hygiene benchm
           observed: tier3.maxOpenSockets,
           ceiling: ROUTING_CEILINGS["failover-open-sockets"],
         },
+      ]);
+    }),
+  );
+
+  it.effect("bounds LAN flapping and repeated probes during long relay sessions", () =>
+    Effect.gen(function* () {
+      const flappingDrops = yield* measureFlappingLanOver10m();
+      const refusedLanHttp = yield* measureRefusedLanProbesIn30m();
+      const silentDirectProbes = yield* measureSilentDirectProbesIn30m();
+      checkMetrics("Route stability", [
         {
           id: "flapping-lan-drops-in-10m",
           label: "Flapping LAN connect/drop cycles over 10m (with healthy Relay)",
@@ -688,6 +697,17 @@ describe("client multi-route failover, anti-flapping & connection hygiene benchm
           observed: silentDirectProbes,
           ceiling: ROUTING_CEILINGS["silent-lan-tailnet-http-probes-in-30m"],
         },
+      ]);
+    }),
+  );
+
+  it.effect("bounds outage recovery, resume, cold start, and disposal costs", () =>
+    Effect.gen(function* () {
+      const relayRefused = yield* measureRelayRefusedDeadDirectAttempt();
+      const mobileResume = yield* measureMobileLongResumeDeadSocket();
+      const coldStart = yield* measureColdStartRouteMemory();
+      const disposal = yield* measureDisposalHygiene();
+      checkMetrics("Recovery and connection lifecycle", [
         {
           id: "relay-refused-dead-direct-attempt-ms",
           label: "Outage attempt duration (silent LAN+Tailnet, Relay refused)",
@@ -744,17 +764,7 @@ describe("client multi-route failover, anti-flapping & connection hygiene benchm
           observed: disposal.idleRequestsIn5m,
           ceiling: ROUTING_CEILINGS["disposal-idle-requests-in-5m"],
         },
-      ];
-
-      process.stdout.write(`${renderMarkdownReport(metrics)}\n`);
-
-      const violations = metrics
-        .filter((m) => m.observed > m.ceiling)
-        .map(
-          (m) =>
-            `${m.id}: observed ${formatValue(m.observed, m.unit)} > ceiling ${formatValue(m.ceiling, m.unit)}`,
-        );
-      expect(violations).toEqual([]);
+      ]);
     }),
   );
 });
