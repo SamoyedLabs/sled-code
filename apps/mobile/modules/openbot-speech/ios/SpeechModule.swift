@@ -638,7 +638,7 @@ private final class SpeechPlayer: NSObject, AVAudioPlayerDelegate {
   }
 }
 
-public class SpeechModule: Module {
+public class OpenBotSpeechModule: Module {
   private let synthesis = DispatchQueue(label: "run.openbot.speech.synthesis", qos: .userInitiated)
   private var voice: SupertonicVoice?
   /// Only `recognitionQueue` reads and writes it.

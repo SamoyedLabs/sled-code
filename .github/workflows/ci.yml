@@ -817,6 +817,16 @@ jobs:
         id: dependencies
         uses: ./.github/actions/setup-ci-deps
 
+      - name: Check for ambiguous Swift classes in the Expo modules provider
+        if: matrix.project == 'unit'
+        working-directory: apps/mobile
+        shell: bash
+        run: |
+          vp exec expo-modules-autolinking resolve --platform apple --json |
+            jq -e '[.modules[] | .packageName as $package | .modules[] | {class, package: $package}]
+              | group_by(.class) | map(select(length > 1))
+              | if length == 0 then true else error("Duplicate Expo module classes: \(.)") end'
+
       - name: Test
         id: tests
         working-directory: apps/mobile
