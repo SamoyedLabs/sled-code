@@ -531,6 +531,7 @@ const resolvePrimaryStartConfig = Effect.fn("desktop.backendConfiguration.resolv
       readonly cliPath: Option.Option<string>;
       readonly shellEnvironmentPrepared: boolean;
       readonly bundledOpenbotExecutable?: string | undefined;
+      readonly bundledSimSlimExecutable?: string | undefined;
       readonly desktopAppUpdate: boolean;
     },
   ): Effect.fn.Return<
@@ -589,6 +590,9 @@ const resolvePrimaryStartConfig = Effect.fn("desktop.backendConfiguration.resolv
         T3_REMOTE_GUI_INSTANCE: guiInstance,
         ...(input.bundledOpenbotExecutable
           ? { T3CODE_BUNDLED_OPENBOT_EXECUTABLE: input.bundledOpenbotExecutable }
+          : {}),
+        ...(input.bundledSimSlimExecutable
+          ? { T3CODE_BUNDLED_SIMSLIM_EXECUTABLE: input.bundledSimSlimExecutable }
           : {}),
         [DESKTOP_HOST_SCOPE_ENV]: input.hostScope,
       },
@@ -926,12 +930,22 @@ export const make = Effect.gen(function* () {
       (yield* fileSystem.exists(bundledCandidate).pipe(Effect.orElseSucceed(() => false)))
         ? bundledCandidate
         : undefined;
+    const bundledSimSlimCandidate =
+      environment.isPackaged && environment.platform === "darwin"
+        ? environment.path.join(environment.resourcesPath, "simslim", "simslim")
+        : undefined;
+    const bundledSimSlimExecutable =
+      bundledSimSlimCandidate &&
+      (yield* fileSystem.exists(bundledSimSlimCandidate).pipe(Effect.orElseSucceed(() => false)))
+        ? bundledSimSlimCandidate
+        : undefined;
     return yield* resolvePrimaryStartConfig({
       ...shared,
       resourceMonitorPath,
       cliPath,
       shellEnvironmentPrepared,
       bundledOpenbotExecutable,
+      bundledSimSlimExecutable,
       desktopAppUpdate: yield* Ref.get(desktopState.canInstallUpdates),
     }).pipe(
       Effect.provideService(DesktopEnvironment.DesktopEnvironment, environment),

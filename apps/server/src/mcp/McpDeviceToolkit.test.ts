@@ -269,6 +269,9 @@ const defaultDeviceOverrides: Partial<DeviceService.DeviceService["Service"]> = 
     ),
   screenshot: () => Effect.succeed({ device, png }),
   close: () => Effect.void,
+  simSlimBinaryPath: Effect.succeed(
+    "/Applications/Sled Code.app/Contents/Resources/simslim/simslim",
+  ),
   // As for an Expo device, agent-device knows the device by a different id than T3.
   agentTarget: () =>
     Effect.succeed({
@@ -738,4 +741,44 @@ describe("device targeting across hosts", () => {
       }),
     ),
   );
+
+  it.effect("forwards fullServices on device_open and includes SimSlim guidance", () => {
+    const openedInputs: Array<{ readonly fullServices?: boolean }> = [];
+    return run(
+      [],
+      ({ call }) =>
+        Effect.gen(function* () {
+          const result = yield* call("device_open", {
+            hostId: "local",
+            deviceId: "UDID-1",
+            fullServices: true,
+          });
+          expect(result.isError).toBe(false);
+          expect(openedInputs).toEqual([{ fullServices: true }]);
+          const { quickStart } = result.structuredContent as { quickStart: string };
+          expect(quickStart).toContain("SimSlim");
+          expect(quickStart).toContain("fullServices: true");
+          expect(quickStart).toContain(
+            "'/Applications/Sled Code.app/Contents/Resources/simslim/simslim'",
+          );
+        }),
+      {
+        simSlimBinaryPath: Effect.succeed(
+          "/Applications/Sled Code.app/Contents/Resources/simslim/simslim",
+        ),
+        open: (input) => {
+          openedInputs.push(
+            input.fullServices === undefined ? {} : { fullServices: input.fullServices },
+          );
+          return Effect.succeed({
+            threadId: input.threadId,
+            hostId: input.hostId ?? "local",
+            deviceId: input.deviceId,
+            platform: input.platform,
+            openedAt: "2026-09-08T00:00:00.000Z",
+          });
+        },
+      },
+    );
+  });
 });

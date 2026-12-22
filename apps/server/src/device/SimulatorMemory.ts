@@ -15,9 +15,14 @@ export const makeSimulatorMemory = (options: {
   readonly run: DeviceHostReady["run"];
   readonly nodePath: string;
   readonly baseDir: string | null;
+  readonly bundledBinary?: string | undefined;
+  readonly awaitSettled?: ((deviceId: string) => Effect.Effect<void>) | undefined;
 }) =>
   Effect.fn("SimulatorMemory.prepare")(function* (deviceId: string, context?: DeviceOpenContext) {
     if (context?.reduceSimulatorMemory === undefined) return;
+    if (options.awaitSettled) {
+      yield* options.awaitSettled(deviceId);
+    }
     const result = yield* options.run(
       options.nodePath,
       [
@@ -27,6 +32,7 @@ export const makeSimulatorMemory = (options: {
           deviceId,
           enabled: context.reduceSimulatorMemory,
           ...(context.fullServices === undefined ? {} : { fullServices: context.fullServices }),
+          ...(options.bundledBinary === undefined ? {} : { bundledBinary: options.bundledBinary }),
         }),
       ],
       { timeoutMs: 1_300_000 },

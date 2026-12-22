@@ -12,6 +12,16 @@ T3 boots the device and shows its live stream in the Device panel. Follow its
 returned `quickStart`, using the exact `agentDevice.command` and all `targetArgs`
 on every operation. Use `device_screenshot` to inspect the screen.
 
+On Apple Silicon Macs, Sled Code runs **SimSlim** by default (disabling ~175
+background iOS simulator daemons to cut RAM ~4x while keeping `photos`, `store`/push,
+`web`/universal links, and `icloud` enabled). Keep reduced services for ordinary UI
+checks. Before testing features that depend on disabled services (Health,
+Calendar/Contacts/Reminders, Siri, Spotlight, Widgets, etc.), or when debugging a
+missing system daemon, call `device_open` with `fullServices: true` (and
+`fullServices: false` to re-slim), or inspect/enable specific categories with the
+SimSlim binary printed in `quickStart` (`status`, `doctor --requires`, `enable`,
+`measure`).
+
 If T3 device tools or the selected device are unavailable, report the blocker
 and stop verification. Do not install or switch to another automation system.
 

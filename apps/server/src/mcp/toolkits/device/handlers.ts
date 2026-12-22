@@ -49,6 +49,7 @@ function agentDeviceQuickStart(
     | { readonly kind: "simlock"; readonly installDirectory?: string }
     | undefined,
   platform: NodeJS.Platform,
+  simSlimBinary?: string | null,
 ): string {
   const executable = commandWord(command, platform);
   const target = targetArgs.map(shellWord).join(" ");
@@ -103,7 +104,11 @@ function agentDeviceQuickStart(
     host?.kind !== "eas" &&
     host?.kind !== "simlock"
       ? [
-          "Sled Code reduces simulator background services on supported Macs, keeping Photos, purchases, push, web links and iCloud enabled. Before testing Health, contacts/calendar, Siri, widgets or other disabled system features, call device_open for this same device with fullServices: true. To return to reduced services, use fullServices: false. Ordinary reopens preserve the choice. If restoring services reports a restart is required, Sled powers the simulator off: call device_open again with the same options, then test the actual app behavior; service flags alone do not prove it works.",
+          [
+            "SimSlim (built-in simulator memory reduction): Sled Code slims iOS simulators automatically on Apple Silicon Macs, cutting RAM ~4x by disabling ~175 background daemons while keeping `photos`, `store` (App Store/StoreKit/push), `web` (Safari/universal links), and `icloud` enabled (disabled categories include `health`, `pim` [Mail/Calendar/Contacts/Reminders], `siri`, `widgets`, `search`, `family`, `apps`, `messaging`, `connectivity`, `telemetry`, `mdm`, `other`).",
+            "Before testing Health, contacts/calendar, Siri, Spotlight, widgets, or other disabled system features, call `device_open` for this same device with `fullServices: true` (`fullServices: false` returns to reduced services; ordinary reopens preserve the choice). If restoring services reports a restart is required, Sled powers the simulator off: call `device_open` again with the same options, then test the actual app behavior; service flags alone do not prove it works.",
+            `For live debugging or toggling individual categories without restoring everything, use ${simSlimBinary ? commandWord(simSlimBinary, platform) : "`simslim`"}: \`status ${device.id}\`, \`doctor ${device.id} --requires <features>\`, \`enable ${device.id} <category-or-label>\` (e.g. \`health\`, \`pim\`, \`widgets\`, \`siri\`, \`search\`), \`disable ${device.id} <category>\`, \`measure ${device.id}\`.`,
+          ].join(" "),
         ]
       : []),
     platformNotes,
@@ -356,6 +361,7 @@ const handlers = {
             hostId: target.hostId,
             deviceId: target.id,
             platform: target.platform,
+            ...(input.fullServices === undefined ? {} : { fullServices: input.fullServices }),
           },
           { workspaceRoot: yield* threadWorkspaceRoot(scope.thread.threadId) },
         )
@@ -397,6 +403,8 @@ const handlers = {
         });
       }
       const command = launcher.value;
+      const simSlimBinary =
+        device.hostId === LOCAL_DEVICE_HOST_ID ? yield* devices.simSlimBinaryPath : null;
       return {
         device,
         agentDevice: { command, targetArgs, session: agent.session },
@@ -421,6 +429,7 @@ const handlers = {
                 ? { kind: "eas" }
                 : undefined,
             yield* HostProcess.Platform,
+            simSlimBinary,
           ),
         ].join("\n"),
       };

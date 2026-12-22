@@ -41,6 +41,7 @@ import * as ProcessRunner from "../processRunner.ts";
 import { releaseAgentDeviceSession } from "./AgentDeviceTarget.ts";
 import * as DeviceHost from "./DeviceHost.ts";
 import { makeSimulatorMemory } from "./SimulatorMemory.ts";
+import { BUNDLED_SIMSLIM_ENV, SimulatorMemoryWatcher } from "./SimulatorMemoryWatcher.ts";
 import { makeDeviceHubOperations } from "./DeviceHubOperations.ts";
 import { deviceHubNodeArgs } from "./deviceHubNodeArgs.ts";
 import {
@@ -279,6 +280,8 @@ export const make = Effect.fn("LocalDeviceHost.make")(function* () {
   const environment = yield* HostProcess.Environment;
   const workingDirectory = yield* HostProcess.WorkingDirectory;
   const hostPlatform = yield* HostProcess.Platform;
+  const simSlimWatcher = yield* SimulatorMemoryWatcher;
+  const bundledSimSlim = environment[BUNDLED_SIMSLIM_ENV]?.trim() || undefined;
   // Resolved per use: the desktop shell snapshot can select another SDK after the host exists.
   const currentSdk = androidSdk.pipe(
     Effect.provideService(FileSystem.FileSystem, fs),
@@ -982,6 +985,8 @@ export const make = Effect.fn("LocalDeviceHost.make")(function* () {
         run,
         nodePath: running.hub.nodePath,
         baseDir: config.baseDir,
+        bundledBinary: bundledSimSlim,
+        awaitSettled: simSlimWatcher.awaitSettled,
       }),
       token: running.hub.token,
       http: httpClient,
