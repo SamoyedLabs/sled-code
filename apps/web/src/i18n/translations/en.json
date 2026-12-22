@@ -37,7 +37,7 @@
   "ee9ff58cbf4e181d": "This project's Claude settings turn auto mode off.",
   "4066a6fa46581d96": "Claude's settings turn auto mode off.",
   "38a44e5419e8155a": [["organization"], "'s policy does not allow connecting from other devices."],
-  "9f63780fba436eaf": [["organization"], "'s policy does not allow T3 Connect."],
+  "094ad51250b66bbc": [["organization"], "'s policy does not allow Sled Connect."],
   "ce3cd163937e0408": [["organization"], "'s policy does not allow webhook tasks."],
   "dd55ffa14363ed2b": [["organization"], "'s policy does not allow importing browser cookies."],
   "dd955cc248d3f3c2": [
@@ -48,12 +48,12 @@
     ["organization"],
     "'s policy does not allow project worktree layout commands."
   ],
-  "b13dfb8a465528df": [
+  "e12dffd9963fa1a0": [
     "Prepare context while the agent works with ",
     ["providers"],
     ". For ",
     ["openCode"],
-    ", changes apply the next time T3 Code starts the server. In Codex tests, pauses fell from 7–8 seconds to about 20 ms. Codex requires remote compaction v2 and applies changes on the next turn."
+    ", changes apply the next time Sled Code starts the server. In Codex tests, pauses fell from 7–8 seconds to about 20 ms. Codex requires remote compaction v2 and applies changes on the next turn."
   ],
   "5d32a2f2dc3fa825": "Use default",
   "9166fb07e13f1ba7": "When you return",
@@ -62,7 +62,7 @@
   "173fdc5b4643db9d": "Not installed on this machine.",
   "844111bf06abda7b": "Needs Keychain access to read its cookies.",
   "5200d1e06ba2b6af": "No encryption key in your Keychain. Sign in to that browser once, then retry.",
-  "5ca851d41763ed6e": "Give T3 Code Full Disk Access in System Settings → Privacy & Security, then retry.",
+  "f07e6600bed8f762": "Give Sled Code Full Disk Access in System Settings → Privacy & Security, then retry.",
   "0014fd338f658c7e": "Quit the browser first so its cookie database can be read.",
   "a9c9b92f663fa340": "Importing from this browser isn't possible on this platform.",
   "d8429a8868b599d8": "The system keyring could not be accessed. Make sure your desktop keyring is running and unlocked, then retry.",
@@ -210,12 +210,6 @@
   "883d489d2c10e9c0": ["Accepted for ", ["machine"]],
   "9438f05ee269d191": "Declined",
   "d507ee6caf81d7fd": "Closed",
-  "127f416f5b8ac336": "macOS can include local agents and their tools in T3 Code’s memory total.",
-  "0720c6a62e83b5b4": [
-    "Local agents and their tools use about ",
-    ["usage"],
-    ". macOS can include this in T3 Code’s memory total."
-  ],
   "cd1f04ec5213bc69": ["closed this as ", ["reason"]],
   "37e7b53aa3d58048": "closed this",
   "1dde5015333c008e": "reopened this",
@@ -2755,6 +2749,11 @@
     ["host"],
     ", then retry."
   ],
+  "22558f9a0fa64552": [
+    "This device's session on ",
+    ["host"],
+    " expired. Retry, or sign out of Sled Connect and sign in again."
+  ],
   "e3f82d69d5f4af68": "If it keeps failing, copy the diagnostics and report it.",
   "1ef38a7374a6dcfb": ["Make sure ", ["host"], " is awake and Sled Code is running on it."],
   "39eb7a38b5f05efa": [
@@ -2775,6 +2774,11 @@
   "418c915eb4d104c4": "A VPN, firewall, or ad blocker on this device can block Sled Connect.",
   "78e71c35396e1200": "A VPN, firewall, or DNS filter on this device can block the tunnel.",
   "1a91e028fcc66d25": "Try another network, or add a direct route such as a Tailscale address.",
+  "0fc54d1fd7d42257": [
+    "This device's sign-in to ",
+    ["host"],
+    " does not grant the required access. Retry, or sign out of Sled Connect and sign in again."
+  ],
   "a13e24621d73dee1": [
     "This device's sign-in to ",
     ["host"],
@@ -2800,8 +2804,8 @@
   "1a0b465bc6ae14a6": [["host"], " did not answer on any saved route."],
   "f5ab5f07f6647836": ["Connection profile ", ["connectionId"], " is unavailable."],
   "1b71a62f4551088c": ["Connection credential ", ["connectionId"], " is unavailable."],
-  "14c3786a3f156c23": [
-    "This address now runs a different T3 Code install (",
+  "bb346fc1e298b565": [
+    "This address now runs a different Sled Code install (",
     ["actual"],
     ", not ",
     ["expected"],
@@ -2835,6 +2839,7 @@
     ["host"],
     ", a different machine. Add it as its own environment instead."
   ],
+  "3b67a08f09c9c44c": "Only an address Sled Connect found can be paired directly.",
   "9e0bfb0117e752dd": "The environment URL is invalid.",
   "78b74c9039fcde9a": "Only saved bearer environments can be edited.",
   "3aebd53b885b54da": "The saved bearer credential is unavailable.",
@@ -2976,7 +2981,7 @@
   "95690dfe04bff138": ["Relay encountered an internal error (", ["reason"], ")."],
   "451052f59781a678": "Relay timed out before it finished the request (HTTP 504). Try again in a few minutes. If it keeps failing, copy the trace ID when you report it.",
   "cd1b7f7fe4209f60": ["Relay returned an unexpected HTTP ", ["status"], "."],
-  "9aaa21da01497d8d": "Offline for a while, so its T3 Connect tunnel was removed. Start T3 Code on that computer and update it to the latest version to reconnect.",
+  "ade4afff96312155": "Offline for a while, so its Sled Connect tunnel was removed. Start Sled Code on that computer and update it to the latest version to reconnect.",
   "2047a3b7ca77f365": "Could not load relay DPoP proof key.",
   "9516251633488486": "Relay DPoP access token exchange timed out.",
   "1860144bdea16f13": "Relay environment listing timed out.",
@@ -3030,9 +3035,10 @@
   "9a28d7d7d0b709ea": "Could not obtain the Sled Connect session token.",
   "a99cf875c25df9fd": "Timed out obtaining the Sled Connect session token.",
   "8d9ff376d68a53e0": "The Sled Connect session token is unavailable.",
-  "5dcd1920bf4390e5": "Sign in to T3 Connect before deregistering an environment.",
-  "90eecee7de5a621f": "Sign in to T3 Connect before linking T3 Chat.",
-  "165d0f587b040a74": "Sign in to T3 Connect before unlinking T3 Chat.",
+  "b53c4f283309e52d": "Sign in to Sled Connect before deregistering an environment.",
+  "68555a927ac0ed9b": "Sign in to Sled Connect before linking T3 Chat.",
+  "52b7b56731be0426": "Sign in to Sled Connect before unlinking T3 Chat.",
+  "0962b44f264ae0fb": "Sign in to Sled Connect before adding or rejecting a machine.",
   "3d04fa76db44a4c8": ["This connection requires ", ["scope"], "."],
   "849d98121b8e81c5": [["host"], " is not connected."],
   "0521142bfed308ba": [
@@ -3085,7 +3091,7 @@
   ],
   "5906e2d9c2a37c35": ["'", ["name"], "' exceeds the ", ["size"], " attachment limit."],
   "b4761d662bed1fc9": "Cannot fork from the last response.",
-  "7a852a806bf97a90": "Could not reach that environment through T3 Connect with this account.",
+  "a2dec22afeb95f12": "Could not reach that environment through Sled Connect with this account.",
   "2cab5cc58b8bf952": "Device tool versions have not been checked.",
   "faf9a54c3da0cfa0": "Device hub",
   "dd60f32ec278b01d": "Agent tools",
@@ -3415,7 +3421,7 @@
     "."
   ],
   "bea831d808c58a30": "Server update failed:",
-  "806f44c2bf6a1aa6": "T3 Code tools",
+  "b1769c6cbd9def8f": "Sled Code tools",
   "4794fd5ae2302a97": [["count"], " always allowed"],
   "7d58eea9b7b3617b": "Could not synchronize environment data.",
   "1f18ce565b54190e": [
@@ -6194,7 +6200,7 @@
     ["port"],
     " runs on another machine, and port forwarding isn't available for it right now."
   ],
-  "fe1dd442722d35a9": "Could not read T3 Connect link state.",
+  "8d471489322941c1": "Could not read Sled Connect link state.",
   "1bd3d2043eeca3bf": "Could not open DPoP key storage.",
   "2921b05cd53a6a10": "Could not read DPoP key.",
   "5794512fbf5eb6cb": "Could not write DPoP key.",
@@ -6225,21 +6231,21 @@
   "81f6e90eef5f263d": ["Could not reach the environment: ", ["detail"]],
   "6c350cb3d31f0b1f": "Could not read environment cloud link state.",
   "e7ed649228ac3e85": ["Could not read environment cloud link state: ", ["detail"]],
-  "f99a177868fc0817": "Could not check T3 Connect.",
-  "06a651fec1e45057": ["Could not check T3 Connect: ", ["detail"]],
+  "e8b9b06c71f52453": "Could not check Sled Connect.",
+  "96ccee2d45dc0219": ["Could not check Sled Connect: ", ["detail"]],
   "b2c710b504122c28": "Could not update environment cloud preferences.",
   "8a14edbbeff4ced8": ["Could not update environment cloud preferences: ", ["detail"]],
   "fdbd1c065b321168": "Could not unlink the environment from cloud.",
   "c95c7a4b64686703": ["Could not unlink the environment from cloud: ", ["detail"]],
-  "df6ab8940d546eec": "Disconnected locally, but T3 Connect did not confirm it removed this environment",
+  "389bf174c43df9f3": "Disconnected locally, but Sled Connect did not confirm it removed this environment",
   "8644905e6409f91f": [["url"], " failed"],
   "f8df23da823ee450": "Could not obtain environment link proof.",
   "0bb9f236205a2fd7": ["Could not obtain environment link proof: ", ["detail"]],
   "e2899c8054fbb173": "Could not configure environment relay access.",
   "c378c8beacc25fb8": ["Could not configure environment relay access: ", ["detail"]],
-  "e8ff40bafb2c5f3f": "T3 Connect timed out. Try again.",
-  "a5caf3bdb8b7f889": "Could not reach T3 Connect. Check your network.",
-  "f8dffda1d3226be0": "T3 Connect is unavailable. Try again.",
+  "8d29bcd929ef8fa6": "Sled Connect timed out. Try again.",
+  "15b9f4f5f242a182": "Could not reach Sled Connect. Check your network.",
+  "f5b82e7ae9d7b0a8": "Sled Connect is unavailable. Try again.",
   "68d2cc9a3260ac52": "Could not update Sled Connect access.",
   "385a9f8ad88f5675": [["message"], " Trace ID: ", ["traceId"]],
   "3d55af1ab263a419": "Could not update Sled Connect",
@@ -6247,8 +6253,9 @@
   "a5f88f29cfa6eec8": "Choose an environment first.",
   "a80261a5aaa8ddc6": "This connection needs permission to view and manage Sled Connect settings.",
   "69342b9ae3668316": "Wait until the current Sled Connect settings can be read.",
-  "835eef455a42162d": "Disconnected here, but T3 Connect still lists it. Remove it in Account.",
+  "5008fd0255d85005": "Disconnected here, but Sled Connect still lists it. Remove it in Account.",
   "33ba2341cae3c44d": "Sign in to Sled Connect before enabling this.",
+  "011073f7b91ded75": "This connection needs the relay configuration permission to configure Sled Connect.",
   "36d30c17a8318d98": "This connection needs the relay configuration permission to configure T3 Connect.",
   "4dab407e4b5bb516": "Choose a folder on the other machine.",
   "36ece9a6a959f73c": "Could not start the clone.",
@@ -11816,7 +11823,7 @@
     },
     ", then select Refresh."
   ],
-  "cf09d31e268af127": "Retry T3 Connect",
+  "f3225a2b53b69550": "Retry Sled Connect",
   "6fa695d3a822bb9e": "Sign in to T3 Connect",
   "e6c774f715d65012": "Link date unavailable",
   "94faa9bf76c95da8": ["Linked ", ["date"]],
@@ -11881,13 +11888,13 @@
   "c00679ae9f8613a1": "This environment is available to your other devices through Sled Connect.",
   "383fb443fa6bb964": "This environment publishes agent activity to your mobile clients.",
   "766b23b12794c392": "Set up Sled Connect",
-  "0dfb79192e603a95": "Set up T3 Connect",
   "087be4f220cd9c0d": "Enabling…",
   "f60a8d6d329437a6": "Publish this environment",
   "726a016e0ee7bb24": "Make this environment available to your other devices through Sled Connect.",
   "33a5b339776a29de": "Publish agent activity",
   "61b9f342dda10bd9": "Send activity from this environment to your mobile clients for push notifications and Live Activities.",
   "597e777d938cc3f1": "Require approval for new devices",
+  "6d8cd8601abc2637": "Devices that sign in to your Sled Connect account wait until someone already connected here approves them.",
   "24cb12984b89efcc": "Devices that sign in to your T3 Connect account wait until someone already connected here approves them.",
   "830c0d59f168e295": "Mesh your devices together. Publish this environment and connect the rest, all in one place.",
   "caaf2ca5395728f5": "Don't show this again",
@@ -13201,9 +13208,9 @@
   ],
   "7f07dbeb56cf7789": ["Could not check projects again. ", ["error"]],
   "37594e7aadec2c39": "Phone",
-  "a561dea696a57dbd": "T3 Code app for iPhone and Android",
-  "d555ef79e7e50037": "Check T3 Connect",
-  "13cf23e550bff7c3": "T3 Connect is on, but the app cannot reach this computer.",
+  "44675aa6067ce139": "Sled Code app for iPhone and Android",
+  "f5c814806ed85772": "Check Sled Connect",
+  "4368f3eae1751ca0": "Sled Connect is on, but the app cannot reach this computer.",
   "2a87380f9cfca8b4": "Signed in. Share this computer so the app can reach it.",
   "cbd74fb932556cd7": "Review the command, then press Enter to run it.",
   "e0d076c5eb27f9e9": "Could not open the setup terminal.",
@@ -13251,9 +13258,8 @@
   ],
   "e91952ce5869d80c": "now",
   "216ab7514aea1d61": "Start without an agent",
-  "3ea437f214bc0c1d": "Back",
-  "b089e0792d542bed": [
-    "T3 Code collects pseudonymous product usage data to improve the app. To opt out, see the",
+  "9365de02f8ccf1aa": [
+    "Sled Code collects pseudonymous product usage data to improve the app. To opt out, see the",
     " ",
     {
       "t": "a",
@@ -13262,6 +13268,7 @@
     },
     "."
   ],
+  "3ea437f214bc0c1d": "Back",
   "b33f35083757b42c": [
     "See the",
     " ",
@@ -13285,8 +13292,8 @@
   "41c978af6006ea19": "More agents in the ACP Registry",
   "2e2db5059c528f47": "Browse",
   "53d6f3510e1d2505": "Bring in your projects",
-  "01c6bbc1f4d6794d": [
-    "T3 Code can read your ",
+  "55bd5ca8ac09d813": [
+    "Sled Code can read your ",
     {
       "i": 1,
       "v": "v"
@@ -13311,12 +13318,13 @@
     },
     " history"
   ],
-  "0070a15f6b693068": "Use T3 Code on your phone",
+  "afae777a6cfe78dd": "Use Sled Code on your phone",
   "37c66042ce1906da": "Scan with your phone to get the app.",
-  "1b4364ef89b07f35": "Could not check T3 Connect.",
+  "105b053815d6505d": "Checking Sled Connect…",
+  "511778ee068da2ef": "Could not check Sled Connect.",
   "7b10d40dd15938e5": "Your phone can reach this computer. Sign in to the app with the same account.",
-  "8330812e7b81f020": "T3 Connect is on for this computer. Sign in to the app with the same account.",
-  "b625d6ba3be34a56": "Sign in to T3 Connect here, then in the app with the same account.",
+  "43f0583d93098300": "Sled Connect is on for this computer. Sign in to the app with the same account.",
+  "2391a0750128c09e": "Sign in to Sled Connect here, then in the app with the same account.",
   "fc05a3512bf05489": "Checking…",
   "8ea6b18a95b11d41": [
     "Run",
@@ -18541,6 +18549,7 @@
   "5970e844f127f37f": "Remove downloaded runtime",
   "b539d9ac22f1d10e": "Retry setup status",
   "47707c446d5d4f6b": "Skip for now",
+  "ca302da4fb6e6f39": "Welcome to Sled Code",
   "b745d481a18e6108": "Off",
   "66767f7dc1521327": "Read PRs",
   "37db37a785bc7fb1": "Read and act",
@@ -20122,7 +20131,6 @@
   "2cc1ee6977e4b43a": "Approve the app on GitHub to finish signing in.",
   "7979a498bb621ce5": "A far higher GitHub API rate limit than a personal token or gh login.",
   "f3884f4e29e50718": "Sign in with GitHub",
-  "edf393ff951b533a": "Welcome to T3 Code",
   "f932a5c20cca3fa7": "Sign in below for the best experience",
   "4ce0ed431793c08c": "Sign in with Google",
   "ac1c9d60f51adb0b": "Sign in with email",
@@ -21766,12 +21774,18 @@
   "20de429f218cecde": [["name"], " is overloaded"],
   "cc68f10e6c5a1150": "Agents keep waiting while the system frees up memory, so they may stop responding. Stopping the largest agent helps the rest.",
   "86bfd4007360f1b2": "Agents fail once the disk is full. Remove worktrees you no longer need.",
-  "54088d2b7b56b87b": [
+  "3a8c9ab324b5d6a1": [
     ["free"],
-    " left where T3 Code keeps its data and worktrees. Agents fail once it is full. Remove worktrees you no longer need."
+    " left where Sled Code keeps its data and worktrees. Agents fail once it is full. Remove worktrees you no longer need."
   ],
   "a2ef71d438eccb33": "Some tasks are waiting for a free CPU.",
   "17fa2f20e4ca5c3f": "Some tasks are waiting for disk reads or writes.",
+  "9a34a67a93cacf5e": "macOS can include local agents and their tools in Sled Code’s memory total.",
+  "4dfe829d4b56b4a1": [
+    "Local agents and their tools use about ",
+    ["usage"],
+    ". macOS can include this in Sled Code’s memory total."
+  ],
   "3bcac46e6636e88c": [
     [
       "count",
@@ -23338,14 +23352,13 @@
   "d94081fe7365f85b": "Could not add the machine:",
   "a91876ba6f77c9da": "Could not reject the machine.",
   "9d4f6d521e23b390": "Could not reject the machine:",
-  "92ec6fee3f2afee1": "Sign in to T3 Connect before adding or rejecting a machine.",
   "16bad60e3a4ae14c": "Sign in to Sled Connect before loading relay data.",
   "c3ef5104c834fee0": "Could not load Sled Connect data.",
   "f86e7e678621647e": "Could not add machine",
   "8b883c038d6b98a6": "Could not reject machine",
   "d87189f4efe88d9a": "Try again in a moment.",
   "cd54512f1e4f9f95": "Machines waiting to join",
-  "d0f0ffdbc8828415": [
+  "5806b2cc03671c3c": [
     "Reported: ",
     {
       "i": 1,
@@ -23356,7 +23369,7 @@
       "i": 2,
       "v": "v"
     },
-    ", T3 Code",
+    ", Sled Code",
     " ",
     {
       "i": 3,
@@ -23406,19 +23419,14 @@
   "b71568956ab7ff02": ["Pin ", ["label"]],
   "4b3c32488aeb6888": ["This device's session on ", ["host"], " expired"],
   "4f999b756625e3c9": ["This device's access to ", ["host"], " was revoked"],
-  "2c0262f6931c8c4d": ["T3 Code on ", ["host"], " did not receive this device's sign-in"],
-  "96b19540d3b0d48b": "T3 Connect rejected this device's sign-in proof",
-  "133b5b6c6db541b9": ["T3 Code on ", ["host"], " rejected this device's sign-in proof"],
+  "ae5fee43af5c1c91": ["Sled Code on ", ["host"], " did not receive this device's sign-in"],
+  "55a513389be337fd": "Sled Connect rejected this device's sign-in proof",
+  "540e466fdd14d597": ["Sled Code on ", ["host"], " rejected this device's sign-in proof"],
   "2f7e10a4563a0a2a": [["host"], " is not linked to your Sled Connect account"],
   "a4ff1fecff1ce85a": "Sled Connect returned an error",
   "99764ff16fb386f2": ["This device does not have permission to access ", ["host"]],
   "a076147bbf2c760d": ["Sled Code on ", ["host"], " did not accept this device"],
   "5988f875ffdca398": ["Sled Code on ", ["host"], " did not answer"],
-  "f121312ffb55e385": [
-    "This device's session on ",
-    ["host"],
-    " expired. Retry, or sign out of T3 Connect and sign in again."
-  ],
   "296de0abdaad2844": [
     "This device's session on ",
     ["host"],
@@ -23440,6 +23448,7 @@
     ["host"],
     "."
   ],
+  "b097168e9b2fa4b2": "Retry. If it keeps failing, sign out of Sled Connect and sign in again.",
   "16c7db717f07a9cc": [
     "Check whether a reverse proxy in front of ",
     ["host"],
@@ -23447,7 +23456,6 @@
     ["host"],
     "."
   ],
-  "2e7dc4607c528a79": "Retry. If it keeps failing, sign out of T3 Connect and sign in again.",
   "f6b8265f592c9ff9": [
     "Retry. If it keeps failing, check any proxy between this device and ",
     ["host"],
@@ -23461,11 +23469,6 @@
   ],
   "9e3da2cb6a876dec": "Wait a minute. Sled Code retries on its own.",
   "4783ac3724bd15ae": "Wait a few minutes. Sled Code retries on its own.",
-  "cfce15ec99663778": [
-    "This device's sign-in to ",
-    ["host"],
-    " does not grant the required access. Retry, or sign out of T3 Connect and sign in again."
-  ],
   "be9c037310085460": [
     "This device's sign-in to ",
     ["host"],
@@ -23473,10 +23476,10 @@
     ["host"],
     " that grants the needed permissions."
   ],
-  "a424fe10a4cfed9d": [
-    "T3 Code on ",
+  "4fb97fa01ab76797": [
+    "Sled Code on ",
     ["host"],
-    " did not accept this device's sign-in. Retry, or sign out of T3 Connect and sign in again."
+    " did not accept this device's sign-in. Retry, or sign out of Sled Connect and sign in again."
   ],
   "57b997ea239b01eb": "The environment did not receive credentials for this request.",
   "4e35f20768655e8d": "The environment session has expired.",
@@ -23686,16 +23689,15 @@
   "e7099a2abf7a2773": "tts text to speech speak read aloud Grok OpenRouter ElevenLabs voice playback",
   "9cbfb8fc9be6b579": ["Watching pull requests ", ["references"]],
   "8aa9ad39cfb09049": "Relay is limiting agent activity updates from this environment.",
-  "a00650204a67f954": "Only an address T3 Connect found can be paired directly.",
   "3706b4712aa54731": "Connect to this environment before pairing directly.",
-  "19ec7f443ee94399": "Update T3 Code on this environment to pair directly.",
+  "94913e5ef67e4695": "Connect to this environment through Sled Connect before pairing directly.",
+  "41d87efdfad8ebfb": "Update Sled Code on this environment to pair directly.",
   "2f27f3ecb9bf8c15": ["The environment could not issue a pairing code: ", ["cause"]],
   "fdf05ae83a79abfe": "This environment is no longer saved.",
   "515cd49a93147b17": "This device could not sign the pairing request.",
+  "663d6b598745e2ed": "You signed out of Sled Connect while pairing.",
   "1ed563e1ec14a8ef": "Pair this address so it keeps working without T3 Connect. The host lists this device under Sharing & access.",
   "621b9cb6cfa5b290": "Pair directly",
-  "4d46008614db6682": "Connect to this environment through T3 Connect before pairing directly.",
-  "392aee0f679754d8": "You signed out of T3 Connect while pairing.",
   "7277ba8fdbec9bf4": "paired directly",
   "cae9a2562d292fb2": "Removed when you sign out of T3 Connect or switch accounts.",
   "d26940b4c84bc412": "Could not pair directly",
@@ -23816,8 +23818,8 @@
   "36f90da0385c22bf": ["Connecting to ", ["target"], "…"],
   "a225a064cdcfc41a": [["target"], " has not approved this device yet."],
   "9a0dec0467a9d35e": ["Could not connect to ", ["target"], "."],
-  "308d0f4d21435be5": [["target"], " is not online in T3 Code."],
-  "8b02d3cdb4d6ac64": "Start T3 Code there, then reconnect to link without a pairing code.",
+  "713c88e3ac4cbddf": [["target"], " is not online in Sled Code."],
+  "7a34d58dae2f21a6": "Start Sled Code there, then reconnect to link without a pairing code.",
   "fa895ba7c209a3e5": [
     "Your session on ",
     {

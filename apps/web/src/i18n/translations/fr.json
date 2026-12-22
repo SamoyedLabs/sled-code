@@ -44,7 +44,7 @@
     ["organization"],
     " n’autorise pas la connexion depuis d’autres appareils."
   ],
-  "9f63780fba436eaf": ["La politique de ", ["organization"], " n’autorise pas T3 Connect."],
+  "094ad51250b66bbc": ["La politique de ", ["organization"], " n’autorise pas Sled Connect."],
   "ce3cd163937e0408": ["La politique de ", ["organization"], " n’autorise pas les tâches webhook."],
   "dd55ffa14363ed2b": [
     "La politique de ",
@@ -61,12 +61,12 @@
     ["organization"],
     " n’autorise pas les commandes de disposition des worktrees des projets."
   ],
-  "b13dfb8a465528df": [
+  "e12dffd9963fa1a0": [
     "Prépare le contexte pendant que l’agent travaille avec ",
     ["providers"],
     ". Pour ",
     ["openCode"],
-    ", les changements prennent effet au prochain démarrage du serveur par T3 Code. Lors des tests avec Codex, les pauses sont passées de 7 à 8 secondes à environ 20 ms. Codex nécessite la compaction à distance v2 et applique les changements au tour suivant."
+    ", les changements prennent effet au prochain démarrage du serveur par Sled Code. Lors des tests avec Codex, les pauses sont passées de 7 à 8 secondes à environ 20 ms. Codex nécessite la compaction à distance v2 et applique les changements au tour suivant."
   ],
   "5d32a2f2dc3fa825": "Utiliser la valeur par défaut",
   "9166fb07e13f1ba7": "À votre retour",
@@ -75,7 +75,7 @@
   "173fdc5b4643db9d": "Non installé sur cette machine.",
   "844111bf06abda7b": "Nécessite l’accès au Trousseau pour lire ses cookies.",
   "5200d1e06ba2b6af": "Aucune clé de chiffrement dans votre Trousseau. Connectez-vous une fois à ce navigateur, puis réessayez.",
-  "5ca851d41763ed6e": "Accordez à T3 Code l’accès complet au disque dans Réglages Système → Confidentialité et sécurité, puis réessayez.",
+  "f07e6600bed8f762": "Accordez à Sled Code l’accès complet au disque dans Réglages Système → Confidentialité et sécurité, puis réessayez.",
   "0014fd338f658c7e": "Quittez d’abord le navigateur pour que sa base de cookies puisse être lue.",
   "a9c9b92f663fa340": "L’import depuis ce navigateur n’est pas possible sur cette plateforme.",
   "d8429a8868b599d8": "Impossible d’accéder au trousseau du système. Vérifiez que le trousseau de votre bureau est lancé et déverrouillé, puis réessayez.",
@@ -229,12 +229,6 @@
   "883d489d2c10e9c0": ["Accepté pour ", ["machine"]],
   "9438f05ee269d191": "Refusé",
   "d507ee6caf81d7fd": "Fermé",
-  "127f416f5b8ac336": "macOS peut inclure la mémoire des agents locaux et de leurs outils dans le total de T3 Code.",
-  "0720c6a62e83b5b4": [
-    "Les agents locaux et leurs outils utilisent environ ",
-    ["usage"],
-    ". macOS peut inclure cette mémoire dans le total de T3 Code."
-  ],
   "cd1f04ec5213bc69": ["a fermé ce ticket comme ", ["reason"]],
   "37e7b53aa3d58048": "a fermé ce ticket",
   "1dde5015333c008e": "a rouvert ce ticket",
@@ -2806,6 +2800,11 @@
     ["host"],
     ", puis réessayez."
   ],
+  "22558f9a0fa64552": [
+    "La session de cet appareil sur ",
+    ["host"],
+    " a expiré. Réessayez, ou déconnectez-vous de Sled Connect puis reconnectez-vous."
+  ],
   "e3f82d69d5f4af68": "Si l’échec persiste, copiez les diagnostics et signalez-le.",
   "1ef38a7374a6dcfb": ["Vérifiez que ", ["host"], " est allumé et que Sled Code y est lancé."],
   "39eb7a38b5f05efa": [
@@ -2826,6 +2825,11 @@
   "418c915eb4d104c4": "Un VPN, un pare-feu ou un bloqueur de publicités sur cet appareil peut bloquer Sled Connect.",
   "78e71c35396e1200": "Un VPN, un pare-feu ou un filtre DNS sur cet appareil peut bloquer le tunnel.",
   "1a91e028fcc66d25": "Essayez un autre réseau, ou ajoutez une route directe comme une adresse Tailscale.",
+  "0fc54d1fd7d42257": [
+    "La connexion de cet appareil à ",
+    ["host"],
+    " n’accorde pas l’accès requis. Réessayez, ou déconnectez-vous de Sled Connect puis reconnectez-vous."
+  ],
   "a13e24621d73dee1": [
     "La connexion de cet appareil à ",
     ["host"],
@@ -2855,8 +2859,8 @@
     ["connectionId"],
     " ne sont pas disponibles."
   ],
-  "14c3786a3f156c23": [
-    "Cette adresse exécute désormais une autre installation de T3 Code (",
+  "bb346fc1e298b565": [
+    "Cette adresse exécute désormais une autre installation de Sled Code (",
     ["actual"],
     ", et non ",
     ["expected"],
@@ -2890,6 +2894,7 @@
     ["host"],
     ", une autre machine. Ajoutez-la plutôt comme environnement distinct."
   ],
+  "3b67a08f09c9c44c": "Seule une adresse trouvée par Sled Connect peut être associée directement.",
   "9e0bfb0117e752dd": "L’URL de l’environnement n’est pas valide.",
   "78b74c9039fcde9a": "Seuls les environnements bearer enregistrés peuvent être modifiés.",
   "3aebd53b885b54da": "Les identifiants bearer enregistrés ne sont pas disponibles.",
@@ -3071,7 +3076,7 @@
   "95690dfe04bff138": ["Le relais a rencontré une erreur interne (", ["reason"], ")."],
   "451052f59781a678": "Le relais a expiré avant de terminer la requête (HTTP 504). Réessayez dans quelques minutes. Si l’échec persiste, copiez l’ID de trace lorsque vous le signalez.",
   "cd1b7f7fe4209f60": ["Le relais a renvoyé un HTTP ", ["status"], " inattendu."],
-  "9aaa21da01497d8d": "Hors ligne depuis un moment, son tunnel T3 Connect a donc été supprimé. Lancez T3 Code sur cet ordinateur et mettez-le à jour vers la dernière version pour vous reconnecter.",
+  "ade4afff96312155": "Hors ligne depuis un moment, son tunnel Sled Connect a donc été supprimé. Lancez Sled Code sur cet ordinateur et mettez-le à jour vers la dernière version pour vous reconnecter.",
   "2047a3b7ca77f365": "Impossible de charger la clé de preuve DPoP du relais.",
   "9516251633488486": "Délai dépassé pour l’échange du jeton d’accès DPoP du relais.",
   "1860144bdea16f13": "Délai dépassé pour la liste des environnements du relais.",
@@ -3125,9 +3130,10 @@
   "9a28d7d7d0b709ea": "Impossible d’obtenir le jeton de session Sled Connect.",
   "a99cf875c25df9fd": "Délai dépassé pour l’obtention du jeton de session Sled Connect.",
   "8d9ff376d68a53e0": "Le jeton de session Sled Connect n’est pas disponible.",
-  "5dcd1920bf4390e5": "Connectez-vous à T3 Connect avant de désinscrire un environnement.",
-  "90eecee7de5a621f": "Connectez-vous à T3 Connect avant d’associer T3 Chat.",
-  "165d0f587b040a74": "Connectez-vous à T3 Connect avant de dissocier T3 Chat.",
+  "b53c4f283309e52d": "Connectez-vous à Sled Connect avant de désinscrire un environnement.",
+  "68555a927ac0ed9b": "Connectez-vous à Sled Connect avant d’associer T3 Chat.",
+  "52b7b56731be0426": "Connectez-vous à Sled Connect avant de dissocier T3 Chat.",
+  "0962b44f264ae0fb": "Connectez-vous à Sled Connect avant d'ajouter ou de refuser une machine.",
   "3d04fa76db44a4c8": ["Cette connexion nécessite ", ["scope"], "."],
   "849d98121b8e81c5": [["host"], " n’est pas connecté."],
   "0521142bfed308ba": [
@@ -3183,7 +3189,7 @@
   ],
   "5906e2d9c2a37c35": ["« ", ["name"], " » dépasse la limite de ", ["size"], " par pièce jointe."],
   "b4761d662bed1fc9": "Impossible de créer un fork depuis la dernière réponse.",
-  "7a852a806bf97a90": "Impossible de joindre cet environnement via T3 Connect avec ce compte.",
+  "a2dec22afeb95f12": "Impossible de joindre cet environnement via Sled Connect avec ce compte.",
   "2cab5cc58b8bf952": "Les versions des outils d’appareil n’ont pas été vérifiées.",
   "faf9a54c3da0cfa0": "Hub d’appareils",
   "dd60f32ec278b01d": "Outils de l’agent",
@@ -3525,7 +3531,7 @@
     "."
   ],
   "bea831d808c58a30": "Échec de la mise à jour du serveur :",
-  "806f44c2bf6a1aa6": "Outils T3 Code",
+  "b1769c6cbd9def8f": "Outils Sled Code",
   "4794fd5ae2302a97": ["Toujours autorisés : ", ["count"]],
   "7d58eea9b7b3617b": "Impossible de synchroniser les données de l’environnement.",
   "1f18ce565b54190e": [
@@ -6349,7 +6355,7 @@
     ["port"],
     " tourne sur une autre machine, et la redirection de ports n’est pas disponible pour elle pour le moment."
   ],
-  "fe1dd442722d35a9": "Impossible de lire l’état de l’association T3 Connect.",
+  "8d471489322941c1": "Impossible de lire l’état de l’association Sled Connect.",
   "1bd3d2043eeca3bf": "Impossible d’ouvrir le stockage des clés DPoP.",
   "2921b05cd53a6a10": "Impossible de lire la clé DPoP.",
   "5794512fbf5eb6cb": "Impossible d’écrire la clé DPoP.",
@@ -6383,8 +6389,8 @@
     "Impossible de lire l’état de l’association cloud de l’environnement : ",
     ["detail"]
   ],
-  "f99a177868fc0817": "Impossible de vérifier T3 Connect.",
-  "06a651fec1e45057": ["Impossible de vérifier T3 Connect : ", ["detail"]],
+  "e8b9b06c71f52453": "Impossible de vérifier Sled Connect.",
+  "96ccee2d45dc0219": ["Impossible de vérifier Sled Connect : ", ["detail"]],
   "b2c710b504122c28": "Impossible de mettre à jour les préférences cloud de l’environnement.",
   "8a14edbbeff4ced8": [
     "Impossible de mettre à jour les préférences cloud de l’environnement : ",
@@ -6392,7 +6398,7 @@
   ],
   "fdbd1c065b321168": "Impossible de dissocier l’environnement du cloud.",
   "c95c7a4b64686703": ["Impossible de dissocier l’environnement du cloud : ", ["detail"]],
-  "df6ab8940d546eec": "Déconnecté localement, mais T3 Connect n’a pas confirmé la suppression de cet environnement",
+  "389bf174c43df9f3": "Déconnecté localement, mais Sled Connect n’a pas confirmé la suppression de cet environnement",
   "8644905e6409f91f": ["Échec de ", ["url"]],
   "f8df23da823ee450": "Impossible d’obtenir la preuve d’association de l’environnement.",
   "0bb9f236205a2fd7": [
@@ -6404,9 +6410,9 @@
     "Impossible de configurer l’accès au relais de l’environnement : ",
     ["detail"]
   ],
-  "e8ff40bafb2c5f3f": "T3 Connect a expiré. Réessayez.",
-  "a5caf3bdb8b7f889": "Impossible de joindre T3 Connect. Vérifiez votre réseau.",
-  "f8dffda1d3226be0": "T3 Connect est indisponible. Réessayez.",
+  "8d29bcd929ef8fa6": "Sled Connect a expiré. Réessayez.",
+  "15b9f4f5f242a182": "Impossible de joindre Sled Connect. Vérifiez votre réseau.",
+  "f5b82e7ae9d7b0a8": "Sled Connect est indisponible. Réessayez.",
   "68d2cc9a3260ac52": "Impossible de mettre à jour l’accès Sled Connect.",
   "385a9f8ad88f5675": [["message"], " ID de trace : ", ["traceId"]],
   "3d55af1ab263a419": "Impossible de mettre à jour Sled Connect",
@@ -6414,8 +6420,9 @@
   "a5f88f29cfa6eec8": "Choisissez d’abord un environnement.",
   "a80261a5aaa8ddc6": "Cette connexion a besoin d’une autorisation pour voir et gérer les paramètres Sled Connect.",
   "69342b9ae3668316": "Attendez que les paramètres Sled Connect actuels puissent être lus.",
-  "835eef455a42162d": "Déconnecté ici, mais T3 Connect le liste toujours. Supprimez-le dans Compte.",
+  "5008fd0255d85005": "Déconnecté ici, mais Sled Connect le liste toujours. Supprimez-le dans Compte.",
   "33ba2341cae3c44d": "Connectez-vous à Sled Connect avant d’activer cette option.",
+  "011073f7b91ded75": "Cette connexion nécessite l’autorisation de configurer le relais pour configurer Sled Connect.",
   "36d30c17a8318d98": "Cette connexion nécessite l’autorisation de configurer le relais pour configurer T3 Connect.",
   "4dab407e4b5bb516": "Choisissez un dossier sur l’autre machine.",
   "36ece9a6a959f73c": "Impossible de lancer le clonage.",
@@ -12082,7 +12089,7 @@
     },
     ", puis sélectionnez Actualiser."
   ],
-  "cf09d31e268af127": "Réessayer Sled Connect",
+  "f3225a2b53b69550": "Réessayer Sled Connect",
   "6fa695d3a822bb9e": "Se connecter à Sled Connect",
   "e6c774f715d65012": "Date d’association indisponible",
   "94faa9bf76c95da8": ["Associé le ", ["date"]],
@@ -12147,13 +12154,13 @@
   "c00679ae9f8613a1": "Cet environnement est disponible pour vos autres appareils via Sled Connect.",
   "383fb443fa6bb964": "Cet environnement publie l’activité des agents vers vos clients mobiles.",
   "766b23b12794c392": "Configurer Sled Connect",
-  "0dfb79192e603a95": "Configurer T3 Connect",
   "087be4f220cd9c0d": "Activation…",
   "f60a8d6d329437a6": "Publier cet environnement",
   "726a016e0ee7bb24": "Rendez cet environnement disponible pour vos autres appareils via Sled Connect.",
   "33a5b339776a29de": "Publier l’activité des agents",
   "61b9f342dda10bd9": "Envoyez l’activité de cet environnement vers vos clients mobiles pour les notifications push et les Activités en direct.",
   "597e777d938cc3f1": "Exiger l’approbation des nouveaux appareils",
+  "6d8cd8601abc2637": "Les appareils qui se connectent à votre compte Sled Connect attendent qu’un appareil déjà connecté ici les approuve.",
   "24cb12984b89efcc": "Les appareils qui se connectent à votre compte T3 Connect attendent qu’un appareil déjà connecté ici les approuve.",
   "830c0d59f168e295": "Reliez vos appareils en réseau. Publiez cet environnement et connectez les autres, au même endroit.",
   "caaf2ca5395728f5": "Ne plus afficher",
@@ -13489,9 +13496,9 @@
   ],
   "7f07dbeb56cf7789": ["Impossible de vérifier à nouveau les projets. ", ["error"]],
   "37594e7aadec2c39": "Téléphone",
-  "a561dea696a57dbd": "App T3 Code pour iPhone et Android",
-  "d555ef79e7e50037": "Vérifier T3 Connect",
-  "13cf23e550bff7c3": "T3 Connect est activé, mais l’app ne parvient pas à joindre cet ordinateur.",
+  "44675aa6067ce139": "App Sled Code pour iPhone et Android",
+  "f5c814806ed85772": "Vérifier Sled Connect",
+  "4368f3eae1751ca0": "Sled Connect est activé, mais l’app ne parvient pas à joindre cet ordinateur.",
   "2a87380f9cfca8b4": "Connecté. Partagez cet ordinateur pour que l’app puisse le joindre.",
   "cbd74fb932556cd7": "Vérifiez la commande, puis appuyez sur Enter pour l’exécuter.",
   "e0d076c5eb27f9e9": "Impossible d’ouvrir le terminal de configuration.",
@@ -13539,9 +13546,8 @@
   ],
   "e91952ce5869d80c": "maintenant",
   "216ab7514aea1d61": "Commencer sans agent",
-  "3ea437f214bc0c1d": "Retour",
-  "b089e0792d542bed": [
-    "T3 Code collecte des données d’utilisation du produit pseudonymisées pour améliorer l’app. Pour vous désinscrire, consultez la",
+  "9365de02f8ccf1aa": [
+    "Sled Code collecte des données d’utilisation du produit pseudonymisées pour améliorer l’app. Pour vous désinscrire, consultez la",
     " ",
     {
       "t": "a",
@@ -13550,6 +13556,7 @@
     },
     "."
   ],
+  "3ea437f214bc0c1d": "Retour",
   "b33f35083757b42c": [
     "Consultez la",
     " ",
@@ -13573,8 +13580,8 @@
   "41c978af6006ea19": "Plus d’agents dans l’ACP Registry",
   "2e2db5059c528f47": "Parcourir",
   "53d6f3510e1d2505": "Importez vos projets",
-  "01c6bbc1f4d6794d": [
-    "T3 Code peut lire votre historique de sessions ",
+  "55bd5ca8ac09d813": [
+    "Sled Code peut lire votre historique de sessions ",
     {
       "i": 1,
       "v": "v"
@@ -13598,12 +13605,13 @@
       "v": "v"
     }
   ],
-  "0070a15f6b693068": "Utilisez Sled Code sur votre téléphone",
+  "afae777a6cfe78dd": "Utilisez Sled Code sur votre téléphone",
   "37c66042ce1906da": "Scannez avec votre téléphone pour obtenir l’app.",
-  "1b4364ef89b07f35": "Impossible de vérifier Sled Connect.",
+  "105b053815d6505d": "Vérification de Sled Connect…",
+  "511778ee068da2ef": "Impossible de vérifier Sled Connect.",
   "7b10d40dd15938e5": "Votre téléphone peut joindre cet ordinateur. Connectez-vous à l’app avec le même compte.",
-  "8330812e7b81f020": "Sled Connect est activé pour cet ordinateur. Connectez-vous à l’app avec le même compte.",
-  "b625d6ba3be34a56": "Connectez-vous à Sled Connect ici, puis dans l’app avec le même compte.",
+  "43f0583d93098300": "Sled Connect est activé pour cet ordinateur. Connectez-vous à l’app avec le même compte.",
+  "2391a0750128c09e": "Connectez-vous à Sled Connect ici, puis dans l’app avec le même compte.",
   "fc05a3512bf05489": "Vérification…",
   "8ea6b18a95b11d41": [
     "Exécutez",
@@ -18860,6 +18868,7 @@
   "5970e844f127f37f": "Supprimer l’environnement d’exécution téléchargé",
   "b539d9ac22f1d10e": "Revérifier le statut de la configuration",
   "47707c446d5d4f6b": "Passer pour l’instant",
+  "ca302da4fb6e6f39": "Bienvenue dans Sled Code",
   "b745d481a18e6108": "Désactivé",
   "66767f7dc1521327": "Lire les PR",
   "37db37a785bc7fb1": "Lire et agir",
@@ -20445,7 +20454,6 @@
   "2cc1ee6977e4b43a": "Approuvez l’app sur GitHub pour terminer la connexion.",
   "7979a498bb621ce5": "Une limite de débit de l’API GitHub bien plus élevée qu’avec un jeton personnel ou gh login.",
   "f3884f4e29e50718": "Se connecter avec GitHub",
-  "edf393ff951b533a": "Bienvenue dans Sled Code",
   "f932a5c20cca3fa7": "Connectez-vous ci-dessous pour une expérience optimale",
   "4ce0ed431793c08c": "Se connecter avec Google",
   "ac1c9d60f51adb0b": "Se connecter par e-mail",
@@ -22149,13 +22157,19 @@
   "20de429f218cecde": [["name"], " est surchargé"],
   "cc68f10e6c5a1150": "Les agents attendent sans cesse que le système libère de la mémoire, ils peuvent donc cesser de répondre. Arrêter le plus gros agent aide les autres.",
   "86bfd4007360f1b2": "Les agents échouent une fois le disque plein. Supprimez les worktrees dont vous n’avez plus besoin.",
-  "54088d2b7b56b87b": [
+  "3a8c9ab324b5d6a1": [
     "Il reste ",
     ["free"],
-    " là où T3 Code conserve ses données et ses worktrees. Les agents échouent une fois l’espace plein. Supprimez les worktrees dont vous n’avez plus besoin."
+    " là où Sled Code conserve ses données et ses worktrees. Les agents échouent une fois l’espace plein. Supprimez les worktrees dont vous n’avez plus besoin."
   ],
   "a2ef71d438eccb33": "Certaines tâches attendent qu’un processeur se libère.",
   "17fa2f20e4ca5c3f": "Certaines tâches attendent la fin des lectures ou écritures sur le disque.",
+  "9a34a67a93cacf5e": "macOS peut inclure la mémoire des agents locaux et de leurs outils dans le total de Sled Code.",
+  "4dfe829d4b56b4a1": [
+    "Les agents locaux et leurs outils utilisent environ ",
+    ["usage"],
+    ". macOS peut inclure cette mémoire dans le total de Sled Code."
+  ],
   "3bcac46e6636e88c": [
     [
       "count",
@@ -23744,14 +23758,13 @@
   "d94081fe7365f85b": "Impossible d'ajouter la machine :",
   "a91876ba6f77c9da": "Impossible de refuser la machine.",
   "9d4f6d521e23b390": "Impossible de refuser la machine :",
-  "92ec6fee3f2afee1": "Connectez-vous à T3 Connect avant d'ajouter ou de refuser une machine.",
   "16bad60e3a4ae14c": "Connectez-vous à Sled Connect avant de charger les données du relais.",
   "c3ef5104c834fee0": "Impossible de charger les données Sled Connect.",
   "f86e7e678621647e": "Impossible d'ajouter la machine",
   "8b883c038d6b98a6": "Impossible de refuser la machine",
   "d87189f4efe88d9a": "Réessayez dans un instant.",
   "cd54512f1e4f9f95": "Machines en attente d'ajout",
-  "d0f0ffdbc8828415": [
+  "5806b2cc03671c3c": [
     "Indiqué : ",
     {
       "i": 1,
@@ -23762,7 +23775,7 @@
       "i": 2,
       "v": "v"
     },
-    ", T3 Code ",
+    ", Sled Code ",
     {
       "i": 3,
       "v": "v"
@@ -23811,10 +23824,10 @@
   "b71568956ab7ff02": ["Épingler ", ["label"]],
   "4b3c32488aeb6888": ["La session de cet appareil sur ", ["host"], " a expiré"],
   "4f999b756625e3c9": ["L’accès de cet appareil à ", ["host"], " a été révoqué"],
-  "2c0262f6931c8c4d": ["T3 Code sur ", ["host"], " n’a pas reçu la connexion de cet appareil"],
-  "96b19540d3b0d48b": "T3 Connect a rejeté la preuve de connexion de cet appareil",
-  "133b5b6c6db541b9": [
-    "T3 Code sur ",
+  "ae5fee43af5c1c91": ["Sled Code sur ", ["host"], " n’a pas reçu la connexion de cet appareil"],
+  "55a513389be337fd": "Sled Connect a rejeté la preuve de connexion de cet appareil",
+  "540e466fdd14d597": [
+    "Sled Code sur ",
     ["host"],
     " a rejeté la preuve de connexion de cet appareil"
   ],
@@ -23823,11 +23836,6 @@
   "99764ff16fb386f2": ["Cet appareil n’a pas la permission d’accéder à ", ["host"]],
   "a076147bbf2c760d": ["Sled Code sur ", ["host"], " n’a pas accepté cet appareil"],
   "5988f875ffdca398": ["Sled Code sur ", ["host"], " n’a pas répondu"],
-  "f121312ffb55e385": [
-    "La session de cet appareil sur ",
-    ["host"],
-    " a expiré. Réessayez, ou déconnectez-vous de T3 Connect puis reconnectez-vous."
-  ],
   "296de0abdaad2844": [
     "La session de cet appareil sur ",
     ["host"],
@@ -23849,6 +23857,7 @@
     ["host"],
     "."
   ],
+  "b097168e9b2fa4b2": "Réessayez. Si l’échec persiste, déconnectez-vous de Sled Connect puis reconnectez-vous.",
   "16c7db717f07a9cc": [
     "Vérifiez si un proxy inverse devant ",
     ["host"],
@@ -23856,7 +23865,6 @@
     ["host"],
     "."
   ],
-  "2e7dc4607c528a79": "Réessayez. Si l’échec persiste, déconnectez-vous de T3 Connect puis reconnectez-vous.",
   "f6b8265f592c9ff9": [
     "Réessayez. Si l’échec persiste, vérifiez tout proxy entre cet appareil et ",
     ["host"],
@@ -23870,11 +23878,6 @@
   ],
   "9e3da2cb6a876dec": "Patientez une minute. Sled Code réessaie tout seul.",
   "4783ac3724bd15ae": "Patientez quelques minutes. Sled Code réessaie tout seul.",
-  "cfce15ec99663778": [
-    "La connexion de cet appareil à ",
-    ["host"],
-    " n’accorde pas l’accès requis. Réessayez, ou déconnectez-vous de T3 Connect puis reconnectez-vous."
-  ],
   "be9c037310085460": [
     "La connexion de cet appareil à ",
     ["host"],
@@ -23882,10 +23885,10 @@
     ["host"],
     " qui accorde les permissions nécessaires."
   ],
-  "a424fe10a4cfed9d": [
-    "T3 Code sur ",
+  "4fb97fa01ab76797": [
+    "Sled Code sur ",
     ["host"],
-    " n’a pas accepté la connexion de cet appareil. Réessayez, ou déconnectez-vous de T3 Connect puis reconnectez-vous."
+    " n’a pas accepté la connexion de cet appareil. Réessayez, ou déconnectez-vous de Sled Connect puis reconnectez-vous."
   ],
   "57b997ea239b01eb": "L’environnement n’a reçu aucun identifiant pour cette requête.",
   "4e35f20768655e8d": "La session de l’environnement a expiré.",
@@ -24090,16 +24093,15 @@
   "e7099a2abf7a2773": "tts synthèse vocale parler lecture à voix haute voix lecture Grok OpenRouter ElevenLabs",
   "9cbfb8fc9be6b579": ["Suivi des demandes de fusion ", ["references"]],
   "8aa9ad39cfb09049": "Le relais limite les mises à jour d'activité de l'agent provenant de cet environnement.",
-  "a00650204a67f954": "Seule une adresse trouvée par T3 Connect peut être associée directement.",
   "3706b4712aa54731": "Connectez-vous à cet environnement avant de l’associer directement.",
-  "19ec7f443ee94399": "Mettez à jour T3 Code sur cet environnement pour l’associer directement.",
+  "94913e5ef67e4695": "Connectez-vous à cet environnement via Sled Connect avant de l’associer directement.",
+  "41d87efdfad8ebfb": "Mettez à jour Sled Code sur cet environnement pour l’associer directement.",
   "2f27f3ecb9bf8c15": ["L’environnement n’a pas pu émettre de code d’association : ", ["cause"]],
   "fdf05ae83a79abfe": "Cet environnement n’est plus enregistré.",
   "515cd49a93147b17": "Cet appareil n’a pas pu signer la demande d’association.",
+  "663d6b598745e2ed": "Vous vous êtes déconnecté de Sled Connect pendant l’association.",
   "1ed563e1ec14a8ef": "Associez cette adresse pour qu’elle continue de fonctionner sans T3 Connect. L’hôte affiche cet appareil dans Partage et accès.",
   "621b9cb6cfa5b290": "Associer directement",
-  "4d46008614db6682": "Connectez-vous à cet environnement via T3 Connect avant de l’associer directement.",
-  "392aee0f679754d8": "Vous vous êtes déconnecté de T3 Connect pendant l’association.",
   "7277ba8fdbec9bf4": "associé directement",
   "cae9a2562d292fb2": "Supprimé lorsque vous vous déconnectez de T3 Connect ou changez de compte.",
   "d26940b4c84bc412": "Impossible d’associer directement",
@@ -24227,8 +24229,8 @@
   "36f90da0385c22bf": ["Connexion à ", ["target"], "…"],
   "a225a064cdcfc41a": [["target"], " n’a pas encore approuvé cet appareil."],
   "9a0dec0467a9d35e": ["Impossible de se connecter à ", ["target"], "."],
-  "308d0f4d21435be5": [["target"], " n’est pas en ligne dans T3 Code."],
-  "8b02d3cdb4d6ac64": "Lancez T3 Code dessus, puis reconnectez-vous pour associer sans code d’appairage.",
+  "713c88e3ac4cbddf": [["target"], " n’est pas en ligne dans Sled Code."],
+  "7a34d58dae2f21a6": "Lancez Sled Code dessus, puis reconnectez-vous pour associer sans code d’appairage.",
   "fa895ba7c209a3e5": [
     "Votre session sur ",
     {

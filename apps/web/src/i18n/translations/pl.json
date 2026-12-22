@@ -44,7 +44,7 @@
     ["organization"],
     " nie zezwalają na łączenie się z innych urządzeń."
   ],
-  "9f63780fba436eaf": ["Zasady ", ["organization"], " nie zezwalają na T3 Connect."],
+  "094ad51250b66bbc": ["Zasady ", ["organization"], " nie zezwalają na Sled Connect."],
   "ce3cd163937e0408": ["Zasady ", ["organization"], " nie zezwalają na zadania webhook."],
   "dd55ffa14363ed2b": [
     "Zasady ",
@@ -61,12 +61,12 @@
     ["organization"],
     " nie pozwala na polecenia układu worktree projektów."
   ],
-  "b13dfb8a465528df": [
+  "e12dffd9963fa1a0": [
     "Przygotowuj kontekst, gdy agent pracuje z ",
     ["providers"],
     ". W przypadku ",
     ["openCode"],
-    " zmiany zaczną obowiązywać przy następnym uruchomieniu serwera przez T3 Code. W testach Codex przerwy skróciły się z 7–8 sekund do około 20 ms. Codex wymaga zdalnej kompakcji v2 i stosuje zmiany od następnej tury."
+    " zmiany zaczną obowiązywać przy następnym uruchomieniu serwera przez Sled Code. W testach Codex przerwy skróciły się z 7–8 sekund do około 20 ms. Codex wymaga zdalnej kompakcji v2 i stosuje zmiany od następnej tury."
   ],
   "5d32a2f2dc3fa825": "Użyj domyślnej",
   "9166fb07e13f1ba7": "Gdy wrócisz",
@@ -75,7 +75,7 @@
   "173fdc5b4643db9d": "Nie zainstalowano na tym komputerze.",
   "844111bf06abda7b": "Potrzebuje dostępu do Pęku kluczy, aby odczytać swoje pliki cookie.",
   "5200d1e06ba2b6af": "Brak klucza szyfrowania w Twoim Pęku kluczy. Zaloguj się raz w tej przeglądarce, a następnie spróbuj ponownie.",
-  "5ca851d41763ed6e": "Nadaj T3 Code pełny dostęp do dysku w Ustawienia systemowe → Prywatność i ochrona, a następnie spróbuj ponownie.",
+  "f07e6600bed8f762": "Nadaj Sled Code pełny dostęp do dysku w Ustawienia systemowe → Prywatność i ochrona, a następnie spróbuj ponownie.",
   "0014fd338f658c7e": "Najpierw zamknij przeglądarkę, aby można było odczytać jej bazę plików cookie.",
   "a9c9b92f663fa340": "Import z tej przeglądarki nie jest możliwy na tej platformie.",
   "d8429a8868b599d8": "Nie udało się uzyskać dostępu do systemowego pęku kluczy. Upewnij się, że pęk kluczy pulpitu działa i jest odblokowany, a następnie spróbuj ponownie.",
@@ -237,12 +237,6 @@
   "883d489d2c10e9c0": ["Zaakceptowano dla ", ["machine"]],
   "9438f05ee269d191": "Odrzucono",
   "d507ee6caf81d7fd": "Zamknięto",
-  "127f416f5b8ac336": "macOS może wliczać pamięć lokalnych agentów i ich narzędzi do pamięci używanej przez T3 Code.",
-  "0720c6a62e83b5b4": [
-    "Lokalni agenci i ich narzędzia używają około ",
-    ["usage"],
-    ". macOS może wliczać tę pamięć do zużycia T3 Code."
-  ],
   "cd1f04ec5213bc69": ["zamknął to jako ", ["reason"]],
   "37e7b53aa3d58048": "zamknął to",
   "1dde5015333c008e": "ponownie otworzył to",
@@ -3447,6 +3441,11 @@
     ["host"],
     ", a następnie spróbuj ponownie."
   ],
+  "22558f9a0fa64552": [
+    "Sesja tego urządzenia na ",
+    ["host"],
+    " wygasła. Spróbuj ponownie albo wyloguj się z Sled Connect i zaloguj się ponownie."
+  ],
   "e3f82d69d5f4af68": "Jeśli nadal się nie udaje, skopiuj diagnostykę i zgłoś to.",
   "1ef38a7374a6dcfb": ["Upewnij się, że ", ["host"], " nie śpi i że działa na nim Sled Code."],
   "39eb7a38b5f05efa": [
@@ -3467,6 +3466,11 @@
   "418c915eb4d104c4": "VPN, zapora sieciowa lub blokada reklam na tym urządzeniu może blokować Sled Connect.",
   "78e71c35396e1200": "VPN, zapora sieciowa lub filtr DNS na tym urządzeniu może blokować tunel.",
   "1a91e028fcc66d25": "Spróbuj innej sieci lub dodaj bezpośrednią trasę, na przykład adres Tailscale.",
+  "0fc54d1fd7d42257": [
+    "Logowanie tego urządzenia do ",
+    ["host"],
+    " nie przyznaje wymaganego dostępu. Spróbuj ponownie albo wyloguj się z Sled Connect i zaloguj się ponownie."
+  ],
   "a13e24621d73dee1": [
     "Logowanie tego urządzenia do ",
     ["host"],
@@ -3492,8 +3496,8 @@
   "1a0b465bc6ae14a6": [["host"], " nie odpowiedział na żadnej zapisanej trasie."],
   "f5ab5f07f6647836": ["Profil połączenia ", ["connectionId"], " jest niedostępny."],
   "1b71a62f4551088c": ["Poświadczenie połączenia ", ["connectionId"], " jest niedostępne."],
-  "14c3786a3f156c23": [
-    "Ten adres prowadzi teraz do innej instalacji T3 Code (",
+  "bb346fc1e298b565": [
+    "Ten adres prowadzi teraz do innej instalacji Sled Code (",
     ["actual"],
     ", nie ",
     ["expected"],
@@ -3529,6 +3533,7 @@
     ["host"],
     ", innej maszyny. Dodaj go zamiast tego jako osobne środowisko."
   ],
+  "3b67a08f09c9c44c": "Bezpośrednio można sparować tylko adres znaleziony przez Sled Connect.",
   "9e0bfb0117e752dd": "Adres URL środowiska jest nieprawidłowy.",
   "78b74c9039fcde9a": "Edytować można tylko środowiska z zapisanym tokenem bearer.",
   "3aebd53b885b54da": "Zapisane poświadczenie bearer jest niedostępne.",
@@ -3690,7 +3695,7 @@
   "95690dfe04bff138": ["Relay napotkało błąd wewnętrzny (", ["reason"], ")."],
   "451052f59781a678": "Relay przekroczyło limit czasu, zanim zakończyło żądanie (HTTP 504). Spróbuj ponownie za kilka minut. Jeśli nadal się nie udaje, skopiuj Trace ID podczas zgłaszania.",
   "cd1b7f7fe4209f60": ["Relay zwróciło nieoczekiwany HTTP ", ["status"], "."],
-  "9aaa21da01497d8d": "Było offline przez dłuższy czas, więc jego tunel T3 Connect został usunięty. Uruchom T3 Code na tym komputerze i zaktualizuj go do najnowszej wersji, aby połączyć się ponownie.",
+  "ade4afff96312155": "Było offline przez dłuższy czas, więc jego tunel Sled Connect został usunięty. Uruchom Sled Code na tym komputerze i zaktualizuj go do najnowszej wersji, aby połączyć się ponownie.",
   "2047a3b7ca77f365": "Nie udało się załadować klucza dowodu DPoP relay.",
   "9516251633488486": "Wymiana tokena dostępu DPoP relay przekroczyła limit czasu.",
   "1860144bdea16f13": "Wyświetlanie listy środowisk relay przekroczyło limit czasu.",
@@ -3744,9 +3749,10 @@
   "9a28d7d7d0b709ea": "Nie udało się uzyskać tokena sesji Sled Connect.",
   "a99cf875c25df9fd": "Przekroczono limit czasu podczas uzyskiwania tokena sesji Sled Connect.",
   "8d9ff376d68a53e0": "Token sesji Sled Connect jest niedostępny.",
-  "5dcd1920bf4390e5": "Zaloguj się do T3 Connect przed wyrejestrowaniem środowiska.",
-  "90eecee7de5a621f": "Zaloguj się do T3 Connect przed powiązaniem T3 Chat.",
-  "165d0f587b040a74": "Zaloguj się do T3 Connect przed usunięciem powiązania T3 Chat.",
+  "b53c4f283309e52d": "Zaloguj się do Sled Connect przed wyrejestrowaniem środowiska.",
+  "68555a927ac0ed9b": "Zaloguj się do Sled Connect przed powiązaniem T3 Chat.",
+  "52b7b56731be0426": "Zaloguj się do Sled Connect przed usunięciem powiązania T3 Chat.",
+  "0962b44f264ae0fb": "Zaloguj się do Sled Connect, zanim dodasz lub odrzucisz komputer.",
   "3d04fa76db44a4c8": ["To połączenie wymaga ", ["scope"], "."],
   "849d98121b8e81c5": [["host"], " nie jest połączony."],
   "0521142bfed308ba": [
@@ -3804,7 +3810,7 @@
   ],
   "5906e2d9c2a37c35": ["'", ["name"], "' przekracza limit załącznika ", ["size"], "."],
   "b4761d662bed1fc9": "Nie można utworzyć forka z ostatniej odpowiedzi.",
-  "7a852a806bf97a90": "Nie udało się dotrzeć do tego środowiska przez T3 Connect z tego konta.",
+  "a2dec22afeb95f12": "Nie udało się dotrzeć do tego środowiska przez Sled Connect z tego konta.",
   "2cab5cc58b8bf952": "Wersje narzędzi urządzenia nie zostały sprawdzone.",
   "faf9a54c3da0cfa0": "Hub urządzeń",
   "dd60f32ec278b01d": "Narzędzia agenta",
@@ -4159,7 +4165,7 @@
     "."
   ],
   "bea831d808c58a30": "Aktualizacja serwera nie powiodła się:",
-  "806f44c2bf6a1aa6": "Narzędzia T3 Code",
+  "b1769c6cbd9def8f": "Narzędzia Sled Code",
   "4794fd5ae2302a97": ["Zawsze dozwolone: ", ["count"]],
   "7d58eea9b7b3617b": "Nie udało się zsynchronizować danych środowiska.",
   "1f18ce565b54190e": [
@@ -7036,7 +7042,7 @@
     ["port"],
     " działa na innym komputerze, a przekierowanie portów nie jest dla niego teraz dostępne."
   ],
-  "fe1dd442722d35a9": "Nie udało się odczytać stanu linku T3 Connect.",
+  "8d471489322941c1": "Nie udało się odczytać stanu linku Sled Connect.",
   "1bd3d2043eeca3bf": "Nie udało się otworzyć magazynu kluczy DPoP.",
   "2921b05cd53a6a10": "Nie udało się odczytać klucza DPoP.",
   "5794512fbf5eb6cb": "Nie udało się zapisać klucza DPoP.",
@@ -7067,21 +7073,21 @@
   "81f6e90eef5f263d": ["Nie udało się uzyskać połączenia ze środowiskiem: ", ["detail"]],
   "6c350cb3d31f0b1f": "Nie udało się odczytać stanu linku chmury środowiska.",
   "e7ed649228ac3e85": ["Nie udało się odczytać stanu linku chmury środowiska: ", ["detail"]],
-  "f99a177868fc0817": "Nie udało się sprawdzić T3 Connect.",
-  "06a651fec1e45057": ["Nie udało się sprawdzić T3 Connect: ", ["detail"]],
+  "e8b9b06c71f52453": "Nie udało się sprawdzić Sled Connect.",
+  "96ccee2d45dc0219": ["Nie udało się sprawdzić Sled Connect: ", ["detail"]],
   "b2c710b504122c28": "Nie udało się zaktualizować preferencji chmury środowiska.",
   "8a14edbbeff4ced8": ["Nie udało się zaktualizować preferencji chmury środowiska: ", ["detail"]],
   "fdbd1c065b321168": "Nie udało się odwiązać środowiska od chmury.",
   "c95c7a4b64686703": ["Nie udało się odwiązać środowiska od chmury: ", ["detail"]],
-  "df6ab8940d546eec": "Rozłączono lokalnie, ale T3 Connect nie potwierdziło usunięcia tego środowiska",
+  "389bf174c43df9f3": "Rozłączono lokalnie, ale Sled Connect nie potwierdziło usunięcia tego środowiska",
   "8644905e6409f91f": [["url"], ": niepowodzenie"],
   "f8df23da823ee450": "Nie udało się uzyskać dowodu linku środowiska.",
   "0bb9f236205a2fd7": ["Nie udało się uzyskać dowodu linku środowiska: ", ["detail"]],
   "e2899c8054fbb173": "Nie udało się skonfigurować dostępu relay środowiska.",
   "c378c8beacc25fb8": ["Nie udało się skonfigurować dostępu relay środowiska: ", ["detail"]],
-  "e8ff40bafb2c5f3f": "Upłynął limit czasu T3 Connect. Spróbuj ponownie.",
-  "a5caf3bdb8b7f889": "Nie udało się uzyskać połączenia z T3 Connect. Sprawdź sieć.",
-  "f8dffda1d3226be0": "T3 Connect jest niedostępne. Spróbuj ponownie.",
+  "8d29bcd929ef8fa6": "Upłynął limit czasu Sled Connect. Spróbuj ponownie.",
+  "15b9f4f5f242a182": "Nie udało się uzyskać połączenia z Sled Connect. Sprawdź sieć.",
+  "f5b82e7ae9d7b0a8": "Sled Connect jest niedostępne. Spróbuj ponownie.",
   "68d2cc9a3260ac52": "Nie udało się zaktualizować dostępu Sled Connect.",
   "385a9f8ad88f5675": [["message"], " Trace ID: ", ["traceId"]],
   "3d55af1ab263a419": "Nie udało się zaktualizować Sled Connect",
@@ -7089,8 +7095,9 @@
   "a5f88f29cfa6eec8": "Najpierw wybierz środowisko.",
   "a80261a5aaa8ddc6": "To połączenie wymaga uprawnienia do wyświetlania i zarządzania ustawieniami Sled Connect.",
   "69342b9ae3668316": "Poczekaj, aż będzie można odczytać bieżące ustawienia Sled Connect.",
-  "835eef455a42162d": "Rozłączono tutaj, ale T3 Connect nadal je wyświetla. Usuń je w sekcji Konto.",
+  "5008fd0255d85005": "Rozłączono tutaj, ale Sled Connect nadal je wyświetla. Usuń je w sekcji Konto.",
   "33ba2341cae3c44d": "Zaloguj się do Sled Connect przed włączeniem tego.",
+  "011073f7b91ded75": "To połączenie wymaga uprawnienia konfiguracji relay, aby skonfigurować Sled Connect.",
   "36d30c17a8318d98": "To połączenie wymaga uprawnienia konfiguracji relay, aby skonfigurować T3 Connect.",
   "4dab407e4b5bb516": "Wybierz folder na drugim komputerze.",
   "36ece9a6a959f73c": "Nie udało się rozpocząć klonowania.",
@@ -13182,7 +13189,7 @@
     },
     ", a potem wybierz Odśwież."
   ],
-  "cf09d31e268af127": "Ponów T3 Connect",
+  "f3225a2b53b69550": "Ponów Sled Connect",
   "3bdea7f95e86d933": "Zaloguj się do Sled Connect",
   "6fa695d3a822bb9e": "Zaloguj się do T3 Connect",
   "e6c774f715d65012": "Data powiązania niedostępna",
@@ -13251,13 +13258,13 @@
   "c00679ae9f8613a1": "To środowisko jest dostępne dla Twoich pozostałych urządzeń przez Sled Connect.",
   "383fb443fa6bb964": "To środowisko publikuje aktywność agenta do Twoich klientów mobilnych.",
   "766b23b12794c392": "Skonfiguruj Sled Connect",
-  "0dfb79192e603a95": "Skonfiguruj T3 Connect",
   "087be4f220cd9c0d": "Włączanie…",
   "f60a8d6d329437a6": "Publikuj to środowisko",
   "726a016e0ee7bb24": "Udostępnij to środowisko pozostałym urządzeniom przez Sled Connect.",
   "33a5b339776a29de": "Publikuj aktywność agenta",
   "61b9f342dda10bd9": "Wysyłaj aktywność z tego środowiska do klientów mobilnych dla powiadomień push i Live Activities.",
   "597e777d938cc3f1": "Wymagaj zatwierdzenia nowych urządzeń",
+  "6d8cd8601abc2637": "Urządzenia, które logują się na Twoje konto Sled Connect, czekają, aż ktoś już połączony tutaj je zatwierdzi.",
   "24cb12984b89efcc": "Urządzenia, które logują się na Twoje konto T3 Connect, czekają, aż ktoś już połączony tutaj je zatwierdzi.",
   "830c0d59f168e295": "Połącz swoje urządzenia w siatkę. Opublikuj to środowisko i podłącz pozostałe, wszystko w jednym miejscu.",
   "caaf2ca5395728f5": "Nie pokazuj tego ponownie",
@@ -14659,9 +14666,9 @@
   ],
   "7f07dbeb56cf7789": ["Nie udało się ponownie sprawdzić projektów. ", ["error"]],
   "37594e7aadec2c39": "Telefon",
-  "a561dea696a57dbd": "Aplikacja T3 Code na iPhone'a i Androida",
-  "d555ef79e7e50037": "Sprawdź T3 Connect",
-  "13cf23e550bff7c3": "T3 Connect jest włączone, ale aplikacja nie może uzyskać dostępu do tego komputera.",
+  "44675aa6067ce139": "Aplikacja Sled Code na iPhone'a i Androida",
+  "f5c814806ed85772": "Sprawdź Sled Connect",
+  "4368f3eae1751ca0": "Sled Connect jest włączone, ale aplikacja nie może uzyskać dostępu do tego komputera.",
   "2a87380f9cfca8b4": "Zalogowano. Udostępnij ten komputer, aby aplikacja miała do niego dostęp.",
   "cbd74fb932556cd7": "Sprawdź polecenie, a następnie naciśnij Enter, aby je uruchomić.",
   "e0d076c5eb27f9e9": "Nie udało się otworzyć terminala konfiguracji.",
@@ -14733,9 +14740,8 @@
   ],
   "e91952ce5869d80c": "teraz",
   "216ab7514aea1d61": "Rozpocznij bez agenta",
-  "3ea437f214bc0c1d": "Wstecz",
-  "b089e0792d542bed": [
-    "T3 Code zbiera pseudonimowe dane o użytkowaniu produktu, aby ulepszać aplikację. Jak z tego zrezygnować, opisuje",
+  "9365de02f8ccf1aa": [
+    "Sled Code zbiera pseudonimowe dane o użytkowaniu produktu, aby ulepszać aplikację. Jak z tego zrezygnować, opisuje",
     " ",
     {
       "t": "a",
@@ -14744,6 +14750,7 @@
     },
     "."
   ],
+  "3ea437f214bc0c1d": "Wstecz",
   "b33f35083757b42c": [
     "Zobacz",
     " ",
@@ -14767,8 +14774,8 @@
   "41c978af6006ea19": "Więcej agentów w rejestrze ACP",
   "2e2db5059c528f47": "Przeglądaj",
   "53d6f3510e1d2505": "Zaimportuj swoje projekty",
-  "01c6bbc1f4d6794d": [
-    "T3 Code może odczytać historię sesji ",
+  "55bd5ca8ac09d813": [
+    "Sled Code może odczytać historię sesji ",
     {
       "i": 1,
       "v": "v"
@@ -14793,12 +14800,13 @@
     },
     " "
   ],
-  "0070a15f6b693068": "Korzystaj z T3 Code na telefonie",
+  "afae777a6cfe78dd": "Korzystaj z Sled Code na telefonie",
   "37c66042ce1906da": "Zeskanuj telefonem, aby pobrać aplikację.",
-  "1b4364ef89b07f35": "Nie udało się sprawdzić T3 Connect.",
+  "105b053815d6505d": "Sprawdzanie Sled Connect…",
+  "511778ee068da2ef": "Nie udało się sprawdzić Sled Connect.",
   "7b10d40dd15938e5": "Twój telefon ma dostęp do tego komputera. Zaloguj się do aplikacji tym samym kontem.",
-  "8330812e7b81f020": "T3 Connect jest włączone dla tego komputera. Zaloguj się do aplikacji tym samym kontem.",
-  "b625d6ba3be34a56": "Zaloguj się do T3 Connect tutaj, a następnie w aplikacji tym samym kontem.",
+  "43f0583d93098300": "Sled Connect jest włączone dla tego komputera. Zaloguj się do aplikacji tym samym kontem.",
+  "2391a0750128c09e": "Zaloguj się do Sled Connect tutaj, a następnie w aplikacji tym samym kontem.",
   "fc05a3512bf05489": "Sprawdzanie…",
   "8ea6b18a95b11d41": [
     "Uruchom",
@@ -20667,6 +20675,7 @@
   "5970e844f127f37f": "Usuń pobrane środowisko uruchomieniowe",
   "b539d9ac22f1d10e": "Ponów sprawdzanie statusu konfiguracji",
   "47707c446d5d4f6b": "Pomiń na razie",
+  "ca302da4fb6e6f39": "Witamy w Sled Code",
   "b745d481a18e6108": "Wył.",
   "66767f7dc1521327": "Odczyt pull requestów",
   "37db37a785bc7fb1": "Odczyt i działanie",
@@ -22736,7 +22745,6 @@
   "2cc1ee6977e4b43a": "Zatwierdź aplikację na GitHubie, aby dokończyć logowanie.",
   "7979a498bb621ce5": "Znacznie wyższy limit zapytań API GitHuba niż token osobisty lub login gh.",
   "f3884f4e29e50718": "Zaloguj się przez GitHub",
-  "edf393ff951b533a": "Witamy w T3 Code",
   "f932a5c20cca3fa7": "Zaloguj się poniżej, aby w pełni korzystać z aplikacji",
   "4ce0ed431793c08c": "Zaloguj się przez Google",
   "ac1c9d60f51adb0b": "Zaloguj się przez e-mail",
@@ -24553,13 +24561,19 @@
   "20de429f218cecde": [["name"], " jest przeciążona"],
   "cc68f10e6c5a1150": "Agenci ciągle czekają, aż system zwolni pamięć, więc mogą przestać odpowiadać. Zatrzymanie największego agenta pomoże pozostałym.",
   "86bfd4007360f1b2": "Gdy dysk się zapełni, agenci przestaną działać. Usuń niepotrzebne worktree.",
-  "54088d2b7b56b87b": [
+  "3a8c9ab324b5d6a1": [
     "Zostało ",
     ["free"],
-    " tam, gdzie T3 Code trzyma dane i worktree. Gdy miejsce się skończy, agenci przestaną działać. Usuń niepotrzebne worktree."
+    " tam, gdzie Sled Code trzyma dane i worktree. Gdy miejsce się skończy, agenci przestaną działać. Usuń niepotrzebne worktree."
   ],
   "a2ef71d438eccb33": "Niektóre zadania czekają na wolny procesor.",
   "17fa2f20e4ca5c3f": "Niektóre zadania czekają na odczyt lub zapis danych na dysku.",
+  "9a34a67a93cacf5e": "macOS może wliczać pamięć lokalnych agentów i ich narzędzi do pamięci używanej przez Sled Code.",
+  "4dfe829d4b56b4a1": [
+    "Lokalni agenci i ich narzędzia używają około ",
+    ["usage"],
+    ". macOS może wliczać tę pamięć do zużycia Sled Code."
+  ],
   "3bcac46e6636e88c": [
     [
       "count",
@@ -27902,14 +27916,13 @@
   "d94081fe7365f85b": "Nie udało się dodać komputera:",
   "a91876ba6f77c9da": "Nie udało się odrzucić komputera.",
   "9d4f6d521e23b390": "Nie udało się odrzucić komputera:",
-  "92ec6fee3f2afee1": "Zaloguj się do T3 Connect, zanim dodasz lub odrzucisz komputer.",
   "16bad60e3a4ae14c": "Zaloguj się do Sled Connect przed załadowaniem danych relay.",
   "c3ef5104c834fee0": "Nie udało się załadować danych Sled Connect.",
   "f86e7e678621647e": "Nie udało się dodać komputera",
   "8b883c038d6b98a6": "Nie udało się odrzucić komputera",
   "d87189f4efe88d9a": "Spróbuj ponownie za chwilę.",
   "cd54512f1e4f9f95": "Komputery czekające na dołączenie",
-  "d0f0ffdbc8828415": [
+  "5806b2cc03671c3c": [
     "Zgłoszone: ",
     {
       "i": 1,
@@ -27920,7 +27933,7 @@
       "i": 2,
       "v": "v"
     },
-    ", T3 Code ",
+    ", Sled Code ",
     {
       "i": 3,
       "v": "v"
@@ -27969,19 +27982,14 @@
   "b71568956ab7ff02": ["Przypnij ", ["label"]],
   "4b3c32488aeb6888": ["Sesja tego urządzenia na ", ["host"], " wygasła"],
   "4f999b756625e3c9": ["Dostęp tego urządzenia do ", ["host"], " został odwołany"],
-  "2c0262f6931c8c4d": ["T3 Code na ", ["host"], " nie otrzymał logowania tego urządzenia"],
-  "96b19540d3b0d48b": "T3 Connect odrzuciło dowód logowania tego urządzenia",
-  "133b5b6c6db541b9": ["T3 Code na ", ["host"], " odrzucił dowód logowania tego urządzenia"],
+  "ae5fee43af5c1c91": ["Sled Code na ", ["host"], " nie otrzymał logowania tego urządzenia"],
+  "55a513389be337fd": "Sled Connect odrzuciło dowód logowania tego urządzenia",
+  "540e466fdd14d597": ["Sled Code na ", ["host"], " odrzucił dowód logowania tego urządzenia"],
   "2f7e10a4563a0a2a": [["host"], " nie jest powiązany z Twoim kontem Sled Connect"],
   "a4ff1fecff1ce85a": "Sled Connect zwróciło błąd",
   "99764ff16fb386f2": ["To urządzenie nie ma uprawnień do dostępu do ", ["host"]],
   "a076147bbf2c760d": ["Sled Code na ", ["host"], " nie zaakceptował tego urządzenia"],
   "5988f875ffdca398": ["Sled Code na ", ["host"], " nie odpowiedział"],
-  "f121312ffb55e385": [
-    "Sesja tego urządzenia na ",
-    ["host"],
-    " wygasła. Spróbuj ponownie albo wyloguj się z T3 Connect i zaloguj się ponownie."
-  ],
   "296de0abdaad2844": [
     "Sesja tego urządzenia na ",
     ["host"],
@@ -28003,6 +28011,7 @@
     ["host"],
     "."
   ],
+  "b097168e9b2fa4b2": "Spróbuj ponownie. Jeśli błąd nadal występuje, wyloguj się z Sled Connect i zaloguj się ponownie.",
   "16c7db717f07a9cc": [
     "Sprawdź, czy reverse proxy przed ",
     ["host"],
@@ -28010,7 +28019,6 @@
     ["host"],
     "."
   ],
-  "2e7dc4607c528a79": "Spróbuj ponownie. Jeśli błąd nadal występuje, wyloguj się z T3 Connect i zaloguj się ponownie.",
   "f6b8265f592c9ff9": [
     "Spróbuj ponownie. Jeśli błąd nadal występuje, sprawdź ewentualne proxy między tym urządzeniem a ",
     ["host"],
@@ -28024,11 +28032,6 @@
   ],
   "9e3da2cb6a876dec": "Odczekaj minutę. Sled Code spróbuje ponownie samodzielnie.",
   "4783ac3724bd15ae": "Odczekaj kilka minut. Sled Code spróbuje ponownie samodzielnie.",
-  "cfce15ec99663778": [
-    "Logowanie tego urządzenia do ",
-    ["host"],
-    " nie przyznaje wymaganego dostępu. Spróbuj ponownie albo wyloguj się z T3 Connect i zaloguj się ponownie."
-  ],
   "be9c037310085460": [
     "Logowanie tego urządzenia do ",
     ["host"],
@@ -28036,10 +28039,10 @@
     ["host"],
     ", który przyznaje potrzebne uprawnienia."
   ],
-  "a424fe10a4cfed9d": [
-    "T3 Code na ",
+  "4fb97fa01ab76797": [
+    "Sled Code na ",
     ["host"],
-    " nie zaakceptował logowania tego urządzenia. Spróbuj ponownie albo wyloguj się z T3 Connect i zaloguj się ponownie."
+    " nie zaakceptował logowania tego urządzenia. Spróbuj ponownie albo wyloguj się z Sled Connect i zaloguj się ponownie."
   ],
   "57b997ea239b01eb": "Środowisko nie otrzymało poświadczeń dla tego żądania.",
   "4e35f20768655e8d": "Sesja środowiska wygasła.",
@@ -28246,16 +28249,15 @@
   "e7099a2abf7a2773": "tts text to speech synteza mowy czytanie na głos czytaj mów głos odtwarzanie Grok OpenRouter ElevenLabs",
   "9cbfb8fc9be6b579": ["Obserwowanie pull requestów ", ["references"]],
   "8aa9ad39cfb09049": "Relay ogranicza aktualizacje aktywności agenta z tego środowiska.",
-  "a00650204a67f954": "Bezpośrednio można sparować tylko adres znaleziony przez T3 Connect.",
   "3706b4712aa54731": "Połącz się z tym środowiskiem przed bezpośrednim parowaniem.",
-  "19ec7f443ee94399": "Zaktualizuj T3 Code w tym środowisku, aby sparować bezpośrednio.",
+  "94913e5ef67e4695": "Połącz się z tym środowiskiem przez Sled Connect przed bezpośrednim parowaniem.",
+  "41d87efdfad8ebfb": "Zaktualizuj Sled Code w tym środowisku, aby sparować bezpośrednio.",
   "2f27f3ecb9bf8c15": ["Środowisko nie mogło wydać kodu parowania: ", ["cause"]],
   "fdf05ae83a79abfe": "To środowisko nie jest już zapisane.",
   "515cd49a93147b17": "To urządzenie nie mogło podpisać żądania parowania.",
+  "663d6b598745e2ed": "Wylogowano z Sled Connect podczas parowania.",
   "1ed563e1ec14a8ef": "Sparuj ten adres, aby działał także bez T3 Connect. Host pokaże to urządzenie w sekcji Udostępnianie i dostęp.",
   "621b9cb6cfa5b290": "Sparuj bezpośrednio",
-  "4d46008614db6682": "Połącz się z tym środowiskiem przez T3 Connect przed bezpośrednim parowaniem.",
-  "392aee0f679754d8": "Wylogowano z T3 Connect podczas parowania.",
   "7277ba8fdbec9bf4": "sparowano bezpośrednio",
   "cae9a2562d292fb2": "Usuwane po wylogowaniu z T3 Connect lub zmianie konta.",
   "d26940b4c84bc412": "Nie udało się sparować bezpośrednio",
@@ -28382,8 +28384,8 @@
   "36f90da0385c22bf": ["Łączenie z ", ["target"], "…"],
   "a225a064cdcfc41a": ["Urządzenie nie zostało jeszcze zatwierdzone na ", ["target"], "."],
   "9a0dec0467a9d35e": ["Nie udało się połączyć z ", ["target"], "."],
-  "308d0f4d21435be5": [["target"], " nie jest online w T3 Code."],
-  "8b02d3cdb4d6ac64": "Uruchom tam T3 Code, a następnie połącz się ponownie, aby połączyć bez kodu parowania.",
+  "713c88e3ac4cbddf": [["target"], " nie jest online w Sled Code."],
+  "7a34d58dae2f21a6": "Uruchom tam Sled Code, a następnie połącz się ponownie, aby połączyć bez kodu parowania.",
   "fa895ba7c209a3e5": [
     "Twoja sesja na ",
     {

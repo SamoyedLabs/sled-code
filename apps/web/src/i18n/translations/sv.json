@@ -41,7 +41,7 @@
     ["organization"],
     " tillåter inte anslutning från andra enheter."
   ],
-  "9f63780fba436eaf": ["Policyn för ", ["organization"], " tillåter inte T3 Connect."],
+  "094ad51250b66bbc": ["Policyn för ", ["organization"], " tillåter inte Sled Connect."],
   "ce3cd163937e0408": ["Policyn för ", ["organization"], " tillåter inte webhook-uppgifter."],
   "dd55ffa14363ed2b": [
     "Policyn för ",
@@ -57,12 +57,12 @@
     ["organization"],
     " tillåter inte projekts layoutkommandon för worktrees."
   ],
-  "b13dfb8a465528df": [
+  "e12dffd9963fa1a0": [
     "Förbered kontexten medan agenten arbetar med ",
     ["providers"],
     ". För ",
     ["openCode"],
-    " börjar ändringarna gälla nästa gång T3 Code startar servern. I Codex-tester minskade pauserna från 7–8 sekunder till cirka 20 ms. Codex kräver fjärrkomprimering v2 och tillämpar ändringar nästa tur."
+    " börjar ändringarna gälla nästa gång Sled Code startar servern. I Codex-tester minskade pauserna från 7–8 sekunder till cirka 20 ms. Codex kräver fjärrkomprimering v2 och tillämpar ändringar nästa tur."
   ],
   "5d32a2f2dc3fa825": "Använd standard",
   "9166fb07e13f1ba7": "När du kommer tillbaka",
@@ -71,7 +71,7 @@
   "173fdc5b4643db9d": "Inte installerad på den här datorn.",
   "844111bf06abda7b": "Behöver åtkomst till nyckelringen för att läsa sina cookies.",
   "5200d1e06ba2b6af": "Ingen krypteringsnyckel i nyckelringen. Logga in i webbläsaren en gång och försök sedan igen.",
-  "5ca851d41763ed6e": "Ge T3 Code Full skivåtkomst i Systeminställningar → Integritet och säkerhet och försök sedan igen.",
+  "f07e6600bed8f762": "Ge Sled Code Full skivåtkomst i Systeminställningar → Integritet och säkerhet och försök sedan igen.",
   "0014fd338f658c7e": "Avsluta webbläsaren först så att dess cookie-databas kan läsas.",
   "a9c9b92f663fa340": "Import från den här webbläsaren går inte på den här plattformen.",
   "d8429a8868b599d8": "Systemets nyckelring kunde inte nås. Kontrollera att skrivbordets nyckelring körs och är upplåst och försök sedan igen.",
@@ -225,12 +225,6 @@
   "883d489d2c10e9c0": ["Godkänd för ", ["machine"]],
   "9438f05ee269d191": "Avböjd",
   "d507ee6caf81d7fd": "Stängd",
-  "127f416f5b8ac336": "macOS kan räkna in lokala agenter och deras verktyg i minnesanvändningen för T3 Code.",
-  "0720c6a62e83b5b4": [
-    "Lokala agenter och deras verktyg använder cirka ",
-    ["usage"],
-    ". macOS kan räkna in detta i minnesanvändningen för T3 Code."
-  ],
   "cd1f04ec5213bc69": ["stängde det här som ", ["reason"]],
   "37e7b53aa3d58048": "stängde det här",
   "1dde5015333c008e": "öppnade det här igen",
@@ -2798,6 +2792,11 @@
     ["host"],
     " och försök sedan igen."
   ],
+  "22558f9a0fa64552": [
+    "Den här enhetens session på ",
+    ["host"],
+    " har gått ut. Försök igen, eller logga ut från Sled Connect och logga in igen."
+  ],
   "e3f82d69d5f4af68": "Om det fortsätter att misslyckas, kopiera diagnostiken och rapportera det.",
   "1ef38a7374a6dcfb": ["Se till att ", ["host"], " är vaken och att Sled Code körs på den."],
   "39eb7a38b5f05efa": [
@@ -2818,6 +2817,11 @@
   "418c915eb4d104c4": "Ett VPN, en brandvägg eller en annonsblockerare på den här enheten kan blockera Sled Connect.",
   "78e71c35396e1200": "Ett VPN, en brandvägg eller ett DNS-filter på den här enheten kan blockera tunneln.",
   "1a91e028fcc66d25": "Prova ett annat nätverk eller lägg till en direkt rutt, till exempel en Tailscale-adress.",
+  "0fc54d1fd7d42257": [
+    "Den här enhetens inloggning till ",
+    ["host"],
+    " ger inte den åtkomst som krävs. Försök igen, eller logga ut från Sled Connect och logga in igen."
+  ],
   "a13e24621d73dee1": [
     "Den här enhetens inloggning till ",
     ["host"],
@@ -2847,8 +2851,8 @@
     ["connectionId"],
     " är inte tillgänglig."
   ],
-  "14c3786a3f156c23": [
-    "Den här adressen kör nu en annan T3 Code-installation (",
+  "bb346fc1e298b565": [
+    "Den här adressen kör nu en annan Sled Code-installation (",
     ["actual"],
     ", inte ",
     ["expected"],
@@ -2882,6 +2886,7 @@
     ["host"],
     ", en annan dator. Lägg till den som en egen miljö i stället."
   ],
+  "3b67a08f09c9c44c": "Bara en adress som Sled Connect hittat kan parkopplas direkt.",
   "9e0bfb0117e752dd": "Miljöns URL är ogiltig.",
   "78b74c9039fcde9a": "Bara sparade bearer-miljöer kan redigeras.",
   "3aebd53b885b54da": "Den sparade bearer-uppgiften är inte tillgänglig.",
@@ -3035,7 +3040,7 @@
   "95690dfe04bff138": ["Reläet råkade ut för ett internt fel (", ["reason"], ")."],
   "451052f59781a678": "Reläet fick timeout innan begäran var klar (HTTP 504). Försök igen om några minuter. Om det fortsätter att misslyckas, kopiera spårnings-ID:t när du rapporterar det.",
   "cd1b7f7fe4209f60": ["Reläet returnerade en oväntad HTTP ", ["status"], "."],
-  "9aaa21da01497d8d": "Har varit offline ett tag, så dess T3 Connect-tunnel togs bort. Starta T3 Code på den datorn och uppdatera till den senaste versionen för att återansluta.",
+  "ade4afff96312155": "Har varit offline ett tag, så dess Sled Connect-tunnel togs bort. Starta Sled Code på den datorn och uppdatera till den senaste versionen för att återansluta.",
   "2047a3b7ca77f365": "Kunde inte läsa in reläets DPoP-bevisnyckel.",
   "9516251633488486": "Tidsgränsen nåddes vid utbyte av reläets DPoP-åtkomsttoken.",
   "1860144bdea16f13": "Tidsgränsen nåddes vid listning av reläets miljöer.",
@@ -3089,9 +3094,10 @@
   "9a28d7d7d0b709ea": "Kunde inte hämta sessionstoken för Sled Connect.",
   "a99cf875c25df9fd": "Tidsgränsen nåddes när sessionstoken för Sled Connect skulle hämtas.",
   "8d9ff376d68a53e0": "Sessionstoken för Sled Connect är inte tillgänglig.",
-  "5dcd1920bf4390e5": "Logga in på T3 Connect innan du avregistrerar en miljö.",
-  "90eecee7de5a621f": "Logga in på T3 Connect innan du länkar T3 Chat.",
-  "165d0f587b040a74": "Logga in på T3 Connect innan du tar bort länken till T3 Chat.",
+  "b53c4f283309e52d": "Logga in på Sled Connect innan du avregistrerar en miljö.",
+  "68555a927ac0ed9b": "Logga in på Sled Connect innan du länkar T3 Chat.",
+  "52b7b56731be0426": "Logga in på Sled Connect innan du tar bort länken till T3 Chat.",
+  "0962b44f264ae0fb": "Logga in på Sled Connect innan du lägger till eller avvisar en dator.",
   "3d04fa76db44a4c8": ["Den här anslutningen kräver ", ["scope"], "."],
   "849d98121b8e81c5": [["host"], " är inte ansluten."],
   "0521142bfed308ba": [
@@ -3137,7 +3143,7 @@
   ],
   "5906e2d9c2a37c35": ["”", ["name"], "” överskrider gränsen på ", ["size"], " för bilagor."],
   "b4761d662bed1fc9": "Det går inte att forka från det senaste svaret.",
-  "7a852a806bf97a90": "Kunde inte nå den miljön via T3 Connect med det här kontot.",
+  "a2dec22afeb95f12": "Kunde inte nå den miljön via Sled Connect med det här kontot.",
   "2cab5cc58b8bf952": "Versionerna av enhetsverktygen har inte kontrollerats.",
   "faf9a54c3da0cfa0": "Enhetshubb",
   "dd60f32ec278b01d": "Agentverktyg",
@@ -3471,7 +3477,7 @@
     " igen."
   ],
   "bea831d808c58a30": "Serveruppdateringen misslyckades:",
-  "806f44c2bf6a1aa6": "T3 Code-verktyg",
+  "b1769c6cbd9def8f": "Sled Code-verktyg",
   "4794fd5ae2302a97": ["Alltid tillåtna: ", ["count"]],
   "7d58eea9b7b3617b": "Kunde inte synkronisera miljöns data.",
   "1f18ce565b54190e": [
@@ -6267,7 +6273,7 @@
     ["port"],
     " körs på en annan dator, och portvidarebefordring är inte tillgänglig för den just nu."
   ],
-  "fe1dd442722d35a9": "Kunde inte läsa T3 Connect-länkens status.",
+  "8d471489322941c1": "Kunde inte läsa Sled Connect-länkens status.",
   "1bd3d2043eeca3bf": "Kunde inte öppna lagringen för DPoP-nycklar.",
   "2921b05cd53a6a10": "Kunde inte läsa DPoP-nyckeln.",
   "5794512fbf5eb6cb": "Kunde inte skriva DPoP-nyckeln.",
@@ -6298,21 +6304,21 @@
   "81f6e90eef5f263d": ["Kunde inte nå miljön: ", ["detail"]],
   "6c350cb3d31f0b1f": "Kunde inte läsa miljöns molnlänkstatus.",
   "e7ed649228ac3e85": ["Kunde inte läsa miljöns molnlänkstatus: ", ["detail"]],
-  "f99a177868fc0817": "Kunde inte kontrollera T3 Connect.",
-  "06a651fec1e45057": ["Kunde inte kontrollera T3 Connect: ", ["detail"]],
+  "e8b9b06c71f52453": "Kunde inte kontrollera Sled Connect.",
+  "96ccee2d45dc0219": ["Kunde inte kontrollera Sled Connect: ", ["detail"]],
   "b2c710b504122c28": "Kunde inte uppdatera miljöns molninställningar.",
   "8a14edbbeff4ced8": ["Kunde inte uppdatera miljöns molninställningar: ", ["detail"]],
   "fdbd1c065b321168": "Kunde inte ta bort miljöns länk till molnet.",
   "c95c7a4b64686703": ["Kunde inte ta bort miljöns länk till molnet: ", ["detail"]],
-  "df6ab8940d546eec": "Frånkopplad lokalt, men T3 Connect bekräftade inte att miljön togs bort",
+  "389bf174c43df9f3": "Frånkopplad lokalt, men Sled Connect bekräftade inte att miljön togs bort",
   "8644905e6409f91f": [["url"], " misslyckades"],
   "f8df23da823ee450": "Kunde inte hämta bevis för miljölänken.",
   "0bb9f236205a2fd7": ["Kunde inte hämta miljöns länkbevis: ", ["detail"]],
   "e2899c8054fbb173": "Kunde inte konfigurera miljöns reläåtkomst.",
   "c378c8beacc25fb8": ["Kunde inte konfigurera miljöns reläåtkomst: ", ["detail"]],
-  "e8ff40bafb2c5f3f": "T3 Connect fick timeout. Försök igen.",
-  "a5caf3bdb8b7f889": "Kunde inte nå T3 Connect. Kontrollera nätverket.",
-  "f8dffda1d3226be0": "T3 Connect är inte tillgängligt. Försök igen.",
+  "8d29bcd929ef8fa6": "Sled Connect fick timeout. Försök igen.",
+  "15b9f4f5f242a182": "Kunde inte nå Sled Connect. Kontrollera nätverket.",
+  "f5b82e7ae9d7b0a8": "Sled Connect är inte tillgängligt. Försök igen.",
   "68d2cc9a3260ac52": "Kunde inte uppdatera åtkomsten till Sled Connect.",
   "385a9f8ad88f5675": [["message"], " Spårnings-ID: ", ["traceId"]],
   "3d55af1ab263a419": "Kunde inte uppdatera Sled Connect",
@@ -6320,8 +6326,9 @@
   "a5f88f29cfa6eec8": "Välj en miljö först.",
   "a80261a5aaa8ddc6": "Den här anslutningen behöver behörighet att visa och hantera Sled Connect-inställningar.",
   "69342b9ae3668316": "Vänta tills de aktuella Sled Connect-inställningarna kan läsas.",
-  "835eef455a42162d": "Frånkopplad här, men T3 Connect listar den fortfarande. Ta bort den under Konto.",
+  "5008fd0255d85005": "Frånkopplad här, men Sled Connect listar den fortfarande. Ta bort den under Konto.",
   "33ba2341cae3c44d": "Logga in på Sled Connect innan du aktiverar det här.",
+  "011073f7b91ded75": "Den här anslutningen behöver behörighet att konfigurera reläet för att konfigurera Sled Connect.",
   "36d30c17a8318d98": "Den här anslutningen behöver behörighet att konfigurera reläet för att konfigurera T3 Connect.",
   "4dab407e4b5bb516": "Välj en mapp på den andra datorn.",
   "36ece9a6a959f73c": "Kunde inte starta kloningen.",
@@ -11954,7 +11961,7 @@
     },
     " och välj sedan Uppdatera."
   ],
-  "cf09d31e268af127": "Försök med Sled Connect igen",
+  "f3225a2b53b69550": "Försök med Sled Connect igen",
   "6fa695d3a822bb9e": "Logga in på Sled Connect",
   "e6c774f715d65012": "Länkdatumet är inte tillgängligt",
   "94faa9bf76c95da8": ["Länkad ", ["date"]],
@@ -12019,13 +12026,13 @@
   "c00679ae9f8613a1": "Den här miljön är tillgänglig för dina andra enheter via Sled Connect.",
   "383fb443fa6bb964": "Den här miljön publicerar agentaktivitet till dina mobilklienter.",
   "766b23b12794c392": "Konfigurera Sled Connect",
-  "0dfb79192e603a95": "Konfigurera T3 Connect",
   "087be4f220cd9c0d": "Aktiverar…",
   "f60a8d6d329437a6": "Publicera den här miljön",
   "726a016e0ee7bb24": "Gör den här miljön tillgänglig för dina andra enheter via Sled Connect.",
   "33a5b339776a29de": "Publicera agentaktivitet",
   "61b9f342dda10bd9": "Skicka aktivitet från den här miljön till dina mobilklienter för push-aviseringar och liveaktiviteter.",
   "597e777d938cc3f1": "Kräv godkännande för nya enheter",
+  "6d8cd8601abc2637": "Enheter som loggar in på ditt Sled Connect-konto väntar tills någon som redan är ansluten här godkänner dem.",
   "24cb12984b89efcc": "Enheter som loggar in på ditt T3 Connect-konto väntar tills någon som redan är ansluten här godkänner dem.",
   "830c0d59f168e295": "Knyt ihop dina enheter. Publicera den här miljön och anslut resten, allt på ett ställe.",
   "caaf2ca5395728f5": "Visa inte det här igen",
@@ -13352,9 +13359,9 @@
   ],
   "7f07dbeb56cf7789": ["Kunde inte kontrollera projekten igen. ", ["error"]],
   "37594e7aadec2c39": "Telefon",
-  "a561dea696a57dbd": "T3 Code-appen för iPhone och Android",
-  "d555ef79e7e50037": "Kontrollera T3 Connect",
-  "13cf23e550bff7c3": "T3 Connect är på, men appen kan inte nå den här datorn.",
+  "44675aa6067ce139": "Sled Code-appen för iPhone och Android",
+  "f5c814806ed85772": "Kontrollera Sled Connect",
+  "4368f3eae1751ca0": "Sled Connect är på, men appen kan inte nå den här datorn.",
   "2a87380f9cfca8b4": "Inloggad. Dela den här datorn så att appen kan nå den.",
   "cbd74fb932556cd7": "Granska kommandot och tryck sedan på Enter för att köra det.",
   "e0d076c5eb27f9e9": "Kunde inte öppna konfigurationsterminalen.",
@@ -13402,9 +13409,8 @@
   ],
   "e91952ce5869d80c": "nu",
   "216ab7514aea1d61": "Starta utan agent",
-  "3ea437f214bc0c1d": "Tillbaka",
-  "b089e0792d542bed": [
-    "T3 Code samlar in pseudonyma produktanvändningsdata för att förbättra appen. Se",
+  "9365de02f8ccf1aa": [
+    "Sled Code samlar in pseudonyma produktanvändningsdata för att förbättra appen. Se",
     " ",
     {
       "t": "a",
@@ -13413,6 +13419,7 @@
     },
     " för att välja bort det."
   ],
+  "3ea437f214bc0c1d": "Tillbaka",
   "b33f35083757b42c": [
     "Se",
     " ",
@@ -13436,8 +13443,8 @@
   "41c978af6006ea19": "Fler agenter i ACP Registry",
   "2e2db5059c528f47": "Bläddra",
   "53d6f3510e1d2505": "Ta med dina projekt",
-  "01c6bbc1f4d6794d": [
-    "T3 Code kan läsa din sessionshistorik från ",
+  "55bd5ca8ac09d813": [
+    "Sled Code kan läsa din sessionshistorik från ",
     {
       "i": 1,
       "v": "v"
@@ -13462,12 +13469,13 @@
     },
     "-historik"
   ],
-  "0070a15f6b693068": "Använd Sled Code på telefonen",
+  "afae777a6cfe78dd": "Använd Sled Code på telefonen",
   "37c66042ce1906da": "Skanna med telefonen för att skaffa appen.",
-  "1b4364ef89b07f35": "Kunde inte kontrollera Sled Connect.",
+  "105b053815d6505d": "Kontrollerar Sled Connect…",
+  "511778ee068da2ef": "Kunde inte kontrollera Sled Connect.",
   "7b10d40dd15938e5": "Din telefon kan nå den här datorn. Logga in i appen med samma konto.",
-  "8330812e7b81f020": "Sled Connect är på för den här datorn. Logga in i appen med samma konto.",
-  "b625d6ba3be34a56": "Logga in på Sled Connect här och sedan i appen med samma konto.",
+  "43f0583d93098300": "Sled Connect är på för den här datorn. Logga in i appen med samma konto.",
+  "2391a0750128c09e": "Logga in på Sled Connect här och sedan i appen med samma konto.",
   "fc05a3512bf05489": "Kontrollerar…",
   "8ea6b18a95b11d41": [
     "Kör",
@@ -18658,6 +18666,7 @@
   "5970e844f127f37f": "Ta bort nedladdad körmiljö",
   "b539d9ac22f1d10e": "Försök hämta konfigurationsstatus igen",
   "47707c446d5d4f6b": "Hoppa över nu",
+  "ca302da4fb6e6f39": "Välkommen till Sled Code",
   "b745d481a18e6108": "Av",
   "66767f7dc1521327": "Läs PR",
   "37db37a785bc7fb1": "Läs och agera",
@@ -20236,7 +20245,6 @@
   "2cc1ee6977e4b43a": "Godkänn appen på GitHub för att slutföra inloggningen.",
   "7979a498bb621ce5": "En mycket högre gräns för GitHub API än en personlig token eller gh login.",
   "f3884f4e29e50718": "Logga in med GitHub",
-  "edf393ff951b533a": "Välkommen till Sled Code",
   "f932a5c20cca3fa7": "Logga in nedan för bästa upplevelse",
   "4ce0ed431793c08c": "Logga in med Google",
   "ac1c9d60f51adb0b": "Logga in med e-post",
@@ -21922,12 +21930,18 @@
   "20de429f218cecde": [["name"], " är överbelastad"],
   "cc68f10e6c5a1150": "Agenterna väntar hela tiden medan systemet frigör minne och kan sluta svara. Att stoppa den största agenten hjälper resten.",
   "86bfd4007360f1b2": "Agenterna misslyckas när disken är full. Ta bort worktrees du inte längre behöver.",
-  "54088d2b7b56b87b": [
+  "3a8c9ab324b5d6a1": [
     ["free"],
-    " kvar där T3 Code sparar sina data och worktrees. Agenterna misslyckas när det är fullt. Ta bort worktrees du inte längre behöver."
+    " kvar där Sled Code sparar sina data och worktrees. Agenterna misslyckas när det är fullt. Ta bort worktrees du inte längre behöver."
   ],
   "a2ef71d438eccb33": "Vissa uppgifter väntar på en ledig processor.",
   "17fa2f20e4ca5c3f": "Vissa uppgifter väntar på att läsning eller skrivning till disken ska bli klar.",
+  "9a34a67a93cacf5e": "macOS kan räkna in lokala agenter och deras verktyg i minnesanvändningen för Sled Code.",
+  "4dfe829d4b56b4a1": [
+    "Lokala agenter och deras verktyg använder cirka ",
+    ["usage"],
+    ". macOS kan räkna in detta i minnesanvändningen för Sled Code."
+  ],
   "3bcac46e6636e88c": [
     [
       "count",
@@ -23478,14 +23492,13 @@
   "d94081fe7365f85b": "Det gick inte att lägga till datorn:",
   "a91876ba6f77c9da": "Det gick inte att avvisa datorn.",
   "9d4f6d521e23b390": "Det gick inte att avvisa datorn:",
-  "92ec6fee3f2afee1": "Logga in på T3 Connect innan du lägger till eller avvisar en dator.",
   "16bad60e3a4ae14c": "Logga in på Sled Connect innan du läser in reläets data.",
   "c3ef5104c834fee0": "Kunde inte läsa in data från Sled Connect.",
   "f86e7e678621647e": "Det gick inte att lägga till datorn",
   "8b883c038d6b98a6": "Det gick inte att avvisa datorn",
   "d87189f4efe88d9a": "Försök igen om en stund.",
   "cd54512f1e4f9f95": "Datorer som väntar på att ansluta",
-  "d0f0ffdbc8828415": [
+  "5806b2cc03671c3c": [
     "Rapporterat: ",
     {
       "i": 1,
@@ -23496,7 +23509,7 @@
       "i": 2,
       "v": "v"
     },
-    ", T3 Code ",
+    ", Sled Code ",
     {
       "i": 3,
       "v": "v"
@@ -23545,19 +23558,14 @@
   "b71568956ab7ff02": ["Fäst ", ["label"]],
   "4b3c32488aeb6888": ["Den här enhetens session på ", ["host"], " har gått ut"],
   "4f999b756625e3c9": ["Den här enhetens åtkomst till ", ["host"], " har återkallats"],
-  "2c0262f6931c8c4d": ["T3 Code på ", ["host"], " tog inte emot den här enhetens inloggning"],
-  "96b19540d3b0d48b": "T3 Connect avvisade den här enhetens inloggningsbevis",
-  "133b5b6c6db541b9": ["T3 Code på ", ["host"], " avvisade den här enhetens inloggningsbevis"],
+  "ae5fee43af5c1c91": ["Sled Code på ", ["host"], " tog inte emot den här enhetens inloggning"],
+  "55a513389be337fd": "Sled Connect avvisade den här enhetens inloggningsbevis",
+  "540e466fdd14d597": ["Sled Code på ", ["host"], " avvisade den här enhetens inloggningsbevis"],
   "2f7e10a4563a0a2a": [["host"], " är inte länkad till ditt Sled Connect-konto"],
   "a4ff1fecff1ce85a": "Sled Connect returnerade ett fel",
   "99764ff16fb386f2": ["Den här enheten har inte behörighet att komma åt ", ["host"]],
   "a076147bbf2c760d": ["Sled Code på ", ["host"], " godtog inte den här enheten"],
   "5988f875ffdca398": ["Sled Code på ", ["host"], " svarade inte"],
-  "f121312ffb55e385": [
-    "Den här enhetens session på ",
-    ["host"],
-    " har gått ut. Försök igen, eller logga ut från T3 Connect och logga in igen."
-  ],
   "296de0abdaad2844": [
     "Den här enhetens session på ",
     ["host"],
@@ -23579,6 +23587,7 @@
     ["host"],
     "."
   ],
+  "b097168e9b2fa4b2": "Försök igen. Om det fortsätter att misslyckas, logga ut från Sled Connect och logga in igen.",
   "16c7db717f07a9cc": [
     "Kontrollera om en omvänd proxy framför ",
     ["host"],
@@ -23586,7 +23595,6 @@
     ["host"],
     "."
   ],
-  "2e7dc4607c528a79": "Försök igen. Om det fortsätter att misslyckas, logga ut från T3 Connect och logga in igen.",
   "f6b8265f592c9ff9": [
     "Försök igen. Om det fortsätter att misslyckas, kontrollera eventuella proxys mellan den här enheten och ",
     ["host"],
@@ -23600,11 +23608,6 @@
   ],
   "9e3da2cb6a876dec": "Vänta en minut. Sled Code försöker igen av sig själv.",
   "4783ac3724bd15ae": "Vänta några minuter. Sled Code försöker igen av sig själv.",
-  "cfce15ec99663778": [
-    "Den här enhetens inloggning till ",
-    ["host"],
-    " ger inte den åtkomst som krävs. Försök igen, eller logga ut från T3 Connect och logga in igen."
-  ],
   "be9c037310085460": [
     "Den här enhetens inloggning till ",
     ["host"],
@@ -23612,10 +23615,10 @@
     ["host"],
     " som ger de behörigheter som behövs."
   ],
-  "a424fe10a4cfed9d": [
-    "T3 Code på ",
+  "4fb97fa01ab76797": [
+    "Sled Code på ",
     ["host"],
-    " godtog inte den här enhetens inloggning. Försök igen, eller logga ut från T3 Connect och logga in igen."
+    " godtog inte den här enhetens inloggning. Försök igen, eller logga ut från Sled Connect och logga in igen."
   ],
   "57b997ea239b01eb": "Miljön tog inte emot några autentiseringsuppgifter för den här begäran.",
   "4e35f20768655e8d": "Miljösessionen har gått ut.",
@@ -23820,16 +23823,15 @@
   "e7099a2abf7a2773": "tts text till tal uppläsning läs upp röst uppspelning Grok OpenRouter ElevenLabs",
   "9cbfb8fc9be6b579": ["Bevakar pull requests ", ["references"]],
   "8aa9ad39cfb09049": "Reläet begränsar uppdateringar av agentaktivitet från den här miljön.",
-  "a00650204a67f954": "Bara en adress som T3 Connect hittat kan parkopplas direkt.",
   "3706b4712aa54731": "Anslut till den här miljön innan du parkopplar direkt.",
-  "19ec7f443ee94399": "Uppdatera T3 Code i den här miljön för att parkoppla direkt.",
+  "94913e5ef67e4695": "Anslut till den här miljön via Sled Connect innan du parkopplar direkt.",
+  "41d87efdfad8ebfb": "Uppdatera Sled Code i den här miljön för att parkoppla direkt.",
   "2f27f3ecb9bf8c15": ["Miljön kunde inte utfärda en parkopplingskod: ", ["cause"]],
   "fdf05ae83a79abfe": "Den här miljön är inte längre sparad.",
   "515cd49a93147b17": "Den här enheten kunde inte signera parkopplingsbegäran.",
+  "663d6b598745e2ed": "Du loggade ut från Sled Connect under parkopplingen.",
   "1ed563e1ec14a8ef": "Parkoppla adressen så att den fortsätter fungera utan T3 Connect. Värden listar enheten under Delning och åtkomst.",
   "621b9cb6cfa5b290": "Parkoppla direkt",
-  "4d46008614db6682": "Anslut till den här miljön via T3 Connect innan du parkopplar direkt.",
-  "392aee0f679754d8": "Du loggade ut från T3 Connect under parkopplingen.",
   "7277ba8fdbec9bf4": "parkopplad direkt",
   "cae9a2562d292fb2": "Tas bort när du loggar ut från T3 Connect eller byter konto.",
   "d26940b4c84bc412": "Det gick inte att parkoppla direkt",
@@ -23957,8 +23959,8 @@
   "36f90da0385c22bf": ["Ansluter till ", ["target"], "…"],
   "a225a064cdcfc41a": [["target"], " har inte godkänt den här enheten än."],
   "9a0dec0467a9d35e": ["Kunde inte ansluta till ", ["target"], "."],
-  "308d0f4d21435be5": [["target"], " är inte online i T3 Code."],
-  "8b02d3cdb4d6ac64": "Starta T3 Code där och återanslut sedan för att länka utan parkopplingskod.",
+  "713c88e3ac4cbddf": [["target"], " är inte online i Sled Code."],
+  "7a34d58dae2f21a6": "Starta Sled Code där och återanslut sedan för att länka utan parkopplingskod.",
   "fa895ba7c209a3e5": [
     "Din session på ",
     {
