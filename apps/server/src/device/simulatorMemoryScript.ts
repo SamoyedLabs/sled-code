@@ -1,11 +1,19 @@
 import DEVICE_TOOL_VERSIONS from "./deviceToolVersions.json" with { type: "json" };
+import SIMSLIM_CHECKSUMS from "./simslimChecksums.json" with { type: "json" };
 
 const version = DEVICE_TOOL_VERSIONS.simslim;
-const RELEASE = {
+export const SIMSLIM_DEFAULT_PROFILE = "photos,store,web,icloud";
+const SIMSLIM_RELEASE = {
   version,
   url: `https://github.com/MobAI-App/simslim/releases/download/v${version}/simslim-v${version}-macos-arm64.tar.gz`,
-  sha256: "a3db0de6f428f9f8fd5dff256b122f98791c138521dc1330d99643719d8fe9ff",
-};
+  sha256: SIMSLIM_CHECKSUMS[version as keyof typeof SIMSLIM_CHECKSUMS],
+} as const;
+
+export interface SimSlimReleaseSpec {
+  readonly version: string;
+  readonly url: string;
+  readonly sha256: string;
+}
 
 /** Runs unchanged on the local Mac and SSH device hosts. */
 export const simulatorMemoryScript = (
@@ -14,10 +22,12 @@ export const simulatorMemoryScript = (
     readonly deviceId: string;
     readonly enabled: boolean;
     readonly fullServices?: boolean;
+    readonly bundledBinary?: string;
+    readonly phase?: "ensure" | "apply";
   },
-  release = RELEASE,
+  release: SimSlimReleaseSpec = SIMSLIM_RELEASE,
 ) =>
-  `const input = ${JSON.stringify(input)};\nconst release = ${JSON.stringify(release)};\n` +
+  `const input = ${JSON.stringify(input)};\nconst release = ${JSON.stringify(release)};\nconst profile = ${JSON.stringify(SIMSLIM_DEFAULT_PROFILE)};\n` +
   String.raw`
 const fs = require('node:fs/promises');
 const path = require('node:path');
@@ -27,16 +37,23 @@ const { promisify } = require('node:util');
 const exec = promisify(require('node:child_process').execFile);
 const root = input.baseDir || path.join(os.homedir(), '.t3', 'device');
 const tool = path.join(root, 'tools', 'simslim', release.version);
-const binary = path.join(tool, 'simslim');
+const cachedBinary = path.join(tool, 'simslim');
 const sentinel = path.join(tool, '.install-complete');
 const stateDir = path.join(root, 'device', 'simulator-memory');
 const stateFile = path.join(stateDir, input.deviceId + '.json');
-const profile = 'photos,store,web,icloud';
+const phase = input.phase || 'apply';
 const reply = value => process.stdout.write(JSON.stringify(value));
 const read = async file => { try { return JSON.parse(await fs.readFile(file, 'utf8')); } catch (e) { if (e.code === 'ENOENT') return null; throw e; } };
-const installed = async () => { try { await fs.access(binary); return (await fs.readFile(sentinel, 'utf8')).trim() === release.version; } catch (e) { if (e.code === 'ENOENT') return false; throw e; } };
 const command = (file, args) => exec(file, args, { timeout: 600000, maxBuffer: 8 * 1024 * 1024 });
-const call = async args => JSON.parse((await command(binary, args)).stdout);
+const bundledReady = async () => {
+  if (!input.bundledBinary) return false;
+  try {
+    const check = await command(input.bundledBinary, ['--version']);
+    return check.stdout.trim() === 'simslim ' + release.version;
+  } catch { return false; }
+};
+const cachedReady = async () => { try { await fs.access(cachedBinary); return (await fs.readFile(sentinel, 'utf8')).trim() === release.version; } catch (e) { if (e.code === 'ENOENT') return false; throw e; } };
+const installed = async () => (await bundledReady()) || (await cachedReady());
 async function lock(file) {
   const token = process.pid + ':' + crypto.randomUUID();
   const deadline = Date.now() + 660000;
@@ -56,21 +73,33 @@ async function lock(file) {
     }
   }
 }
-async function install() {
-  if (await installed()) return;
+async function ensureBinary() {
+  if (await bundledReady()) return input.bundledBinary;
+  if (await cachedReady()) return cachedBinary;
   const parent = path.dirname(tool);
   await fs.mkdir(parent, { recursive: true });
   const unlock = await lock(tool + '.lock');
   let staging;
   try {
-    if (await installed()) return;
+    if (await cachedReady()) return cachedBinary;
     staging = await fs.mkdtemp(path.join(parent, '.install-'));
-    const response = await fetch(release.url, { signal: AbortSignal.timeout(60000) });
-    if (!response.ok) throw Error('SimSlim download failed');
-    const bytes = Buffer.from(await response.arrayBuffer());
-    if (crypto.createHash('sha256').update(bytes).digest('hex') !== release.sha256) throw Error('SimSlim checksum mismatch');
     const archive = path.join(staging, 'archive.tar.gz');
-    await fs.writeFile(archive, bytes);
+    let bytes;
+    if (release.url.startsWith('https://')) {
+      try {
+        await command('curl', ['-fsSL', '--max-time', '60', '-o', archive, release.url]);
+        bytes = await fs.readFile(archive);
+      } catch {
+        bytes = null;
+      }
+    }
+    if (!bytes) {
+      const response = await fetch(release.url, { signal: AbortSignal.timeout(60000) });
+      if (!response.ok) throw Error('SimSlim download failed');
+      bytes = Buffer.from(await response.arrayBuffer());
+      await fs.writeFile(archive, bytes);
+    }
+    if (crypto.createHash('sha256').update(bytes).digest('hex') !== release.sha256) throw Error('SimSlim checksum mismatch');
     await command('tar', ['-xzf', archive, '-C', staging]);
     await fs.unlink(archive);
     await fs.chmod(path.join(staging, 'simslim'), 0o755);
@@ -79,10 +108,17 @@ async function install() {
     await fs.writeFile(path.join(staging, '.install-complete'), release.version);
     await fs.rm(tool, { recursive: true, force: true });
     await fs.rename(staging, tool);
+    return cachedBinary;
   } finally { if (staging) await fs.rm(staging, { recursive: true, force: true }); await unlock(); }
 }
 (async () => {
   if (process.platform !== 'darwin' || process.arch !== 'arm64') { reply({ ok: true, supported: false }); return; }
+  if (phase === 'ensure') {
+    let binary;
+    try { binary = await ensureBinary(); } catch (e) { process.stderr.write(String(e)); reply({ ok: false, reason: 'install_failed' }); process.exitCode = 1; return; }
+    reply({ ok: true, supported: true, binary });
+    return;
+  }
   if (!/^[0-9a-fA-F-]{36}$/.test(input.deviceId)) throw Error('Invalid simulator id');
   await fs.mkdir(stateDir, { recursive: true });
   const unlock = await lock(stateFile + '.lock');
@@ -100,7 +136,9 @@ async function install() {
     if (input.fullServices === undefined && previous?.version === release.version && previous.profile === profile && previous.bootPid === bootPid && previous.enabled === input.enabled && previous.fullServices === fullServices && previous.applied && await installed()) {
       reply({ ok: true, supported: true, slim }); return;
     }
-    try { await install(); } catch (e) { process.stderr.write(String(e)); reply({ ok: false, reason: 'install_failed' }); process.exitCode = 1; return; }
+    let binary;
+    try { binary = await ensureBinary(); } catch (e) { process.stderr.write(String(e)); reply({ ok: false, reason: 'install_failed' }); process.exitCode = 1; return; }
+    const call = async args => JSON.parse((await command(binary, args)).stdout);
     const record = { version: release.version, profile, bootPid, enabled: input.enabled, fullServices, restartRequired: false, applied: false };
     const write = async () => { const tmp = stateFile + '.' + process.pid; await fs.writeFile(tmp, JSON.stringify(record), { mode: 0o600 }); await fs.rename(tmp, stateFile); };
     await write();

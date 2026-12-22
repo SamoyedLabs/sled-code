@@ -49,16 +49,24 @@ back, or the device's power control to shut it down.
 
 ## Reduce iOS simulator memory
 
-Sled Code automatically installs [SimSlim](https://github.com/MobAI-App/simslim)
-when opening an iOS simulator on a local or SSH Apple Silicon Mac. The default
-profile reduces background services while keeping Photos, purchases, push,
-web links, and iCloud enabled. Android, physical devices, Intel Macs, EAS,
-and Simlock devices are unaffected.
+Sled Code ships [SimSlim](https://github.com/MobAI-App/simslim) built in on
+Apple Silicon Macs (bundled in the macOS desktop app and installed automatically
+on standalone CLI and SSH Apple Silicon Macs). While **Reduce iOS simulator
+memory** is on (the default), Sled Code automatically watches simulators on the
+Mac and slims stopped iOS 18.5+ simulators before boot so every simulator boots
+with ~4x less RAM, whether opened from Sled Code, Xcode, `xcodebuild`, or
+`xcrun simctl`. The default profile keeps Photos (`photos`), App
+Store/StoreKit/push (`store`), Safari/universal links (`web`), and iCloud
+(`icloud`) enabled while disabling background daemons such as Health,
+Calendar/Contacts/Reminders (`pim`), Siri, Spotlight (`search`), Widgets,
+News, and Telemetry. Android, physical devices, Intel Macs, EAS, and Simlock
+devices are unaffected.
 
-Turn off **Reduce iOS simulator memory** in Settings → Devices to restore
-standard services the next time you open a managed simulator. Some services
-need a restart: Sled Code powers the simulator off and asks you to reopen it
-when that is required. Changing services does not erase apps or data.
+Turn off **Reduce iOS simulator memory** in Settings → Devices to stop the
+built-in watcher and restore standard services the next time you open a managed
+simulator. Some services need a restart: Sled Code powers the simulator off and
+asks you to reopen it when that is required. Changing services does not erase
+apps or data.
 
 Agents can call `device_open` with `fullServices: true` before testing Health,
 contacts or calendar sync, Siri, widgets, or other disabled system features.
@@ -66,6 +74,9 @@ That choice survives reopening and restarting the simulator. Calling
 `device_open` with `fullServices: false` returns it to the reduced profile
 when memory reduction is enabled. Ordinary reopens preserve the choice.
 
+For live debugging or toggling individual categories without restoring
+everything, run SimSlim (`status <udid>`, `doctor <udid> --requires <feature>`,
+`enable <udid> <category>`, `disable <udid> <category>`, `measure <udid>`).
 Services enabled manually through SimSlim stay enabled for the current boot;
 the reduced profile reapplies after a restart. A successful service check is
 not proof that the app's feature works: test the actual flow after restoring

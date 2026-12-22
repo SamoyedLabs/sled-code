@@ -16,7 +16,7 @@ const OTHER = "22222222-2222-4222-8222-222222222222";
 const setup = async (cached = true) => {
   const directory = await NodeFSP.mkdtemp(NodePath.join(NodeOS.tmpdir(), "sled-simulator-memory-"));
   const baseDir = NodePath.join(directory, "data");
-  const tool = NodePath.join(baseDir, "tools/simslim/0.14.0");
+  const tool = NodePath.join(baseDir, "tools/simslim/0.18.0");
   const bin = NodePath.join(directory, "bin");
   const calls = NodePath.join(directory, "calls.ndjson");
   const warning = NodePath.join(directory, "restart");
@@ -27,7 +27,7 @@ const setup = async (cached = true) => {
   const fake = `#!/usr/bin/env node
 const fs = require('node:fs');
 const args = process.argv.slice(2);
-if (args[0] === '--version') { console.log('simslim 0.14.0'); process.exit(0); }
+if (args[0] === '--version') { console.log('simslim 0.18.0'); process.exit(0); }
 fs.appendFileSync(${JSON.stringify(calls)}, JSON.stringify(args) + '\\n');
 if (args[0] === 'on' && fs.existsSync(${JSON.stringify(failure)})) { console.error('fixture failure'); process.exit(1); }
 const stateFile = ${JSON.stringify(NodePath.join(directory, "cli-state-"))} + args[1];
@@ -51,7 +51,7 @@ else console.log('{}');
   if (cached) {
     await NodeFSP.mkdir(tool, { recursive: true });
     await NodeFSP.writeFile(NodePath.join(tool, "simslim"), fake, { mode: 0o755 });
-    await NodeFSP.writeFile(NodePath.join(tool, ".install-complete"), "0.14.0");
+    await NodeFSP.writeFile(NodePath.join(tool, ".install-complete"), "0.18.0");
   }
   return {
     directory,
@@ -68,7 +68,13 @@ else console.log('{}');
         .filter(Boolean)
         .map((line) => JSON.parse(line)),
     run: async (
-      input: { enabled: boolean; fullServices?: boolean; deviceId?: string },
+      input: {
+        enabled: boolean;
+        fullServices?: boolean;
+        deviceId?: string;
+        bundledBinary?: string;
+        phase?: "ensure" | "apply";
+      },
       release?: Parameters<typeof simulatorMemoryScript>[1],
     ) => {
       const script =
@@ -79,6 +85,8 @@ else console.log('{}');
             deviceId: input.deviceId ?? DEVICE,
             enabled: input.enabled,
             ...(input.fullServices === undefined ? {} : { fullServices: input.fullServices }),
+            ...(input.bundledBinary === undefined ? {} : { bundledBinary: input.bundledBinary }),
+            ...(input.phase === undefined ? {} : { phase: input.phase }),
           },
           release,
         );
@@ -209,7 +217,7 @@ it.live.each([false, true])(
         const address = server.address();
         if (!address || typeof address === "string") throw new Error("Missing fixture port");
         const release = {
-          version: "0.14.0",
+          version: "0.18.0",
           url: `http://127.0.0.1:${address.port}`,
           sha256: tampered
             ? "0".repeat(64)
@@ -227,7 +235,7 @@ it.live.each([false, true])(
           expect(downloads).toBe(1);
           expect(
             await NodeFSP.readFile(NodePath.join(fixture.tool, ".install-complete"), "utf8"),
-          ).toBe("0.14.0");
+          ).toBe("0.18.0");
         }
       } finally {
         await new Promise<void>((resolve, reject) =>
@@ -245,4 +253,30 @@ it.live(
       await NodeFSP.writeFile(fixture.warning, "enabled service cannot start mid-boot");
       expect(await fixture.run({ enabled: true })).toMatchObject({ code: 0, output: { ok: true } });
     }),
+);
+
+it.live("uses a bundled simslim binary directly for ensure and apply without downloading", () =>
+  Effect.promise(async () => {
+    await using fixture = await setup(false);
+    const bundled = NodePath.join(fixture.directory, "bundled-simslim");
+    await NodeFSP.writeFile(bundled, fixture.fake, { mode: 0o755 });
+    expect(
+      await fixture.run({ enabled: true, bundledBinary: bundled, phase: "ensure" }),
+    ).toMatchObject({
+      code: 0,
+      output: { ok: true, supported: true, binary: bundled },
+    });
+    expect(await fixture.run({ enabled: true, bundledBinary: bundled })).toMatchObject({
+      code: 0,
+      output: { ok: true, supported: true, slim: true },
+    });
+    expect((await fixture.calls()).map((args) => args[0])).toEqual(["status", "on"]);
+    // Bundled binary avoids populating the downloaded tools cache.
+    expect(
+      await NodeFSP.stat(fixture.tool).then(
+        () => true,
+        () => false,
+      ),
+    ).toBe(false);
+  }),
 );

@@ -1,0 +1,178 @@
+name: SimSlim Release Watch
+
+on:
+  schedule:
+    - cron: "17 14 * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: simslim-release-watch
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  check:
+    if: github.repository == 'SamoyedLabs/sled-code'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          sparse-checkout: |
+            apps/server/src/device/deviceToolVersions.json
+            apps/server/src/device/simslimChecksums.json
+          sparse-checkout-cone-mode: false
+
+      - name: Check latest MobAI-App/simslim release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          node --input-type=module <<'EOF'
+          import { appendFileSync, readFileSync } from "node:fs";
+
+          const UPSTREAM_REPO = "MobAI-App/simslim";
+          const LABEL = "sled:simslim";
+          const REPO = process.env.REPOSITORY;
+          const TOKEN = process.env.GH_TOKEN;
+
+          const summary = (line) => {
+            console.log(line);
+            if (process.env.GITHUB_STEP_SUMMARY) {
+              appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${line}\n`);
+            }
+          };
+
+          const api = async (path, init = {}) => {
+            const response = await fetch(`https://api.github.com/${path}`, {
+              ...init,
+              headers: {
+                Accept: "application/vnd.github+json",
+                Authorization: `Bearer ${TOKEN}`,
+                "User-Agent": "sled-code-simslim-watch",
+                "X-GitHub-Api-Version": "2022-11-28",
+                ...(init.body ? { "Content-Type": "application/json" } : {}),
+                ...init.headers,
+              },
+              signal: AbortSignal.timeout(30_000),
+            });
+            const text = await response.text();
+            if (!response.ok) {
+              throw new Error(`GitHub API ${init.method ?? "GET"} ${path} failed (${response.status}): ${text}`);
+            }
+            return text ? JSON.parse(text) : null;
+          };
+
+          const parseSemver = (version) => {
+            const match = /^v?(\d+)\.(\d+)\.(\d+)$/.exec(version.trim());
+            return match ? match.slice(1).map(Number) : null;
+          };
+
+          const isNewer = (candidate, current) => {
+            const a = parseSemver(candidate);
+            const b = parseSemver(current);
+            if (!a || !b) return candidate !== current;
+            for (let i = 0; i < 3; i++) {
+              if (a[i] !== b[i]) return a[i] > b[i];
+            }
+            return false;
+          };
+
+          const versions = JSON.parse(
+            readFileSync("apps/server/src/device/deviceToolVersions.json", "utf8"),
+          );
+          const pinned = String(versions.simslim ?? "").trim();
+          if (!pinned) throw new Error("Missing simslim version in deviceToolVersions.json");
+
+          const release = await api(`repos/${UPSTREAM_REPO}/releases/latest`);
+          const tag = String(release.tag_name ?? "").trim();
+          const latest = tag.replace(/^v/, "");
+          if (!latest) throw new Error("Latest SimSlim release has no tag_name");
+
+          const issues = await api(
+            `repos/${REPO}/issues?state=open&labels=${encodeURIComponent(LABEL)}&per_page=100`,
+          );
+          const existing = issues.find((issue) => !issue.pull_request);
+
+          if (!isNewer(latest, pinned)) {
+            if (existing) {
+              await api(`repos/${REPO}/issues/${existing.number}`, {
+                method: "PATCH",
+                body: JSON.stringify({ state: "closed", state_reason: "completed" }),
+              });
+              summary(`SimSlim v${pinned} is up to date; closed tracking issue #${existing.number}.`);
+            } else {
+              summary(`SimSlim v${pinned} is up to date with ${UPSTREAM_REPO} (${tag}).`);
+            }
+            process.exit(0);
+          }
+
+          const assetName = `simslim-v${latest}-macos-arm64.tar.gz`;
+          const asset = (release.assets ?? []).find((entry) => entry.name === assetName);
+          const sha256 =
+            typeof asset?.digest === "string" && asset.digest.startsWith("sha256:")
+              ? asset.digest.slice("sha256:".length)
+              : null;
+
+          const marker = `<!-- simslim-release: ${latest} -->`;
+          if (existing?.body?.includes(marker)) {
+            summary(`SimSlim ${tag} is already flagged in issue #${existing.number}.`);
+            process.exit(0);
+          }
+
+          try {
+            await api(`repos/${REPO}/labels`, {
+              method: "POST",
+              body: JSON.stringify({
+                name: LABEL,
+                color: "0e8a16",
+                description: "Upstream SimSlim release available for integration",
+              }),
+            });
+          } catch (error) {
+            if (!String(error).includes("already_exists") && !String(error).includes("(422)")) {
+              throw error;
+            }
+          }
+
+          const rawNotes = String(release.body ?? "").trim();
+          const notes =
+            rawNotes.length > 4000 ? `${rawNotes.slice(0, 4000)}\n\n…(truncated)` : rawNotes;
+
+          const title = `chore(device): SimSlim v${latest} available (pinned: v${pinned})`;
+          const body = [
+            marker,
+            `A new [MobAI-App/simslim](https://github.com/${UPSTREAM_REPO}) release is available for integration into Sled Code.`,
+            "",
+            `- **Pinned version:** \`${pinned}\``,
+            `- **Latest release:** [${tag}](${release.html_url}) (published ${release.published_at ?? "unknown"})`,
+            `- **macOS arm64 asset:** ${asset?.browser_download_url ?? `\`${assetName}\` (not yet attached)`}`,
+            `- **SHA-256:** ${sha256 ? `\`${sha256}\`` : "not reported by GitHub API — compute locally before pinning"}`,
+            "",
+            "### Integration checklist",
+            "- [ ] Review upstream release notes and CLI/flag changes (especially `watch --json`, `on --no-reboot`, `status --json`, `enable --json`)",
+            "- [ ] Update `apps/server/src/device/deviceToolVersions.json` and `apps/server/src/device/simslimChecksums.json`",
+            "- [ ] Update version references in `apps/server/src/device/simulatorMemoryScript.test.ts`",
+            "- [ ] Update `apps/server/src/device/simulatorMemoryScript.ts`, `SimulatorMemoryWatcher.ts`, docs, or agent instructions if behavior/flags changed",
+            "- [ ] Run `vp run check:changed` and smoke-test `apps/desktop/scripts/stage-simslim.mjs`",
+            ...(notes ? ["", "### Upstream release notes", "", notes] : []),
+          ].join("\n");
+
+          if (existing) {
+            await api(`repos/${REPO}/issues/${existing.number}`, {
+              method: "PATCH",
+              body: JSON.stringify({ title, body }),
+            });
+            summary(`Updated SimSlim tracking issue #${existing.number} to ${tag}.`);
+          } else {
+            const created = await api(`repos/${REPO}/issues`, {
+              method: "POST",
+              body: JSON.stringify({ title, body, labels: [LABEL] }),
+            });
+            summary(`Flagged SimSlim ${tag} in new issue #${created.number} (${created.html_url}).`);
+          }
+          EOF

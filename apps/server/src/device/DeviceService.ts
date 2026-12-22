@@ -84,6 +84,7 @@ import * as HostProcess from "@t3tools/shared/HostProcess";
 import { makeExpoApi } from "./ExpoApi.ts";
 import * as Exit from "effect/Exit";
 import * as LocalDeviceHost from "./LocalDeviceHost.ts";
+import * as SimulatorMemoryWatcher from "./SimulatorMemoryWatcher.ts";
 
 export const DEVICE_HUB_ROUTE_PREFIX = "/api/device-hub";
 
@@ -244,6 +245,7 @@ export class DeviceService extends Context.Service<
     ) => Effect.Effect<DeviceSession, DeviceError>;
     readonly close: (input: DeviceCloseInput) => Effect.Effect<void, DeviceError>;
     readonly stopLocalHelpers: Effect.Effect<void>;
+    readonly simSlimBinaryPath: Effect.Effect<string | null>;
     readonly shutdown: (input: DeviceShutdownInput) => Effect.Effect<void, DeviceError>;
     readonly detail: (input: DeviceDetailInput) => Effect.Effect<DeviceDetail, DeviceError>;
     readonly action: (input: DeviceActionInput) => Effect.Effect<DeviceDetail, DeviceError>;
@@ -1581,6 +1583,7 @@ export const makeWithHosts = Effect.fn("DeviceService.makeWithHosts")(function* 
       stopLocalHelpers: lifecycleLock.withPermit(
         hosts.get(LOCAL_DEVICE_HOST_ID)?.stop ?? Effect.void,
       ),
+      simSlimBinaryPath: Effect.succeed(null),
       shutdown,
       detail,
       action,
@@ -1638,6 +1641,7 @@ export const make = Effect.gen(function* () {
   const runner = yield* ProcessRunner.ProcessRunner;
   const settings = yield* ServerSettings.ServerSettingsService;
   const secrets = yield* SecretResolver.SecretResolver;
+  const simSlimWatcher = yield* SimulatorMemoryWatcher.SimulatorMemoryWatcher;
   const scope = yield* Scope.Scope;
   const hosts = new Map<DeviceHostId, DeviceHost.DeviceHost["Service"]>([
     [localHost.id, localHost],
@@ -1953,18 +1957,30 @@ export const make = Effect.gen(function* () {
     }
     return hosts;
   };
-  yield* reconcile(configuredHosts(yield* settings.getSettings));
+  const initialServerSettings = yield* settings.getSettings;
+  yield* reconcile(configuredHosts(initialServerSettings));
+  yield* simSlimWatcher.sync(initialServerSettings.reduceSimulatorMemory);
   yield* changes.pipe(
     Stream.runForEach((value) =>
-      service.syncSettings.pipe(Effect.ignore, Effect.andThen(reconcile(configuredHosts(value)))),
+      service.syncSettings.pipe(
+        Effect.ignore,
+        Effect.andThen(reconcile(configuredHosts(value))),
+        Effect.andThen(simSlimWatcher.sync(value.reduceSimulatorMemory)),
+      ),
     ),
     Effect.forkIn(scope),
   );
   yield* Effect.addFinalizer(() =>
-    Effect.forEach(configured.values(), (value) => Scope.close(value.scope, Exit.void), {
-      discard: true,
-      concurrency: 4,
-    }),
+    Effect.all(
+      [
+        simSlimWatcher.stop,
+        Effect.forEach(configured.values(), (value) => Scope.close(value.scope, Exit.void), {
+          discard: true,
+          concurrency: 4,
+        }),
+      ],
+      { discard: true, concurrency: "unbounded" },
+    ),
   );
   const easAccount: DeviceService["Service"]["easAccount"] = Effect.fn("DeviceService.easAccount")(
     function* (input) {
@@ -2057,6 +2073,11 @@ export const make = Effect.gen(function* () {
 
   return {
     ...service,
+    stopLocalHelpers: Effect.all([service.stopLocalHelpers, simSlimWatcher.stop], {
+      concurrency: "unbounded",
+      discard: true,
+    }),
+    simSlimBinaryPath: simSlimWatcher.binaryPath,
     easAccount,
     simlockIdentity,
   };
@@ -2064,6 +2085,7 @@ export const make = Effect.gen(function* () {
 
 export const layer = Layer.effect(DeviceService, make).pipe(
   Layer.provide(LocalDeviceHost.layer),
+  Layer.provide(SimulatorMemoryWatcher.layer),
   Layer.provide(SecretResolverLayer.layer),
 );
 
