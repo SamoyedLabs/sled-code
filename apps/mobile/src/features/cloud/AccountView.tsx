@@ -1,5 +1,3 @@
-import Constants from "expo-constants";
-import { PrivateBuildSignIn } from "../remote-desktop/PrivateBuildSignIn";
 import { useAuth } from "@clerk/expo";
 import {
   AuthView,
@@ -7,14 +5,15 @@ import {
   UserProfileView,
 } from "@clerk/expo/native-components";
 import { useEffect, useState } from "react";
-import { View, Platform } from "react-native";
+import { View } from "react-native";
 
+import { SLED_CONNECT_NAME } from "../../lib/mobileBranding";
 import { T3ConnectProfilePage } from "./T3ConnectProfilePage";
 
 const USER_PROFILE_CUSTOM_PAGES = [
   {
     path: "t3-connect",
-    label: "T3 Connect",
+    label: SLED_CONNECT_NAME,
     icon: "globe",
     content: <T3ConnectProfilePage />,
   },
@@ -30,7 +29,7 @@ export function AccountView(props: { readonly onClose: () => void }) {
   const { onClose } = props;
 
   // Clerk reports sign-in and sign-out only through its auth store (the native views and the
-  // T3 Connect page can each change it), so this follows that store.
+  // Sled Connect page can each change it), so this follows that store.
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- closes the sheet when Clerk's auth store reports a sign-in or sign-out
   useEffect(() => {
     if (shownSignedIn !== null && isLoaded && (isSignedIn === true) !== shownSignedIn) onClose();
@@ -44,8 +43,6 @@ export function AccountView(props: { readonly onClose: () => void }) {
           isDismissible={false}
           onHostBack={onClose}
         />
-      ) : Platform.OS === "ios" && Constants.expoConfig?.extra?.iosPersonalTeamBuild === true ? (
-        <PrivateBuildSignIn />
       ) : (
         <AuthView isDismissible={false} onHostBack={onClose} />
       )}
