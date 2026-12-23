@@ -203,6 +203,68 @@ class MigrationTest(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     migration.stopped(Path('/fixture'))
 
+    def test_preserve_symlinks_and_reset_connect_state(self):
+        import os
+        with tempfile.TemporaryDirectory() as temporary:
+            base = Path(temporary).resolve()
+            source = base / 'official/userdata'
+            (source / 'providers/antigravity/config').mkdir(parents=True)
+            (source / 'clerk').mkdir()
+            (source / 'relay-clients').mkdir()
+            (source / 'secrets').mkdir()
+            (source / 'settings.json').write_text('{"provider":"ok"}')
+            (source / 'clerk/clerk-tokens.json').write_text('{"__clerk_client_jwt":"t3"}')
+            (source / 'connection-catalog.json').write_text('{"version":1}')
+            (source / 'relay-clients/1.json').write_text('{}')
+            (source / 'secrets/cloud-relay-url.bin').write_text('https://t3coderelay.com')
+            (source / 'secrets/peer-link-abc.bin').write_text('secret')
+            (source / 'secrets/provider-env-claude.bin').write_text('keep-me')
+            (source / 'providers/antigravity/config/mcp_config.json').symlink_to('/Users/example/.gemini/config/mcp_config.json')
+            with closing(sqlite3.connect(source / 'statev2.sqlite')) as db:
+                db.execute('create table projection_projects(id text)')
+                db.execute('insert into projection_projects values (?)', ('proj-1',))
+                db.execute('create table peer_environment_links(id text)')
+                db.execute('insert into peer_environment_links values (?)', ('peer-1',))
+                db.execute('create table auth_sessions(id text)')
+                db.execute('insert into auth_sessions values (?)', ('sess-1',))
+                db.commit()
+
+            inv = migration.inventory(source, preserve_symlinks=True)
+            self.assertEqual(inv['symlinks'], 1)
+
+            with patch.object(migration, 'stopped'):
+                result = migration.apply(
+                    source,
+                    base / 'sled',
+                    base / 'backups',
+                    preserve_symlinks=True,
+                    reset_connect_state=True,
+                )
+
+            copied_link = base / 'sled/userdata/providers/antigravity/config/mcp_config.json'
+            self.assertTrue(copied_link.is_symlink())
+            self.assertEqual(os.readlink(copied_link), '/Users/example/.gemini/config/mcp_config.json')
+            self.assertFalse((base / 'sled/userdata/clerk').exists())
+            self.assertFalse((base / 'sled/userdata/connection-catalog.json').exists())
+            self.assertFalse((base / 'sled/userdata/relay-clients').exists())
+            self.assertFalse((base / 'sled/userdata/secrets/cloud-relay-url.bin').exists())
+            self.assertFalse((base / 'sled/userdata/secrets/peer-link-abc.bin').exists())
+            self.assertEqual((base / 'sled/userdata/secrets/provider-env-claude.bin').read_text(), 'keep-me')
+            with closing(sqlite3.connect(base / 'sled/userdata/statev2.sqlite')) as db:
+                self.assertEqual(db.execute('select id from projection_projects').fetchall(), [('proj-1',)])
+                self.assertEqual(db.execute('select count(*) from peer_environment_links').fetchone()[0], 0)
+                self.assertEqual(db.execute('select count(*) from auth_sessions').fetchone()[0], 0)
+            # Source stays completely untouched
+            with closing(sqlite3.connect(source / 'statev2.sqlite')) as db:
+                self.assertEqual(db.execute('select count(*) from peer_environment_links').fetchone()[0], 1)
+
+            # Tampering a symlink target in backup is detected by rollback
+            backup_link = Path(result['backup']) / 'userdata/providers/antigravity/config/mcp_config.json'
+            backup_link.unlink()
+            backup_link.symlink_to('/etc/passwd')
+            with self.assertRaisesRegex(ValueError, 'integrity'):
+                migration.rollback(result['backup'])
+
 
 if __name__ == '__main__':
     unittest.main()

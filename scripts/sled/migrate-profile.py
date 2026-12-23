@@ -13,6 +13,36 @@ import tempfile
 
 LIVE = Path.home() / '.t3' / 'userdata'
 
+CONNECT_TOP_LEVEL_SKIP = {
+    'clerk',
+    'connection-catalog.json',
+    'relay-clients',
+    'server-runtime.json',
+    'server-owner.sqlite',
+    'server-owner.sqlite-wal',
+    'server-owner.sqlite-shm',
+    'server-owner.sqlite-journal',
+}
+
+CONNECT_SECRET_SKIP_PREFIXES = (
+    'cloud-endpoint-',
+    'cloud-linked-user-id',
+    'cloud-relay-',
+    'cloud-mint-',
+    'cloud-health-',
+    'cloud-link-revoked',
+    'cloud-cli-',
+    'dpop-proof-',
+    'peer-link-',
+)
+
+CONNECT_SQLITE_CLEAR_TABLES = (
+    'peer_environment_links',
+    'auth_pairing_links',
+    'auth_sessions',
+    'auth_connect_devices',
+)
+
 
 def safe_target(path):
     path = Path(path).expanduser().resolve()
@@ -22,25 +52,49 @@ def safe_target(path):
     return path
 
 
-def entries(source):
+def skip_for_connect_reset(relative):
+    parts = relative.parts
+    if not parts:
+        return False
+    if parts[0] in CONNECT_TOP_LEVEL_SKIP:
+        return True
+    if parts[0] == 'secrets' and len(parts) >= 2:
+        if any(parts[1].startswith(prefix) for prefix in CONNECT_SECRET_SKIP_PREFIXES):
+            return True
+    return False
+
+
+def entries(source, preserve_symlinks=False):
     source = Path(source).resolve()
     if not source.is_dir():
         raise ValueError('Source userdata directory is missing')
     result = []
+    symlinks = []
     for path in sorted(source.rglob('*')):
         if path.is_symlink():
-            raise ValueError('Symlinks require manual review; no profile was copied')
+            if preserve_symlinks:
+                result.append(path)
+            else:
+                symlinks.append(str(path.relative_to(source)))
+            continue
         if path.is_file():
             result.append(path)
         elif not path.is_dir():
             raise ValueError('Special files require manual review')
+    if symlinks:
+        preview = ', '.join(symlinks[:3])
+        extra = f' (+{len(symlinks) - 3} more)' if len(symlinks) > 3 else ''
+        raise ValueError(
+            f'Symlinks require manual review ({preview}{extra}); re-run with --preserve-symlinks to preserve them without following targets'
+        )
     return result
 
 
-def inventory(source):
-    files = entries(source)
+def inventory(source, preserve_symlinks=False):
+    files = entries(source, preserve_symlinks=preserve_symlinks)
     return {'source': str(source), 'files': len(files),
-            'bytes': sum(p.stat().st_size for p in files),
+            'symlinks': sum(1 for p in files if p.is_symlink()),
+            'bytes': sum(0 if p.is_symlink() else p.stat().st_size for p in files),
             'stateV2Present': (source / 'statev2.sqlite').is_file(),
             'settingsPresent': (source / 'settings.json').is_file(),
             'action': 'read-only; no values or credentials included'}
@@ -76,41 +130,65 @@ def snapshot_sqlite(path, target):
         staged.rename(target)
 
 
-def snapshot(source, destination):
+def reset_connect_tables(db_path):
+    with closing(sqlite3.connect(db_path)) as db:
+        existing = {
+            row[0]
+            for row in db.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()
+        }
+        for table in CONNECT_SQLITE_CLEAR_TABLES:
+            if table in existing:
+                db.execute(f'DELETE FROM {table}')
+        db.commit()
+        if db.execute('PRAGMA quick_check').fetchall() != [('ok',)]:
+            raise ValueError('SQLite integrity check failed after connect-state reset')
+
+
+def snapshot(source, destination, preserve_symlinks=False, reset_connect_state=False):
     source = Path(source).resolve()
-    files = entries(source)
+    files = entries(source, preserve_symlinks=preserve_symlinks)
     sidecars = set()
     destination.mkdir(mode=0o700)
     for path in files:
         relative = path.relative_to(source)
         if path in sidecars:
             continue
+        if reset_connect_state and skip_for_connect_reset(relative):
+            continue
         target = destination / relative
         target.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+        if path.is_symlink():
+            os.symlink(os.readlink(path), target)
+            continue
         with path.open('rb') as stream:
             is_sqlite = stream.read(16) == b'SQLite format 3\x00'
         if is_sqlite:
             # Sorted entries put each database before its sidecars. Attachments can share the suffix.
             sidecars.update(path.with_name(path.name + suffix) for suffix in ('-wal', '-shm', '-journal'))
             snapshot_sqlite(path, target)
+            if reset_connect_state and relative == Path('statev2.sqlite'):
+                reset_connect_tables(target)
         else:
             shutil.copyfile(path, target)
         target.chmod(0o600)
 
 
-def hashes(directory):
+def hashes(directory, preserve_symlinks=False):
     directory = Path(directory).resolve()
     result = {}
-    for path in entries(directory):
+    for path in entries(directory, preserve_symlinks=preserve_symlinks):
         digest = hashlib.sha256()
-        with path.open('rb') as stream:
-            for block in iter(lambda: stream.read(1024 * 1024), b''):
-                digest.update(block)
+        if path.is_symlink():
+            digest.update(b'symlink:' + os.readlink(path).encode('utf-8'))
+        else:
+            with path.open('rb') as stream:
+                for block in iter(lambda: stream.read(1024 * 1024), b''):
+                    digest.update(block)
         result[str(path.relative_to(directory))] = digest.hexdigest()
     return result
 
 
-def apply(source, home, backup_root):
+def apply(source, home, backup_root, preserve_symlinks=False, reset_connect_state=False):
     source = Path(source).expanduser().resolve()
     home = safe_target(home)
     backup_root = safe_target(backup_root)
@@ -121,22 +199,29 @@ def apply(source, home, backup_root):
         raise ValueError('Backups, source and Sled home must be disjoint')
     if home.exists():
         raise ValueError('Sled home must not exist; existing profiles are never overwritten')
-    inventory(source)
+    inventory(source, preserve_symlinks=preserve_symlinks)
     stopped(source)
     backup_root.mkdir(mode=0o700, parents=True, exist_ok=True)
     bundle = Path(tempfile.mkdtemp(prefix='sled-cutover-', dir=backup_root))
     bundle.chmod(0o700)
-    snapshot(source, bundle / 'userdata')
+    snapshot(
+        source,
+        bundle / 'userdata',
+        preserve_symlinks=preserve_symlinks,
+        reset_connect_state=reset_connect_state,
+    )
     stopped(source)
     manifest = {'schema': 1, 'source': str(source), 'home': str(home),
-                'hashes': hashes(bundle / 'userdata')}
+                'preserveSymlinks': bool(preserve_symlinks),
+                'resetConnectState': bool(reset_connect_state),
+                'hashes': hashes(bundle / 'userdata', preserve_symlinks=preserve_symlinks)}
     (bundle / 'manifest.json').write_text(json.dumps(manifest, indent=2) + '\n')
     (bundle / 'manifest.json').chmod(0o600)
     home.parent.mkdir(parents=True, exist_ok=True)
     temporary = Path(tempfile.mkdtemp(prefix='.sled-cutover-', dir=home.parent))
     try:
-        shutil.copytree(bundle / 'userdata', temporary / 'userdata')
-        if hashes(temporary / 'userdata') != manifest['hashes']:
+        shutil.copytree(bundle / 'userdata', temporary / 'userdata', symlinks=preserve_symlinks)
+        if hashes(temporary / 'userdata', preserve_symlinks=preserve_symlinks) != manifest['hashes']:
             raise ValueError('Copy verification failed')
         if home.exists():
             raise ValueError('Destination appeared during copy')
@@ -152,7 +237,8 @@ def rollback(bundle):
     bundle = Path(bundle).expanduser().resolve()
     manifest = json.loads((bundle / 'manifest.json').read_text())
     home = safe_target(manifest['home'])
-    if hashes(bundle / 'userdata') != manifest['hashes']:
+    preserve_symlinks = bool(manifest.get('preserveSymlinks', False))
+    if hashes(bundle / 'userdata', preserve_symlinks=preserve_symlinks) != manifest['hashes']:
         raise ValueError('Backup integrity mismatch')
     stopped(home)
     if home == bundle or home in bundle.parents or bundle in home.parents:
@@ -164,7 +250,7 @@ def rollback(bundle):
     if manifest.get('restoreSled'):
         try:
             home.mkdir(mode=0o700)
-            shutil.copytree(bundle / 'userdata', home / 'userdata')
+            shutil.copytree(bundle / 'userdata', home / 'userdata', symlinks=preserve_symlinks)
         except BaseException:
             if home.exists():
                 shutil.rmtree(home)
@@ -182,16 +268,32 @@ def main():
     parser.add_argument('--backup-root', type=Path, default=Path.home() / '.sled-backups')
     parser.add_argument('--backup', type=Path)
     parser.add_argument('--source-stopped', action='store_true', help='Confirm all hosts using this profile are stopped')
+    parser.add_argument(
+        '--preserve-symlinks',
+        action='store_true',
+        help='Preserve symlinks (such as provider mcp_config.json/cli.log links) without following their targets',
+    )
+    parser.add_argument(
+        '--reset-connect-state',
+        action='store_true',
+        help='Strip T3 Connect relay/Clerk/peer-link state from the copied Sled profile while leaving the source untouched',
+    )
     args = parser.parse_args()
     try:
         if args.action in ('inventory', 'dry-run'):
-            result = inventory(args.source.expanduser().resolve())
+            result = inventory(args.source.expanduser().resolve(), preserve_symlinks=args.preserve_symlinks)
             result['target'] = str(safe_target(args.home))
         else:
             if not args.source_stopped:
                 raise ValueError('Live cutover is separate: explicitly pass --source-stopped after quitting both hosts')
             if args.action == 'apply':
-                result = apply(args.source, args.home, args.backup_root)
+                result = apply(
+                    args.source,
+                    args.home,
+                    args.backup_root,
+                    preserve_symlinks=args.preserve_symlinks,
+                    reset_connect_state=args.reset_connect_state,
+                )
             else:
                 if not args.backup:
                     raise ValueError('Rollback requires --backup')
