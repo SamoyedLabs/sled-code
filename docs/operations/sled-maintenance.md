@@ -32,6 +32,8 @@ Preserve known-good artifacts for rollback. Database migrations may require rest
 
 ## Private cutover on this Mac, copethyself, and the phone
 
+For a step-by-step end-user migration guide (macOS and Windows quickstart, multi-machine peer linking, and troubleshooting common cutover failures), see [Migrating from T3 Code to Sled Code](./sled-t3-migration.md).
+
 Rollout is explicit and per device. Keep the official installed app and its updater intact. Its `app-update.yml` still belongs to pingdotgg/t3code; changing Sled source does not redirect that installation. No inherited release workflow publishes Sled artifacts. Private Mac releases default to local signing and manual activation. The explicit portable update build below enables the Sled-owned Electron feed; neither mode is a notarized public release. Do not publish the generated electron-builder update YAML after re-signing a ZIP: its hashes describe the pre-signing artifact. The private release manifest hashes the final signed ZIP instead.
 
 First inventory each desktop locally (Python 3.9+), while the host can remain running:
