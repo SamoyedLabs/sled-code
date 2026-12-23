@@ -2749,7 +2749,17 @@ it.effect("refuses ambiguous repository matches instead of falling back to Scrat
       expect(JSON.stringify(result.content)).toContain(
         "Several projects there have this repository",
       );
+      expect(JSON.stringify(result.content)).toContain("(project:box-duplicate) at /srv/app-2");
       expect(yield* Ref.get(thread.launched)).toBeNull();
+
+      // The error alone is enough for the agent to pick one and carry on.
+      const retried = yield* a.call("delegate_task", {
+        task: "Run on the box.",
+        target: { environmentId: box.environmentId, projectId: duplicate.id },
+        clientRequestId: "ambiguous-repo-picked",
+      });
+      expect(retried.isError).not.toBe(true);
+      expect(yield* Ref.get(thread.launchedProjectId)).toBe(duplicate.id);
     }),
   ).pipe(Effect.provide(NodeHttpServer.layerTest)),
 );
