@@ -92,7 +92,7 @@ function NewThreadDraft({
     onDraftChange?.(value);
   });
   const pendingChanged = useStableCallback((pending: boolean) => onOutcomePendingChange?.(pending));
-  const voice = useBotDictation(scope, text, publish);
+  const voice = useBotDictation(environmentId, scope, text, publish);
   const send = useAtomCommand(openbot.newTaskStart, { reportFailure: false });
   const fileContext = useAtomQueryRunner(openbot.fileContext, {
     reportFailure: false,

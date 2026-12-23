@@ -1,4 +1,5 @@
 /* oxlint-disable shadcn/no-unknown-classes -- Shared shell selectors are defined in workspace-mode.css. */
+import { useAtomValue } from "@effect/atom-react";
 import {
   HouseIcon,
   ListChecksIcon,
@@ -17,8 +18,10 @@ import { readIssueListPreferences } from "./issue/issueListPreferences";
 import { PullRequestGlyph } from "./pullRequest/pullRequestIcons";
 import { readPullRequestListPreferences } from "./pullRequest/pullRequestListPreferences";
 import { SidebarChromeHeader } from "./sidebar/SidebarChrome";
+import { SidebarHostPressureWarning } from "./sidebar/SidebarHostPressureWarning";
 import { useSidebarVisibility } from "./ui/sidebar";
 import { isAppModalPage, isSidebarUtilityPage } from "./sidebar/mainAppLocation";
+import { hasMcpFailuresAtom } from "../state/presentation";
 import "./workspace-mode.css";
 import { SidebarUpdatePill } from "./sidebar/SidebarUpdatePill";
 import { WorkspaceRailUsage } from "./bots/WorkspaceRailUsage";
@@ -104,6 +107,7 @@ export function WorkspaceModeRail() {
   const bots = useWorkspaceBotsMode();
   const pullRequestsSupported = usePullRequestsSupported();
   const issuesSupported = useIssuesSupported();
+  const hasMcpFailures = useAtomValue(hasMcpFailuresAtom);
   const item =
     "workspace-rail-item relative flex size-10 items-center justify-center rounded-lg text-muted-foreground outline-none hover:bg-accent/60 hover:text-foreground focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring aria-[current=page]:text-foreground";
   const openPage = (page: BotWorkspacePage) =>
@@ -238,6 +242,7 @@ export function WorkspaceModeRail() {
           </Tooltip>
         ))}
         <div className="mt-auto" />
+        <SidebarHostPressureWarning rail />
         <ul className="m-0 flex list-none flex-col items-center p-0" aria-label={gt`Updates`}>
           <SidebarUpdatePill rail />
         </ul>
@@ -254,6 +259,12 @@ export function WorkspaceModeRail() {
             }
           >
             <SettingsIcon className="size-5" aria-hidden="true" />
+            {hasMcpFailures ? (
+              <span
+                aria-hidden="true"
+                className="absolute top-1.5 right-1.5 size-2 rounded-full bg-warning ring-2 ring-sidebar"
+              />
+            ) : null}
           </TooltipTrigger>
           <TooltipPopup side="right">
             <T>Settings</T>

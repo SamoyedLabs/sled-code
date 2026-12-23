@@ -5,7 +5,6 @@ import { useGlobalVoiceInput } from "../voice-input/VoiceInputProvider";
 import { resolveVoiceComposerPresentation } from "../voice-input/voiceInputPresentation";
 import { Button } from "../../components/ui/Button";
 import { AppText as Text } from "../../components/ui/AppText";
-import { useBotVoiceRecognizerAvailable } from "../bots/upstream/voice/botRecognition";
 import { T, useGT, useMessages } from "gt-react-native";
 export function useBotDictation(
   ownerKey: string,
@@ -15,7 +14,6 @@ export function useBotDictation(
 ) {
   const gt = useGT();
   const { session } = useGlobalVoiceInput();
-  const recognizerAvailable = useBotVoiceRecognizerAvailable();
   const draft = useRef<string | null>(value);
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- synchronize the external voice session's draft revision with the bot composer
   useEffect(() => {
@@ -35,7 +33,6 @@ export function useBotDictation(
     readDraftMessage: () => draft.current,
     selection: { start: value.length, end: value.length },
     disabled,
-    ...(recognizerAvailable === null ? {} : { transcriberAvailable: recognizerAvailable }),
     onChangeDraftMessage: (text) => {
       if (draft.current !== null) onChange(text);
     },

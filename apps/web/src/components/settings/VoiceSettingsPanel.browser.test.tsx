@@ -304,7 +304,6 @@ it("tests the selected model after download and preserves its transcript across 
           status,
           transcriptionEnvironmentId: target.environmentId,
           transcriptionEnvironmentLabel: target.label,
-          usesDeviceTranscription: false,
           setup: {
             open: false,
             step: 0,
@@ -466,7 +465,6 @@ it("treats a silent model test as a quiet note, not an error to retry", async ()
           return {
             available: true,
             rawAudio: false,
-            usesDeviceTranscription: false,
             status,
             transcriptionEnvironmentId: target.environmentId,
             transcriptionEnvironmentLabel: target.label,

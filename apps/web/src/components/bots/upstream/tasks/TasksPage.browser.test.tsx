@@ -1,7 +1,7 @@
 vi.mock("../../../../hooks/useSettings", () => ({
   useEnvironmentIdentificationMode: () => "none",
 }));
-import { createContext, type ReactNode } from "react";
+import { createContext } from "react";
 import { EnvironmentId, type OpenbotDraftFile } from "@t3tools/contracts";
 import { expect, it, vi } from "vite-plus/test";
 import { render, act } from "../../../../../test/render";
@@ -20,7 +20,10 @@ vi.mock("@effect/atom-react", () => ({
   RegistryContext: createContext({ refresh: () => {} }),
   useAtomValue: (value: { read?: unknown }) => (value?.read ? [] : true),
 }));
-vi.mock("../../../../state/session", () => ({ readPreparedConnection: () => f.connection }));
+vi.mock("../../../../state/session", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../../../state/session")>()),
+  readPreparedConnection: () => f.connection,
+}));
 vi.mock("../../../../state/openbot", () => {
   const method = () => ({ permissionAtom: () => ({}) });
   return {
@@ -53,8 +56,32 @@ vi.mock("../../../SidebarStageBackdrop", () => ({
   useSidebarStageBackdropVariant: () => null,
 }));
 vi.mock("../../../settings/BotDictation", () => ({
-  BotDictation: ({ send }: { send: ReactNode }) => <>{send}</>,
-  useBotDictation: () => ({}),
+  useBotDictation: () => ({
+    available: false,
+    busy: false,
+    state: { phase: "idle", error: null, errorAction: null },
+    status: null,
+    transcriptionEnvironmentId: null,
+    setup: {
+      open: false,
+      step: 0,
+      model: null,
+      language: null,
+      downloading: false,
+      catalogFailed: false,
+      retryCatalog: null,
+      error: null,
+      setOpen: () => {},
+      download: async () => {},
+      cancelDownload: async () => {},
+      startRecording: async () => {},
+    },
+    start: async () => {},
+    stop: async () => {},
+    prewarm: () => {},
+    cancel: () => {},
+    skipPostProcessing: () => {},
+  }),
 }));
 vi.mock("../../avatar/BotAvatar", () => ({ BotAvatar: () => null }));
 vi.mock("../../../settings/BotConversationPanel", () => ({ BotConversationPanel: () => null }));
