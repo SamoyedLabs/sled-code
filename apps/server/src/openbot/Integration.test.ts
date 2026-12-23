@@ -179,7 +179,7 @@ it.effect("keeps an unconfigured engine disabled and rejects listing without con
     expect(yield* service.status).toEqual({ state: "disabled" });
     expect((yield* Effect.flip(service.listAgents)).message).toBe("The Openbot host is not ready.");
     expect((yield* Effect.flip(service.start)).message).toBe(
-      "Unable to start the configured Openbot host.",
+      "Bot hosting is unavailable on this computer because no OpenBot engine is configured.",
     );
   }).pipe(
     Effect.provide(Integration.layerWithHost(undefined)),

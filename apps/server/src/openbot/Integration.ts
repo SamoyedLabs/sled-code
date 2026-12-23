@@ -237,13 +237,21 @@ const make = Effect.fn("OpenbotIntegration.make")(function* (ownerSecret: string
     yield* PubSub.publish(changes, started.serverId);
     return yield* status;
   }).pipe(
-    Effect.mapError(
-      (cause) =>
-        new IntegrationError({
-          message: "Unable to start the configured Openbot host.",
-          cause,
-        }),
-    ),
+    Effect.mapError((cause) => {
+      const isManagedHostError = Schema.is(ManagedHost.ManagedHostError);
+      const isHostRecoveryError = Schema.is(HostRecovery.HostRecoveryError);
+      const disabled =
+        (isManagedHostError(cause) && cause.reason === "disabled") ||
+        (isHostRecoveryError(cause) &&
+          isManagedHostError(cause.cause) &&
+          cause.cause.reason === "disabled");
+      return new IntegrationError({
+        message: disabled
+          ? "Bot hosting is unavailable on this computer because no OpenBot engine is configured."
+          : "Unable to start the configured Openbot host.",
+        cause,
+      });
+    }),
   );
   const stop = Effect.gen(function* () {
     if (recovery) yield* recovery.stopWithCleanup(gate.withPermit(clearConnection()));

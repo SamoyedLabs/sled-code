@@ -78,6 +78,21 @@ try {
       { encoding: "utf8" },
     )
     .trim();
+  const openbotApp = path.join(app, "Contents/Resources/openbot/OpenBot.app");
+  const openbotPresent = fs.existsSync(openbotApp);
+  if (openbotPresent) {
+    assert(
+      fs.existsSync(path.join(openbotApp, "Contents/MacOS/OpenBot")),
+      "Bundled OpenBot executable is missing",
+    );
+    assert(
+      fs.existsSync(path.join(app, "Contents/Resources/openbot/runtime-manifest.json")),
+      "Bundled OpenBot runtime-manifest.json is missing",
+    );
+    cp.execFileSync("/usr/bin/codesign", ["--verify", "--deep", "--strict", openbotApp], {
+      stdio: "pipe",
+    });
+  }
   const result = {
     appVersion: version,
     appIdentifier: cp
@@ -89,6 +104,8 @@ try {
       .trim(),
     helperSignatureValid: true,
     outerAppSignatureValid: outerTeamSigned,
+    openbotPresent,
+    openbotSignatureValid: openbotPresent,
     symlinkCount: links.length,
     nonportableLinks: [],
     noticesPresent: true,

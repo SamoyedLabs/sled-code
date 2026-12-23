@@ -1021,6 +1021,8 @@ export const DESKTOP_FILE_EXCLUSIONS = [
   "!apps/desktop/prod-resources/apple-speech/**/*",
   "!apps/desktop/prod-resources/simslim",
   "!apps/desktop/prod-resources/simslim/**/*",
+  "!apps/desktop/prod-resources/openbot",
+  "!apps/desktop/prod-resources/openbot/**/*",
   "!apps/desktop/prod-resources/windows-server",
   "!apps/desktop/prod-resources/windows-server/**/*",
   "!apps/desktop/prod-resources/wsl-runtime.tar.gz",

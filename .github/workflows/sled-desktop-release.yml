@@ -169,6 +169,20 @@ jobs:
         run: |
           python3 scripts/sled/prepare-native.py
           python3 scripts/sled/ci_progress.py run --phase "Build native remote desktop host" -- python3 scripts/build-host.py
+      - name: Setup Bun for OpenBot runtime staging
+        if: matrix.platform == 'mac'
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+      - name: Cache staged OpenBot runtime
+        if: matrix.platform == 'mac'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ${{ runner.temp }}/openbot-runtime/v0.92.0-${{ matrix.arch }}
+          key: sled-openbot-runtime-v1-${{ matrix.arch }}-${{ hashFiles('apps/server/src/openbot/upstream/integration/sled-integration-v2.json', 'apps/server/src/openbot/upstream/integration/sled-integration-v2.patch', 'apps/desktop/scripts/stage-openbot.mjs') }}
+      - name: Stage patched OpenBot runtime
+        if: matrix.platform == 'mac'
+        shell: bash
+        run: |
+          python3 scripts/sled/ci_progress.py run --phase "Stage patched OpenBot runtime" -- node apps/desktop/scripts/stage-openbot.mjs --target v2 --arch '${{ matrix.arch }}' --output "$RUNNER_TEMP/openbot-runtime/v0.92.0-${{ matrix.arch }}" --cache-dir "$RUNNER_TEMP/openbot-cache" --github-env
       - name: Build desktop
         run: python3 scripts/sled/ci_progress.py run --phase "Build desktop" -- vp run build:desktop
       - name: Build signed final installer and updater metadata
@@ -294,6 +308,19 @@ jobs:
       - name: Compile native host
         if: runner.os == 'macOS'
         run: python3 scripts/sled/ci_progress.py run --phase "Compile native host" -- python3 scripts/build-host.py
+      - name: Setup Bun for OpenBot runtime staging
+        if: runner.os == 'macOS'
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+      - name: Cache staged OpenBot runtime
+        if: runner.os == 'macOS'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ${{ runner.temp }}/openbot-runtime/v0.92.0-arm64
+          key: sled-openbot-runtime-v1-arm64-${{ hashFiles('apps/server/src/openbot/upstream/integration/sled-integration-v2.json', 'apps/server/src/openbot/upstream/integration/sled-integration-v2.patch', 'apps/desktop/scripts/stage-openbot.mjs') }}
+      - name: Stage patched OpenBot runtime
+        if: runner.os == 'macOS'
+        run: |
+          python3 scripts/sled/ci_progress.py run --phase "Stage patched OpenBot runtime" -- node apps/desktop/scripts/stage-openbot.mjs --target v2 --arch arm64 --output "$RUNNER_TEMP/openbot-runtime/v0.92.0-arm64" --cache-dir "$RUNNER_TEMP/openbot-cache" --github-env
       - name: Verify actual desktop packaging
         if: runner.os != 'Linux'
         run: |

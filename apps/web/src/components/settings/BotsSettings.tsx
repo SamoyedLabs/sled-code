@@ -134,8 +134,11 @@ function BotHostPreferences({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const running = host.data?.state === "ready";
+  const unavailable =
+    host.data?.state === "disabled" ||
+    (host.data?.state === "failed" && host.data?.reason === "disabled");
   const change = async () => {
-    if (busy) return;
+    if (busy || unavailable) return;
     setBusy(true);
     setError(null);
     const settled = await settlePromise(async () => {
@@ -175,16 +178,32 @@ function BotHostPreferences({
                   ? gt`Checking hosting…`
                   : running
                     ? gt`Hosting is running`
-                    : gt`Hosting: ${{ value: host.data?.state ?? "unavailable" }}`}
+                    : unavailable
+                      ? gt`Hosting is unavailable on this computer`
+                      : gt`Hosting: ${{ value: host.data?.state ?? "unavailable" }}`}
               </p>
+              {unavailable && (
+                <p className="max-w-xl text-pretty text-xs leading-relaxed text-muted-foreground">
+                  <T>
+                    No OpenBot engine is installed on this computer. Update to a build with OpenBot
+                    bundled, configure an engine executable, or select another connected computer.
+                  </T>
+                </p>
+              )}
             </div>
             <Button
               size="sm"
               variant={running ? "outline" : "default"}
-              disabled={busy || host.isPending || (running ? !canStop : !canStart)}
+              disabled={busy || host.isPending || unavailable || (running ? !canStop : !canStart)}
               onClick={() => void change()}
             >
-              {busy ? gt`Updating…` : running ? gt`Stop hosting` : gt`Start hosting`}
+              {busy
+                ? gt`Updating…`
+                : running
+                  ? gt`Stop hosting`
+                  : unavailable
+                    ? gt`Unavailable`
+                    : gt`Start hosting`}
             </Button>
           </section>
         </SettingsGroup>
@@ -238,16 +257,26 @@ function BotHostPreferences({
           <div className="flex flex-col items-start gap-3 rounded-xl border border-border/60 p-6">
             <ServerIcon aria-hidden className="size-6 text-muted-foreground" />
             <h3 className="text-balance text-base font-medium">
-              <T>Bot hosting is off</T>
+              {unavailable ? <T>Bot hosting is unavailable</T> : <T>Bot hosting is off</T>}
             </h3>
             <p className="text-pretty text-sm text-muted-foreground">
-              <T>
-                Start hosting on <Var>{label}</Var> to manage these settings.
-              </T>
+              {unavailable ? (
+                <T>
+                  No OpenBot engine is installed on <Var>{label}</Var>. Update to a build with
+                  OpenBot bundled, configure an engine executable, or select another connected
+                  computer.
+                </T>
+              ) : (
+                <T>
+                  Start hosting on <Var>{label}</Var> to manage these settings.
+                </T>
+              )}
             </p>
-            <Button variant="outline" disabled={busy || !canStart} onClick={() => void change()}>
-              {busy ? gt`Starting…` : gt`Start hosting`}
-            </Button>
+            {!unavailable && (
+              <Button variant="outline" disabled={busy || !canStart} onClick={() => void change()}>
+                {busy ? gt`Starting…` : gt`Start hosting`}
+              </Button>
+            )}
           </div>
         )
       )}

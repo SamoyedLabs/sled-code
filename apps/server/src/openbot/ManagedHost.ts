@@ -311,7 +311,13 @@ const make = Effect.fn("ManagedHost.make")(function* (config: ManagedHostConfig 
         Effect.tapError((error) =>
           Effect.gen(function* () {
             yield* stopOwned();
-            if (config) setState({ status: "failed", reason: error.reason });
+            if (config) {
+              setState(
+                error.reason === "disabled"
+                  ? { status: "disabled" }
+                  : { status: "failed", reason: error.reason },
+              );
+            }
           }),
         ),
         Effect.onInterrupt(() =>

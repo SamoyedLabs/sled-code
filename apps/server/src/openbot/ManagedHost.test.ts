@@ -37,6 +37,20 @@ describe("ManagedHost", () => {
     }).pipe(Effect.provide(ManagedHost.layer(undefined).pipe(Layer.provide(NodeServices.layer)))),
   );
 
+  it.effect("stays disabled instead of failed when configured without an executable", () =>
+    Effect.gen(function* () {
+      const options = yield* config();
+      const { executablePath: _unused, ...withoutExecutable } = options;
+      yield* Effect.gen(function* () {
+        const host = yield* ManagedHost.ManagedHost;
+        expect(yield* host.getStatus).toEqual({ status: "disabled" });
+        const result = yield* host.start.pipe(Effect.result);
+        expect(Result.isFailure(result)).toBe(true);
+        expect(yield* host.getStatus).toEqual({ status: "disabled" });
+      }).pipe(Effect.provide(ManagedHost.layer(withoutExecutable)));
+    }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
+  );
+
   it.live("starts one isolated child for concurrent callers and can stop and restart it", () =>
     Effect.gen(function* () {
       const options = yield* config();

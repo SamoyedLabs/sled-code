@@ -192,12 +192,14 @@
     "platform": "darwin-arm64",
     "keychain": "macOS login",
     "bundledHostRestartAndLogin": true,
-    "rollbackVerification": "Restored the backup and reopened the thread with the 0.60.0 store. The full 0.60.0 app passed only with the mock Keychain.",
+    "reproducibleStageScript": "apps/desktop/scripts/stage-openbot.mjs",
+    "stagedAsarSha256": "484daabb0c752c9330e18e7d5936e161c6e4cddc6f5876685e185428a966ea0a",
+    "rollbackVerification": "Restored the backup and reopened the thread with the 0.60.0 store. The full 0.60.0 app passed with the mock Keychain; no production Sled release shipped 0.60.0.",
     "isolatedProfile": true,
     "restartAndLogin": true,
     "upgradeFrom": "0.60.0",
     "rollbackTo": "0.60.0",
     "agentAndThreadPreserved": true,
-    "acceptance": "requires-validation"
+    "acceptance": "validated-macos-arm64"
   }
 }

@@ -133,6 +133,8 @@
         "src/preview/Annotation.css!",
         // scripts/build-desktop-artifact.ts runs this to stage the macOS arm64 SimSlim binary.
         "scripts/stage-simslim.mjs",
+        // Release CI and scripts/build-desktop.py run this to stage the patched macOS OpenBot.app.
+        "scripts/stage-openbot.mjs",
       ],
       // The injected runtime resolves Playwright by string; release tooling runs
       // electron-builder from this workspace, outside its package scripts.

@@ -95,6 +95,16 @@ async function main() {
       }
       run("node", ["scripts/verify-desktop-package.cjs", artifact]);
       resources = path.join(app, "Contents/Resources");
+      const openbotApp = path.join(resources, "openbot/OpenBot.app");
+      assert(
+        fs.existsSync(path.join(openbotApp, "Contents/MacOS/OpenBot")),
+        "Expected bundled OpenBot executable in macOS release artifact",
+      );
+      assert(
+        fs.existsSync(path.join(resources, "openbot/runtime-manifest.json")),
+        "Expected bundled OpenBot runtime-manifest.json in macOS release artifact",
+      );
+      run("/usr/bin/codesign", ["--verify", "--deep", "--strict", openbotApp]);
     } else {
       assert.equal(NodeProcess.platform, "win32");
       assert(artifact.endsWith("-x64.exe"));

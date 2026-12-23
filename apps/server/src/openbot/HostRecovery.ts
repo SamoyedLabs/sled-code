@@ -104,11 +104,17 @@ const make = Effect.gen(function* () {
           yield* update({ state: "running", attempt: 0, retryAt: null });
           yield* exited;
         }
-      } else if (response) {
-        yield* Deferred.fail(
-          response,
-          new HostRecoveryError({ reason: "startup", cause: started.failure }),
-        );
+      } else {
+        if (response) {
+          yield* Deferred.fail(
+            response,
+            new HostRecoveryError({ reason: "startup", cause: started.failure }),
+          );
+        }
+        if (started.failure.reason === "disabled") {
+          yield* update({ state: "idle", attempt: 0, retryAt: null });
+          return;
+        }
       }
       if (generation !== epoch || !desired || closing || paused) return;
       failures++;
@@ -158,13 +164,19 @@ const make = Effect.gen(function* () {
       const waiting = yield* control.withPermit(
         Effect.gen(function* () {
           if (closing || paused) return yield* new HostRecoveryError({ reason: "stopped" });
+          const current = yield* host.getStatus;
+          if (current.status === "disabled") {
+            return yield* new HostRecoveryError({
+              reason: "startup",
+              cause: new ManagedHost.ManagedHostError({ reason: "disabled" }),
+            });
+          }
           const saved = yield* persist(true).pipe(Effect.result);
           if (saved._tag === "Failure") {
             yield* update({ state: "preference-error", attempt: 0, retryAt: null });
             return yield* saved.failure;
           }
           desired = true;
-          const current = yield* host.getStatus;
           if (current.status === "ready") {
             if (response) yield* Deferred.succeed(response, current.ready);
             response = yield* Deferred.make<ManagedHost.HostReady, HostRecoveryError>();
