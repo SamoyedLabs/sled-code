@@ -425,8 +425,10 @@ if (!NodeFS.existsSync(cachedArchive) || sha256File(cachedArchive) !== expectedB
   log(`Using cached verified ${archiveName}.`);
 }
 
+// Expand Windows 8.3 names (hosted runners use C:\Users\RUNNER~1); Vite resolves inputs to long
+// paths and rejects HTML entries that then appear to be outside the project root.
 const workspace = NodeFS.mkdtempSync(
-  NodePath.join(NodeOS.tmpdir(), `sled-stage-openbot-${version}-`),
+  NodePath.join(NodeFS.realpathSync.native(NodeOS.tmpdir()), `sled-stage-openbot-${version}-`),
 );
 try {
   const sourceDir = NodePath.join(workspace, "source");
