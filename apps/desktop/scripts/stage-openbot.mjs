@@ -11,6 +11,8 @@ import * as NodeUtil from "node:util";
 const UPSTREAM_REPO = "https://github.com/openbot-hub/openbot";
 // Older Bun releases cannot read the lockfile format used by upstream OpenBot (1.3.14 fails).
 const MIN_BUN = { major: 1, minor: 5 };
+// Bump when repacking changes so cached runtimes from an older script are rebuilt.
+const RUNTIME_LAYOUT = 2;
 
 const TARGETS = {
   v2: {
@@ -168,18 +170,70 @@ const resolveAppBuilderRequire = () => {
   return NodeModule.createRequire(builderRequire.resolve("app-builder-lib/package.json"));
 };
 
-const resolveAsarCli = () => {
-  const libRequire = resolveAppBuilderRequire();
-  const asarPkgPath = libRequire.resolve("@electron/asar/package.json");
-  const asarPkg = JSON.parse(NodeFS.readFileSync(asarPkgPath, "utf8"));
-  const binRel = typeof asarPkg.bin === "string" ? asarPkg.bin : asarPkg.bin?.asar;
-  if (!binRel) throw new Error("Unable to locate @electron/asar CLI binary.");
-  return NodePath.resolve(NodePath.dirname(asarPkgPath), binRel);
+const resolveAsar = () => resolveAppBuilderRequire()("@electron/asar");
+
+const walkFiles = (root, relative = "") =>
+  NodeFS.readdirSync(NodePath.join(root, relative), { withFileTypes: true })
+    .sort((left, right) => (left.name < right.name ? -1 : left.name > right.name ? 1 : 0))
+    .flatMap((entry) => {
+      const name = relative ? `${relative}/${entry.name}` : entry.name;
+      if (entry.isDirectory()) return walkFiles(root, name);
+      if (entry.isFile()) return [name];
+      throw new Error(`Unexpected non-file entry in OpenBot payload: ${name}`);
+    });
+
+/**
+ * Which files upstream ships outside app.asar, and which of those are executable. ASAR extraction
+ * drops the executable bit of unpacked files, so modes must come from the shipped files.
+ */
+const readUnpackedLayout = (asarPath) => {
+  const unpackedRoot = `${asarPath}.unpacked`;
+  return new Map(
+    walkFiles(unpackedRoot).map((name) => [
+      name,
+      NodeFS.statSync(NodePath.join(unpackedRoot, name)).mode & 0o111 ? 0o755 : 0o644,
+    ]),
+  );
+};
+
+/** Repack with upstream's own layout, leaving only the files upstream needs on disk outside it. */
+const packAsar = async (payloadDir, asarPath, unpackedLayout) => {
+  const files = walkFiles(payloadDir);
+  const present = new Set(files);
+  const missing = [...unpackedLayout.keys()].filter((name) => !present.has(name));
+  if (missing.length > 0) {
+    throw new Error(`Patched OpenBot is missing unpacked files: ${missing.slice(0, 5).join(", ")}`);
+  }
+  const directories = new Set();
+  for (const name of files) {
+    const parts = name.split("/").slice(0, -1);
+    parts.forEach((_, index) => directories.add(parts.slice(0, index + 1).join("/")));
+  }
+  await resolveAsar().createPackageFromStreams(asarPath, [
+    ...[...directories].map((path) => ({ type: "directory", path, unpacked: false })),
+    ...files.map((path) => {
+      const source = NodePath.join(payloadDir, path);
+      const stat = NodeFS.statSync(source);
+      return {
+        type: "file",
+        path,
+        unpacked: unpackedLayout.has(path),
+        stat: { size: stat.size, mode: unpackedLayout.get(path) ?? stat.mode },
+        streamGenerator: () => NodeFS.createReadStream(source),
+      };
+    }),
+  ]);
+  const actual = readUnpackedLayout(asarPath);
+  const changed = [...unpackedLayout].filter(
+    ([name, mode]) => !actual.has(name) || (platform !== "win32" && actual.get(name) !== mode),
+  );
+  if (changed.length > 0 || actual.size !== unpackedLayout.size) {
+    throw new Error("Repacked OpenBot does not match the upstream unpacked file layout.");
+  }
 };
 
 const resolveResedit = () => {
-  const libRequire = resolveAppBuilderRequire();
-  return libRequire("resedit");
+  return resolveAppBuilderRequire()("resedit");
 };
 
 const bunVersion = (command) => {
@@ -296,6 +350,7 @@ const verifyStagedBundle = () => {
       saved.patchSha256 !== expectedPatchSha256 ||
       saved.baseArchiveSha256 !== expectedBaseArchiveSha256 ||
       saved.backgroundApp !== true ||
+      saved.layout !== RUNTIME_LAYOUT ||
       typeof saved.asarSha256 !== "string" ||
       !/^[a-f0-9]{64}$/.test(saved.asarSha256)
     ) {
@@ -397,7 +452,6 @@ if (!values.force) {
   }
 }
 
-const asarCli = resolveAsarCli();
 const bun = resolveBunExecutable();
 const sevenZip = platform === "win32" ? resolve7zExecutable() : null;
 NodeFS.mkdirSync(cacheDir, { recursive: true });
@@ -502,7 +556,8 @@ try {
   const appAsar = NodePath.join(appDir, asarRelative);
   const payloadDir = NodePath.join(workspace, "payload");
 
-  run(process.execPath, [asarCli, "extract", appAsar, payloadDir]);
+  const unpackedLayout = readUnpackedLayout(appAsar);
+  resolveAsar().extractAll(appAsar, payloadDir);
   const pkgMeta = JSON.parse(
     NodeFS.readFileSync(NodePath.join(payloadDir, "package.json"), "utf8"),
   );
@@ -521,16 +576,7 @@ try {
 
   NodeFS.rmSync(appAsar, { force: true });
   NodeFS.rmSync(`${appAsar}.unpacked`, { recursive: true, force: true });
-  run(process.execPath, [
-    asarCli,
-    "pack",
-    payloadDir,
-    appAsar,
-    "--unpack",
-    "**/*",
-    "--unpack-dir",
-    "**",
-  ]);
+  await packAsar(payloadDir, appAsar, unpackedLayout);
 
   const asarSha256 = sha256File(appAsar);
   const asarHeaderSha256 = computeAsarHeaderSha256(appAsar);
@@ -603,6 +649,7 @@ try {
     asarSha256,
     asarHeaderSha256,
     backgroundApp: true,
+    layout: RUNTIME_LAYOUT,
   };
   const tmpManifest = `${outputManifest}.${process.pid}.tmp`;
   NodeFS.writeFileSync(tmpManifest, JSON.stringify(savedManifest, null, 2) + "\n", { mode: 0o644 });

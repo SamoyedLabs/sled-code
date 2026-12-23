@@ -768,6 +768,7 @@ const WindowsPackagedPayloadValidationReason = Schema.Literals([
   "resource-monitor-missing",
   "wsl-runtime-missing",
   "wsl-runtime-invalid",
+  "openbot-runtime-invalid",
   "file-limit-exceeded",
 ]);
 
@@ -797,6 +798,9 @@ export class WindowsPackagedPayloadValidationError extends Schema.TaggedError<Wi
     }
     if (this.reason === "wsl-runtime-invalid") {
       return "Windows packaged payload contains an invalid WSL runtime archive.";
+    }
+    if (this.reason === "openbot-runtime-invalid") {
+      return "Windows packaged payload must contain OpenBot as one verified archive.";
     }
     if (this.reason === "sidecar-invalid") {
       return "Windows packaged payload contains an invalid server.asar sidecar.";
@@ -3763,6 +3767,10 @@ export const verifyWindowsPackagedRuntime = Effect.fn(
   yield* verifyPackagedBundleIsSelfContained({ asarPath, verbose: input.verbose });
 });
 
+const decodeOpenbotArchiveManifest = Schema.decodeUnknownEffect(
+  Schema.fromJsonString(Schema.Struct({ archive: Schema.Struct({ sha256: Schema.String }) })),
+);
+
 export const validateWindowsPackagedPayload = Effect.fn(
   "desktopArtifact.validateWindowsPackagedPayload",
 )(function* (input: {
@@ -3963,6 +3971,29 @@ export const validateWindowsPackagedPayload = Effect.fn(
         new Error(`WSL runtime archive contains a server bundle entry ${bundleEntry}`),
       );
     }
+  }
+
+  const openbotDir = path.join(resourcesDir, "openbot");
+  if (yield* fs.exists(openbotDir)) {
+    const invalidOpenbot = (cause: unknown) =>
+      new WindowsPackagedPayloadValidationError({
+        reason: "openbot-runtime-invalid",
+        packagedAppDir,
+        cause,
+      });
+    const names = [...(yield* fs.readDirectory(openbotDir))].sort();
+    if (names.join() !== "OpenBot.zip,runtime-manifest.json")
+      return yield* invalidOpenbot(new Error(`unexpected files: ${names.join(", ")}`));
+    const manifest = yield* fs
+      .readFileString(path.join(openbotDir, "runtime-manifest.json"))
+      .pipe(Effect.flatMap(decodeOpenbotArchiveManifest), Effect.mapError(invalidOpenbot));
+    const hash = NodeCrypto.createHash("sha256");
+    yield* fs.stream(path.join(openbotDir, "OpenBot.zip")).pipe(
+      Stream.runForEach((chunk) => Effect.sync(() => hash.update(chunk))),
+      Effect.mapError(invalidOpenbot),
+    );
+    if (hash.digest("hex") !== manifest.archive.sha256)
+      return yield* invalidOpenbot(new Error("OpenBot archive SHA-256 mismatch"));
   }
 
   const fileCount = yield* countPayloadFiles(packagedAppDir);

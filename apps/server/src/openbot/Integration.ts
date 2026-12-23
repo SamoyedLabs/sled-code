@@ -40,6 +40,7 @@ import * as Option from "effect/Option";
 
 import * as ServerSecretStore from "../auth/ServerSecretStore.ts";
 import * as ServerConfig from "../config.ts";
+import * as BundledRuntime from "./BundledRuntime.ts";
 import * as ManagedHost from "./ManagedHost.ts";
 import * as TeamClient from "./TeamClient.ts";
 import * as RuntimeInstallation from "./RuntimeInstallation.ts";
@@ -152,7 +153,10 @@ export class Integration extends Context.Service<
 const isIntegrationError = Schema.is(IntegrationError);
 const isTeamClientError = Schema.is(TeamClient.TeamClientError);
 
-const make = Effect.fn("OpenbotIntegration.make")(function* (ownerSecret: string | undefined) {
+const make = Effect.fn("OpenbotIntegration.make")(function* (
+  ownerSecret: string | undefined,
+  bundledExecutable?: string,
+) {
   const host = yield* ManagedHost.ManagedHost;
   const client = yield* TeamClient.TeamClient;
   const webhookRouting = yield* ConnectWebhookRouting.ConnectWebhookRouting;
@@ -786,7 +790,7 @@ const make = Effect.fn("OpenbotIntegration.make")(function* (ownerSecret: string
           .switchExecutable(
             resolveRuntimeExecutable({
               installed: previous?.executablePath,
-              bundled: environment.T3CODE_BUNDLED_OPENBOT_EXECUTABLE,
+              bundled: bundledExecutable ?? environment.T3CODE_BUNDLED_OPENBOT_EXECUTABLE,
             }).executablePath ?? null,
             { start: desired },
           )
@@ -1041,8 +1045,8 @@ const make = Effect.fn("OpenbotIntegration.make")(function* (ownerSecret: string
   });
 });
 
-export const layerWithHost = (ownerSecret: string | undefined) =>
-  Layer.effect(Integration, make(ownerSecret));
+export const layerWithHost = (ownerSecret: string | undefined, bundledExecutable?: string) =>
+  Layer.effect(Integration, make(ownerSecret, bundledExecutable));
 
 // An override wins; otherwise this home uses only the runtime whose activation was committed.
 export const layer = Layer.unwrap(
@@ -1056,12 +1060,20 @@ export const layer = Layer.unwrap(
       ),
       Effect.orElseSucceed(() => null),
     );
+    const config = yield* ServerConfig.ServerConfig;
+    const archivePath = environment.T3CODE_BUNDLED_OPENBOT_ARCHIVE?.trim();
+    const bundledArchive = archivePath
+      ? yield* BundledRuntime.describe(archivePath, config.stateDir).pipe(
+          Effect.tapError((error) => Effect.logWarning(error.message, { cause: error.cause })),
+          Effect.orElseSucceed(() => undefined),
+        )
+      : undefined;
+    const bundled = bundledArchive?.executablePath ?? environment.T3CODE_BUNDLED_OPENBOT_EXECUTABLE;
     const executable = resolveRuntimeExecutable({
       override,
       installed: selected?.executablePath,
-      bundled: environment.T3CODE_BUNDLED_OPENBOT_EXECUTABLE,
+      bundled,
     });
-    const config = yield* ServerConfig.ServerConfig;
     const path = yield* Path.Path;
     const secrets = yield* ServerSecretStore.ServerSecretStore;
     const ownerSecret = Base64.encode(yield* secrets.getOrCreateRandom("openbot-owner", 32));
@@ -1069,6 +1081,7 @@ export const layer = Layer.unwrap(
       ...(executable.executablePath === undefined
         ? {}
         : { executablePath: executable.executablePath }),
+      ...(bundledArchive ? { bundledArchive } : {}),
       allowExecutableSwitch: executable.allowExecutableSwitch,
       userDataDirectory: path.join(config.stateDir, "openbot", "profile"),
       agentRoot: path.join(config.stateDir, "openbot", "agents"),
@@ -1089,7 +1102,7 @@ export const layer = Layer.unwrap(
             ),
           })
         : ManagedHost.layer(hostConfig);
-    return layerWithHost(ownerSecret).pipe(
+    return layerWithHost(ownerSecret, bundled).pipe(
       Layer.provide(Layer.succeed(RuntimeInstallation.RuntimeInstallation, installation)),
       Layer.provide(HostRecovery.layer.pipe(Layer.provide(managed))),
       Layer.provide(managed),

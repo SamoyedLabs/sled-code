@@ -116,14 +116,16 @@ async function main() {
       const executable = find(payload, "Sled Code.exe");
       assert(executable, "Expected private Sled executable");
       resources = path.join(path.dirname(executable), "resources");
-      const openbotExecutable = path.join(resources, "openbot", "OpenBot", "OpenBot.exe");
+      const openbotArchive = path.join(resources, "openbot", "OpenBot.zip");
+      const openbotManifest = JSON.parse(
+        fs.readFileSync(path.join(resources, "openbot", "runtime-manifest.json"), "utf8"),
+      );
+      assert.equal(hash(openbotArchive), openbotManifest.archive.sha256);
+      run("7z", ["x", "-y", "-o" + path.join(temporary, "openbot"), openbotArchive]);
+      const openbotExecutable = path.join(temporary, "openbot", openbotManifest.archive.executable);
       assert(
         fs.existsSync(openbotExecutable),
         "Expected bundled OpenBot.exe in Windows release artifact",
-      );
-      assert(
-        fs.existsSync(path.join(resources, "openbot", "runtime-manifest.json")),
-        "Expected bundled OpenBot runtime-manifest.json in Windows release artifact",
       );
       const signatures = [];
       let signaturesValid = true;

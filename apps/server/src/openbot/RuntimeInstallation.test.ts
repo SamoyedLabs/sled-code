@@ -1,6 +1,5 @@
 // oxlint-disable effecttsgo/node-builtin-import -- Concrete ZIP and filesystem fixtures exercise executable installation.
 import * as NodeCrypto from "node:crypto";
-import * as NodeZlib from "node:zlib";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { expect, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
@@ -13,49 +12,11 @@ import * as HostProcess from "@t3tools/shared/HostProcess";
 import * as RuntimeInstallation from "./RuntimeInstallation.ts";
 import * as Integration from "./Integration.ts";
 import * as ManagedHost from "./ManagedHost.ts";
+import { zip } from "./fixtures/zip.ts";
 import * as TeamClient from "./TeamClient.ts";
 import type { OpenbotStagedRuntime } from "@t3tools/contracts";
 
 const executable = "OpenBot.app/Contents/MacOS/OpenBot";
-const zip = (entries: ReadonlyArray<{ name: string; data: string; mode?: number }>) => {
-  const records: Buffer[] = [],
-    directory: Buffer[] = [];
-  let offset = 0;
-  for (const entry of entries) {
-    const name = Buffer.from(entry.name),
-      data = Buffer.from(entry.data);
-    const checksum = NodeZlib.crc32(data);
-    const local = Buffer.alloc(30);
-    local.writeUInt32LE(0x04034b50);
-    local.writeUInt16LE(20, 4);
-    local.writeUInt32LE(checksum, 14);
-    local.writeUInt32LE(data.length, 18);
-    local.writeUInt32LE(data.length, 22);
-    local.writeUInt16LE(name.length, 26);
-    const central = Buffer.alloc(46);
-    central.writeUInt32LE(0x02014b50);
-    central.writeUInt16LE((3 << 8) | 20, 4);
-    central.writeUInt16LE(20, 6);
-    central.writeUInt32LE(checksum, 16);
-    central.writeUInt32LE(data.length, 20);
-    central.writeUInt32LE(data.length, 24);
-    central.writeUInt16LE(name.length, 28);
-    central.writeUInt32LE(((entry.mode ?? 0o100755) << 16) >>> 0, 38);
-    central.writeUInt32LE(offset, 42);
-    records.push(local, name, data);
-    directory.push(central, name);
-    offset += local.length + name.length + data.length;
-  }
-  const central = Buffer.concat(directory),
-    end = Buffer.alloc(22);
-  end.writeUInt32LE(0x06054b50);
-  end.writeUInt16LE(entries.length, 8);
-  end.writeUInt16LE(entries.length, 10);
-  end.writeUInt32LE(central.length, 12);
-  end.writeUInt32LE(offset, 16);
-  return Buffer.concat([...records, central, end]);
-};
-
 const fixture = Effect.fn("test.runtimeInstallFixture")(function* (
   entries = [
     { name: executable, data: "#!/bin/sh\nexit 0\n", mode: 0o100755 },
