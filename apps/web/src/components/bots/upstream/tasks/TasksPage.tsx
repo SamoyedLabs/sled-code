@@ -110,6 +110,7 @@ function TasksBody({ environmentId, hostId, hostName = "", agents, onBack }: Tas
   const agentId = agents.find((agent) => agent.id === agentChoice)?.id ?? agents[0]?.id ?? "";
   const [draft, setDraft] = useState("");
   const voice = useBotDictation(
+    environmentId,
     JSON.stringify(["tasks", environmentId, hostId, agentId]),
     draft,
     setDraft,

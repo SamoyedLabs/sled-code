@@ -26,7 +26,6 @@ export function useVoiceInputController(input: {
   readonly selection: ComposerEditorSelection;
   readonly readSelection?: () => ComposerEditorSelection;
   readonly disabled?: boolean;
-  readonly transcriberAvailable?: boolean;
   readonly hidden?: boolean;
   readonly recordingHandler?: VoiceInputTarget["recordingHandler"];
   readonly onChangeDraftMessage: (value: string, selection: ComposerEditorSelection) => void;

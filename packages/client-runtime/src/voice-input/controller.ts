@@ -118,7 +118,7 @@ export type VoiceInputControllerDependencies = {
   /** Chosen once per recording. A file attachment bypasses all transcription services. */
   readonly getRecordingHandler?: () => VoiceRecordingHandler | null;
   readonly canStart?: () => boolean;
-  readonly getTranscriber: (ownerKey: string) => VoiceTranscriber | null;
+  readonly getTranscriber: () => VoiceTranscriber | null;
   readonly requestPermission: () => Promise<{
     readonly granted: boolean;
     readonly canAskAgain: boolean;
@@ -464,9 +464,7 @@ export class VoiceInputController {
         await this.finishRecording(true, this.recordingUri);
         return;
       }
-      const transcriber = this.recordingHandler
-        ? null
-        : this.dependencies.getTranscriber(initiatingDraft.ownerKey);
+      const transcriber = this.recordingHandler ? null : this.dependencies.getTranscriber();
       if (!transcriber && !this.recordingHandler) {
         this.setError(msg("Voice transcription is not available."), null, "unavailable");
         return;

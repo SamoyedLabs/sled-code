@@ -4,7 +4,7 @@ import { useStableCallback } from "~/hooks/useStableCallback";
 import { type ResolvedKeybindingsConfig } from "@t3tools/contracts";
 import { LegendList, type LegendListRef } from "@legendapp/list/react";
 import { ChevronRightIcon } from "lucide-react";
-import { Fragment, memo, useLayoutEffect, type RefObject, useState } from "react";
+import { Fragment, memo, type RefObject, useState } from "react";
 import { T } from "gt-react";
 import { cn } from "~/lib/utils";
 import { textDirection } from "~/textDirection";
@@ -29,7 +29,6 @@ import { getVirtualizedScrollFadeClassName } from "./ui/scroll-area";
 import { ProjectPinButton } from "./ProjectPinButton";
 import { Spinner } from "./ui/spinner";
 import { SearchMatchHintLine, ThreadSearchMatchExcerpt } from "./ThreadSearchMatch";
-import { trackCommandPaletteResults } from "./commandPaletteMotion";
 import { PickerRowContent } from "./ui/picker-row-content";
 
 interface CommandPaletteResultsProps {
@@ -118,7 +117,6 @@ function commandPaletteRowsAreEqual(previous: CommandPaletteRow, next: CommandPa
 
 interface CommandPaletteVirtualizedResultsProps extends Omit<CommandPaletteResultsProps, "groups"> {
   rows: ReadonlyArray<CommandPaletteRow>;
-  motionKey?: string;
   listRef: RefObject<LegendListRef | null>;
   onHoverItem?: (value: string) => void;
 }
@@ -127,11 +125,6 @@ interface CommandPaletteVirtualizedResultsProps extends Omit<CommandPaletteResul
  * unmounted rows. */
 export function CommandPaletteVirtualizedResults(props: CommandPaletteVirtualizedResultsProps) {
   const { listRef } = props;
-  const empty = props.rows.length === 0;
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Owns the source search highlight and measured result height for the mounted virtualized list.
-  useLayoutEffect(() => {
-    if (!empty && listRef.current) return trackCommandPaletteResults(listRef.current);
-  }, [empty, listRef]);
   // The palette rebuilds its handler every render; a stable one keeps rows from re-rendering.
   const onExecuteItem = useStableCallback(props.onExecuteItem);
   const onHoverItem = useStableCallback((value: string) => props.onHoverItem?.(value));
@@ -158,7 +151,7 @@ export function CommandPaletteVirtualizedResults(props: CommandPaletteVirtualize
   }
 
   return (
-    <CommandListVirtualized data-command-list-key={props.motionKey}>
+    <CommandListVirtualized>
       <LegendList<CommandPaletteRow>
         ref={scrollRef}
         data={props.rows}

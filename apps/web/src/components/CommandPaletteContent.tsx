@@ -1,4 +1,3 @@
-/* oxlint-disable shadcn/no-unknown-classes -- The unified palette control row uses source-scoped OpenBot search geometry. */
 import { T } from "gt-react";
 import { ArrowDownIcon, ArrowUpIcon } from "lucide-react";
 import { type ComponentProps, type ReactNode, type RefObject, useRef } from "react";
@@ -71,23 +70,23 @@ export function CommandPaletteContent({
   return (
     <div className="contents" data-testid={testId}>
       <Command {...commandProps}>
-        <div className="command-palette-control">
-          <div className="relative min-w-0 flex-1">
-            <CommandInput
-              autoFocus={false}
-              {...inputProps}
-              ref={(input) => {
-                if (!input) return;
-                const isMount = mountedInputRef.current !== input;
-                mountedInputRef.current = input;
-                restorePendingSelection(input, pendingSelectionRef);
-                claimFocusInOpenDialog(input, inputDisabled || input.disabled, isMount);
-              }}
-            />
-            {inputAccessory}
-          </div>
-          {filters}
+        <div className="relative">
+          <CommandInput
+            autoFocus={false}
+            {...inputProps}
+            ref={(input) => {
+              if (!input) return;
+              const isMount = mountedInputRef.current !== input;
+              mountedInputRef.current = input;
+              restorePendingSelection(input, pendingSelectionRef);
+              claimFocusInOpenDialog(input, inputDisabled || input.disabled, isMount);
+            }}
+          />
+          {inputAccessory}
         </div>
+        {filters ? (
+          <div className="border-b border-foreground/[0.07] px-3 pb-2">{filters}</div>
+        ) : null}
         <CommandPanel
           className={
             panelSize === "fill"

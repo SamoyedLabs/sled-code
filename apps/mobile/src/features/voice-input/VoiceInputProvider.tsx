@@ -17,12 +17,6 @@ import {
   rememberMicrophones,
 } from "../../lib/microphonePriority";
 import { getLocalVoiceTranscriber } from "../../native/voiceTranscription";
-import {
-  getBotSpeechTranscriber,
-  usesBotLocalRecognizer,
-  usesBotScribeRecognizer,
-} from "../bots/upstream/voice/botRecognition";
-import { createBotScribeCapture } from "../bots/upstream/voice/botScribeCapture";
 import { createVoiceRecorder } from "../../native/voiceRecorder";
 import { mobilePreferencesAtom, saveMobilePreferences } from "../../state/preferences";
 import { getNativeShowcaseScene } from "../showcase/nativeShowcaseScene";
@@ -172,30 +166,11 @@ export const voiceInputAtom = Atom.make((get) => {
       return preferredMicrophoneInput(inputs, order);
     },
   });
-  const scribe = createBotScribeCapture((status) =>
-    session.controller.handleRecorderStatus(status),
-  );
-  let scribeSelected = false;
-  const currentRecorder = () => (scribeSelected ? scribe.recorder : recorder);
   const session: VoiceInputSession = new VoiceInputSession({
-    recorder: {
-      get uri() {
-        return currentRecorder().uri;
-      },
-      prepareToRecordAsync: (signal) => currentRecorder().prepareToRecordAsync(signal),
-      record: () => currentRecorder().record(),
-      stop: () => currentRecorder().stop(),
-    },
-    canStart: (rawAudio, ownerKey) =>
-      rawAudio
-        ? registry.get(rawAudioChoiceAtom) === true
-        : usesBotScribeRecognizer(ownerKey) ||
-          usesBotLocalRecognizer(ownerKey) ||
-          registry.get(voiceInputAvailableAtom),
-    getTranscriber: (ownerKey) => {
-      scribeSelected = usesBotScribeRecognizer(ownerKey);
-      if (scribeSelected) return scribe.transcriber;
-      if (usesBotLocalRecognizer(ownerKey)) return getBotSpeechTranscriber();
+    recorder,
+    canStart: (rawAudio) =>
+      rawAudio ? registry.get(rawAudioChoiceAtom) === true : registry.get(voiceInputAvailableAtom),
+    getTranscriber: () => {
       const route = registry.get(voiceRouteAtom);
       if (route) return route.transcriber;
       const transcriber = registry.get(localVoiceTranscriberAtom);
@@ -203,7 +178,6 @@ export const voiceInputAtom = Atom.make((get) => {
     },
     requestPermission: permission.requestPermission,
     configureRecording: async () => {
-      if (scribeSelected) return;
       const token = acquireAudioSession("recording");
       audioToken = token;
       try {
@@ -234,11 +208,8 @@ export const voiceInputAtom = Atom.make((get) => {
       if (audioToken) await releaseAudioSession(audioToken);
       audioToken = null;
     },
-    deleteRecording: (uri) => {
-      if (!scribe.release(uri)) new File(uri).delete();
-    },
+    deleteRecording: (uri) => new File(uri).delete(),
     sampleRecording: () => {
-      if (scribeSelected) return scribe.sample();
       const status = recorder.getStatus();
       return status?.isRecording
         ? { durationMillis: status.durationMillis, metering: status.metering }

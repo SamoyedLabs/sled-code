@@ -445,6 +445,7 @@ function GroupWorkspace({
   const olderPosition = useRef<{ height: number; top: number } | null>(null);
   const channel = c.channel;
   const voice = useBotDictation(
+    environmentId,
     `${environmentId}:${hostId}:channel:${channel?.id ?? "new"}`,
     c.text,
     c.setText,

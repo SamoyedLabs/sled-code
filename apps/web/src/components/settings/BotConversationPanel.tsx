@@ -165,6 +165,7 @@ function ConversationBody({
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [copyError, setCopyError] = useState<string | null>(null);
   const voice = useBotDictation(
+    environmentId,
     JSON.stringify(["bot", environmentId, hostId, agentId, taskId]),
     c.text,
     c.setText,

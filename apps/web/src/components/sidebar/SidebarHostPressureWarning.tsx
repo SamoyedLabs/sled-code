@@ -49,7 +49,11 @@ type Strained = {
 
 const DISMISSALS_KEY = "t3code:host-pressure-dismissals";
 
-export const SidebarHostPressureWarning = memo(function SidebarHostPressureWarning() {
+export const SidebarHostPressureWarning = memo(function SidebarHostPressureWarning({
+  rail = false,
+}: {
+  readonly rail?: boolean;
+} = {}) {
   const m = useMessages();
   const dismissLabelId = useId();
   const configs = useServerConfigs();
@@ -78,74 +82,90 @@ export const SidebarHostPressureWarning = memo(function SidebarHostPressureWarni
   const hide = (choice: HostPressureHide) =>
     setDismissals((current) => hideHostPressure(current, strained, choice, Date.now()));
   const canHideUntilClear = canHideHostPressureUntilClear(strained);
+  const trigger = rail ? (
+    <PopoverTrigger
+      render={
+        <button
+          type="button"
+          aria-label={fullTitle}
+          data-host-pressure={strained.map((entry) => entry.environmentId).join(" ")}
+          className="relative flex size-10 items-center justify-center rounded-lg text-warning-foreground outline-none hover:bg-accent/60 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+        />
+      }
+    />
+  ) : (
+    <PopoverTrigger
+      render={
+        <SidebarMenuButton
+          size="icon"
+          type="button"
+          aria-label={fullTitle}
+          data-host-pressure={strained.map((entry) => entry.environmentId).join(" ")}
+        />
+      }
+    />
+  );
+
+  const popover = (
+    <Popover>
+      <SharedTooltipTrigger render={trigger} label={fullTitle} side={rail ? "right" : "top"}>
+        <span className="inline-flex text-warning-foreground">
+          <TriangleAlertIcon className={rail ? "size-5" : "size-4"} aria-hidden="true" />
+        </span>
+      </SharedTooltipTrigger>
+      <PopoverPopup side={rail ? "right" : "top"} align="end" padding="compact" width="md">
+        {only === null ? (
+          <MachinesDetails strained={strained} />
+        ) : (
+          <>
+            <KindExplanations
+              kinds={only.kinds}
+              pressure={only.pressure}
+              machineName={only.label}
+            />
+            <AgentList environmentId={only.environmentId} pressure={only.pressure} />
+          </>
+        )}
+        <div
+          role="group"
+          aria-labelledby={dismissLabelId}
+          className="mt-3 border-t border-border/60 pt-2"
+        >
+          <p id={dismissLabelId} className="text-xs text-muted-foreground">
+            <T>Dismiss notice</T>
+          </p>
+          <div className="-mx-2 mt-1 flex flex-col">
+            {canHideUntilClear ? (
+              <Button variant="ghost" size="compact" onClick={() => hide("untilClear")}>
+                <CircleCheckIcon />
+                <span className="me-auto">
+                  <T>Until it clears</T>
+                </span>
+              </Button>
+            ) : null}
+            <Button variant="ghost" size="compact" onClick={() => hide("hour")}>
+              <ClockIcon />
+              <span className="me-auto">
+                <T>For 1 hour</T>
+              </span>
+            </Button>
+            <Button variant="ghost" size="compact" onClick={() => hide("tomorrow")}>
+              <CalendarClockIcon />
+              <span className="me-auto">
+                <T>Until tomorrow</T>
+              </span>
+            </Button>
+          </div>
+        </div>
+      </PopoverPopup>
+    </Popover>
+  );
+
+  if (rail) return popover;
+
   return (
     <SidebarMenuItem className="ms-auto shrink-0 [[data-sidebar-update]+&]:ms-0 @max-[14.5rem]:[[data-sidebar-update]+&]:-ms-0.5">
-      <Popover>
-        <SharedTooltipTrigger
-          render={
-            <PopoverTrigger
-              render={
-                <SidebarMenuButton
-                  size="icon"
-                  type="button"
-                  aria-label={fullTitle}
-                  data-host-pressure={strained.map((entry) => entry.environmentId).join(" ")}
-                />
-              }
-            />
-          }
-          label={fullTitle}
-        >
-          <span className="inline-flex text-warning-foreground">
-            <TriangleAlertIcon className="size-4" />
-          </span>
-        </SharedTooltipTrigger>
-        <PopoverPopup side="top" align="end" padding="compact" width="md">
-          {only === null ? (
-            <MachinesDetails strained={strained} />
-          ) : (
-            <>
-              <KindExplanations
-                kinds={only.kinds}
-                pressure={only.pressure}
-                machineName={only.label}
-              />
-              <AgentList environmentId={only.environmentId} pressure={only.pressure} />
-            </>
-          )}
-          <div
-            role="group"
-            aria-labelledby={dismissLabelId}
-            className="mt-3 border-t border-border/60 pt-2"
-          >
-            <p id={dismissLabelId} className="text-xs text-muted-foreground">
-              <T>Dismiss notice</T>
-            </p>
-            <div className="-mx-2 mt-1 flex flex-col">
-              {canHideUntilClear ? (
-                <Button variant="ghost" size="compact" onClick={() => hide("untilClear")}>
-                  <CircleCheckIcon />
-                  <span className="me-auto">
-                    <T>Until it clears</T>
-                  </span>
-                </Button>
-              ) : null}
-              <Button variant="ghost" size="compact" onClick={() => hide("hour")}>
-                <ClockIcon />
-                <span className="me-auto">
-                  <T>For 1 hour</T>
-                </span>
-              </Button>
-              <Button variant="ghost" size="compact" onClick={() => hide("tomorrow")}>
-                <CalendarClockIcon />
-                <span className="me-auto">
-                  <T>Until tomorrow</T>
-                </span>
-              </Button>
-            </div>
-          </div>
-        </PopoverPopup>
-      </Popover>
+      {popover}
     </SidebarMenuItem>
   );
 });
