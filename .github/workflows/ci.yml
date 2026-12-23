@@ -1085,8 +1085,6 @@ jobs:
             !/vendor/
           sparse-checkout-cone-mode: false
 
-      - uses: ./.github/actions/setup-ios-toolchain
-
       - name: Setup Vite+
         uses: ./.github/actions/setup-ci-deps
         with:
@@ -1100,7 +1098,9 @@ jobs:
         run: python3 "$GITHUB_WORKSPACE/scripts/sled/ci_progress.py" run --phase "Lint mobile native sources" -- vp run lint:mobile
 
       - name: Parse remote desktop Swift sources against the iOS Simulator SDK
+        # Parsing needs any Xcode 27; only the release workflows need the pinned version.
         run: |
+          xcodebuild -version
           mapfile_compat() { while IFS= read -r line; do sources+=("$line"); done; }
           sources=()
           mapfile_compat < <(find apps/mobile/modules/t3-remote-desktop/ios apps/mobile/modules/t3-remote-desktop/Vendor -name '*.swift' -type f)
