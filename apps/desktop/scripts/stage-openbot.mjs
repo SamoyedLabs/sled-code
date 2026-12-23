@@ -9,6 +9,8 @@ import * as NodeURL from "node:url";
 import * as NodeUtil from "node:util";
 
 const UPSTREAM_REPO = "https://github.com/openbot-hub/openbot";
+// Older Bun releases cannot read the lockfile format used by upstream OpenBot (1.3.14 fails).
+const MIN_BUN = { major: 1, minor: 5 };
 
 const TARGETS = {
   v2: {
@@ -180,17 +182,35 @@ const resolveResedit = () => {
   return libRequire("resedit");
 };
 
+const bunVersion = (command) => {
+  const probe = NodeChildProcess.spawnSync(command, ["--version"], { encoding: "utf8" });
+  return probe.status === 0 ? probe.stdout.trim() : null;
+};
+
+const isSupportedBun = (found) => {
+  const [major = 0, minor = 0] = found.split(".").map(Number);
+  return major > MIN_BUN.major || (major === MIN_BUN.major && minor >= MIN_BUN.minor);
+};
+
 const resolveBunExecutable = () => {
-  const probe = NodeChildProcess.spawnSync("bun", ["--version"], { encoding: "utf8" });
-  if (probe.status === 0) return "bun";
   const homeBun = NodePath.join(
     NodeOS.homedir(),
     ".bun",
     "bin",
     platform === "win32" ? "bun.exe" : "bun",
   );
-  if (NodeFS.existsSync(homeBun)) return homeBun;
-  throw new Error("bun is required to build the patched OpenBot runtime.");
+  const rejected = [];
+  for (const command of ["bun", homeBun]) {
+    const found = bunVersion(command);
+    if (found === null) continue;
+    if (isSupportedBun(found)) return command;
+    rejected.push(`${command} is ${found}`);
+  }
+  throw new Error(
+    `Bun ${MIN_BUN.major}.${MIN_BUN.minor} or newer is required to build the patched OpenBot runtime${
+      rejected.length > 0 ? ` (${rejected.join(", ")}). Run "bun upgrade".` : "."
+    }`,
+  );
 };
 
 const resolve7zExecutable = () => {
