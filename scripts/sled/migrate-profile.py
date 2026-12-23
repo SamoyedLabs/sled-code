@@ -188,7 +188,43 @@ def hashes(directory, preserve_symlinks=False):
     return result
 
 
-def apply(source, home, backup_root, preserve_symlinks=False, reset_connect_state=False):
+def copy_managed_tools(source, target_home):
+    tools_source = Path(source).resolve().parent / 'tools'
+    if not tools_source.is_dir():
+        return []
+    tools_target = target_home / 'tools'
+    shutil.copytree(tools_source, tools_target, symlinks=True)
+    return sorted(entry.name for entry in tools_target.iterdir())
+
+
+def copy_provider_caches(source, target_home):
+    caches_source = Path(source).resolve().parent / 'caches'
+    if not caches_source.is_dir():
+        return []
+    copied = []
+    caches_target = target_home / 'caches'
+    for entry in sorted(caches_source.iterdir()):
+        if entry.is_symlink() or not entry.is_file():
+            continue
+        if entry.suffix != '.json' or entry.name.endswith('-probe.json'):
+            continue
+        caches_target.mkdir(mode=0o700, parents=True, exist_ok=True)
+        destination = caches_target / entry.name
+        shutil.copyfile(entry, destination)
+        destination.chmod(0o600)
+        copied.append(entry.name)
+    return copied
+
+
+def apply(
+    source,
+    home,
+    backup_root,
+    preserve_symlinks=False,
+    reset_connect_state=False,
+    include_tools=False,
+    include_provider_caches=False,
+):
     source = Path(source).expanduser().resolve()
     home = safe_target(home)
     backup_root = safe_target(backup_root)
@@ -211,18 +247,27 @@ def apply(source, home, backup_root, preserve_symlinks=False, reset_connect_stat
         reset_connect_state=reset_connect_state,
     )
     stopped(source)
-    manifest = {'schema': 1, 'source': str(source), 'home': str(home),
-                'preserveSymlinks': bool(preserve_symlinks),
-                'resetConnectState': bool(reset_connect_state),
-                'hashes': hashes(bundle / 'userdata', preserve_symlinks=preserve_symlinks)}
-    (bundle / 'manifest.json').write_text(json.dumps(manifest, indent=2) + '\n')
-    (bundle / 'manifest.json').chmod(0o600)
+    userdata_hashes = hashes(bundle / 'userdata', preserve_symlinks=preserve_symlinks)
     home.parent.mkdir(parents=True, exist_ok=True)
     temporary = Path(tempfile.mkdtemp(prefix='.sled-cutover-', dir=home.parent))
+    copied_tools = []
+    copied_caches = []
     try:
         shutil.copytree(bundle / 'userdata', temporary / 'userdata', symlinks=preserve_symlinks)
-        if hashes(temporary / 'userdata', preserve_symlinks=preserve_symlinks) != manifest['hashes']:
+        if hashes(temporary / 'userdata', preserve_symlinks=preserve_symlinks) != userdata_hashes:
             raise ValueError('Copy verification failed')
+        if include_tools:
+            copied_tools = copy_managed_tools(source, temporary)
+        if include_provider_caches:
+            copied_caches = copy_provider_caches(source, temporary)
+        manifest = {'schema': 1, 'source': str(source), 'home': str(home),
+                    'preserveSymlinks': bool(preserve_symlinks),
+                    'resetConnectState': bool(reset_connect_state),
+                    'includedTools': copied_tools,
+                    'includedProviderCaches': copied_caches,
+                    'hashes': userdata_hashes}
+        (bundle / 'manifest.json').write_text(json.dumps(manifest, indent=2) + '\n')
+        (bundle / 'manifest.json').chmod(0o600)
         if home.exists():
             raise ValueError('Destination appeared during copy')
         temporary.rename(home)
@@ -230,6 +275,8 @@ def apply(source, home, backup_root, preserve_symlinks=False, reset_connect_stat
         if temporary.exists():
             shutil.rmtree(temporary)
     return {'backup': str(bundle), 'home': str(home), 'started': False,
+            'includedTools': copied_tools,
+            'includedProviderCaches': copied_caches,
             'warning': 'Full fidelity cutover copy: may contain schedules, sessions and links. Never launch as a development server.'}
 
 
@@ -278,6 +325,16 @@ def main():
         action='store_true',
         help='Strip T3 Connect relay/Clerk/peer-link state from the copied Sled profile while leaving the source untouched',
     )
+    parser.add_argument(
+        '--include-tools',
+        action='store_true',
+        help='Also copy sibling managed provider runtimes (tools/, e.g. antigravity-acp) into the Sled home',
+    )
+    parser.add_argument(
+        '--include-provider-caches',
+        action='store_true',
+        help='Also copy sibling top-level provider status caches (caches/*.json, skipping probe files) into the Sled home',
+    )
     args = parser.parse_args()
     try:
         if args.action in ('inventory', 'dry-run'):
@@ -293,6 +350,8 @@ def main():
                     args.backup_root,
                     preserve_symlinks=args.preserve_symlinks,
                     reset_connect_state=args.reset_connect_state,
+                    include_tools=args.include_tools,
+                    include_provider_caches=args.include_provider_caches,
                 )
             else:
                 if not args.backup:

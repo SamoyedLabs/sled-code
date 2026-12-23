@@ -265,6 +265,77 @@ class MigrationTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'integrity'):
                 migration.rollback(result['backup'])
 
+    def test_include_tools_and_provider_caches(self):
+        import os
+        import stat
+        with tempfile.TemporaryDirectory() as temporary:
+            base = Path(temporary).resolve()
+            official = base / 'official'
+            source = official / 'userdata'
+            source.mkdir(parents=True)
+            (source / 'settings.json').write_text('{"provider":"ok"}')
+
+            # Sibling managed tools (including executable bit + symlink)
+            acp_bin = official / 'tools/antigravity-acp/darwin-arm64/versions/v1/antigravity'
+            acp_bin.parent.mkdir(parents=True)
+            acp_bin.write_text('#!/bin/sh\necho 1.6.1\n')
+            acp_bin.chmod(0o755)
+            (official / 'tools/antigravity-acp/darwin-arm64/current').symlink_to('versions/v1')
+
+            # Sibling provider status caches + noise that must be skipped
+            caches = official / 'caches'
+            (caches / 'pull-requests').mkdir(parents=True)
+            (caches / 'antigravity.json').write_text('{"status":"ready","models":[1]}')
+            (caches / 'claudeAgent.json').write_text('{"status":"ready","models":[1]}')
+            (caches / 'codex-local-probe.json').write_text('{"probe":true}')
+            (caches / 'pull-requests/1.json').write_text('{"pr":1}')
+
+            with patch.object(migration, 'stopped'):
+                result = migration.apply(
+                    source,
+                    base / 'sled',
+                    base / 'backups',
+                    include_tools=True,
+                    include_provider_caches=True,
+                )
+
+            self.assertEqual(result['includedTools'], ['antigravity-acp'])
+            self.assertEqual(result['includedProviderCaches'], ['antigravity.json', 'claudeAgent.json'])
+
+            copied_bin = base / 'sled/tools/antigravity-acp/darwin-arm64/versions/v1/antigravity'
+            self.assertTrue(copied_bin.is_file())
+            self.assertTrue(copied_bin.stat().st_mode & stat.S_IXUSR)
+            copied_link = base / 'sled/tools/antigravity-acp/darwin-arm64/current'
+            self.assertTrue(copied_link.is_symlink())
+            self.assertEqual(os.readlink(copied_link), 'versions/v1')
+
+            self.assertEqual((base / 'sled/caches/antigravity.json').read_text(), '{"status":"ready","models":[1]}')
+            self.assertEqual((base / 'sled/caches/claudeAgent.json').read_text(), '{"status":"ready","models":[1]}')
+            self.assertFalse((base / 'sled/caches/codex-local-probe.json').exists())
+            self.assertFalse((base / 'sled/caches/pull-requests').exists())
+
+            # Rollback still verifies userdata hashes and archives the full Sled home
+            with patch.object(migration, 'stopped'):
+                rolled = migration.rollback(result['backup'])
+            self.assertTrue((Path(rolled['preservedSledHome']) / 'tools/antigravity-acp').is_dir())
+
+    def test_include_tools_and_caches_when_absent(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            base = Path(temporary).resolve()
+            source = base / 'official/userdata'
+            source.mkdir(parents=True)
+            (source / 'settings.json').write_text('{}')
+            with patch.object(migration, 'stopped'):
+                result = migration.apply(
+                    source,
+                    base / 'sled',
+                    base / 'backups',
+                    include_tools=True,
+                    include_provider_caches=True,
+                )
+            self.assertEqual(result['includedTools'], [])
+            self.assertEqual(result['includedProviderCaches'], [])
+
 
 if __name__ == '__main__':
     unittest.main()
