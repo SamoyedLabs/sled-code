@@ -7,7 +7,8 @@ import { Select, SelectPopup, SelectItem, SelectValue } from "../ui/select";
 import { BotAvatar } from "../bots/avatar/BotAvatar";
 import { ComposerSurface } from "../chat/ComposerSurface";
 import { ComposerSendIcon, ComposerSubmitButton } from "../chat/ComposerSubmitButton";
-import { ComposerVoiceInputButton, ComposerVoiceInputStatus } from "../chat/ComposerVoiceInput";
+import { ComposerSpeechControls } from "../chat/ComposerSpeechButton";
+import { VoiceInputSetup } from "../chat/VoiceInputSetup";
 import { Spinner } from "../ui/spinner";
 import { cn } from "~/lib/utils";
 import type { useBotDictation } from "./BotDictation";
@@ -51,10 +52,41 @@ export function BotComposerVoice({
   voice: ReturnType<typeof useBotDictation>;
   disabled: boolean;
 }) {
-  return <ComposerVoiceInputButton voice={voice} disabled={disabled} />;
+  return (
+    <>
+      {voice.available || voice.state.phase !== "idle" ? (
+        <ComposerSpeechControls
+          state={voice.state}
+          disabled={disabled}
+          onStart={() => void voice.start()}
+          onPrewarm={voice.prewarm}
+          onStop={() => void voice.stop()}
+          onCancel={voice.cancel}
+          onSkipPostProcessing={voice.skipPostProcessing}
+        />
+      ) : null}
+      {voice.setup.open ? (
+        <VoiceInputSetup
+          environmentId={voice.transcriptionEnvironmentId}
+          open={voice.setup.open}
+          step={voice.setup.step}
+          status={voice.status}
+          model={voice.setup.model}
+          language={voice.setup.language}
+          downloading={voice.setup.downloading}
+          error={voice.setup.error}
+          onOpenChange={voice.setup.setOpen}
+          onRetryCatalog={voice.setup.retryCatalog}
+          onDownload={() => void voice.setup.download()}
+          onCancelDownload={() => void voice.setup.cancelDownload()}
+          onStartRecording={() => void voice.setup.startRecording()}
+        />
+      ) : null}
+    </>
+  );
 }
-export function BotComposerVoiceStatus({ voice }: { voice: ReturnType<typeof useBotDictation> }) {
-  return <ComposerVoiceInputStatus voice={voice} />;
+export function BotComposerVoiceStatus(_props: { voice: ReturnType<typeof useBotDictation> }) {
+  return null;
 }
 
 export function BotComposerSend({

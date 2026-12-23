@@ -745,7 +745,6 @@ export function useEnvironmentSpeechInput(input: HookInput) {
     status: currentStatus,
     transcriptionEnvironmentId: destination.environmentId,
     transcriptionEnvironmentLabel: destination.label,
-    usesDeviceTranscription: destination.device === true,
     setup: {
       ...setupState,
       open: setup.open && !rawAudio,

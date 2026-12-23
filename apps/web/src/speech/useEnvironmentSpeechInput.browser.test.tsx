@@ -427,7 +427,6 @@ it.each([true])(
     chooseAudioDestination({ kind: "device" });
     await using _screen = await render(<Probe />);
     expect(mocks.voice.transcriptionEnvironmentId).toBeNull();
-    expect(mocks.voice.usesDeviceTranscription).toBe(true);
     expect(mocks.voice.available).toBe(available);
     await act(() => mocks.voice.start());
     if (!available) {

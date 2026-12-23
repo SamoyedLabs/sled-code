@@ -57,7 +57,7 @@ export type VoiceInputSessionDependencies = Omit<
   | "getRecordingHandler"
   | "canStart"
 > & {
-  readonly canStart: (rawAudio: boolean, ownerKey: string) => boolean;
+  readonly canStart: (rawAudio: boolean) => boolean;
   /** Reads the live recorder, or null when it is not capturing. */
   readonly sampleRecording: () => VoiceRecordingSample | null;
   /** Levels change every metering tick, so they bypass React state. */
@@ -127,7 +127,7 @@ export class VoiceInputSession {
     this.dependencies = dependencies;
     this.controller = new VoiceInputController({
       ...dependencies,
-      canStart: () => dependencies.canStart(this.snapshot.rawAudio, this.ownerKey ?? ""),
+      canStart: () => dependencies.canStart(this.snapshot.rawAudio),
       getRecordingHandler: () => this.target?.recordingHandler ?? null,
       onStateChange: (state) => this.handleStateChange(state),
       waitForDraft: (signal) => this.target?.waitForDraft?.(signal),
@@ -261,7 +261,7 @@ export class VoiceInputSession {
 
   start(target: VoiceInputTarget): Promise<void> {
     const rawAudio = Boolean(target.recordingHandler);
-    if (!this.dependencies.canStart(rawAudio, target.ownerKey)) return Promise.resolve();
+    if (!this.dependencies.canStart(rawAudio)) return Promise.resolve();
     if (voiceInputBlocksSubmission(this.controller.currentState)) return Promise.resolve();
     this.pendingSend = null;
     this.transcript = null;

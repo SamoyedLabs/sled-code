@@ -1,8 +1,5 @@
-/* oxlint-disable shadcn/no-unknown-classes -- The unified palette preserves source-scoped OpenBot search presentation. */
 import { useBotCommandPaletteGroups } from "./CommandPaletteBotItems";
 import { useWorkspaceBotsMode } from "./WorkspaceModeHeader";
-import "./unified-command-palette.css";
-import { trackCommandPaletteFilters } from "./commandPaletteMotion";
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import { msg, T, useGT, useMessages, Var } from "gt-react";
 import { type MessageResolver } from "../i18n/messages";
@@ -299,6 +296,7 @@ import { ProjectContentSearchDialog } from "./search/ProjectContentSearchDialog"
 import { primaryServerKeybindingsAtom } from "../state/server";
 import { resolveShortcutCommand, threadJumpIndexFromCommand } from "../keybindings";
 import { CommandDialog, CommandDialogPopup, CommandFooterAction } from "./ui/command";
+import { Kbd } from "./ui/kbd";
 import { Button } from "./ui/button";
 import { stackedThreadToast, toastManager } from "./ui/toast";
 import { suggestAppAccessForRemote } from "./sourceControlAppAccessToast";
@@ -356,6 +354,12 @@ function openIntentView(
 }
 
 const NEW_THREAD_NO_PROJECT_VALUE = "new-thread-in:no-project";
+const WORKSPACE_FILTERS = [
+  ["all", "All"],
+  ["bots", "Bots"],
+  ["threads", "Threads"],
+  ["commands", "Commands"],
+] as const;
 
 // A sync IPC read, so it runs once: switching frontends always reloads the window.
 let runningCustomFrontend: boolean | undefined;
@@ -535,6 +539,9 @@ function OpenCommandPaletteDialog(props: {
   const linkedEnvironmentId = linkedThreadSearch?.linkedThreads?.environmentId ?? null;
   const hidingAnywhere = useAnyEnvironmentHiding();
   const linkedThreadRefs = useEnvironmentThreadRefs(linkedEnvironmentId);
+  const [openedAtView] = useState(
+    () => !props.initialContext && openIntentView(props.openIntent, messages) !== null,
+  );
   const [searchState, dispatchSearch] = useReducer(reduceCommandPaletteSearchState, null, () => {
     const view = props.initialContext ? null : openIntentView(props.openIntent, messages);
     return view
@@ -1166,13 +1173,23 @@ function OpenCommandPaletteDialog(props: {
           isPreferred,
         })),
       );
+      const scratchLocation =
+        environments.length > 1
+          ? projectEnvironmentLocationById.get(scratchTargetEnvironmentId)?.label
+          : undefined;
       return [
         ...projectItems.slice(0, noProjectIndex),
         {
           kind: "action" as const,
           value: NEW_THREAD_NO_PROJECT_VALUE,
-          searchTerms: ["no project", "without project", "none"],
+          searchTerms: [
+            "no project",
+            "without project",
+            "none",
+            ...(scratchLocation ? [scratchLocation] : []),
+          ],
           title: gt`No project`,
+          ...(scratchLocation ? { description: scratchLocation } : {}),
           icon: <MessageSquareDashedIcon className={ITEM_ICON_CLASS} />,
           shortcutCommand: "chat.newWithoutProject" as const,
           run: () => startScratchThread(scratchTargetEnvironmentId),
@@ -2258,12 +2275,7 @@ function OpenCommandPaletteDialog(props: {
   const rootGroups = [
     ...buildRootGroups(
       {
-        actionItems:
-          workspaceFilter === "bots"
-            ? []
-            : actionItems.filter(
-                (item) => workspaceFilter !== "threads" || item.value !== "action:bots",
-              ),
+        actionItems: workspaceFilter === "bots" ? [] : actionItems,
         recentThreadItems:
           workspaceFilter === "bots" || workspaceFilter === "commands" ? [] : recentThreadItems,
       },
@@ -2283,36 +2295,38 @@ function OpenCommandPaletteDialog(props: {
         )
       : currentView?.groups[0]?.value === ADD_PROJECT_ENTRY_GROUP
         ? addProjectEntryGroups()
-        : currentView?.groups[0]?.value === NEW_THREAD_IN_GROUP
-          ? [
-              {
-                value: NEW_THREAD_IN_GROUP,
-                label: gt`Projects`,
-                // Every project archived and no "No project" home leaves only adding one.
-                items: projectThreadItems.length > 0 ? projectThreadItems : [addProjectAction],
-              },
-            ]
-          : currentView?.groups[0]?.value.startsWith(PORT_FORWARD_GROUP_PREFIX) && portForwardItem
-            ? portForwardItem.groups
-            : currentView?.groups[0]?.value === "themes"
-              ? changeThemeItem.groups
-              : currentView?.groups[0]?.value === "appearance"
-                ? changeAppearanceItem.groups
-                : botCreationView
-                  ? [
-                      {
-                        value: "bot-create",
-                        label: gt`New conversation`,
-                        items: botGroups
-                          .flatMap((group) => group.items)
-                          .filter(
-                            (item) =>
-                              item.value === "bot-action:manage" ||
-                              item.value === "bot-action:new-group",
-                          ),
-                      },
-                    ]
-                  : (currentView?.groups ?? rootGroups);
+        : currentView?.groups[0]?.value === "environments"
+          ? addProjectEnvironmentGroups
+          : currentView?.groups[0]?.value === NEW_THREAD_IN_GROUP
+            ? [
+                {
+                  value: NEW_THREAD_IN_GROUP,
+                  label: gt`Projects`,
+                  // Every project archived and no "No project" home leaves only adding one.
+                  items: projectThreadItems.length > 0 ? projectThreadItems : [addProjectAction],
+                },
+              ]
+            : currentView?.groups[0]?.value.startsWith(PORT_FORWARD_GROUP_PREFIX) && portForwardItem
+              ? portForwardItem.groups
+              : currentView?.groups[0]?.value === "themes"
+                ? changeThemeItem.groups
+                : currentView?.groups[0]?.value === "appearance"
+                  ? changeAppearanceItem.groups
+                  : botCreationView
+                    ? [
+                        {
+                          value: "bot-create",
+                          label: gt`New conversation`,
+                          items: botGroups
+                            .flatMap((group) => group.items)
+                            .filter(
+                              (item) =>
+                                item.value === "bot-action:manage" ||
+                                item.value === "bot-action:new-group",
+                            ),
+                        },
+                      ]
+                    : (currentView?.groups ?? rootGroups);
 
   const isLinkedThreadSearch =
     linkedThreadSearch?.linkedThreads !== undefined && deferredQuery === linkedThreadSearch.query;
@@ -3183,11 +3197,14 @@ function OpenCommandPaletteDialog(props: {
       ? gt`Choose a workspace folder`
       : newProjectFlow !== null
         ? gt`Project name`
-        : (remoteProjectInputPlaceholder(addProjectCloneFlow, messages) ??
-          getCommandPaletteInputPlaceholder(paletteMode, messages));
+        : currentView?.groups[0]?.value === NEW_THREAD_IN_GROUP
+          ? gt`New thread in...`
+          : (remoteProjectInputPlaceholder(addProjectCloneFlow, messages) ??
+            getCommandPaletteInputPlaceholder(paletteMode, messages));
   const isSubmenu = paletteMode === "submenu" || paletteMode === "submenu-browse";
+  const canGoBack = viewStack.length > 1 || (viewStack.length === 1 && !openedAtView);
   const handleSubmenuEscape = useStableCallback((): boolean => {
-    if (!isSubmenu) return false;
+    if (!isSubmenu || !canGoBack) return false;
     popView();
     return true;
   });
@@ -3400,12 +3417,33 @@ function OpenCommandPaletteDialog(props: {
       return;
     }
 
+    if (
+      event.key === "Tab" &&
+      showWorkspaceFilters &&
+      !event.ctrlKey &&
+      !event.altKey &&
+      !event.metaKey &&
+      !event.nativeEvent.isComposing &&
+      event.keyCode !== 229
+    ) {
+      (event as typeof event & { preventBaseUIHandler?: () => void }).preventBaseUIHandler?.();
+      event.preventDefault();
+      setWorkspaceFilter((current) => {
+        const index = WORKSPACE_FILTERS.findIndex(([id]) => id === current);
+        const delta = event.shiftKey ? -1 : 1;
+        const nextIndex = (index + delta + WORKSPACE_FILTERS.length) % WORKSPACE_FILTERS.length;
+        return WORKSPACE_FILTERS[nextIndex]![0];
+      });
+      return;
+    }
+
     if (event.ctrlKey || event.shiftKey || event.altKey || event.metaKey) return;
 
     if (
       event.key === "Backspace" &&
       query === "" &&
       isSubmenu &&
+      canGoBack &&
       !event.repeat &&
       !event.nativeEvent.isComposing &&
       event.keyCode !== 229
@@ -3758,6 +3796,9 @@ function OpenCommandPaletteDialog(props: {
     </span>
   ) : null;
 
+  const showWorkspaceFilters =
+    !currentView && !isBrowsing && !newProjectFlow && !addProjectCloneFlow;
+
   return (
     <CommandPaletteContent
       key={`${viewStack.length}-${browseGeneration}-${isBrowsing}-${newProjectFlow ? "new-project" : (addProjectCloneFlow?.step ?? "none")}`}
@@ -3767,32 +3808,30 @@ function OpenCommandPaletteDialog(props: {
       footerTrailing={footerTrailing}
       inputAccessory={inputAccessory}
       filters={
-        !currentView && !isBrowsing && !newProjectFlow && !addProjectCloneFlow ? (
+        showWorkspaceFilters ? (
           <nav
             aria-label={gt`Search scope`}
-            className="command-palette-filters"
-            ref={trackCommandPaletteFilters}
+            className="flex items-center gap-1 overflow-x-auto scrollbar-none"
           >
-            <span aria-hidden="true" className="command-palette-filter-pill" />
-            {(
-              [
-                ["all", "All"],
-                ["bots", "Bots"],
-                ["threads", "Threads"],
-                ["commands", "Commands"],
-              ] as const
-            ).map(([id, label]) => (
+            {WORKSPACE_FILTERS.map(([id, label]) => (
               <button
                 key={id}
                 type="button"
+                tabIndex={-1}
                 aria-pressed={workspaceFilter === id}
-                className="rounded-md px-3 py-1 text-xs font-medium text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring aria-pressed:bg-accent aria-pressed:text-foreground"
+                className="h-6 shrink-0 cursor-pointer rounded-md px-2.5 text-xs font-medium text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring aria-pressed:bg-foreground/10 aria-pressed:text-foreground"
                 onMouseDown={(event) => event.preventDefault()}
                 onClick={() => setWorkspaceFilter(id)}
               >
                 {label}
               </button>
             ))}
+            <span
+              aria-hidden="true"
+              className="ms-auto hidden shrink-0 items-center gap-1 text-2xs text-muted-foreground/70 sm:inline-flex"
+            >
+              <Kbd>Tab</Kbd>
+            </span>
           </nav>
         ) : null
       }
@@ -3810,7 +3849,7 @@ function OpenCommandPaletteDialog(props: {
                 : undefined,
         placeholder: inputPlaceholder,
         "aria-describedby": inputAccessory ? submitButtonId : undefined,
-        ...(isSubmenu
+        ...(isSubmenu && canGoBack
           ? {
               startAddon: (
                 <button
@@ -3823,9 +3862,11 @@ function OpenCommandPaletteDialog(props: {
                 </button>
               ),
             }
-          : isBrowsing
-            ? { startAddon: workspaceFolder === null ? <FolderPlusIcon /> : <FolderIcon /> }
-            : {}),
+          : isSubmenu && currentView?.addonIcon
+            ? { startAddon: currentView.addonIcon }
+            : isBrowsing
+              ? { startAddon: workspaceFolder === null ? <FolderPlusIcon /> : <FolderIcon /> }
+              : {}),
         onKeyDown: handleKeyDown,
       }}
       mode="none"
@@ -3853,8 +3894,8 @@ function OpenCommandPaletteDialog(props: {
       }}
       onValueChange={(nextQuery, { event }) => handleQueryChange(nextQuery, event.target)}
       pendingSelectionRef={remountSelectionRef}
-      escapeLabel={isSubmenu ? gt`Back` : undefined}
-      showBackHint={isSubmenu}
+      escapeLabel={isSubmenu && canGoBack ? gt`Back` : undefined}
+      showBackHint={isSubmenu && canGoBack}
       value={query}
     >
       {newProjectPathPreview !== null ? (

@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { inferProjectTitleFromPath, resolveProjectPathForDispatch } from "./projects.ts";
+import {
+  inferProjectTitleFromPath,
+  isScratchProject,
+  resolveProjectPathForDispatch,
+} from "./projects.ts";
 
 describe("resolveProjectPathForDispatch", () => {
   it("collapses dot segments in a typed absolute path so the project is not named ..", () => {
@@ -18,5 +22,55 @@ describe("resolveProjectPathForDispatch", () => {
     );
     expect(inferProjectTitleFromPath("//server/share")).toBe("share");
     expect(resolveProjectPathForDispatch("///home/me/../other", null, "Linux")).toBe("/home/other");
+  });
+});
+
+describe("isScratchProject", () => {
+  it("recognizes current and legacy .t3 scratch roots on POSIX and Windows", () => {
+    expect(
+      isScratchProject(
+        { workspaceRoot: "/Users/alice/.sled/scratch" },
+        "/Users/alice/.sled/scratch",
+      ),
+    ).toBe(true);
+    expect(
+      isScratchProject({ workspaceRoot: "/Users/alice/.t3/scratch" }, "/Users/alice/.sled/scratch"),
+    ).toBe(true);
+    expect(
+      isScratchProject(
+        { workspaceRoot: "C:\\Users\\alice\\.t3\\scratch" },
+        "C:\\Users\\alice\\.sled\\scratch",
+      ),
+    ).toBe(true);
+    expect(
+      isScratchProject({ workspaceRoot: "/Users/alice/.t3/scratch", title: "No project" }, null),
+    ).toBe(true);
+    expect(
+      isScratchProject(
+        { workspaceRoot: "C:\\Users\\alice\\.t3\\scratch", title: "No project" },
+        undefined,
+      ),
+    ).toBe(true);
+  });
+
+  it("does not treat ordinary projects or subdirectories under scratch as scratch roots", () => {
+    expect(
+      isScratchProject(
+        { workspaceRoot: "/ordinary", title: "No project" },
+        "/Users/alice/.sled/scratch",
+      ),
+    ).toBe(false);
+    expect(
+      isScratchProject(
+        { workspaceRoot: "/Users/alice/.t3/scratch/codex2-setup", title: "Codex2 setup" },
+        "/Users/alice/.sled/scratch",
+      ),
+    ).toBe(false);
+    expect(
+      isScratchProject(
+        { workspaceRoot: "/Users/alice/.t3/scratch", title: "No project", hasCustomTitle: true },
+        null,
+      ),
+    ).toBe(false);
   });
 });

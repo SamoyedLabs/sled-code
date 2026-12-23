@@ -31,7 +31,7 @@ jobs:
     name: Automation
     needs: changes
     if: ${{ !cancelled() && needs.changes.outputs.automation != 'false' }}
-    runs-on: ubuntu-24.04
+    runs-on: blacksmith-2vcpu-ubuntu-2404
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v6
@@ -74,7 +74,7 @@ jobs:
 
   changes:
     name: Changes
-    runs-on: ubuntu-24.04
+    runs-on: blacksmith-2vcpu-ubuntu-2404
     timeout-minutes: 5
     outputs:
       timings: ${{ steps.timing.outputs.timings }}
@@ -150,7 +150,7 @@ jobs:
     name: Docs
     needs: changes
     if: ${{ !cancelled() && needs.changes.outputs.docs == 'true' }}
-    runs-on: ubuntu-24.04
+    runs-on: blacksmith-2vcpu-ubuntu-2404
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v6
@@ -193,7 +193,7 @@ jobs:
       CI_TIMING_JOB: Lint
       CI_TIMING_BASELINE: ${{ needs.changes.outputs.timings }}
     if: ${{ !cancelled() && needs.changes.outputs.lint != 'false' }}
-    runs-on: ubuntu-24.04
+    runs-on: blacksmith-8vcpu-ubuntu-2404
     timeout-minutes: 30
     steps:
       - name: Checkout
@@ -263,7 +263,7 @@ jobs:
       CI_TIMING_JOB: Build
       CI_TIMING_BASELINE: ${{ needs.changes.outputs.timings }}
     if: ${{ !cancelled() && needs.changes.outputs.build != 'false' }}
-    runs-on: ubuntu-24.04
+    runs-on: blacksmith-8vcpu-ubuntu-2404
     timeout-minutes: 30
     steps:
       - name: Checkout
@@ -429,7 +429,7 @@ jobs:
       CI_TIMING_JOB: Test
       CI_TIMING_BASELINE: ${{ needs.changes.outputs.timings }}
     if: ${{ !cancelled() && needs.changes.outputs.test != 'false' }}
-    runs-on: ubuntu-24.04
+    runs-on: blacksmith-8vcpu-ubuntu-2404
     timeout-minutes: 30
     steps:
       - name: Checkout
@@ -556,7 +556,7 @@ jobs:
       CI_TIMING_JOB: Test Scripts
       CI_TIMING_BASELINE: ${{ needs.changes.outputs.timings }}
     if: ${{ !cancelled() && needs.changes.outputs.test_scripts != 'false' }}
-    runs-on: ubuntu-24.04
+    runs-on: blacksmith-8vcpu-ubuntu-2404
     timeout-minutes: 30
     steps:
       - name: Checkout
@@ -602,7 +602,7 @@ jobs:
       CI_TIMING_JOB: Test Lint Rules
       CI_TIMING_BASELINE: ${{ needs.changes.outputs.timings }}
     if: ${{ !cancelled() && needs.changes.outputs.test_lint_rules != 'false' }}
-    runs-on: ubuntu-24.04
+    runs-on: blacksmith-4vcpu-ubuntu-2404
     timeout-minutes: 30
     steps:
       - name: Checkout
@@ -650,7 +650,7 @@ jobs:
       CI_TIMING_JOB: Test Web ${{ matrix.project }} ${{ matrix.shard }}/2
       CI_TIMING_BASELINE: ${{ needs.changes.outputs.timings }}
     if: ${{ !cancelled() && needs.changes.outputs.test_web != 'false' }}
-    runs-on: ubuntu-24.04
+    runs-on: blacksmith-8vcpu-ubuntu-2404
     timeout-minutes: 30
     strategy:
       fail-fast: false
@@ -729,7 +729,7 @@ jobs:
       CI_TIMING_JOB: Web Production Boot
       CI_TIMING_BASELINE: ${{ needs.changes.outputs.timings }}
     if: ${{ !cancelled() && needs.changes.outputs.test_web != 'false' }}
-    runs-on: ubuntu-24.04
+    runs-on: blacksmith-8vcpu-ubuntu-2404
     timeout-minutes: 30
     steps:
       - name: Checkout
@@ -791,7 +791,7 @@ jobs:
       CI_TIMING_JOB: Test Mobile ${{ matrix.project }} ${{ matrix.shard }}/${{ matrix.total }}
       CI_TIMING_BASELINE: ${{ needs.changes.outputs.timings }}
     if: ${{ !cancelled() && needs.changes.outputs.test_mobile != 'false' }}
-    runs-on: ubuntu-24.04
+    runs-on: blacksmith-8vcpu-ubuntu-2404
     timeout-minutes: 30
     strategy:
       fail-fast: false
@@ -884,7 +884,7 @@ jobs:
       CI_TIMING_JOB: Test Server ${{ matrix.shard }}
       CI_TIMING_BASELINE: ${{ needs.changes.outputs.timings }}
     if: ${{ !cancelled() && needs.changes.outputs.test_server != 'false' }}
-    runs-on: ubuntu-24.04
+    runs-on: blacksmith-4vcpu-ubuntu-2404
     timeout-minutes: 40
     strategy:
       fail-fast: false
@@ -1031,7 +1031,7 @@ jobs:
     name: Rust
     needs: changes
     if: ${{ !cancelled() && needs.changes.outputs.rust != 'false' }}
-    runs-on: ubuntu-24.04
+    runs-on: blacksmith-4vcpu-ubuntu-2404
     timeout-minutes: 30
     steps:
       - name: Checkout
@@ -1071,7 +1071,7 @@ jobs:
       CI_TIMING_JOB: Mobile Native Static Analysis
       CI_TIMING_BASELINE: ${{ needs.changes.outputs.timings }}
     if: ${{ !cancelled() && needs.changes.outputs.mobile_native != 'false' }}
-    runs-on: xcode-27
+    runs-on: blacksmith-6vcpu-macos-27
     timeout-minutes: 30
     steps:
       - name: Checkout
@@ -1084,8 +1084,6 @@ jobs:
             !/.repos/
             !/vendor/
           sparse-checkout-cone-mode: false
-
-      - uses: ./.github/actions/setup-ios-toolchain
 
       - name: Setup Vite+
         uses: ./.github/actions/setup-ci-deps
@@ -1100,7 +1098,9 @@ jobs:
         run: python3 "$GITHUB_WORKSPACE/scripts/sled/ci_progress.py" run --phase "Lint mobile native sources" -- vp run lint:mobile
 
       - name: Parse remote desktop Swift sources against the iOS Simulator SDK
+        # Parsing needs any Xcode 27; only the release workflows need the pinned version.
         run: |
+          xcodebuild -version
           mapfile_compat() { while IFS= read -r line; do sources+=("$line"); done; }
           sources=()
           mapfile_compat < <(find apps/mobile/modules/t3-remote-desktop/ios apps/mobile/modules/t3-remote-desktop/Vendor -name '*.swift' -type f)
@@ -1121,7 +1121,7 @@ jobs:
     name: Remote Desktop Host Build
     needs: changes
     if: ${{ !cancelled() && needs.changes.outputs.remote_native != 'false' }}
-    runs-on: macos-15
+    runs-on: blacksmith-6vcpu-macos-26
     timeout-minutes: 30
     env:
       CI_TIMING_JOB: Remote Desktop Host Build
@@ -1167,7 +1167,7 @@ jobs:
       CI_TIMING_JOB: Release Smoke
       CI_TIMING_BASELINE: ${{ needs.changes.outputs.timings }}
     if: ${{ !cancelled() && needs.changes.outputs.release_smoke != 'false' }}
-    runs-on: ubuntu-24.04
+    runs-on: blacksmith-8vcpu-ubuntu-2404
     timeout-minutes: 30
     steps:
       - name: Checkout
@@ -1224,7 +1224,7 @@ jobs:
         remote_native,
         release_smoke,
       ]
-    runs-on: ubuntu-24.04
+    runs-on: blacksmith-2vcpu-ubuntu-2404
     timeout-minutes: 5
     steps:
       - name: Require every job to pass
