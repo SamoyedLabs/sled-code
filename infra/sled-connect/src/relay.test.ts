@@ -369,4 +369,71 @@ describe("personal relay authorization and lifecycle", () => {
     );
     expect(malformed.status).toBe(400);
   });
+
+  it("allows tracing headers and originless Electron preflights while keeping origin checks", async () => {
+    using sql = sqliteD1();
+    const f = await fixture(sql.db);
+    const desktopEnv = { ...f.env, ALLOWED_ORIGINS: `${f.env.ALLOWED_ORIGINS},t3code://app` };
+    const context = { waitUntil() {} } as unknown as ExecutionContext;
+
+    const desktopPreflight = await worker.fetch(
+      new Request("https://relay.example.test/v1/environments", {
+        method: "OPTIONS",
+        headers: {
+          origin: "t3code://app",
+          "access-control-request-method": "GET",
+          "access-control-request-headers": "authorization,b3,traceparent",
+        },
+      }),
+      desktopEnv,
+      context,
+    );
+    expect(desktopPreflight.status).toBe(204);
+    expect(desktopPreflight.headers.get("access-control-allow-origin")).toBe("t3code://app");
+    expect(desktopPreflight.headers.get("vary")).toBe("origin");
+    const allowedHeaders = new Set(
+      (desktopPreflight.headers.get("access-control-allow-headers") ?? "")
+        .split(",")
+        .map((h) => h.trim().toLowerCase()),
+    );
+    for (const required of [
+      "authorization",
+      "b3",
+      "traceparent",
+      "tracestate",
+      "content-type",
+      "dpop",
+    ]) {
+      expect(allowedHeaders.has(required)).toBe(true);
+    }
+    expect(desktopPreflight.headers.get("access-control-expose-headers")).toBe(
+      "traceparent,www-authenticate",
+    );
+
+    const originlessPreflight = await worker.fetch(
+      new Request("https://relay.example.test/v1/environments", {
+        method: "OPTIONS",
+        headers: {
+          "access-control-request-method": "GET",
+          "access-control-request-headers": "authorization,b3,traceparent",
+        },
+      }),
+      f.env,
+      context,
+    );
+    expect(originlessPreflight.status).toBe(204);
+    expect(originlessPreflight.headers.get("access-control-allow-origin")).toBe("*");
+    expect(originlessPreflight.headers.get("vary")).toBe("origin");
+
+    using _fetch = cloudflareFetch(f.jwk);
+    const originlessList = await worker.fetch(
+      new Request("https://relay.example.test/v1/environments", {
+        headers: { authorization: `Bearer ${await f.userToken()}` },
+      }),
+      f.env,
+      context,
+    );
+    expect(originlessList.status).toBe(200);
+    expect(originlessList.headers.get("access-control-allow-origin")).toBe("*");
+  });
 });

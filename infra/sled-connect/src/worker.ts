@@ -138,12 +138,17 @@ export default {
     }
     const headers = new Headers(response.headers);
     headers.set("cache-control", "no-store");
-    if (origin) {
-      headers.set("access-control-allow-origin", origin);
-      headers.set("vary", "origin");
-      headers.set("access-control-allow-methods", "GET,POST,PUT,PATCH,DELETE,OPTIONS");
-      headers.set("access-control-allow-headers", "authorization,content-type,dpop");
-    }
+    // Unapproved browser origins were already rejected above with 403. Originless requests
+    // include Electron custom-scheme (`t3code://app`) preflights where Chromium strips `Origin`.
+    headers.set("access-control-allow-origin", origin ?? "*");
+    headers.set("vary", "origin");
+    headers.set("access-control-allow-methods", "GET,POST,PUT,PATCH,DELETE,OPTIONS");
+    headers.set(
+      "access-control-allow-headers",
+      "authorization,b3,traceparent,tracestate,content-type,dpop",
+    );
+    headers.set("access-control-expose-headers", "traceparent,www-authenticate");
+    headers.set("access-control-max-age", "86400");
     return new Response(response.body, { status: response.status, headers });
   },
   async scheduled(_event: ScheduledEvent, env: RelayBindings): Promise<void> {
