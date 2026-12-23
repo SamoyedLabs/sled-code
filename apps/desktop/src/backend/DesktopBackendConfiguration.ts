@@ -531,6 +531,7 @@ const resolvePrimaryStartConfig = Effect.fn("desktop.backendConfiguration.resolv
       readonly cliPath: Option.Option<string>;
       readonly shellEnvironmentPrepared: boolean;
       readonly bundledOpenbotExecutable?: string | undefined;
+      readonly bundledOpenbotArchive?: string | undefined;
       readonly bundledSimSlimExecutable?: string | undefined;
       readonly desktopAppUpdate: boolean;
     },
@@ -590,6 +591,9 @@ const resolvePrimaryStartConfig = Effect.fn("desktop.backendConfiguration.resolv
         T3_REMOTE_GUI_INSTANCE: guiInstance,
         ...(input.bundledOpenbotExecutable
           ? { T3CODE_BUNDLED_OPENBOT_EXECUTABLE: input.bundledOpenbotExecutable }
+          : {}),
+        ...(input.bundledOpenbotArchive
+          ? { T3CODE_BUNDLED_OPENBOT_ARCHIVE: input.bundledOpenbotArchive }
           : {}),
         ...(input.bundledSimSlimExecutable
           ? { T3CODE_BUNDLED_SIMSLIM_EXECUTABLE: input.bundledSimSlimExecutable }
@@ -930,6 +934,16 @@ export const make = Effect.gen(function* () {
       (yield* fileSystem.exists(bundledCandidate).pipe(Effect.orElseSucceed(() => false)))
         ? bundledCandidate
         : undefined;
+    // Windows ships one archive; the server unpacks it when hosting first starts.
+    const bundledArchiveCandidate =
+      environment.isPackaged && environment.platform === "win32"
+        ? environment.path.join(environment.resourcesPath, "openbot", "OpenBot.zip")
+        : undefined;
+    const bundledOpenbotArchive =
+      bundledArchiveCandidate &&
+      (yield* fileSystem.exists(bundledArchiveCandidate).pipe(Effect.orElseSucceed(() => false)))
+        ? bundledArchiveCandidate
+        : undefined;
     const bundledSimSlimCandidate =
       environment.isPackaged && environment.platform === "darwin"
         ? environment.path.join(environment.resourcesPath, "simslim", "simslim")
@@ -945,6 +959,7 @@ export const make = Effect.gen(function* () {
       cliPath,
       shellEnvironmentPrepared,
       bundledOpenbotExecutable,
+      bundledOpenbotArchive,
       bundledSimSlimExecutable,
       desktopAppUpdate: yield* Ref.get(desktopState.canInstallUpdates),
     }).pipe(

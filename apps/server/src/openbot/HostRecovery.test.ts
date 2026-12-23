@@ -271,6 +271,30 @@ it.effect("stops the owned child even when authenticated-session cleanup defects
   }).pipe(Effect.provide(application)),
 );
 
+it.effect("does not persist opt-in or schedule retries when the host is disabled", () =>
+  Effect.gen(function* () {
+    const h = yield* harness;
+    const disabledPort: typeof ManagedHost.ManagedHost.Service = {
+      ...h.port,
+      getStatus: Effect.succeed({ status: "disabled" }),
+      changes: Stream.make({ status: "disabled" }),
+      start: Effect.fail(new ManagedHost.ManagedHostError({ reason: "disabled" })),
+    };
+    yield* use(
+      disabledPort,
+      Effect.gen(function* () {
+        const service = yield* Recovery.HostRecovery;
+        const error = yield* Effect.flip(service.start);
+        expect(error.reason).toBe("startup");
+        expect((yield* service.getState).desiredRunning).toBe(false);
+        expect((yield* service.getState).recovery.state).toBe("idle");
+        yield* TestClock.adjust("1 hour");
+        expect(h.count()).toBe(0);
+      }),
+    );
+  }).pipe(Effect.provide(application)),
+);
+
 it.effect("resets its crash budget only after a stable ready interval", () =>
   Effect.gen(function* () {
     const h = yield* harness;

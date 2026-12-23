@@ -36,10 +36,9 @@ export class UpstreamRuntimeError extends Schema.TaggedError<UpstreamRuntimeErro
   }
 }
 
-const BASELINE_VERSION = "v0.60.0";
-const BASELINE_COMMIT = "0c7753fa622c38419939cd230657f40e5883d098";
-// The moved repository's v0.60.0 tag differs from the v1 patch source only in CHANGELOG.md.
-const BASELINE_TAG_COMMIT = "7377448ea6a1f3b0bcee8987f73680ed8d49c891";
+const BASELINE_VERSION = "v0.92.0";
+const BASELINE_COMMIT = "f157072416baf85ad56fedc92facb197c5762df3";
+const BASELINE_TAG_COMMIT = "f157072416baf85ad56fedc92facb197c5762df3";
 const API = "https://api.github.com/repos/openbot-hub/openbot";
 const REPOSITORY = "https://github.com/openbot-hub/openbot";
 const MAX_JSON = 2_097_152;
@@ -76,11 +75,11 @@ const decodePublicRelease = Schema.decodeUnknownEffect(
 const isUpstreamRuntimeError = Schema.is(UpstreamRuntimeError);
 const isRuntimePlatform = Schema.is(OpenbotRuntimePlatform);
 const baselineHashes: Readonly<Record<OpenbotRuntimePlatform, string>> = {
-  "darwin-arm64": "7537c3f3d7364bef996eb458837d203cd1835dbbf52a9355da815e219dbb31f7",
-  "darwin-x64": "7cda3b7144d2fd8fe63fd86afbea9f32f89ddd875754d92c3a50189d931ff2fc",
-  "linux-arm64": "62d9e397d577cd4f39975c89c6ed4635d52ce367a5276eef6095226111ea93c1",
-  "linux-x64": "30d0861af7c7bbe84311bcf29a6291055cd3605bdd4bc07157db0f1bd1e0d26b",
-  "win32-x64": "0d2bb5c513173321682de09854782844e5437da2ec16ed13b2a36ac4ec431e0f",
+  "darwin-arm64": "c174e5b5b051905dd86a979af2eb101205e8ba7cbcc3ea8eee7be77be239cb4f",
+  "darwin-x64": "92eb0022070a3f14ce6328858224e2535fc16482725463433eee3c4ee1e62698",
+  "linux-arm64": "56d2ab0d5a6e3aa95ff22ccdd6aac63b767d27706e871b946ee6fde555ee3c11",
+  "linux-x64": "f0bdbf279908933dce16173f1ac2f6a4f95128ccd48e6cb600c7473dac8da967",
+  "win32-x64": "999beb1e13d952c837b4c3001f65e525b6f7891dd4853fbad178148ab8f6ff96",
 };
 const suffixes: ReadonlyArray<readonly [OpenbotRuntimePlatform, string]> = [
   ["darwin-arm64", "arm64.zip"],

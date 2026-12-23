@@ -18,6 +18,8 @@ parser.add_argument('--stage-release', action='store_true',
                     help='Require signing and stage a verified manual private release; never launch or publish.')
 parser.add_argument('--enable-updates', action='store_true', help='Build a portable ~/.sled app with the Sled GitHub updater enabled; requires signing.')
 parser.add_argument('--update-baseline-app', type=Path, help='Prior verified private app whose native signature requirement updates must satisfy.')
+parser.add_argument('--without-openbot', action='store_true',
+                    help='Skip bundling the patched macOS OpenBot.app runtime.')
 args = parser.parse_args()
 if args.enable_updates and not args.update_baseline_app:
     parser.error('--enable-updates requires --update-baseline-app')
@@ -64,6 +66,17 @@ def run(command, cwd=root):
 
 run([sys.executable, 'scripts/sled/prepare-native.py'])
 run([sys.executable, 'scripts/build-host.py'])
+if not args.without_openbot and not env.get('T3CODE_DESKTOP_OPENBOT_BUNDLE'):
+    staged_openbot = json.loads(
+        subprocess.check_output(
+            ['node', 'apps/desktop/scripts/stage-openbot.mjs', '--target', 'v2', '--arch', 'arm64', '--json'],
+            cwd=root,
+            env=env,
+            text=True,
+        )
+    )
+    env['T3CODE_DESKTOP_OPENBOT_BUNDLE'] = staged_openbot['bundlePath']
+    env['T3CODE_DESKTOP_OPENBOT_ASAR_SHA256'] = staged_openbot['asarSha256']
 run(['pnpm', 'exec', 'vp', 'run', 'dist:desktop:artifact', '--platform', 'mac',
      '--target', 'zip', '--arch', 'arm64', '--build-version', version,
      '--output-dir', str(output)], checkout)

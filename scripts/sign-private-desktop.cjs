@@ -10,6 +10,10 @@ const desktopRequire = createRequire(path.join(root, "apps/desktop/package.json"
 const electronRequire = createRequire(desktopRequire.resolve("electron-builder/package.json"));
 const builderRequire = createRequire(electronRequire.resolve("app-builder-lib/package.json"));
 const { signAsync } = builderRequire("@electron/osx-sign");
+const openbotEntitlements = path.join(
+  root,
+  "apps/desktop/resources/mac/openbot-entitlements.plist",
+);
 async function signPrivateApp({ app }) {
   const identity = process.env.T3_REMOTE_SIGNING_IDENTITY;
   if (!identity || identity === "-")
@@ -21,7 +25,13 @@ async function signPrivateApp({ app }) {
     type: "development",
     preAutoEntitlements: false,
     preEmbedProvisioningProfile: false,
-    optionsForFile: () => ({ hardenedRuntime: true, timestamp: "none" }),
+    optionsForFile: (filePath) => ({
+      hardenedRuntime: true,
+      timestamp: "none",
+      ...(filePath.includes("/Contents/Resources/openbot/OpenBot.app")
+        ? { entitlements: openbotEntitlements }
+        : {}),
+    }),
   });
   execFileSync("/usr/bin/codesign", ["--verify", "--deep", "--strict", app]);
 }

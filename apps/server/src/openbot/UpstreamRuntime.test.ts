@@ -18,9 +18,9 @@ const commit = "b".repeat(40);
 const digest = NodeCrypto.createHash("sha256").update(fixtureBytes).digest("hex");
 const repo = "https://github.com/openbot-hub/openbot";
 const baseline = {
-  version: "v0.60.0",
-  tagCommit: "7377448ea6a1f3b0bcee8987f73680ed8d49c891",
-  sha256: "7537c3f3d7364bef996eb458837d203cd1835dbbf52a9355da815e219dbb31f7",
+  version: "v0.92.0",
+  tagCommit: "f157072416baf85ad56fedc92facb197c5762df3",
+  sha256: "c174e5b5b051905dd86a979af2eb101205e8ba7cbcc3ea8eee7be77be239cb4f",
 };
 
 const fixture = Effect.fn("test.upstreamFixture")(function* (

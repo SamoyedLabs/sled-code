@@ -95,6 +95,16 @@ async function main() {
       }
       run("node", ["scripts/verify-desktop-package.cjs", artifact]);
       resources = path.join(app, "Contents/Resources");
+      const openbotApp = path.join(resources, "openbot/OpenBot.app");
+      assert(
+        fs.existsSync(path.join(openbotApp, "Contents/MacOS/OpenBot")),
+        "Expected bundled OpenBot executable in macOS release artifact",
+      );
+      assert(
+        fs.existsSync(path.join(resources, "openbot/runtime-manifest.json")),
+        "Expected bundled OpenBot runtime-manifest.json in macOS release artifact",
+      );
+      run("/usr/bin/codesign", ["--verify", "--deep", "--strict", openbotApp]);
     } else {
       assert.equal(NodeProcess.platform, "win32");
       assert(artifact.endsWith("-x64.exe"));
@@ -105,9 +115,21 @@ async function main() {
       run("7z", ["x", "-y", "-o" + payload, inner]);
       const executable = find(payload, "Sled Code.exe");
       assert(executable, "Expected private Sled executable");
+      resources = path.join(path.dirname(executable), "resources");
+      const openbotArchive = path.join(resources, "openbot", "OpenBot.zip");
+      const openbotManifest = JSON.parse(
+        fs.readFileSync(path.join(resources, "openbot", "runtime-manifest.json"), "utf8"),
+      );
+      assert.equal(hash(openbotArchive), openbotManifest.archive.sha256);
+      run("7z", ["x", "-y", "-o" + path.join(temporary, "openbot"), openbotArchive]);
+      const openbotExecutable = path.join(temporary, "openbot", openbotManifest.archive.executable);
+      assert(
+        fs.existsSync(openbotExecutable),
+        "Expected bundled OpenBot.exe in Windows release artifact",
+      );
       const signatures = [];
       let signaturesValid = true;
-      for (const file of [artifact, executable]) {
+      for (const file of [artifact, executable, openbotExecutable]) {
         const result = cp.spawnSync(
           "pwsh",
           ["-NoProfile", "-NonInteractive", "-File", "scripts/sled/verify-windows-signature.ps1"],
@@ -128,7 +150,6 @@ async function main() {
         JSON.stringify(signatures, null, 2) + "\n",
       );
       assert(signaturesValid, "Windows signature verification failed; see windows-signatures.json");
-      resources = path.join(path.dirname(executable), "resources");
     }
     const packaged = JSON.parse(asar.extractFile(path.join(resources, "app.asar"), "package.json"));
     assert.equal(packaged.version, version);

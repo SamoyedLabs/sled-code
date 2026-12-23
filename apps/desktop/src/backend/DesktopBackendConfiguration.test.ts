@@ -747,3 +747,34 @@ it.effect(
       );
     }).pipe(Effect.scoped, Effect.provide(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))),
 );
+
+it.effect("exposes the bundled Windows OpenBot archive to the packaged backend", () =>
+  Effect.gen(function* () {
+    const fileSystem = yield* FileSystem.FileSystem;
+    const path = yield* Path.Path;
+    const baseDir = yield* fileSystem.makeTempDirectoryScoped({ prefix: "sled-bundled-win-" });
+    const resourcesPath = path.join(baseDir, "resources");
+    const archive = path.join(resourcesPath, "openbot", "OpenBot.zip");
+    yield* fileSystem.makeDirectory(path.dirname(archive), { recursive: true });
+    yield* fileSystem.writeFileString(archive, "owned windows engine fixture");
+    yield* Effect.gen(function* () {
+      const configuration = yield* DesktopBackendConfiguration.DesktopBackendConfiguration;
+      const config = yield* configuration.resolvePrimary;
+      assert.equal(config.env.T3CODE_BUNDLED_OPENBOT_ARCHIVE, archive);
+      assert.isUndefined(config.env.T3CODE_BUNDLED_OPENBOT_EXECUTABLE);
+      assert.isUndefined(config.env.T3CODE_OPENBOT_EXECUTABLE);
+    }).pipe(
+      Effect.provide(
+        layerBackendConfiguration().pipe(
+          Layer.provideMerge(layerServerExposure),
+          Layer.provideMerge(DesktopAppSettings.layerTest()),
+          Layer.provideMerge(DesktopWslServerTree.layerTest()),
+          Layer.provideMerge(DesktopWslEnvironment.layerTest()),
+          Layer.provideMerge(
+            layerEnvironment(baseDir, { platform: "win32", isPackaged: true, resourcesPath }),
+          ),
+        ),
+      ),
+    );
+  }).pipe(Effect.scoped, Effect.provide(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))),
+);

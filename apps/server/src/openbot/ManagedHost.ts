@@ -14,9 +14,12 @@ import * as Semaphore from "effect/Semaphore";
 import * as PubSub from "effect/PubSub";
 import * as Stream from "effect/Stream";
 import * as HostProcess from "@t3tools/shared/HostProcess";
+import * as BundledRuntime from "./BundledRuntime.ts";
 
 export interface ManagedHostConfig {
   readonly executablePath?: string;
+  /** Unpacked on start when `executablePath` is the executable inside it. */
+  readonly bundledArchive?: BundledRuntime.BundledRuntimeArchive;
   readonly allowExecutableSwitch?: boolean;
   readonly args?: ReadonlyArray<string>;
   readonly userDataDirectory: string;
@@ -211,6 +214,10 @@ const make = Effect.fn("ManagedHost.make")(function* (config: ManagedHostConfig 
     yield* Effect.forEach([config.userDataDirectory, config.agentRoot], (path) =>
       fileSystem.makeDirectory(path, { recursive: true, mode: 0o700 }),
     ).pipe(Effect.mapError((cause) => new ManagedHostError({ reason: "filesystem", cause })));
+    if (config.bundledArchive && command === config.bundledArchive.executablePath)
+      yield* BundledRuntime.ensure(config.bundledArchive).pipe(
+        Effect.mapError((cause) => new ManagedHostError({ reason: "filesystem", cause })),
+      );
     const childEnvironment: NodeJS.ProcessEnv = {};
     for (const [name, value] of Object.entries(environment)) {
       if (
@@ -311,7 +318,13 @@ const make = Effect.fn("ManagedHost.make")(function* (config: ManagedHostConfig 
         Effect.tapError((error) =>
           Effect.gen(function* () {
             yield* stopOwned();
-            if (config) setState({ status: "failed", reason: error.reason });
+            if (config) {
+              setState(
+                error.reason === "disabled"
+                  ? { status: "disabled" }
+                  : { status: "failed", reason: error.reason },
+              );
+            }
           }),
         ),
         Effect.onInterrupt(() =>

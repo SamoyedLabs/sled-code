@@ -24337,6 +24337,7 @@
   "54f4b62ad2965c1c": "Could not change bot hosting. Refresh and try again.",
   "82f52b1ab750a145": "Checking hosting…",
   "0ffb4513e3f1e0e3": "Hosting is running",
+  "b099b8ca38612596": "Hosting is unavailable on this computer",
   "6c2d2259ba76f791": ["Hosting: ", ["value"]],
   "9be3e9d2b3d3b2b7": "Stop hosting",
   "8c228775a3596925": "Start hosting",
@@ -24347,7 +24348,17 @@
   "6255229d0087b5d8": "Choose a connected computer to manage its bot hosting and settings.",
   "47d4c7244836da5b": "Run bots on this computer",
   "ca433121fe476d8c": "Run bots locally, or leave hosting off and connect to another computer. Coding and remote desktop settings are independent.",
+  "6741a2004ac19a2f": "No OpenBot engine is installed on this computer. Update to a build with OpenBot bundled, configure an engine executable, or select another connected computer.",
+  "2bea83f410fb6d06": "Bot hosting is unavailable",
   "6155b687a664c17c": "Bot hosting is off",
+  "4208f28d4a529c0d": [
+    "No OpenBot engine is installed on ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    ". Update to a build with OpenBot bundled, configure an engine executable, or select another connected computer."
+  ],
   "968a17d649cc0f27": [
     "Start hosting on ",
     {
