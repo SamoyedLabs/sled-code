@@ -1,3 +1,5 @@
+import "~/index.css";
+
 import { EnvironmentId, ProjectId, ThreadId } from "@t3tools/contracts";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
@@ -153,7 +155,7 @@ describe("CommandPalette open intents", () => {
     await using _screen = await render(<CommandPalette>{null}</CommandPalette>);
 
     openCommandPalette({ open: "new-thread-in" });
-    await userEvent.fill(page.getByPlaceholder("Search..."), "li");
+    await userEvent.fill(page.getByPlaceholder("New thread in..."), "li");
     await expect.element(page.getByRole("option", { name: /server/ })).not.toBeInTheDocument();
     await expect.element(page.getByRole("option", { name: /lima/ })).toMatchTextContent("Ctrl1");
     await userEvent.keyboard("{Control>}1{/Control}");
@@ -164,6 +166,35 @@ describe("CommandPalette open intents", () => {
         projectId: ProjectId.make("lima"),
       }),
     );
+  });
+
+  it("hides legacy .t3/scratch No project entries and closes standalone New thread in... on Escape", async () => {
+    setup({
+      projects: [
+        makeProject("sled-code"),
+        {
+          ...makeProject("No project"),
+          id: ProjectId.make("legacy-scratch"),
+          workspaceRoot: "/Users/alice/.t3/scratch",
+        },
+        {
+          ...makeProject("No project"),
+          id: ProjectId.make("win-legacy-scratch"),
+          environmentId: EnvironmentId.make("remote-win"),
+          workspaceRoot: "C:\\Users\\alice\\.t3\\scratch",
+        },
+      ],
+    });
+    await using _screen = await render(<CommandPalette>{null}</CommandPalette>);
+
+    openCommandPalette({ open: "new-thread-in" });
+    await expect.element(page.getByPlaceholder("New thread in...")).toBeVisible();
+    await expect.element(page.getByRole("option", { name: /sled-code/ })).toBeVisible();
+    await expect.element(page.getByRole("option", { name: /No project/ })).not.toBeInTheDocument();
+    await expect.element(page.getByRole("button", { name: "Back" })).not.toBeInTheDocument();
+
+    await userEvent.keyboard("{Escape}");
+    await expect.element(page.getByTestId("command-palette")).not.toBeInTheDocument();
   });
 
   it("lets Shift+Home and Shift+End select text in the search input", async () => {
@@ -230,6 +261,40 @@ describe("Unified workspace commands", () => {
       .element(page.getByRole("option", { name: "Open settings", exact: true }))
       .toBeVisible();
   });
+  it("cycles search scope tabs directly with Tab and Shift+Tab while keeping input focus", async () => {
+    setup();
+    await using _screen = await render(<CommandPalette>{null}</CommandPalette>);
+    openCommandPalette();
+    const input = page.getByRole("combobox");
+    await expect.element(input).toHaveFocus();
+    await expect
+      .element(page.getByRole("button", { name: "Threads", exact: true }))
+      .toHaveAttribute("aria-pressed", "true");
+
+    await userEvent.keyboard("{Tab}");
+    await expect
+      .element(page.getByRole("button", { name: "Commands", exact: true }))
+      .toHaveAttribute("aria-pressed", "true");
+    await expect.element(input).toHaveFocus();
+
+    await userEvent.keyboard("{Tab}");
+    await expect
+      .element(page.getByRole("button", { name: "All", exact: true }))
+      .toHaveAttribute("aria-pressed", "true");
+
+    await userEvent.keyboard("{Tab}");
+    await expect
+      .element(page.getByRole("button", { name: "Bots", exact: true }))
+      .toHaveAttribute("aria-pressed", "true");
+    await expect.element(page.getByRole("option", { name: "New bot", exact: true })).toBeVisible();
+
+    await userEvent.keyboard("{Shift>}{Tab}{/Shift}");
+    await expect
+      .element(page.getByRole("button", { name: "All", exact: true }))
+      .toHaveAttribute("aria-pressed", "true");
+    await expect.element(input).toHaveFocus();
+  });
+
   it("opens a Bots control through the same global palette used for Threads", async () => {
     setup();
     await using screen = await render(<CommandPalette>{null}</CommandPalette>);
