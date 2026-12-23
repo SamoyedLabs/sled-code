@@ -189,14 +189,24 @@ const make = Effect.gen(function* () {
       .getThreadRecords(parentThreadId, ["subagents"], { subagentIds: [taskId] })
       .pipe(Effect.map(({ thread, subagents }) => ({ thread, task: subagents[0] })));
 
-  /** The peer's project with this thread's repository, or the one the caller named. */
+  type RemoteProjectTarget = { readonly projectId: ProjectId } | { readonly scratch: true };
+
+  const refusesLaunchArgument = (error: OrchestratorMcpFailure, name: string) =>
+    error.code === "invalid_request" &&
+    /^Invalid parameters for tool 't3_thread_launch': Unknown arguments? (.+?)\. Accepted arguments: /
+      .exec(error.message)?.[1]
+      ?.split(", ")
+      .includes(`"${name}"`) === true;
+
+  /** The peer's project with this thread's repository, the one named, or Scratch when none matches. */
   const resolveRemoteProject = Effect.fn("RemoteDelegation.resolveRemoteProject")(function* (
     scope: ThreadScope,
     environmentId: EnvironmentId,
     parentProjectId: ProjectId,
     requested: ProjectId | undefined,
-  ) {
-    if (requested !== undefined) return requested;
+    isolation: OrchestratorMcpDelegateTaskInput["isolation"],
+  ): Effect.fn.Return<RemoteProjectTarget, OrchestratorMcpFailure> {
+    if (requested !== undefined) return { projectId: requested };
     const here = yield* projects.getById(parentProjectId).pipe(
       Effect.map(Option.getOrUndefined),
       Effect.orElseSucceed(() => undefined),
@@ -210,6 +220,7 @@ const make = Effect.gen(function* () {
             .resolve(here.workspaceRoot)
             .pipe(Effect.orElseSucceed(() => null)))?.canonicalKey;
     if (key === undefined) {
+      if (isolation !== "worktree") return { scratch: true };
       return yield* new OrchestratorMcpFailure({
         code: "target_required",
         message: "Pass target.projectId: this thread's project has no repository to match there.",
@@ -228,7 +239,8 @@ const make = Effect.gen(function* () {
       );
       cursor = listed.nextCursor;
     }
-    if (matches.length === 1) return matches[0]!.id;
+    if (matches.length === 1) return { projectId: matches[0]!.id };
+    if (matches.length === 0 && isolation !== "worktree") return { scratch: true };
     return yield* new OrchestratorMcpFailure({
       code: "invalid_request",
       message:
@@ -357,11 +369,12 @@ const make = Effect.gen(function* () {
         input.interactionMode === undefined || input.interactionMode === "inherit"
           ? undefined
           : yield* resolveInteractionMode(parent.thread.interactionMode, input.interactionMode);
-      const projectId = yield* resolveRemoteProject(
+      const remoteProject = yield* resolveRemoteProject(
         scope,
         target.environmentId,
         parent.thread.projectId,
         target.projectId,
+        input.isolation,
       );
       // One key for the launch there and the record here, so a retry finds both.
       // Both are scoped to the provider session, as every key a caller passes is:
@@ -371,7 +384,7 @@ const make = Effect.gen(function* () {
       const title = input.title ?? parent.thread.title;
       const launched = yield* forwarding
         .call(scope, ProjectToolkit.tools.t3_thread_launch, target.environmentId, {
-          projectId,
+          ...remoteProject,
           title,
           modelSelection: { instanceId, model, ...(options === undefined ? {} : { options }) },
           ...(runtimeMode === undefined ? {} : { runtimeMode }),
@@ -400,6 +413,15 @@ const make = Effect.gen(function* () {
                 code: "invalid_request",
                 message:
                   'This linked environment does not yet support isolation "worktree" on delegate_task. Update the peer, omit isolation, or use t3_thread_launch with environmentId and an explicit workspaceStrategy.baseRef.',
+              }),
+          ),
+          Effect.catchIf(
+            (error) => "scratch" in remoteProject && refusesLaunchArgument(error, "scratch"),
+            () =>
+              new OrchestratorMcpFailure({
+                code: "invalid_request",
+                message:
+                  "This linked environment does not yet support running delegated tasks without a matching project. Update the peer, pass target.projectId, or clone the repository there.",
               }),
           ),
         );

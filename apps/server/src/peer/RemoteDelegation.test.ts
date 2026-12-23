@@ -88,6 +88,17 @@ const box = descriptorOf("environment-box", "Box", { runScopedThreadWait: true }
 /** The box on a version whose thread waits name the thread's latest answer, whoever sent it. */
 const olderBox = descriptorOf("environment-box", "Box");
 const boxProject = ProjectId.make("project:box");
+const boxScratchProject: Project = {
+  id: ProjectId.make("project:box-scratch"),
+  title: "No project",
+  workspaceRoot: "/srv/scratch",
+  repositoryIdentity: null,
+  defaultModelSelection: null,
+  scripts: [],
+  createdAt: "2026-10-01T00:00:00.000Z",
+  updatedAt: "2026-10-01T00:00:00.000Z",
+  deletedAt: null,
+};
 const instanceId = ProviderInstanceId.make("codex");
 const driver = ProviderDriverKind.make("codex");
 const modelSelection = { instanceId, model: "gpt-5.4" };
@@ -111,6 +122,7 @@ interface BoxThread {
   readonly holdRefill: Ref.Ref<boolean>;
   readonly beforeTail: Ref.Ref<Effect.Effect<void>>;
   readonly launched: Ref.Ref<ThreadId | null>;
+  readonly launchedProjectId: Ref.Ref<ProjectId | null>;
   /** The link session that launched it, as the box stamps it. */
   readonly linkOrigin: Ref.Ref<{ readonly sessionId: string; readonly label: string } | null>;
   /** The parent the launch names, so the thread there can link back to it. */
@@ -169,6 +181,7 @@ const makeBoxThread = Effect.gen(function* () {
     holdRefill: yield* Ref.make(false),
     beforeTail: yield* Ref.make<Effect.Effect<void>>(Effect.void),
     launched: yield* Ref.make<ThreadId | null>(null),
+    launchedProjectId: yield* Ref.make<ProjectId | null>(null),
     linkOrigin: yield* Ref.make<{ readonly sessionId: string; readonly label: string } | null>(
       null,
     ),
@@ -235,8 +248,8 @@ const boxProjects: ReadonlyArray<Project> = [
   },
 ];
 
-const serveBox = (thread: BoxThread) => {
-  return servePeer(box, boxToolkitLayer(thread));
+const serveBox = (thread: BoxThread, projects: ReadonlyArray<Project> = boxProjects) => {
+  return servePeer(box, boxToolkitLayer(thread, projects));
 };
 
 const boxRunId = RunId.make("run:box");
@@ -245,16 +258,17 @@ const boxQueuedRunId = RunId.make("run:box-queued");
 const boxWakeRunId = RunId.make("run:box-wake");
 const continuationOf = (runId: RunId) => RunId.make(`${runId}:restarted`);
 
-const boxToolkitLayer = (thread: BoxThread) => {
+const boxToolkitLayer = (thread: BoxThread, projects: ReadonlyArray<Project> = boxProjects) => {
   const runId = boxRunId;
   const interrupts = new Set<string>();
   const shellOf = (threadId: ThreadId) =>
     Effect.gen(function* () {
       if ((yield* Ref.get(thread.launched)) !== threadId) return null;
       const linkOrigin = yield* Ref.get(thread.linkOrigin);
+      const projectId = (yield* Ref.get(thread.launchedProjectId)) ?? boxProject;
       return {
         ...liveThreadShell(threadId, { runtimeMode: "full-access" }),
-        projectId: boxProject,
+        projectId,
         ...(linkOrigin === null ? {} : { linkOrigin }),
       };
     });
@@ -695,6 +709,7 @@ const boxToolkitLayer = (thread: BoxThread) => {
           Ref.get(thread.runless).pipe(
             Effect.flatMap((runless) =>
               Ref.set(thread.launched, input.threadId!).pipe(
+                Effect.andThen(Ref.set(thread.launchedProjectId, input.projectId)),
                 Effect.andThen(Ref.set(thread.linkOrigin, input.linkOrigin ?? null)),
                 Effect.andThen(Ref.set(thread.delegatedFrom, input.delegatedFrom ?? null)),
                 Effect.andThen(Ref.set(thread.message, input.initialMessage?.text ?? null)),
@@ -763,7 +778,12 @@ const boxToolkitLayer = (thread: BoxThread) => {
       Layer.effect(
         ManagedProjectFolders.ManagedProjectFolders,
         Effect.map(ManagedProjectFolders.ManagedProjectFolders, (real) =>
-          ManagedProjectFolders.ManagedProjectFolders.of({ ...real, namedProjectsRoot: "/p" }),
+          ManagedProjectFolders.ManagedProjectFolders.of({
+            ...real,
+            namedProjectsRoot: "/p",
+            ensureScratchProject: Effect.succeed({ projectId: boxScratchProject.id }),
+            isScratchProject: (id) => Effect.succeed(id === boxScratchProject.id),
+          }),
         ),
       ),
     ),
@@ -777,13 +797,16 @@ const boxToolkitLayer = (thread: BoxThread) => {
             ...real,
             getById: (id) =>
               Effect.succeed(
-                Option.fromNullishOr(boxProjects.find((project) => project.id === id)),
+                Option.fromNullishOr(
+                  projects.find((project) => project.id === id) ??
+                    (id === boxScratchProject.id ? boxScratchProject : undefined),
+                ),
               ),
             // More than a page, so finding the project with this repository pages.
             listPage: ({ cursor, limit }) =>
               Effect.succeed({
-                projects: boxProjects.slice(cursor, cursor + limit),
-                nextCursor: cursor + limit < boxProjects.length ? cursor + limit : null,
+                projects: projects.slice(cursor, cursor + limit),
+                nextCursor: cursor + limit < projects.length ? cursor + limit : null,
               }),
           }),
         ),
@@ -848,6 +871,8 @@ const makeLaptop = (
   kept?: Context.Context<Layer.Success<ReturnType<typeof layerLinkingEnvironment>>>,
   /** Runs as each follow attempt here starts, on its follower's fiber. */
   beforeFollow: Effect.Effect<void, Orchestrator.OrchestratorV2Error> = Effect.void,
+  /** Overrides the parent project's resolved repository identity; null simulates a non-git project. */
+  parentRepoIdentity?: RepositoryIdentity | null,
 ) =>
   Effect.gen(function* () {
     const linking = kept ?? (yield* layerLinkingEnvironment(laptop).pipe(Layer.build));
@@ -931,7 +956,13 @@ const makeLaptop = (
                 RepositoryIdentityResolver.RepositoryIdentityResolver.of({
                   ...real,
                   resolve: (cwd) =>
-                    Effect.succeed(cwd === "/home/me/app" ? laptopRepoIdentity : null),
+                    Effect.succeed(
+                      cwd === "/home/me/app"
+                        ? parentRepoIdentity === undefined
+                          ? laptopRepoIdentity
+                          : parentRepoIdentity
+                        : null,
+                    ),
                 }),
               ),
             ),
@@ -1173,15 +1204,23 @@ const setupDelegation = (options?: {
   readonly access?: AuthMcpClientAccess;
   readonly parentModelSelection?: ModelSelection;
   readonly startRemote?: boolean;
+  readonly boxProjects?: ReadonlyArray<Project>;
+  readonly parentRepoIdentity?: RepositoryIdentity | null;
 }) =>
   Effect.gen(function* () {
     const thread = yield* makeBoxThread;
-    const b = yield* serveBox(thread);
+    const b = yield* serveBox(thread, options?.boxProjects);
     const offers = yield* SubscriptionRef.make<
       ReadonlyArray<ProviderContinuationRequests.ProviderContinuationRequest>
     >([]);
     const database = yield* SqlitePersistence.layerMemory.pipe(Layer.build);
-    const a = yield* makeLaptop(database, offers);
+    const a = yield* makeLaptop(
+      database,
+      offers,
+      undefined,
+      Effect.void,
+      options?.parentRepoIdentity,
+    );
     if (options?.startRemote) yield* a.remote.start();
     yield* linkTo(a.links, b, options?.access ?? "full-access");
     yield* seedParent(a, options?.parentModelSelection);
@@ -1201,6 +1240,7 @@ it.effect("a task delegated to the box wakes the laptop's parent when it ends th
       });
       // The box launched it in the project with the same repository.
       expect(yield* Ref.get(thread.launched)).toBe(delegated.remoteChild.threadId);
+      expect(yield* Ref.get(thread.launchedProjectId)).toBe(boxProject);
       // Its link opens the thread there, so the parent can mention it like any other.
       expect(delegated.link).toBe(
         `[Laptop parent](t3-thread://v2/${box.environmentId}/${delegated.remoteChild.threadId})`,
@@ -2627,6 +2667,89 @@ it.effect("a task cancelled while the box is unreachable is stopped there after 
       expect(yield* Ref.get(thread.stops)).toEqual(["thread.stop", "delegated-tasks"]);
       // The result here is still the cancel's.
       expect(yield* taskResult(after, delegated.taskId)).toMatchObject({ status: "cancelled" });
+    }),
+  ).pipe(Effect.provide(NodeHttpServer.layerTest)),
+);
+
+it.effect(
+  "falls back to Scratch on the box when no project matches, unless worktree is asked",
+  () =>
+    Effect.scoped(
+      Effect.gen(function* () {
+        const boxWithoutRepo = boxProjects.filter((project) => project.id !== boxProject);
+        const { thread, a } = yield* setupDelegation({ boxProjects: boxWithoutRepo });
+
+        const worktree = yield* a.call("delegate_task", {
+          task: "Make a PR on the box.",
+          target: { environmentId: box.environmentId },
+          isolation: "worktree",
+          clientRequestId: "missing-repo-worktree",
+        });
+        expect(worktree.isError).toBe(true);
+        expect(JSON.stringify(worktree.content)).toContain("No project there has this repository");
+        expect(yield* Ref.get(thread.launched)).toBeNull();
+
+        const delegated = yield* delegateToBox(a);
+        expect(yield* Ref.get(thread.launched)).toBe(delegated.remoteChild.threadId);
+        expect(yield* Ref.get(thread.launchedProjectId)).toBe(boxScratchProject.id);
+
+        yield* Ref.set(thread.status, "completed");
+        yield* Ref.set(thread.reply, "Checked the box.");
+        yield* Deferred.succeed(thread.finished, undefined);
+        expect(yield* taskResult(a, delegated.taskId)).toMatchObject({
+          status: "completed",
+          result: "Checked the box.",
+        });
+      }),
+    ).pipe(Effect.provide(NodeHttpServer.layerTest)),
+);
+
+it.effect("falls back to Scratch when the parent has no repository, unless worktree is asked", () =>
+  Effect.scoped(
+    Effect.gen(function* () {
+      const { thread, a } = yield* setupDelegation({ parentRepoIdentity: null });
+
+      const worktree = yield* a.call("delegate_task", {
+        task: "Open a worktree on the box.",
+        target: { environmentId: box.environmentId },
+        isolation: "worktree",
+        clientRequestId: "no-repo-worktree",
+      });
+      expect(worktree.isError).toBe(true);
+      expect(JSON.stringify(worktree.content)).toContain("this thread's project has no repository");
+      expect(yield* Ref.get(thread.launched)).toBeNull();
+
+      const delegated = yield* delegateToBox(a);
+      expect(yield* Ref.get(thread.launched)).toBe(delegated.remoteChild.threadId);
+      expect(yield* Ref.get(thread.launchedProjectId)).toBe(boxScratchProject.id);
+    }),
+  ).pipe(Effect.provide(NodeHttpServer.layerTest)),
+);
+
+it.effect("refuses ambiguous repository matches instead of falling back to Scratch", () =>
+  Effect.scoped(
+    Effect.gen(function* () {
+      const matching = boxProjects.find((project) => project.id === boxProject)!;
+      const duplicate: Project = {
+        ...matching,
+        id: ProjectId.make("project:box-duplicate"),
+        title: "app-2",
+        workspaceRoot: "/srv/app-2",
+      };
+      const { thread, a } = yield* setupDelegation({
+        boxProjects: [...boxProjects, duplicate],
+      });
+
+      const result = yield* a.call("delegate_task", {
+        task: "Run on the box.",
+        target: { environmentId: box.environmentId },
+        clientRequestId: "ambiguous-repo",
+      });
+      expect(result.isError).toBe(true);
+      expect(JSON.stringify(result.content)).toContain(
+        "Several projects there have this repository",
+      );
+      expect(yield* Ref.get(thread.launched)).toBeNull();
     }),
   ).pipe(Effect.provide(NodeHttpServer.layerTest)),
 );
