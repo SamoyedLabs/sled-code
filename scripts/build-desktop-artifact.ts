@@ -2312,15 +2312,22 @@ export const stageOpenbotBundle = Effect.fn("stageOpenbotBundle")(function* (
   source: string,
   destination: string,
   expectedAsarSha256: string,
+  platform: typeof BuildPlatform.Type = "mac",
 ) {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   if (!path.isAbsolute(source) || !/^[a-f0-9]{64}$/.test(expectedAsarSha256))
     return yield* new BundleNotSelfContainedError({
       exitCode: -1,
-      output: "An absolute OpenBot.app path and accepted ASAR SHA256 are required.",
+      output: "An absolute OpenBot bundle path and accepted ASAR SHA256 are required.",
     });
-  const relative = "Contents/Resources/app.asar";
+  if (platform !== "mac" && platform !== "win") {
+    return yield* new BundleNotSelfContainedError({
+      exitCode: -1,
+      output: `Bundled OpenBot is not supported on platform ${platform}.`,
+    });
+  }
+  const relative = platform === "mac" ? "Contents/Resources/app.asar" : "resources/app.asar";
   const actual = NodeCrypto.createHash("sha256")
     .update(yield* fs.readFile(path.join(source, relative)))
     .digest("hex");
@@ -2329,35 +2336,60 @@ export const stageOpenbotBundle = Effect.fn("stageOpenbotBundle")(function* (
       exitCode: -1,
       output: "Bundled OpenBot ASAR does not match the accepted runtime identity.",
     });
-  const plistText = yield* fs.readFileString(path.join(source, "Contents/Info.plist"));
-  const plist = yield* Effect.try({
-    try: () => Plist.parse(plistText),
-    catch: () =>
-      new BundleNotSelfContainedError({
-        exitCode: -1,
-        output: "Bundled OpenBot Info.plist is invalid.",
-      }),
-  });
-  if (
-    typeof plist !== "object" ||
-    plist === null ||
-    !("LSUIElement" in plist) ||
-    (plist.LSUIElement !== true && plist.LSUIElement !== 1)
-  )
-    return yield* new BundleNotSelfContainedError({
-      exitCode: -1,
-      output:
-        "The managed engine must be a background app, leaving Sled as the visible application.",
+  if (platform === "mac") {
+    const plistText = yield* fs.readFileString(path.join(source, "Contents/Info.plist"));
+    const plist = yield* Effect.try({
+      try: () => Plist.parse(plistText),
+      catch: () =>
+        new BundleNotSelfContainedError({
+          exitCode: -1,
+          output: "Bundled OpenBot Info.plist is invalid.",
+        }),
     });
-  if (!(yield* fs.exists(path.join(source, "Contents/MacOS/OpenBot"))))
+    if (
+      typeof plist !== "object" ||
+      plist === null ||
+      !("LSUIElement" in plist) ||
+      (plist.LSUIElement !== true && plist.LSUIElement !== 1)
+    )
+      return yield* new BundleNotSelfContainedError({
+        exitCode: -1,
+        output:
+          "The managed engine must be a background app, leaving Sled as the visible application.",
+      });
+    if (!(yield* fs.exists(path.join(source, "Contents/MacOS/OpenBot"))))
+      return yield* new BundleNotSelfContainedError({
+        exitCode: -1,
+        output: "Bundled OpenBot executable is missing.",
+      });
+    yield* fs.makeDirectory(destination, { recursive: true });
+    const staged = path.join(destination, "OpenBot.app");
+    yield* stageRemoteDesktopBundle(source, staged);
+    yield* verifyOpenbotSignature(staged);
+    const copied = NodeCrypto.createHash("sha256")
+      .update(yield* fs.readFile(path.join(staged, relative)))
+      .digest("hex");
+    if (copied !== expectedAsarSha256)
+      return yield* new BundleNotSelfContainedError({
+        exitCode: -1,
+        output: "OpenBot changed during bundle staging.",
+      });
+    const manifest = yield* encodeJsonString({
+      version: 1,
+      asarSha256: copied,
+      backgroundApp: true,
+    });
+    yield* fs.writeFileString(path.join(destination, "runtime-manifest.json"), manifest + "\n");
+    return;
+  }
+  if (!(yield* fs.exists(path.join(source, "OpenBot.exe"))))
     return yield* new BundleNotSelfContainedError({
       exitCode: -1,
-      output: "Bundled OpenBot executable is missing.",
+      output: "Bundled OpenBot.exe executable is missing.",
     });
   yield* fs.makeDirectory(destination, { recursive: true });
-  const staged = path.join(destination, "OpenBot.app");
-  yield* stageRemoteDesktopBundle(source, staged);
-  yield* verifyOpenbotSignature(staged);
+  const staged = path.join(destination, "OpenBot");
+  yield* fs.copy(source, staged);
   const copied = NodeCrypto.createHash("sha256")
     .update(yield* fs.readFile(path.join(staged, relative)))
     .digest("hex");
@@ -4392,16 +4424,17 @@ const buildDesktopArtifactUnlocked = Effect.fn("buildDesktopArtifactUnlocked")(f
   const openbotBundle = yield* Config.String("T3CODE_DESKTOP_OPENBOT_BUNDLE").pipe(Config.option);
   const bundledOpenbot = Option.isSome(openbotBundle);
   if (Option.isSome(openbotBundle)) {
-    if (options.platform !== "mac")
+    if (options.platform !== "mac" && options.platform !== "win")
       return yield* new BundleNotSelfContainedError({
         exitCode: -1,
-        output: "Bundled OpenBot currently requires a macOS .app build.",
+        output: "Bundled OpenBot currently requires a macOS or Windows build.",
       });
     const expectedAsarSha256 = yield* Config.String("T3CODE_DESKTOP_OPENBOT_ASAR_SHA256");
     yield* stageOpenbotBundle(
       openbotBundle.value,
       path.join(stageProdResourcesDir, "openbot"),
       expectedAsarSha256,
+      options.platform,
     );
   }
   if (options.platform === "mac") {

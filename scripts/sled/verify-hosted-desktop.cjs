@@ -115,9 +115,19 @@ async function main() {
       run("7z", ["x", "-y", "-o" + payload, inner]);
       const executable = find(payload, "Sled Code.exe");
       assert(executable, "Expected private Sled executable");
+      resources = path.join(path.dirname(executable), "resources");
+      const openbotExecutable = path.join(resources, "openbot", "OpenBot", "OpenBot.exe");
+      assert(
+        fs.existsSync(openbotExecutable),
+        "Expected bundled OpenBot.exe in Windows release artifact",
+      );
+      assert(
+        fs.existsSync(path.join(resources, "openbot", "runtime-manifest.json")),
+        "Expected bundled OpenBot runtime-manifest.json in Windows release artifact",
+      );
       const signatures = [];
       let signaturesValid = true;
-      for (const file of [artifact, executable]) {
+      for (const file of [artifact, executable, openbotExecutable]) {
         const result = cp.spawnSync(
           "pwsh",
           ["-NoProfile", "-NonInteractive", "-File", "scripts/sled/verify-windows-signature.ps1"],
@@ -138,7 +148,6 @@ async function main() {
         JSON.stringify(signatures, null, 2) + "\n",
       );
       assert(signaturesValid, "Windows signature verification failed; see windows-signatures.json");
-      resources = path.join(path.dirname(executable), "resources");
     }
     const packaged = JSON.parse(asar.extractFile(path.join(resources, "app.asar"), "package.json"));
     assert.equal(packaged.version, version);

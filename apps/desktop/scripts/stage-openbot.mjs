@@ -16,9 +16,23 @@ const TARGETS = {
     patchRelative: "apps/server/src/openbot/upstream/integration/sled-integration-v2.patch",
     entry: "main/start.js",
     tagFallback: null,
-    baseArchiveSha256: {
-      arm64: "c174e5b5b051905dd86a979af2eb101205e8ba7cbcc3ea8eee7be77be239cb4f",
-      x64: "92eb0022070a3f14ce6328858224e2535fc16482725463433eee3c4ee1e62698",
+    baseArchive: {
+      darwin: {
+        arm64: {
+          suffix: "arm64.zip",
+          sha256: "c174e5b5b051905dd86a979af2eb101205e8ba7cbcc3ea8eee7be77be239cb4f",
+        },
+        x64: {
+          suffix: "x64.zip",
+          sha256: "92eb0022070a3f14ce6328858224e2535fc16482725463433eee3c4ee1e62698",
+        },
+      },
+      win32: {
+        x64: {
+          suffix: "x64.exe",
+          sha256: "999beb1e13d952c837b4c3001f65e525b6f7891dd4853fbad178148ab8f6ff96",
+        },
+      },
     },
   },
   v1: {
@@ -26,9 +40,23 @@ const TARGETS = {
     patchRelative: "apps/server/src/openbot/upstream/integration/sled-integration-v1.patch",
     entry: "main/index.js",
     tagFallback: "7377448ea6a1f3b0bcee8987f73680ed8d49c891",
-    baseArchiveSha256: {
-      arm64: "7537c3f3d7364bef996eb458837d203cd1835dbbf52a9355da815e219dbb31f7",
-      x64: "7cda3b7144d2fd8fe63fd86afbea9f32f89ddd875754d92c3a50189d931ff2fc",
+    baseArchive: {
+      darwin: {
+        arm64: {
+          suffix: "arm64.zip",
+          sha256: "7537c3f3d7364bef996eb458837d203cd1835dbbf52a9355da815e219dbb31f7",
+        },
+        x64: {
+          suffix: "x64.zip",
+          sha256: "7cda3b7144d2fd8fe63fd86afbea9f32f89ddd875754d92c3a50189d931ff2fc",
+        },
+      },
+      win32: {
+        x64: {
+          suffix: "x64.exe",
+          sha256: "0d2bb5c513173321682de09854782844e5437da2ec16ed13b2a36ac4ec431e0f",
+        },
+      },
     },
   },
 };
@@ -36,6 +64,7 @@ const TARGETS = {
 const { values } = NodeUtil.parseArgs({
   options: {
     output: { type: "string" },
+    platform: { type: "string", default: process.platform },
     arch: { type: "string", default: process.arch },
     target: { type: "string", default: "v2" },
     "cache-dir": { type: "string" },
@@ -45,9 +74,13 @@ const { values } = NodeUtil.parseArgs({
   },
 });
 
-if (process.platform !== "darwin") {
-  // Bundled OpenBot currently supports macOS .app builds only; skip cleanly on other platforms.
+const platform = values.platform;
+if (platform !== "darwin" && platform !== "win32") {
+  // Bundled OpenBot currently supports macOS and Windows desktop builds; skip cleanly elsewhere.
   process.exit(0);
+}
+if (platform !== process.platform) {
+  throw new Error(`Cannot stage ${platform} OpenBot runtime on host platform ${process.platform}.`);
 }
 
 const targetKey = values.target;
@@ -57,8 +90,12 @@ if (targetKey !== "v1" && targetKey !== "v2") {
 const target = TARGETS[targetKey];
 
 const arch = values.arch;
-if (arch !== "arm64" && arch !== "x64") {
-  throw new Error(`Unsupported macOS --arch ${String(arch)}; expected "arm64" or "x64".`);
+const platformArchives = target.baseArchive[platform];
+const baseArchiveSpec = platformArchives[arch];
+if (!baseArchiveSpec) {
+  throw new Error(
+    `Unsupported ${platform} --arch ${String(arch)}; expected one of ${Object.keys(platformArchives).join(", ")}.`,
+  );
 }
 
 const repoRoot = NodeURL.fileURLToPath(new URL("../../..", import.meta.url));
@@ -68,7 +105,7 @@ const manifest = JSON.parse(NodeFS.readFileSync(manifestPath, "utf8"));
 const version = String(manifest.version ?? "").trim();
 const upstreamCommit = String(manifest.upstreamCommit ?? "").trim();
 const expectedPatchSha256 = String(manifest.patchSha256 ?? "").trim();
-const expectedBaseArchiveSha256 = target.baseArchiveSha256[arch];
+const expectedBaseArchiveSha256 = baseArchiveSpec.sha256;
 
 if (
   !version ||
@@ -79,13 +116,20 @@ if (
 }
 
 const outputDir = NodePath.resolve(
-  values.output ?? NodePath.join(repoRoot, ".tools", "openbot-runtime", `v${version}-${arch}`),
+  values.output ??
+    NodePath.join(repoRoot, ".tools", "openbot-runtime", `v${version}-${platform}-${arch}`),
 );
 const cacheDir = NodePath.resolve(
   values["cache-dir"] ?? NodePath.join(repoRoot, ".tools", "openbot-cache"),
 );
-const outputApp = NodePath.join(outputDir, "OpenBot.app");
+const outputBundle = NodePath.join(outputDir, platform === "darwin" ? "OpenBot.app" : "OpenBot");
 const outputManifest = NodePath.join(outputDir, "runtime-manifest.json");
+const executableRelative =
+  platform === "darwin" ? NodePath.join("Contents", "MacOS", "OpenBot") : "OpenBot.exe";
+const asarRelative =
+  platform === "darwin"
+    ? NodePath.join("Contents", "Resources", "app.asar")
+    : NodePath.join("resources", "app.asar");
 
 const sha256Buffer = (bytes) => NodeCrypto.createHash("sha256").update(bytes).digest("hex");
 const sha256File = (filePath) => sha256Buffer(NodeFS.readFileSync(filePath));
@@ -112,16 +156,18 @@ const run = (command, args, options = {}) => {
   return (result.stdout ?? "").trim();
 };
 
-const resolveAsarCli = () => {
+const resolveAppBuilderRequire = () => {
   const desktopRequire = NodeModule.createRequire(
     NodePath.join(repoRoot, "apps/desktop/package.json"),
   );
   const builderRequire = NodeModule.createRequire(
     desktopRequire.resolve("electron-builder/package.json"),
   );
-  const libRequire = NodeModule.createRequire(
-    builderRequire.resolve("app-builder-lib/package.json"),
-  );
+  return NodeModule.createRequire(builderRequire.resolve("app-builder-lib/package.json"));
+};
+
+const resolveAsarCli = () => {
+  const libRequire = resolveAppBuilderRequire();
   const asarPkgPath = libRequire.resolve("@electron/asar/package.json");
   const asarPkg = JSON.parse(NodeFS.readFileSync(asarPkgPath, "utf8"));
   const binRel = typeof asarPkg.bin === "string" ? asarPkg.bin : asarPkg.bin?.asar;
@@ -129,12 +175,34 @@ const resolveAsarCli = () => {
   return NodePath.resolve(NodePath.dirname(asarPkgPath), binRel);
 };
 
+const resolveResedit = () => {
+  const libRequire = resolveAppBuilderRequire();
+  return libRequire("resedit");
+};
+
 const resolveBunExecutable = () => {
   const probe = NodeChildProcess.spawnSync("bun", ["--version"], { encoding: "utf8" });
   if (probe.status === 0) return "bun";
-  const homeBun = NodePath.join(NodeOS.homedir(), ".bun", "bin", "bun");
+  const homeBun = NodePath.join(
+    NodeOS.homedir(),
+    ".bun",
+    "bin",
+    platform === "win32" ? "bun.exe" : "bun",
+  );
   if (NodeFS.existsSync(homeBun)) return homeBun;
   throw new Error("bun is required to build the patched OpenBot runtime.");
+};
+
+const resolve7zExecutable = () => {
+  const probe = NodeChildProcess.spawnSync("7z", ["i"], { encoding: "utf8" });
+  if (probe.status === 0) return "7z";
+  for (const candidate of [
+    "C:\\Program Files\\7-Zip\\7z.exe",
+    "C:\\Program Files (x86)\\7-Zip\\7z.exe",
+  ]) {
+    if (NodeFS.existsSync(candidate)) return candidate;
+  }
+  throw new Error("7z (7-Zip) is required to extract the Windows OpenBot installer.");
 };
 
 const computeAsarHeaderSha256 = (asarPath) => {
@@ -146,12 +214,63 @@ const computeAsarHeaderSha256 = (asarPath) => {
   return sha256Buffer(raw.subarray(16, 16 + headerSize));
 };
 
+const readWinAsarIntegrity = (exePath) => {
+  const { NtExecutable, NtExecutableResource } = resolveResedit();
+  const executable = NtExecutable.from(NodeFS.readFileSync(exePath), { ignoreCert: true });
+  const resource = NtExecutableResource.from(executable);
+  const entry = resource.entries.find(
+    (item) => item.type === "INTEGRITY" && item.id === "ELECTRONASAR",
+  );
+  if (!entry) return null;
+  const parsed = JSON.parse(Buffer.from(entry.bin).toString("utf8"));
+  if (!Array.isArray(parsed)) return null;
+  const record = parsed.find(
+    (item) =>
+      item &&
+      typeof item === "object" &&
+      item.file === "resources\\app.asar" &&
+      item.alg === "SHA256",
+  );
+  return typeof record?.value === "string" ? record.value : null;
+};
+
+const updateWinAsarIntegrity = (exePath, asarHeaderSha256) => {
+  const { NtExecutable, NtExecutableResource, Resource } = resolveResedit();
+  const executable = NtExecutable.from(NodeFS.readFileSync(exePath), { ignoreCert: true });
+  const resource = NtExecutableResource.from(executable);
+  const existing = resource.entries.find(
+    (item) => item.type === "INTEGRITY" && item.id === "ELECTRONASAR",
+  );
+  let lang = existing?.lang;
+  let codepage = existing?.codepage;
+  if (lang === undefined || codepage === undefined) {
+    const versionInfo = Resource.VersionInfo.fromEntries(resource.entries);
+    const languages = versionInfo[0]?.getAllLanguagesForStringValues() ?? [];
+    lang = languages[0]?.lang ?? 1033;
+    codepage = languages[0]?.codepage ?? 1200;
+  }
+  resource.entries = resource.entries.filter(
+    (item) => !(item.type === "INTEGRITY" && item.id === "ELECTRONASAR"),
+  );
+  const integrityList = [{ file: "resources\\app.asar", alg: "SHA256", value: asarHeaderSha256 }];
+  resource.entries.push({
+    type: "INTEGRITY",
+    id: "ELECTRONASAR",
+    bin: Buffer.from(JSON.stringify(integrityList), "utf8"),
+    lang,
+    codepage,
+  });
+  resource.outputResource(executable);
+  NodeFS.writeFileSync(exePath, Buffer.from(executable.generate()));
+};
+
 const verifyStagedBundle = () => {
-  if (!NodeFS.existsSync(outputApp) || !NodeFS.existsSync(outputManifest)) return null;
+  if (!NodeFS.existsSync(outputBundle) || !NodeFS.existsSync(outputManifest)) return null;
   try {
     const saved = JSON.parse(NodeFS.readFileSync(outputManifest, "utf8"));
     if (
       saved.version !== version ||
+      (saved.platform ?? "darwin") !== platform ||
       saved.arch !== arch ||
       saved.upstreamCommit !== upstreamCommit ||
       saved.patchSha256 !== expectedPatchSha256 ||
@@ -162,28 +281,30 @@ const verifyStagedBundle = () => {
     ) {
       return null;
     }
-    const asarPath = NodePath.join(outputApp, "Contents", "Resources", "app.asar");
-    const execPath = NodePath.join(outputApp, "Contents", "MacOS", "OpenBot");
-    const plistPath = NodePath.join(outputApp, "Contents", "Info.plist");
-    if (
-      !NodeFS.existsSync(asarPath) ||
-      !NodeFS.existsSync(execPath) ||
-      !NodeFS.existsSync(plistPath)
-    ) {
+    const asarPath = NodePath.join(outputBundle, asarRelative);
+    const execPath = NodePath.join(outputBundle, executableRelative);
+    if (!NodeFS.existsSync(asarPath) || !NodeFS.existsSync(execPath)) {
       return null;
     }
     const actualAsarSha256 = sha256File(asarPath);
     if (actualAsarSha256 !== saved.asarSha256) return null;
     const actualHeaderSha256 = computeAsarHeaderSha256(asarPath);
-    const plistHeaderHash = run("/usr/libexec/PlistBuddy", [
-      "-c",
-      "Print :ElectronAsarIntegrity:Resources/app.asar:hash",
-      plistPath,
-    ]);
-    if (plistHeaderHash !== actualHeaderSha256) return null;
-    const lsuiElement = run("/usr/libexec/PlistBuddy", ["-c", "Print :LSUIElement", plistPath]);
-    if (lsuiElement !== "true" && lsuiElement !== "1") return null;
-    run("/usr/bin/codesign", ["--verify", "--deep", "--strict", outputApp]);
+    if (platform === "darwin") {
+      const plistPath = NodePath.join(outputBundle, "Contents", "Info.plist");
+      if (!NodeFS.existsSync(plistPath)) return null;
+      const plistHeaderHash = run("/usr/libexec/PlistBuddy", [
+        "-c",
+        "Print :ElectronAsarIntegrity:Resources/app.asar:hash",
+        plistPath,
+      ]);
+      if (plistHeaderHash !== actualHeaderSha256) return null;
+      const lsuiElement = run("/usr/libexec/PlistBuddy", ["-c", "Print :LSUIElement", plistPath]);
+      if (lsuiElement !== "true" && lsuiElement !== "1") return null;
+      run("/usr/bin/codesign", ["--verify", "--deep", "--strict", outputBundle]);
+    } else {
+      const exeHeaderHash = readWinAsarIntegrity(execPath);
+      if (exeHeaderHash !== actualHeaderSha256) return null;
+    }
     return saved;
   } catch {
     return null;
@@ -192,10 +313,11 @@ const verifyStagedBundle = () => {
 
 const emitResult = (saved) => {
   const payload = {
-    bundlePath: outputApp,
-    executablePath: NodePath.join(outputApp, "Contents", "MacOS", "OpenBot"),
+    bundlePath: outputBundle,
+    executablePath: NodePath.join(outputBundle, executableRelative),
     manifestPath: outputManifest,
     version: saved.version,
+    platform: saved.platform ?? platform,
     arch: saved.arch,
     upstreamCommit: saved.upstreamCommit,
     patchSha256: saved.patchSha256,
@@ -212,7 +334,9 @@ const emitResult = (saved) => {
   if (values.json) {
     process.stdout.write(JSON.stringify(payload, null, 2) + "\n");
   } else {
-    log(`Ready: ${payload.bundlePath} (v${payload.version}, asarSha256=${payload.asarSha256})`);
+    log(
+      `Ready: ${payload.bundlePath} (v${payload.version} ${payload.platform}-${payload.arch}, asarSha256=${payload.asarSha256})`,
+    );
   }
 };
 
@@ -247,7 +371,7 @@ if (actualPatchSha256 !== expectedPatchSha256) {
 if (!values.force) {
   const cached = verifyStagedBundle();
   if (cached) {
-    log(`Reusing verified cached OpenBot.app v${version} (${arch}).`);
+    log(`Reusing verified cached OpenBot v${version} (${platform}-${arch}).`);
     emitResult(cached);
     process.exit(0);
   }
@@ -255,9 +379,10 @@ if (!values.force) {
 
 const asarCli = resolveAsarCli();
 const bun = resolveBunExecutable();
+const sevenZip = platform === "win32" ? resolve7zExecutable() : null;
 NodeFS.mkdirSync(cacheDir, { recursive: true });
 
-const archiveName = `OpenBot-${version}-${arch}.zip`;
+const archiveName = `OpenBot-${version}-${baseArchiveSpec.suffix}`;
 const cachedArchive = NodePath.join(cacheDir, archiveName);
 const archiveUrl = `${UPSTREAM_REPO}/releases/download/v${version}/${archiveName}`;
 
@@ -289,6 +414,9 @@ try {
   const fetchRef = target.tagFallback ?? upstreamCommit;
   log(`Fetching ${UPSTREAM_REPO} @ ${fetchRef}...`);
   run("git", ["init", "-q"], { cwd: sourceDir });
+  // Ensure LF line endings on Windows so baseFiles/patchedFiles hashes match across OSes.
+  run("git", ["config", "core.autocrlf", "false"], { cwd: sourceDir });
+  run("git", ["config", "core.eol", "lf"], { cwd: sourceDir });
   run("git", ["remote", "add", "origin", `${UPSTREAM_REPO}.git`], { cwd: sourceDir });
   run("git", ["fetch", "--depth", "1", "origin", fetchRef], { cwd: sourceDir });
   run("git", ["checkout", "--detach", "FETCH_HEAD"], { cwd: sourceDir });
@@ -332,12 +460,24 @@ try {
     }
   }
 
-  log(`Repacking OpenBot.app from verified ${archiveName}...`);
+  log(`Repacking OpenBot from verified ${archiveName}...`);
   const baseDir = NodePath.join(workspace, "base");
-  run("/usr/bin/ditto", ["-x", "-k", cachedArchive, baseDir]);
-  const appDir = NodePath.join(baseDir, "OpenBot.app");
-  const resourcesDir = NodePath.join(appDir, "Contents", "Resources");
-  const appAsar = NodePath.join(resourcesDir, "app.asar");
+  let appDir;
+  if (platform === "darwin") {
+    run("/usr/bin/ditto", ["-x", "-k", cachedArchive, baseDir]);
+    appDir = NodePath.join(baseDir, "OpenBot.app");
+  } else {
+    const nsisDir = NodePath.join(workspace, "nsis");
+    run(sevenZip, ["x", "-y", `-o${nsisDir}`, cachedArchive]);
+    const innerArchive = NodePath.join(nsisDir, "$PLUGINSDIR", "app-64.7z");
+    if (!NodeFS.existsSync(innerArchive)) {
+      throw new Error(`Expected NSIS payload archive missing: ${innerArchive}`);
+    }
+    appDir = NodePath.join(baseDir, "OpenBot");
+    run(sevenZip, ["x", "-y", `-o${appDir}`, innerArchive]);
+  }
+
+  const appAsar = NodePath.join(appDir, asarRelative);
   const payloadDir = NodePath.join(workspace, "payload");
 
   run(process.execPath, [asarCli, "extract", appAsar, payloadDir]);
@@ -372,46 +512,68 @@ try {
 
   const asarSha256 = sha256File(appAsar);
   const asarHeaderSha256 = computeAsarHeaderSha256(appAsar);
-  const plistPath = NodePath.join(appDir, "Contents", "Info.plist");
 
-  run("/usr/libexec/PlistBuddy", [
-    "-c",
-    `Set :ElectronAsarIntegrity:Resources/app.asar:hash ${asarHeaderSha256}`,
-    plistPath,
-  ]);
-  const verifiedHash = run("/usr/libexec/PlistBuddy", [
-    "-c",
-    "Print :ElectronAsarIntegrity:Resources/app.asar:hash",
-    plistPath,
-  ]);
-  if (verifiedHash !== asarHeaderSha256) {
-    throw new Error("Failed to update ElectronAsarIntegrity hash in OpenBot Info.plist.");
-  }
-  const verifiedAlgo = run("/usr/libexec/PlistBuddy", [
-    "-c",
-    "Print :ElectronAsarIntegrity:Resources/app.asar:algorithm",
-    plistPath,
-  ]);
-  if (verifiedAlgo !== "SHA256") {
-    throw new Error(`Unexpected ElectronAsarIntegrity algorithm: ${verifiedAlgo}`);
-  }
+  if (platform === "darwin") {
+    const plistPath = NodePath.join(appDir, "Contents", "Info.plist");
+    run("/usr/libexec/PlistBuddy", [
+      "-c",
+      `Set :ElectronAsarIntegrity:Resources/app.asar:hash ${asarHeaderSha256}`,
+      plistPath,
+    ]);
+    const verifiedHash = run("/usr/libexec/PlistBuddy", [
+      "-c",
+      "Print :ElectronAsarIntegrity:Resources/app.asar:hash",
+      plistPath,
+    ]);
+    if (verifiedHash !== asarHeaderSha256) {
+      throw new Error("Failed to update ElectronAsarIntegrity hash in OpenBot Info.plist.");
+    }
+    const verifiedAlgo = run("/usr/libexec/PlistBuddy", [
+      "-c",
+      "Print :ElectronAsarIntegrity:Resources/app.asar:algorithm",
+      plistPath,
+    ]);
+    if (verifiedAlgo !== "SHA256") {
+      throw new Error(`Unexpected ElectronAsarIntegrity algorithm: ${verifiedAlgo}`);
+    }
 
-  // Suppress Dock icon when Sled launches OpenBot as a managed local-server child.
-  run("/usr/bin/plutil", ["-replace", "LSUIElement", "-bool", "true", plistPath]);
-  // Strip upstream vendor's provisioning profile so Sled's outer macOS signing doesn't conflict with it.
-  NodeFS.rmSync(NodePath.join(appDir, "Contents", "embedded.provisionprofile"), { force: true });
-  run("/usr/bin/codesign", ["--force", "--sign", "-", appDir]);
-  run("/usr/bin/codesign", ["--verify", "--deep", "--strict", appDir]);
+    // Suppress Dock icon when Sled launches OpenBot as a managed local-server child.
+    run("/usr/bin/plutil", ["-replace", "LSUIElement", "-bool", "true", plistPath]);
+    // Strip upstream vendor's provisioning profile so Sled's outer macOS signing doesn't conflict with it.
+    NodeFS.rmSync(NodePath.join(appDir, "Contents", "embedded.provisionprofile"), { force: true });
+    run("/usr/bin/codesign", ["--force", "--sign", "-", appDir]);
+    run("/usr/bin/codesign", ["--verify", "--deep", "--strict", appDir]);
+  } else {
+    const exePath = NodePath.join(appDir, executableRelative);
+    if (!NodeFS.existsSync(exePath)) {
+      throw new Error(`Expected Windows OpenBot executable missing: ${exePath}`);
+    }
+    updateWinAsarIntegrity(exePath, asarHeaderSha256);
+    const verifiedHash = readWinAsarIntegrity(exePath);
+    if (verifiedHash !== asarHeaderSha256) {
+      throw new Error("Failed to update ELECTRONASAR integrity resource in OpenBot.exe.");
+    }
+    // Remove upstream auto-updater config so Sled owns runtime updates.
+    NodeFS.rmSync(NodePath.join(appDir, "resources", "app-update.yml"), { force: true });
+  }
 
   NodeFS.mkdirSync(outputDir, { recursive: true });
-  const stagedTempApp = NodePath.join(outputDir, `.OpenBot.app.${process.pid}.tmp`);
-  NodeFS.rmSync(stagedTempApp, { recursive: true, force: true });
-  run("/usr/bin/ditto", [appDir, stagedTempApp]);
-  NodeFS.rmSync(outputApp, { recursive: true, force: true });
-  NodeFS.renameSync(stagedTempApp, outputApp);
+  const stagedTemp = NodePath.join(
+    outputDir,
+    `.${NodePath.basename(outputBundle)}.${process.pid}.tmp`,
+  );
+  NodeFS.rmSync(stagedTemp, { recursive: true, force: true });
+  if (platform === "darwin") {
+    run("/usr/bin/ditto", [appDir, stagedTemp]);
+  } else {
+    NodeFS.cpSync(appDir, stagedTemp, { recursive: true });
+  }
+  NodeFS.rmSync(outputBundle, { recursive: true, force: true });
+  NodeFS.renameSync(stagedTemp, outputBundle);
 
   const savedManifest = {
     version,
+    platform,
     arch,
     upstreamCommit,
     patchSha256: expectedPatchSha256,
@@ -426,7 +588,7 @@ try {
 
   const verified = verifyStagedBundle();
   if (!verified) {
-    throw new Error("Staged OpenBot.app failed post-staging verification.");
+    throw new Error("Staged OpenBot bundle failed post-staging verification.");
   }
   emitResult(verified);
 } finally {

@@ -924,7 +924,9 @@ export const make = Effect.gen(function* () {
             "MacOS",
             "OpenBot",
           )
-        : undefined;
+        : environment.isPackaged && environment.platform === "win32"
+          ? environment.path.join(environment.resourcesPath, "openbot", "OpenBot", "OpenBot.exe")
+          : undefined;
     const bundledOpenbotExecutable =
       bundledCandidate &&
       (yield* fileSystem.exists(bundledCandidate).pipe(Effect.orElseSucceed(() => false)))
