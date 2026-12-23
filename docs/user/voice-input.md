@@ -14,31 +14,11 @@ Dictation is the default. It still applies to other editors and models that don�
 
 ## Choose where audio goes
 
-On supported Macs with macOS 26 or later, the composer microphone uses Apple's
-on-device transcription until you select an environment. Choosing **Off** restores
-that local microphone; it does not send audio to an environment.
-
-For environment dictation on web and desktop, you choose where transcription runs.
-Nothing is sent until you choose one: open **Settings → Voice** and set
-**Transcribe with** to the environment that should transcribe for you.
-On a new device, the microphone or dictation shortcut opens that setting from the composer.
-Microphone audio recorded on this device is sent to that environment over your
-authenticated connection, transcribed there, and discarded. The choice is saved
-on this device only, so every computer and browser you use asks for it once.
-Set it back to **Off** at any time; a recording in progress is discarded.
-These destinations apply to dictation. With **Raw audio**, the WAV can upload to the thread’s environment as soon as it’s attached. The agent receives it when you send the message.
-
 - **Web and desktop**: When Sled Code runs on the computer you are using (the desktop app, or a browser on `localhost`), the first microphone press picks that computer, downloads its speech model once, and keeps your audio there. Anywhere else, dictation waits until you choose a destination in **Settings → Voice → Transcribe with**, which is also where you change it:
   - **On this Mac (Apple Speech)** (macOS 26+ desktop): Transcribes locally on your Mac (silence filtering and filler removal unavailable; dictionary applies only with cleanup enabled).
   - **A connected environment**: Sends audio over your authenticated connection to transcribe locally on that host and discards the audio. Never silently fails over to another host.
   - **Cloud providers (OpenAI, Grok Voice Transcribe, OpenRouter, ElevenLabs)**: Configure an API key (or [secret reference](./secrets.md)) on an environment to forward recordings to that provider. For OpenRouter you can choose **Sign in with OpenRouter** instead of pasting a key. Dictation starts on a default OpenRouter model; each user can pick another from its live STT catalog in **Settings → Voice**, and Sled Code requests zero data retention.
 - **Mobile (iOS and Android)**: Transcribes on-device by default (iOS 26+ or Android 12+ with compatible Google speech services; first use may download a speech model, then works offline). To transcribe on a paired environment or cloud provider instead, configure **Settings → Voice → Transcribe on**. Keep Sled Code open while dictating on Android.
-
-Choose **Apple Speech** under **On this Mac** to use local transcription with the
-dictation shortcut and in other editors. The first recording in a language can
-take longer while macOS downloads its speech model. **Language** set to automatic
-uses your Mac's language. Silence filtering and filler-word removal are
-unavailable. The dictionary applies when transcript cleanup is on.
 
 ## Where settings live
 

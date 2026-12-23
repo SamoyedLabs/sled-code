@@ -365,10 +365,23 @@ const make = Effect.gen(function* () {
     },
   );
 
+  const legacyScratchRoot = (root: string) => {
+    const resolved = path.resolve(root);
+    if (path.basename(resolved) !== "scratch") return null;
+    const home = path.dirname(resolved);
+    if (path.basename(home) !== ".sled") return null;
+    return path.join(path.dirname(home), ".t3", "scratch");
+  };
+
   const isScratchRoot = (projectId: ProjectId, root: string) =>
     projects.getById(projectId).pipe(
       Effect.map(
-        Option.exists((project) => path.resolve(project.workspaceRoot) === path.resolve(root)),
+        Option.exists((project) => {
+          const projectRoot = path.resolve(project.workspaceRoot);
+          if (projectRoot === path.resolve(root)) return true;
+          const legacy = legacyScratchRoot(root);
+          return legacy !== null && projectRoot === legacy;
+        }),
       ),
       Effect.orElseSucceed(() => false),
     );

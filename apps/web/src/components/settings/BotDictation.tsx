@@ -1,32 +1,30 @@
-import { useEffect, useState, useSyncExternalStore } from "react";
-import { MacVoiceSession } from "../../voice-input/MacVoiceSession";
+import type { EnvironmentId } from "@t3tools/contracts";
 import { useStableCallback } from "../../hooks/useStableCallback";
+import { useEnvironmentSpeechInput } from "../../speech/useEnvironmentSpeechInput";
 
-export function useBotDictation(ownerKey: string, text: string, commit: (text: string) => void) {
+export function useBotDictation(
+  environmentId: EnvironmentId,
+  ownerKey: string,
+  text: string,
+  commit: (text: string) => void,
+) {
   const readDraft = useStableCallback(() => ({
-    ownerKey,
     text,
     selection: { start: text.length, end: text.length },
-    revision: 0,
   }));
-  const commitDraft = useStableCallback(commit);
-  const [session] = useState(
-    () => new MacVoiceSession(window.desktopBridge?.voiceInput, readDraft, commitDraft),
-  );
-  const state = useSyncExternalStore(session.subscribe, session.getSnapshot);
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- native event subscription cancels recording when this destination unmounts
-  useEffect(() => session.connect(ownerKey), [session, ownerKey]);
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- external native voice session must observe every local draft revision, including change-and-restore
-  useEffect(() => {
-    session.observeDraft();
-    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- A local text revision must invalidate a native transcript even when the stable callback identity is unchanged.
-  }, [session, text]);
+  const commitDraft = useStableCallback((nextText: string) => {
+    commit(nextText);
+  });
+  const speech = useEnvironmentSpeechInput({
+    environmentId,
+    ownerKey,
+    readDraft,
+    commitDraft,
+    offerSetup: true,
+    readsActivity: false,
+  });
   return {
-    ...state,
-    audio: session.audio,
-    busy: ["preparing", "recording", "transcribing"].includes(state.phase),
-    start: () => void session.start(),
-    stop: session.stop,
-    cancel: session.cancel,
+    ...speech,
+    busy: speech.blocksSubmission,
   };
 }

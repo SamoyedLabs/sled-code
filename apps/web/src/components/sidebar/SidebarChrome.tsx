@@ -301,7 +301,7 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
 
   return (
     // Keep room for undo and updates at the minimum sidebar width.
-    <SidebarMenu className="flex-row items-center @max-[14.5rem]:has-[[data-host-pressure]]:[&_[data-size=icon]]:max-w-6">
+    <SidebarMenu className="flex-row items-center empty:hidden @max-[14.5rem]:has-[[data-host-pressure]]:[&_[data-size=icon]]:max-w-6">
       {isOnUtilityPage ? (
         <SidebarMenuItem className="min-w-0 flex-1">
           <SidebarMenuButton onClick={handleBackClick}>
@@ -311,18 +311,16 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
             </span>
           </SidebarMenuButton>
         </SidebarMenuItem>
-      ) : (
+      ) : isMobile ? (
         <>
-          {isMobile && (
-            <SidebarUtilityItem
-              icon={<BotIcon />}
-              label={gt`Bots`}
-              onClick={() => {
-                closeMobileSidebar();
-                void navigate({ to: "/bots" });
-              }}
-            />
-          )}
+          <SidebarUtilityItem
+            icon={<BotIcon />}
+            label={gt`Bots`}
+            onClick={() => {
+              closeMobileSidebar();
+              void navigate({ to: "/bots" });
+            }}
+          />
           <SidebarUtilityItem
             icon={
               <>
@@ -345,7 +343,7 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
               onClick={handlePullRequestsClick}
             />
           ) : null}
-          {isMobile && issuesSupported ? (
+          {issuesSupported ? (
             <SidebarUtilityItem
               icon={<IssueGlyph.issue />}
               label={gt({ context: "sidebar link to the list of issues" })`Issues`}
@@ -360,10 +358,10 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
             />
           ) : null}
         </>
-      )}
-      <SidebarHostPressureWarning />
+      ) : null}
+      {isMobile ? <SidebarHostPressureWarning /> : null}
       <SidebarThreadUndoNotice />
-      {isMobile && <SidebarUpdatePill />}
+      {isMobile ? <SidebarUpdatePill /> : null}
     </SidebarMenu>
   );
 });
@@ -374,13 +372,13 @@ export const SidebarChromeFooter = memo(function SidebarChromeFooter({
   isElectron: boolean;
 }) {
   return (
-    <SidebarFooter className="@container">
+    <SidebarFooter className="@container has-[button,a,[role=alert]]:flex hidden">
       {/* Half the footer's gap: the icon buttons below already have space above their icons. */}
       <div className="-mb-1 flex flex-col gap-2 empty:hidden">
         <SidebarProviderUpdatePill />
         <SidebarUpdateArchitectureWarning />
       </div>
-      <div className={cn(isElectron && "drag-region")}>
+      <div className={cn(isElectron && "drag-region", "has-[li]:block hidden")}>
         <SidebarUtilityMenu />
       </div>
     </SidebarFooter>

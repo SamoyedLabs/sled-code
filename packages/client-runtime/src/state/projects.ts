@@ -165,15 +165,44 @@ export function findProjectByPath<T extends { workspaceRoot?: string; cwd?: stri
   });
 }
 
+const SLED_SCRATCH_SUFFIX_RE = /([\\/])\.sled\1scratch$/i;
+const DEFAULT_SCRATCH_SUFFIX_RE = /([\\/])\.(?:t3|sled)\1scratch$/i;
+
+function legacyScratchWorkspaceRoot(scratchWorkspaceRoot: string): string | null {
+  const normalized = normalizeProjectPathForComparison(scratchWorkspaceRoot);
+  if (!SLED_SCRATCH_SUFFIX_RE.test(normalized)) {
+    return null;
+  }
+  return normalized.replace(SLED_SCRATCH_SUFFIX_RE, "$1.t3$1scratch");
+}
+
 export function isScratchProject(
-  project: { readonly workspaceRoot: string; readonly isScratch?: true },
+  project: {
+    readonly workspaceRoot: string;
+    readonly isScratch?: true | undefined;
+    readonly title?: string | undefined;
+    readonly hasCustomTitle?: boolean | undefined;
+  },
   scratchWorkspaceRoot: string | null | undefined,
 ): boolean {
-  return (
-    project.isScratch === true ||
-    (scratchWorkspaceRoot != null &&
-      findProjectByPath([project], scratchWorkspaceRoot) !== undefined)
-  );
+  if (project.isScratch === true) return true;
+  if (scratchWorkspaceRoot != null) {
+    if (findProjectByPath([project], scratchWorkspaceRoot) !== undefined) {
+      return true;
+    }
+    const legacyRoot = legacyScratchWorkspaceRoot(scratchWorkspaceRoot);
+    if (legacyRoot !== null && findProjectByPath([project], legacyRoot) !== undefined) {
+      return true;
+    }
+  }
+  if (
+    project.hasCustomTitle !== true &&
+    project.title === "No project" &&
+    DEFAULT_SCRATCH_SUFFIX_RE.test(normalizeProjectPathForComparison(project.workspaceRoot))
+  ) {
+    return true;
+  }
+  return false;
 }
 
 export function inferProjectTitleFromPath(value: string): string {

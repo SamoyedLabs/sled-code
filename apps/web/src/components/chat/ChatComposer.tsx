@@ -1,6 +1,4 @@
 import { ComposerSurface } from "./ComposerSurface";
-import { useMacVoiceInput } from "../../voice-input/useMacVoiceInput";
-import { ComposerVoiceInputButton, ComposerVoiceInputStatus } from "./ComposerVoiceInput";
 import { copySnapshot } from "./copySnapshot";
 import { composerRequiresModifier } from "@t3tools/client-runtime/composer-shortcut-context";
 import { voiceMessageDuration } from "@t3tools/shared/speech";
@@ -2233,26 +2231,6 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     }
   };
   const onPromptChangeStable = useStableCallback(onPromptChange);
-  const voiceInput = useMacVoiceInput({
-    ownerKey: composerDraftTargetKey,
-    readDraft: () =>
-      activePendingProgress
-        ? null
-        : {
-            ownerKey: composerDraftTargetKey,
-            text: getComposerDraft(composerDraftTarget)?.prompt ?? "",
-            selection: composerEditorRef.current?.readSelectionRange() ?? {
-              start: prompt.length,
-              end: prompt.length,
-            },
-            revision: 0,
-          },
-    commit: (text, cursor) => {
-      const collapsedCursor = collapseExpandedComposerCursor(text, cursor, isLiteralPendingAnswer);
-      onPromptChange(text, collapsedCursor, cursor, false, collectInlineContextIds(text), true);
-      composerEditorRef.current?.focusAt(collapsedCursor);
-    },
-  });
 
   const pendingPromptCursorRef = useRef<{
     targetKey: string;
@@ -2368,7 +2346,6 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
   const readComposerSnapshotStable = useStableCallback(readComposerSnapshot);
 
   const dictationDisabled =
-    voiceInput.busy ||
     !canOperateThread ||
     environmentUnavailable !== null ||
     projectSelectionRequired ||
@@ -5065,7 +5042,6 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
       <ComposerBanner.Dock>
         <ComposerBanner.Column>
           <ComposerBannerStack items={shelfItems} />
-          <ComposerVoiceInputStatus voice={voiceInput} />
           <ReadAloudBar />
           {showComposerTopDrawer ? (
             <ComposerBanner.Attachment>
@@ -5482,18 +5458,6 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                   >
                     {composerControls}
                   </div>
-                  {speechInput.transcriptionEnvironmentId === null &&
-                  !speechInput.usesDeviceTranscription ? (
-                    <ComposerVoiceInputButton
-                      voice={voiceInput}
-                      disabled={
-                        speechInput.blocksSubmission ||
-                        !canOperateThread ||
-                        projectSelectionRequired ||
-                        !!activePendingProgress
-                      }
-                    />
-                  ) : null}
                   <ComposerFooterPrimaryActions
                     // Stop state belongs to one thread; the composer stays mounted across threads.
                     key={`${environmentId}:${activeThreadId ?? "new"}`}
