@@ -88,6 +88,27 @@ class HostedReleaseTest(unittest.TestCase):
             self.assertFalse((Path(temp) / 'sled-notary.p8').exists())
             self.assertFalse((Path(temp) / 'sled-signing.p12').exists())
 
+    def test_mac_cleanup_deletes_temporary_keychain_and_unlists_it(self):
+        with tempfile.TemporaryDirectory() as temp:
+            keychain = Path(temp) / 'sled-signing.keychain-db'
+            keychain.write_bytes(b'keychain')
+            p12 = Path(temp) / 'sled-signing.p12'
+            p12.write_bytes(b'p12')
+            notary = Path(temp) / 'sled-notary.p8'
+            notary.write_text('key')
+            listed = f'    "{keychain}"\n    "/Users/runner/Library/Keychains/login.keychain-db"\n'
+            with patch.dict(os.environ, {'RUNNER_TEMP': temp}, clear=True), \
+                    patch.object(hosted.subprocess, 'run') as sp_run, \
+                    patch.object(hosted, 'run', return_value=listed):
+                hosted.cleanup('mac')
+            self.assertEqual(sp_run.call_args_list[0].args[0], ['security', 'delete-keychain', str(keychain)])
+            self.assertEqual(
+                sp_run.call_args_list[1].args[0],
+                ['security', 'list-keychains', '-d', 'user', '-s', '/Users/runner/Library/Keychains/login.keychain-db'],
+            )
+            self.assertFalse(p12.exists())
+            self.assertFalse(notary.exists())
+
     def test_publish_refuses_changed_artifacts_before_creating_draft(self):
         for changed in ['mac', 'win']:
             with self.subTest(changed=changed), tempfile.TemporaryDirectory() as temp:

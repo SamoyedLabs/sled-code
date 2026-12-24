@@ -60,7 +60,7 @@ jobs:
       matrix:
         include:
           - {
-              runner: macos-15,
+              runner: sled-mac-release,
               platform: mac,
               arch: arm64,
               target: zip,
@@ -114,7 +114,10 @@ jobs:
         uses: ./.github/actions/setup-spectre
       - name: Select the native SDK used by CI
         if: matrix.platform == 'mac'
-        run: echo "DEVELOPER_DIR=/Applications/Xcode_26.3.app/Contents/Developer" >> "$GITHUB_ENV"
+        run: |
+          if [[ -d /Applications/Xcode_26.3.app/Contents/Developer ]]; then
+            echo "DEVELOPER_DIR=/Applications/Xcode_26.3.app/Contents/Developer" >> "$GITHUB_ENV"
+          fi
       - uses: ./.github/actions/setup-ci-deps
         with:
           install-args: --filter @t3tools/monorepo --filter @t3tools/desktop... --filter @t3tools/web... --filter t3... --filter @t3tools/scripts...
@@ -219,6 +222,10 @@ jobs:
           compression-level: 0
           path: release-desktop/*
           if-no-files-found: error
+      - name: Clean up temporary Mac signing keychain
+        if: always() && matrix.platform == 'mac'
+        shell: bash
+        run: python3 scripts/sled/hosted-desktop-release.py cleanup --platform mac
       - name: Retain phase timing records
         if: always()
         uses: actions/upload-artifact@v7
