@@ -45,11 +45,15 @@ async function main() {
       platform === "mac" &&
       (process.env.SLED_MAC_DISTRIBUTION || "private-development") === "private-development"
     ) {
-      await buildBlockMap(artifact, "gzip", artifact + ".blockmap");
-      entry.sha512 = hash(artifact, "sha512", "base64");
-      entry.size = fs.statSync(artifact).size;
-      manifest.sha512 = entry.sha512;
-      fs.writeFileSync(path.join(folder, manifestName), yaml.dump(manifest));
+      const sha512 = hash(artifact, "sha512", "base64");
+      // Packaging already signed these bytes and mapped them; rebuild only if they changed since.
+      if (entry.sha512 !== sha512 || !fs.existsSync(artifact + ".blockmap")) {
+        await buildBlockMap(artifact, "gzip", artifact + ".blockmap");
+        entry.sha512 = sha512;
+        entry.size = fs.statSync(artifact).size;
+        manifest.sha512 = entry.sha512;
+        fs.writeFileSync(path.join(folder, manifestName), yaml.dump(manifest));
+      }
     }
     assert.equal(hash(artifact, "sha512", "base64"), entry.sha512);
     assert.equal(fs.statSync(artifact).size, entry.size);

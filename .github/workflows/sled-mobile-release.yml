@@ -54,6 +54,10 @@ jobs:
         with:
           ref: main
           persist-credentials: false
+          sparse-checkout: |
+            /*
+            !/.repos/
+          sparse-checkout-cone-mode: false
       - name: Select an unreleased checked commit before allocating macOS
         id: resolve
         env:

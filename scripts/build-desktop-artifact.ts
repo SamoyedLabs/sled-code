@@ -3443,7 +3443,11 @@ export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
           new Error("Sled Windows updates require an explicit signing publisher"),
         );
       buildConfig.forceCodeSigning = true;
-      winConfig.signtoolOptions = { publisherName: [publisher] };
+      winConfig.signtoolOptions = {
+        // The default also adds a SHA-1 signature, which signs every file twice.
+        signingHashAlgorithms: ["sha256"],
+        publisherName: [publisher],
+      };
       winConfig.verifyUpdateCodeSignature = true;
     } else if (signed && (yield* HostProcess.Platform) === "win32") {
       winConfig.azureSignOptions = yield* AzureTrustedSigningOptionsConfig;

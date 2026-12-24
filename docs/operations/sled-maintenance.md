@@ -163,7 +163,7 @@ Mobile release planning runs on Linux and selects Linux for compatible OTA updat
 
 To measure native compiler reuse without publishing, dispatch `sled-mobile-release.yml` with `benchmark=true`. It builds two unsigned Release archives on one Mac runner, round-trips the compiler cache through GitHub, and removes DerivedData between builds. The job summary reports archive time and compiler hits/misses; `native-cache-benchmark` retains the evidence. This measures compiler reuse with warm OS/dependency state, not a fresh-runner signed release or TestFlight availability. Native release evidence also includes `phase-timings.jsonl` for Pods, package resolution, archive, export, and upload.
 
-`sled-desktop-release.yml` builds Windows x64 on GitHub-hosted VMs and macOS arm64 on an idle [local Mac](#local-ci-and-release-runners), or on a GitHub-hosted Mac when none is available. Its five-minute cloud schedule covers bot merges even without a push event. It selects main only after successful `Check` for that exact SHA and avoids duplicate source releases/drafts. Both platforms must verify before the draft is published. Devices receive releases when next online. Mobile OTA/native cloud automation is separate and is not implemented by this desktop workflow.
+`sled-desktop-release.yml` builds Windows x64 on GitHub-hosted VMs and macOS arm64 on a [local Mac](#local-ci-and-release-runners), or on a GitHub-hosted Mac when none is online. Its five-minute cloud schedule covers bot merges even without a push event. It selects main only after successful `Check` for that exact SHA and avoids duplicate source releases/drafts. Both platforms must verify before the draft is published. Devices receive releases when next online. Mobile OTA/native cloud automation is separate and is not implemented by this desktop workflow.
 
 To verify a branch's desktop build tooling without signing or publishing, dispatch
 `sled-desktop-release.yml` on that branch with `verify_only=true`. This runs the desktop
@@ -207,11 +207,21 @@ the organization runner groups `sled-local-macs` and `sled-local-linux` accept o
 workflows at `refs/heads/main`. Never widen them to pull requests: job code runs as the logged-in
 user.
 
-SledTop publishes which machines are idle, plus estimated hosted usage, to the
+SledTop publishes which Macs are online, which WSL runners are idle and estimated hosted usage to the
 `SLED_LOCAL_CAPACITY` repository variable through the `com.samoyedlabs.sled-capacity` LaunchAgent.
 It runs a copy of `.github/scripts/sled-capacity.py` in `~/sled-ci/bin`; copy it again after
 changing the script. Workflows ignore a snapshot older than five minutes and use GitHub's runners,
 so an offline machine slows a release instead of blocking it.
+
+Release, native and package-test jobs go to the minis even when all of them are busy, and wait for the first one
+to finish. The mobile tests and web unit tests take a mini only when one is idle, because GitHub's Linux
+runners finish them sooner than a queue. Server and web browser tests need Linux: some assert Linux
+paths, processes and Ctrl shortcuts. Each
+Mac runs one job at a time on purpose: release signing changes the login user's keychain list, so
+two release jobs on one Mac could break each other.
+
+Approve macOS permission pop-ups on a Mac as they appear. A build that triggers one waits silently
+until somebody clicks it.
 
 - Pause every local runner: `launchctl bootout gui/$(id -u)/com.samoyedlabs.sled-capacity` on
   SledTop, then wait five minutes.

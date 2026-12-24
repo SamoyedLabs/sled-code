@@ -15,10 +15,14 @@ def api(endpoint):
     return json.loads(subprocess.check_output(['gh', 'api', endpoint], timeout=20))
 
 
-def idle(group, label):
+def online(group, label):
     runners = api(f'orgs/SamoyedLabs/actions/runner-groups/{group}/runners')['runners']
-    return sum(r['status'] == 'online' and not r['busy'] and
-               any(tag['name'] == label for tag in r['labels']) for r in runners)
+    return [r for r in runners if r['status'] == 'online' and
+            any(tag['name'] == label for tag in r['labels'])]
+
+
+def idle(group, label):
+    return sum(not r['busy'] for r in online(group, label))
 
 
 def usage():
@@ -71,14 +75,14 @@ def usage():
 
 if __name__ == '__main__':
     blacksmith, sengi = usage()
+    # A busy Mac still counts: waiting for one beats a cold build on GitHub's Macs.
     mac_idle = idle('13', 'sled-mac-release')
-    mac_lint_idle = idle('13', 'sled-mac-lint')
     snapshot = dict(
-        mac=mac_idle > 0,
+        mac=bool(online('13', 'sled-mac-release')),
         mac_idle=mac_idle,
-        mac_lint=mac_lint_idle > 0,
+        mac_lint=bool(online('13', 'sled-mac-lint')),
         spare=mac_idle >= 3,
-        ios=idle('13', 'sled-ios-27') > 0,
+        ios=bool(online('13', 'sled-ios-27')),
         wsl=min(4, idle('14', 'sled-wsl-server')),
         at=int(time.time()),
         blacksmith=blacksmith < 2850,
