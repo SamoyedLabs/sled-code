@@ -149,6 +149,9 @@ jobs:
 
   local_jobs:
     name: Local & Heavy CI
+    permissions:
+      contents: read
+      actions: read
     needs: changes
     if: >-
       ${{ !cancelled() && (
