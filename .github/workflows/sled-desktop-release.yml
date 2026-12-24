@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       verify_only:
-        description: Build this ref on free runners without signing or publishing
+        description: Build this ref without release certificates or publishing
         type: boolean
         default: false
   workflow_run:
@@ -348,12 +348,39 @@ jobs:
           path: native/resource-monitor/target/x86_64-pc-windows-msvc/release/t3-resource-monitor.exe
           key: sled-resource-monitor-binary-v2-x86_64-pc-windows-msvc-${{ steps.verify-resource-context.outputs.rust }}-${{ hashFiles('native/resource-monitor/Cargo.lock', 'native/resource-monitor/Cargo.toml', 'native/resource-monitor/src/**') }}
           fail-on-cache-miss: true
-      - name: Verify packaging with the restored helper
+      - name: Create a throwaway signing certificate
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $password = [guid]::NewGuid().ToString('N')
+          "::add-mask::$password"
+          $certificate = New-SelfSignedCertificate -Type CodeSigningCert -Subject "CN=$env:SLED_WINDOWS_PUBLISHER_NAME" -CertStoreLocation Cert:\CurrentUser\My -NotAfter (Get-Date).AddDays(1)
+          $pfx = Join-Path $env:RUNNER_TEMP 'throwaway-signing.pfx'
+          $cer = Join-Path $env:RUNNER_TEMP 'throwaway-signing.cer'
+          Export-PfxCertificate -Cert $certificate -FilePath $pfx -Password (ConvertTo-SecureString $password -AsPlainText -Force) | Out-Null
+          Export-Certificate -Cert $certificate -FilePath $cer | Out-Null
+          Import-Certificate -FilePath $cer -CertStoreLocation Cert:\LocalMachine\Root | Out-Null
+          Import-Certificate -FilePath $cer -CertStoreLocation Cert:\LocalMachine\TrustedPublisher | Out-Null
+          "WIN_CSC_LINK=$pfx" >> $env:GITHUB_ENV
+          "WIN_CSC_KEY_PASSWORD=$password" >> $env:GITHUB_ENV
+          "SLED_WINDOWS_SIGNER_THUMBPRINT=$($certificate.Thumbprint)" >> $env:GITHUB_ENV
+        env:
+          SLED_WINDOWS_PUBLISHER_NAME: Sled Packaging Check
+      # Signs like a release, so failures that only signing can hit show up before merging.
+      - name: Verify signed packaging with the restored helper
         if: runner.os == 'Windows'
         env:
           T3CODE_DESKTOP_REUSE_RESOURCE_MONITOR: "true"
+          T3CODE_DESKTOP_PRIVATE_BUILD: "true"
+          T3CODE_DESKTOP_UPDATE_REPOSITORY: SamoyedLabs/sled-code
+          SLED_DESKTOP_PORTABLE: "true"
+          SLED_DESKTOP_AUTO_UPDATE: "true"
+          SLED_WINDOWS_PUBLISHER_NAME: Sled Packaging Check
+          SLED_RELEASE_VERSION: 0.2.999
         run: |
-          python3 scripts/sled/ci_progress.py run --phase "Package desktop with cached helper" -- vp run dist:desktop:artifact --platform win --target nsis --arch x64 --build-version 0.2.999 --skip-build --verbose --output-dir "$RUNNER_TEMP/desktop-reuse-verify"
+          python3 scripts/sled/ci_progress.py run --phase "Package desktop with cached helper" -- vp run dist:desktop:artifact --platform win --target nsis --arch x64 --build-version 0.2.999 --signed --skip-build --verbose --output-dir "$RUNNER_TEMP/desktop-reuse-verify"
+          node scripts/sled/verify-hosted-desktop.cjs win "$RUNNER_TEMP/desktop-reuse-verify"
           python3 - <<'PYTHON'
           import json, os
           from pathlib import Path

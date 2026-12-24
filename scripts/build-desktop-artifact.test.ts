@@ -33,6 +33,7 @@ import {
   stageWslRuntimeArchive,
   validateLinuxPackagedPayload,
   validateMacPackagedPayload,
+  assertWindowsSignablePaths,
   validateWindowsPackagedPayload,
   verifyPackagedBundleIsSelfContained,
   WindowsPackagedPayloadValidationError,
@@ -777,6 +778,25 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
         assert.deepStrictEqual(error.missingFiles, [
           "server.asar.unpacked/node_modules/native/addon.node",
         ]);
+      }),
+    ),
+  );
+
+  it.effect("rejects signed files whose packaged path is too long for signtool", () =>
+    Effect.scoped(
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem;
+        const path = yield* Path.Path;
+        const source = yield* fs.makeTempDirectoryScoped({ prefix: "sled-signable-" });
+        yield* fs.makeDirectory(path.join(source, "OpenBot"));
+        yield* fs.writeFileString(path.join(source, "OpenBot", "addon.node"), "fixture");
+        yield* fs.writeFileString(path.join(source, "OpenBot", "unsigned-longer-name.js"), "");
+        const suffix = path.join("/", "OpenBot", "addon.node").length;
+        const packaged = (length: number) => `/${"p".repeat(length - suffix - 1)}`;
+
+        yield* assertWindowsSignablePaths(source, packaged(259));
+        const error = yield* assertWindowsSignablePaths(source, packaged(260)).pipe(Effect.flip);
+        assert.include(error.message, "260: ");
       }),
     ),
   );

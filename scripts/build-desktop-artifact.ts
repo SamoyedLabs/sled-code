@@ -2404,6 +2404,31 @@ export const stageOpenbotBundle = Effect.fn("stageOpenbotBundle")(function* (
   yield* fs.writeFileString(path.join(destination, "runtime-manifest.json"), manifest + "\n");
 });
 
+// electron-builder always signs .exe files too.
+const WINDOWS_SIGNED_EXTENSIONS = [".node", ".dll"] as const;
+// Windows MAX_PATH is 260 including the terminating null.
+const WINDOWS_SIGNABLE_PATH_LIMIT = 259;
+
+/** Fail before packaging when a file would be signed from a path signtool cannot open. */
+export const assertWindowsSignablePaths = Effect.fn("assertWindowsSignablePaths")(function* (
+  source: string,
+  packagedDirectory: string,
+) {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const tooLong = (yield* fs.readDirectory(source, { recursive: true }))
+    .filter((name) => [".exe", ...WINDOWS_SIGNED_EXTENSIONS].some((ext) => name.endsWith(ext)))
+    .map((name) => path.join(packagedDirectory, name))
+    .filter((file) => file.length > WINDOWS_SIGNABLE_PATH_LIMIT);
+  if (tooLong.length > 0)
+    return yield* new BundleNotSelfContainedError({
+      exitCode: -1,
+      output: `signtool cannot open paths over ${WINDOWS_SIGNABLE_PATH_LIMIT} characters:\n${tooLong
+        .map((file) => `${file.length}: ${file}`)
+        .join("\n")}`,
+    });
+});
+
 const verifyOpenbotSignature = (app: string) =>
   runCommand(ChildProcess.make("/usr/bin/codesign", ["--verify", "--deep", "--strict", app]), {
     label: "verify OpenBot app signature",
@@ -3395,7 +3420,7 @@ export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
       target: [target],
       icon: "icon.ico",
       // Smart App Control validates unpacked native libraries independently; sign them too.
-      signExts: [".node", ".dll"],
+      signExts: [...WINDOWS_SIGNED_EXTENSIONS],
       // Resource editing sets product icons even when code signing is disabled.
       signAndEditExecutable: true,
     };
@@ -4275,7 +4300,8 @@ const buildDesktopArtifactUnlocked = Effect.fn("buildDesktopArtifactUnlocked")(f
   const commitHash = yield* resolveGitCommitHash(repoRoot);
   const mkdir = options.keepStage ? fs.makeTempDirectory : fs.makeTempDirectoryScoped;
   const stageRoot = yield* mkdir({
-    prefix: `t3code-desktop-${options.platform}-stage-`,
+    // signtool cannot open paths of 260 characters or more, and OpenBot nests signed files deeply.
+    prefix: options.platform === "win" ? "sw-" : `t3code-desktop-${options.platform}-stage-`,
   });
 
   const stageAppDir = path.join(stageRoot, "app");
@@ -4462,6 +4488,11 @@ const buildDesktopArtifactUnlocked = Effect.fn("buildDesktopArtifactUnlocked")(f
       expectedAsarSha256,
       options.platform,
     );
+    if (options.platform === "win")
+      yield* assertWindowsSignablePaths(
+        path.join(stageProdResourcesDir, "openbot"),
+        path.join(stageAppDir, "dist", "win-unpacked", "resources", "openbot"),
+      );
   }
   if (options.platform === "mac") {
     yield* stageRemoteDesktopBundle(
