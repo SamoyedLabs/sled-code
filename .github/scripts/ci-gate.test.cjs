@@ -80,3 +80,62 @@ test("missing routing output cannot authorize a skipped compiler job", () => {
   delete results.changes.outputs.test_mobile;
   assert.equal(passes(results), false);
 });
+
+test("only trusted main jobs use fresh local runner capacity", (t) => {
+  const directory = fs.mkdtempSync(path.join(require("node:os").tmpdir(), "sled-capacity-"));
+  t.after(() => fs.rmSync(directory, { recursive: true, force: true }));
+  const full = {
+    at: 1_800_000_000,
+    wsl: 4,
+    mac: true,
+    spare: true,
+    ios: true,
+    sengi: true,
+    blacksmith: true,
+  };
+  const select = (event, ref, capacity = full) => {
+    const run = spawnSync("bash", [path.join(__dirname, "sled-capacity.sh")], {
+      encoding: "utf8",
+      env: {
+        ...process.env,
+        GITHUB_REPOSITORY: "SamoyedLabs/sled-code",
+        GITHUB_OUTPUT: path.join(directory, "output"),
+        GITHUB_EVENT_NAME: event,
+        GITHUB_REF: ref,
+        CAPACITY: JSON.stringify(capacity),
+        CAPACITY_NOW: "1800000060",
+      },
+    });
+    assert.equal(run.status, 0, run.stderr);
+    return Object.fromEntries(
+      run.stdout
+        .trim()
+        .split("\n")
+        .map((row) => row.split("=")),
+    );
+  };
+  const main = "refs/heads/main";
+  assert.equal(select("push", main).wsl, "4");
+  assert.equal(select("push", main).host, "sled-mac-release");
+  assert.equal(select("workflow_run", main).ios, "sled-ios-27");
+  assert.equal(select("workflow_run", main).mac, "sled-mac-release");
+  assert.equal(select("schedule", main, { ...full, mac: false }).mac, "macos-15");
+  for (const [event, ref] of [
+    ["pull_request", "refs/pull/1/merge"],
+    ["workflow_dispatch", main],
+    ["push", "refs/heads/other"],
+  ]) {
+    const pool = select(event, ref);
+    assert.equal(pool.wsl, "0");
+    assert.equal(pool.mobile, "ubuntu-24.04");
+    assert.equal(pool.host, "blacksmith-6vcpu-macos-26");
+    assert.equal(pool.server, "sengi-basic-4-ubuntu-2404");
+  }
+  for (const at of [full.at - 300, full.at + 3600]) {
+    const pool = select("push", main, { ...full, at });
+    assert.equal(pool.wsl, "0");
+    assert.equal(pool.ios, "xcode-27");
+    assert.equal(pool.host, "macos-15");
+    assert.equal(pool.server, "ubuntu-24.04");
+  }
+});

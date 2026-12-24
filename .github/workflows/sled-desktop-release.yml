@@ -36,6 +36,7 @@ jobs:
       timings: ${{ steps.timing.outputs.timings }}
       sha: ${{ steps.resolve.outputs.sha }}
       version: ${{ steps.resolve.outputs.version }}
+      mac: ${{ steps.capacity.outputs.mac }}
     steps:
       - uses: actions/checkout@v6
         with:
@@ -51,6 +52,12 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: python3 scripts/sled/ci_progress.py history --workflow sled-desktop-release.yml
+      - name: Select an available signing Mac
+        if: steps.resolve.outputs.sha != ''
+        id: capacity
+        env:
+          CAPACITY: ${{ vars.SLED_LOCAL_CAPACITY }}
+        run: bash .github/scripts/sled-capacity.sh
   build:
     name: build (${{ matrix.runner }}, ${{ matrix.platform }}, ${{ matrix.arch }}, ${{ matrix.target }})
     needs: resolve
@@ -60,7 +67,7 @@ jobs:
       matrix:
         include:
           - {
-              runner: sled-mac-release,
+              runner: "${{ needs.resolve.outputs.mac || 'macos-15' }}",
               platform: mac,
               arch: arm64,
               target: zip,

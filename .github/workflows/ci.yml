@@ -26,10 +26,6 @@ concurrency:
   group: ci-${{ github.event.pull_request.number || inputs.candidate_sha || github.ref }}
   cancel-in-progress: true
 
-# Blacksmith bills past a monthly allowance; GitHub's Linux runners are free for this public
-# repository but cap how many jobs run at once. So only the longest Linux jobs and the macOS
-# jobs, which wait too long on GitHub, use Blacksmith. Keep the GitHub jobs of one run under
-# that cap (20), or they start queueing.
 jobs:
   automation:
     name: Automation
@@ -53,8 +49,9 @@ jobs:
             jq --exit-status '.protected and (.protection.required_status_checks.contexts | index("Check") != null)'
       - name: Test progress and ETA reporting
         run: python3 scripts/sled/ci_progress_test.py
-      - name: Test iOS release, signing restoration, and cache invalidation
+      - name: Test release decisions, signing restoration, and cache invalidation
         run: |
+          python3 scripts/sled/hosted_desktop_release_test.py
           python3 scripts/sled/hosted-mobile-release-test.py
           python3 scripts/sled/native_signing_test.py
           python3 scripts/sled/native_build_cache_test.py
@@ -82,6 +79,12 @@ jobs:
     timeout-minutes: 5
     outputs:
       timings: ${{ steps.timing.outputs.timings }}
+      linux: ${{ steps.capacity.outputs.linux }}
+      server: ${{ steps.capacity.outputs.server }}
+      wsl: ${{ steps.capacity.outputs.wsl }}
+      mobile: ${{ steps.capacity.outputs.mobile }}
+      lint_mac: ${{ steps.capacity.outputs.lint_mac }}
+      host: ${{ steps.capacity.outputs.host }}
       docs: ${{ steps.detect.outputs.docs }}
       docs_files: ${{ steps.detect.outputs.docs_files }}
       lint: ${{ steps.detect.outputs.lint }}
@@ -112,6 +115,7 @@ jobs:
           sparse-checkout: |
             /.gitmodules
             /pnpm-workspace.yaml
+            /.github/scripts/sled-capacity.sh
             /.github/scripts/ci-changes.cjs
             /.github/actions/ci-changes/
             /scripts/sled/ci_progress.py
@@ -137,6 +141,12 @@ jobs:
             [[ "$BASE_SHA" =~ ^[0-9a-f]{40}$ ]]
             test "$(git rev-parse HEAD^1)" = "$BASE_SHA"
           fi
+
+      - name: Select available runners
+        id: capacity
+        env:
+          CAPACITY: ${{ vars.SLED_LOCAL_CAPACITY }}
+        run: bash .github/scripts/sled-capacity.sh
 
       - name: Detect affected jobs
         id: detect
@@ -197,7 +207,7 @@ jobs:
       CI_TIMING_JOB: Lint
       CI_TIMING_BASELINE: ${{ needs.changes.outputs.timings }}
     if: ${{ !cancelled() && needs.changes.outputs.lint != 'false' }}
-    runs-on: blacksmith-8vcpu-ubuntu-2404
+    runs-on: ${{ needs.changes.outputs.linux || 'ubuntu-24.04' }}
     timeout-minutes: 30
     steps:
       - name: Checkout
@@ -433,7 +443,7 @@ jobs:
       CI_TIMING_JOB: Test
       CI_TIMING_BASELINE: ${{ needs.changes.outputs.timings }}
     if: ${{ !cancelled() && needs.changes.outputs.test != 'false' }}
-    runs-on: blacksmith-8vcpu-ubuntu-2404
+    runs-on: ${{ needs.changes.outputs.linux || 'ubuntu-24.04' }}
     timeout-minutes: 30
     steps:
       - name: Checkout
@@ -795,7 +805,7 @@ jobs:
       CI_TIMING_JOB: Test Mobile ${{ matrix.project }} ${{ matrix.shard }}/${{ matrix.total }}
       CI_TIMING_BASELINE: ${{ needs.changes.outputs.timings }}
     if: ${{ !cancelled() && needs.changes.outputs.test_mobile != 'false' }}
-    runs-on: ubuntu-24.04
+    runs-on: ${{ matrix.project == 'unit' && needs.changes.outputs.mobile || 'ubuntu-24.04' }}
     timeout-minutes: 30
     strategy:
       fail-fast: false
@@ -888,18 +898,16 @@ jobs:
       CI_TIMING_JOB: Test Server ${{ matrix.shard }}
       CI_TIMING_BASELINE: ${{ needs.changes.outputs.timings }}
     if: ${{ !cancelled() && needs.changes.outputs.test_server != 'false' }}
-    runs-on: blacksmith-4vcpu-ubuntu-2404
+    runs-on: ${{ matrix.shard <= fromJSON(needs.changes.outputs.wsl || '0') && 'sled-wsl-server' || needs.changes.outputs.server || 'ubuntu-24.04' }}
     timeout-minutes: 40
     strategy:
       fail-fast: false
       matrix:
         shard: [1, 2, 3, 4, 5, 6, 7, 8]
     steps:
-      # Depth 2 brings the base commit the change is diffed against.
       - name: Checkout
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
-          fetch-depth: 2
           ref: ${{ inputs.candidate_sha || github.sha }}
           persist-credentials: false
           sparse-checkout: |
@@ -1075,7 +1083,7 @@ jobs:
       CI_TIMING_JOB: Mobile Native Static Analysis
       CI_TIMING_BASELINE: ${{ needs.changes.outputs.timings }}
     if: ${{ !cancelled() && needs.changes.outputs.mobile_native != 'false' }}
-    runs-on: blacksmith-6vcpu-macos-27
+    runs-on: ${{ needs.changes.outputs.lint_mac || 'xcode-27' }}
     timeout-minutes: 30
     steps:
       - name: Checkout
@@ -1125,13 +1133,12 @@ jobs:
     name: Remote Desktop Host Build
     needs: changes
     if: ${{ !cancelled() && needs.changes.outputs.remote_native != 'false' }}
-    runs-on: blacksmith-6vcpu-macos-26
+    runs-on: ${{ needs.changes.outputs.host || 'macos-15' }}
     timeout-minutes: 30
     env:
       CI_TIMING_JOB: Remote Desktop Host Build
       CI_TIMING_BASELINE: ${{ needs.changes.outputs.timings }}
-      # SecIdentityCreate is public in the macOS 26 SDK; the runner defaults to Xcode 16.4.
-      DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
+      DEVELOPER_DIR: ${{ needs.changes.outputs.host == 'sled-mac-release' && '/Applications/Xcode.app/Contents/Developer' || '/Applications/Xcode_26.3.app/Contents/Developer' }}
     steps:
       - uses: actions/checkout@v6
         with:

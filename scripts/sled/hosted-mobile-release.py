@@ -18,6 +18,7 @@ unknown. Published native baselines and artifacts are retained indefinitely.
 """
 import argparse
 import base64
+from contextlib import ExitStack
 from datetime import datetime, timezone
 import hashlib
 import json
@@ -27,7 +28,6 @@ import plistlib
 import re
 import secrets
 import shlex
-import shutil
 import subprocess
 import sys
 import tempfile
@@ -182,7 +182,29 @@ def evidence(directory, sha):
     return validate_baseline(value)
 
 
-def signing(directory):
+def install_profile(profile_path, uuid, cleanup):
+    if not re.fullmatch(r'[0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}', uuid):
+        raise ValueError('Invalid distribution profile UUID')
+    for location in ('Library/MobileDevice/Provisioning Profiles',
+                     'Library/Developer/Xcode/UserData/Provisioning Profiles'):
+        profiles = Path.home() / location
+        profiles.mkdir(parents=True, exist_ok=True)
+        destination = profiles / (uuid + '.mobileprovision')
+        try:
+            with destination.open('xb') as target:
+                cleanup.callback(destination.unlink, missing_ok=True)
+                target.write(profile_path.read_bytes())
+        except FileExistsError:
+            if destination.read_bytes() != profile_path.read_bytes():
+                raise ValueError('A different provisioning profile already uses this UUID')
+
+
+def remove_keychain(keychain):
+    if keychain.exists():
+        run(['security', 'delete-keychain', str(keychain)], private=True)
+
+
+def signing(directory, cleanup):
     directory.mkdir(mode=0o700)
     p12 = directory / 'distribution.p12'
     p12.write_bytes(base64.b64decode(os.environ['SLED_IOS_CSC_LINK'], validate=True))
@@ -196,12 +218,9 @@ def signing(directory):
         raise ValueError('Expected Sled App Store distribution profile')
     if profile['ExpirationDate'].replace(tzinfo=timezone.utc) <= datetime.now(timezone.utc):
         raise ValueError('Distribution profile expired')
-    for location in ('Library/MobileDevice/Provisioning Profiles',
-                     'Library/Developer/Xcode/UserData/Provisioning Profiles'):
-        profiles = Path.home() / location
-        profiles.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(profile_path, profiles / (profile['UUID'] + '.mobileprovision'))
+    install_profile(profile_path, profile['UUID'], cleanup)
     keychain = directory / 'release.keychain-db'
+    cleanup.callback(remove_keychain, keychain)
     password = secrets.token_urlsafe(32)
     for command in [
         ['security', 'create-keychain', '-p', password, str(keychain)],
@@ -223,7 +242,6 @@ def signing(directory):
           certificateSha1=hashes[0], profileUuid=profile['UUID'], keychainPath=str(keychain), passwordFile=str(password_file)))
     write(directory / 'app-store-connect.json', dict(privateKeyPath=str(key),
           keyId=os.environ['SLED_APPLE_API_KEY_ID'], issuerId=os.environ['SLED_APPLE_API_ISSUER']))
-    return keychain
 
 
 def prepare_runtime(sha, output, reuse=False):
@@ -298,6 +316,8 @@ def release():
     mobile = ROOT / 'apps/mobile'
     source_runtime = prepare_runtime(sha, output, reuse=True)
     mode = decide(source_runtime, baseline)
+    if mode != os.environ.get('SLED_EXPECTED_RELEASE_MODE', mode):
+        raise ValueError('Release mode changed after planning; refusing publication')
     if mode == 'native':
         configure()
     if mode == 'ota' and not os.environ.get('SLED_EXPO_TOKEN'):
@@ -337,15 +357,14 @@ def release():
         native_environment = dict(os.environ, SLED_MOBILE_PROGRESS_TAG=tag)
         public = output / 'public-config.json'
         write(public, {key: os.environ[key] for key in PUBLIC})
-        with tempfile.TemporaryDirectory(prefix='sled-signing-') as temporary:
+        with tempfile.TemporaryDirectory(prefix='sled-signing-') as temporary, ExitStack() as cleanup:
             credentials = Path(temporary) / 'credentials'
-            keychain = None
             try:
                 publish_progress(dict(stage='signing-preparation', status='running',
                                       updatedAt=datetime.now(timezone.utc).isoformat()),
                                  native / 'native-progress.json', native_environment)
                 print('[native] signing preparation started', flush=True)
-                keychain = signing(credentials)
+                signing(credentials, cleanup)
                 print('[native] signing preparation finished', flush=True)
                 common = ['--team', TEAM, '--build-number', build, '--public-config', str(public),
                           '--credentials-dir', str(credentials), '--output-dir', str(native)]
@@ -375,11 +394,7 @@ def release():
                    '--repo', REPO, '--target', sha, '--prerelease', '--title', 'Sled iOS native ' + build,
                    '--notes', 'Signed archive and IPA verified; TestFlight upload accepted. Native artifacts in ' + tag)
             finally:
-                try:
-                    retain_errors(native, os.environ, credentials)
-                finally:
-                    if keychain:
-                        run(['security', 'delete-keychain', str(keychain)], private=True)
+                retain_errors(native, os.environ, credentials)
     gh('release', 'upload', tag, str(output / 'plan.json'), '--repo', REPO)
     gh('release', 'edit', tag, '--repo', REPO, '--draft=false', '--prerelease',
        '--notes', 'Completed ' + mode + ' release from checked main ' + sha + '. TestFlight installation remains user controlled.')

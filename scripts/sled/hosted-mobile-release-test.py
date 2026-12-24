@@ -321,6 +321,24 @@ class MobileReleaseTest(unittest.TestCase):
                     gh.assert_not_called()
                 signing.assert_not_called()
 
+    def test_persistent_mac_restores_profiles_after_signing_failure(self):
+        uuid = '12345678-1234-1234-1234-123456789012'
+        with tempfile.TemporaryDirectory() as folder, patch.object(Path, 'home', return_value=Path(folder)):
+            source = Path(folder) / 'profile'
+            source.write_bytes(b'profile')
+            existing = Path(folder) / 'Library/MobileDevice/Provisioning Profiles' / (uuid + '.mobileprovision')
+            existing.parent.mkdir(parents=True)
+            existing.write_bytes(source.read_bytes())
+            with self.assertRaisesRegex(RuntimeError, 'archive failed'), contextlib.ExitStack() as cleanup:
+                m.install_profile(source, uuid, cleanup)
+                self.assertEqual(len(list(Path(folder).rglob('*.mobileprovision'))), 2)
+                raise RuntimeError('archive failed')
+            self.assertEqual(list(Path(folder).rglob('*.mobileprovision')), [existing])
+            existing.write_bytes(b'other')
+            with self.assertRaisesRegex(ValueError, 'different provisioning'), contextlib.ExitStack() as cleanup:
+                m.install_profile(source, uuid, cleanup)
+            self.assertEqual(existing.read_bytes(), b'other')
+
     def test_matching_runtime_uses_ota(self):
         self.assertEqual(m.decide('a' * 40, baseline()), 'ota')
 
