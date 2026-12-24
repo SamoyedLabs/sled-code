@@ -1,6 +1,7 @@
 /* oxlint-disable shadcn/no-unknown-classes -- Source AgentSteps selectors are defined in group-conversation.css. */
 import { useId, useState } from "react";
 import { BotIcon, ChevronRightIcon } from "lucide-react";
+import { runStatusText } from "@t3tools/client-runtime/openbot/presentation";
 import type { GroupCommentary } from "./group-conversation";
 import { T } from "gt-react";
 
@@ -48,8 +49,11 @@ export function GroupCommentarySteps({
                         <T>Earlier attempt</T>
                       </span>
                     )}
-                    {entry.message.status !== "completed" && (
-                      <span className="ob-chat-message-status"> {entry.message.status}</span>
+                    {!["completed", "streaming"].includes(entry.message.status) && (
+                      <span className="ob-chat-message-status">
+                        {" "}
+                        {runStatusText(entry.message.status)}
+                      </span>
                     )}
                   </span>
                 </li>

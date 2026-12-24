@@ -10,27 +10,6 @@
     gap: var(--openbot-space-6);
   }
 
-  .agent-import-intro {
-    display: flex;
-    flex-direction: column;
-    gap: var(--openbot-space-1-5);
-  }
-
-  .agent-import-heading {
-    margin: 0;
-    color: var(--openbot-text-primary);
-    font-size: var(--openbot-text-xl);
-    font-weight: var(--openbot-weight-semibold);
-    letter-spacing: -0.01em;
-  }
-
-  .agent-import-lede {
-    margin: 0;
-    color: var(--openbot-text-muted);
-    font-size: var(--openbot-text-md);
-    line-height: 1.5;
-  }
-
   /* The steps are a real sequence, so they keep their numbers. A rule between the markers joins them. */
   .agent-import-steps {
     display: flex;

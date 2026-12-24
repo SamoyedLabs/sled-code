@@ -138,6 +138,12 @@
     cursor: pointer;
   }
 
+  .side-panel-tab-close::after {
+    position: absolute;
+    inset: -5px -4px;
+    content: "";
+  }
+
   /* A file-type badge of three or four letters is wider than a tab icon, so the slot grows to hold it. */
   .side-panel-file-tab .side-panel-tab-close {
     width: auto;

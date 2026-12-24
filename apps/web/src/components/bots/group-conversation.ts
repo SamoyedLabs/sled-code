@@ -1,26 +1,5 @@
 import type { OpenbotChannelMessage, OpenbotChannelTask } from "@t3tools/contracts";
 
-export function continuesGroupSender(
-  previous: OpenbotChannelMessage | undefined,
-  current: OpenbotChannelMessage,
-) {
-  if (
-    !previous ||
-    previous.author.id !== current.author.id ||
-    previous.author.kind !== current.author.kind
-  )
-    return false;
-  const before = new Date(previous.message.createdAt);
-  const after = new Date(current.message.createdAt);
-  if (
-    Number.isNaN(before.getTime()) ||
-    Number.isNaN(after.getTime()) ||
-    before.toDateString() !== after.toDateString()
-  )
-    return false;
-  return after.getTime() - before.getTime() <= 5 * 60_000;
-}
-
 export function groupWorkerIds(
   tasks: readonly OpenbotChannelTask[],
   entries: readonly OpenbotChannelMessage[],

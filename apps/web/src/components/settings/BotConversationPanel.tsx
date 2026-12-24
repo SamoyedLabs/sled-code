@@ -1,3 +1,4 @@
+import { runStatusText } from "@t3tools/client-runtime/openbot/presentation";
 import {
   BotMessageComposer,
   BotComposerInput,
@@ -6,6 +7,8 @@ import {
   BotComposerVoice,
   BotComposerVoiceStatus,
 } from "./BotMessageComposer";
+import { Button } from "../ui/button";
+import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from "../ui/empty";
 import { ComposerControl } from "../chat/ComposerControl";
 import { SourceModelPicker } from "../bots/SourceProviderEnvironment";
 import {
@@ -33,7 +36,10 @@ import {
 } from "lucide-react";
 import type { EnvironmentId, OpenbotAgent } from "@t3tools/contracts";
 import { resolveBotQuotedFileSource } from "@t3tools/client-runtime/openbot/presentation";
-import { botMessageSections } from "@t3tools/client-runtime/openbot/presentation";
+import {
+  botMessageSectionLabel,
+  botMessageSections,
+} from "@t3tools/client-runtime/openbot/presentation";
 import { BotFilePreview, type BotQuotedFilePreview } from "../bots/BotFilePreview";
 import { watchBotQuotedText } from "../bots/upstream/conversation/quotedText";
 import { settlePromise, squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
@@ -55,7 +61,6 @@ import { BotConversationQueue } from "./BotConversationQueue";
 import { cn, randomUUID } from "../../lib/utils";
 import { useStableCallback } from "../../hooks/useStableCallback";
 import { namedClipboardTarget, writeTextToClipboard } from "../../hooks/useCopyToClipboard";
-import { Button } from "../ui/button";
 import { Input } from "../ui/input";
 import { BotComposerEditor, type BotComposerEditorHandle } from "./BotComposerEditor";
 import { BotToolActivity } from "../bots/BotToolActivity";
@@ -66,7 +71,7 @@ import { MenuPopup } from "../bots/upstream/OpenbotMenu";
 import { Dialog, DialogHeader, DialogPanel, DialogPopup, DialogTitle } from "../ui/dialog";
 import { requestConfirmDialog } from "../../confirmDialog";
 import "./bot-conversation.css";
-import { useGT, T, Var } from "gt-react";
+import { useGT, useMessages, T, Var } from "gt-react";
 
 type Props = {
   environmentId: EnvironmentId;
@@ -78,6 +83,8 @@ type Props = {
   agent?: typeof OpenbotAgent.Type;
   composerAccessory?: ReactNode;
   publishFileSelection?: boolean;
+  /** Closes a task chat that can no longer be loaded. */
+  onCloseTask?: () => void;
   onOpenFiles?: () => void;
   onOpenQuotedFile?: ((preview: BotQuotedFilePreview) => void) | undefined;
   initialDraft?: string;
@@ -131,6 +138,7 @@ function ConversationBody({
   agent,
   composerAccessory,
   publishFileSelection = false,
+  onCloseTask,
   onOpenFiles,
   onOpenQuotedFile,
   initialDraft,
@@ -138,6 +146,7 @@ function ConversationBody({
   focusMessageId,
 }: Props) {
   const gt = useGT();
+  const messages = useMessages();
   const c = useBotConversationPanel(
     environmentId,
     hostId,
@@ -404,6 +413,28 @@ function ConversationBody({
         : { operation: "conversation.stop", agentId, turnId: c.snapshot.activeTurnId },
     );
   };
+
+  if (taskId && onCloseTask && c.error && !c.loading && !c.snapshot && c.messages.length === 0)
+    return (
+      <Empty>
+        <EmptyHeader>
+          <EmptyTitle>
+            <T>This task chat can’t be opened</T>
+          </EmptyTitle>
+          <EmptyDescription>
+            <T>It may have been deleted, or its computer may be offline.</T>
+          </EmptyDescription>
+        </EmptyHeader>
+        <EmptyContent className="flex-row justify-center">
+          <Button size="sm" onClick={onCloseTask}>
+            <T>Close chat</T>
+          </Button>
+          <Button size="sm" variant="outline" onClick={c.refresh}>
+            <T>Try again</T>
+          </Button>
+        </EmptyContent>
+      </Empty>
+    );
 
   return (
     <BotFileSelectionContext value={fileSelection}>
@@ -1089,7 +1120,7 @@ function ConversationBody({
                 <div className="space-y-3">
                   <p>
                     {detailsMessage.author} · {detailsMessage.itemType ?? "message"} ·{" "}
-                    {detailsMessage.status}
+                    {runStatusText(detailsMessage.status)}
                   </p>
                   {botMessageSections(detailsMessage)
                     .filter(
@@ -1099,7 +1130,7 @@ function ConversationBody({
                     )
                     .map((section) => (
                       <details key={section.kind}>
-                        <summary>{section.kind}</summary>
+                        <summary>{messages(botMessageSectionLabel(section.kind))}</summary>
                         <pre className="max-h-64 overflow-auto whitespace-pre-wrap break-words text-xs">
                           {section.value}
                         </pre>

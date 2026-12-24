@@ -39,8 +39,8 @@ export function useBotTemplates(
     if (!next)
       setError(
         templateIsRead(request)
-          ? gt`Review unavailable. The host may lack this API, admin authority, or a signed-in account. No installation or publication was requested.`
-          : gt`Host outcome unknown. Reconcile on the destination host before another change. The original request remains retained in this client session.`,
+          ? gt`Could not load this. Check the link, your OpenBot sign-in and the connection, then try again. Nothing was changed.`
+          : gt`The connection was interrupted, so the result is unknown. Check again before you make another change.`,
       );
     lock.current = false;
     setBusy(false);

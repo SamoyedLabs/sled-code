@@ -87,7 +87,7 @@ it("retains exact receipt and revision on unknown outcomes and does not reconcil
   )!;
   expect(refreshed.uncertain).toBe(true);
   expect(refreshed.pending).toEqual(request);
-  expect(refreshed.notice).toContain("unavailable");
+  expect(refreshed.notice).toBeNull();
   expect(
     templateResult(failed, { operation: "templates.preview", agentId: "other" }, preview),
   ).toBeNull();
@@ -151,7 +151,7 @@ it("pins real host creation identity and reviewed marketplace version, then reco
     { ...result, state: "interrupted" },
   ])!;
   expect(interrupted.uncertain).toBe(true);
-  expect(interrupted.notice).toContain("retained");
+  expect(interrupted.notice).toContain("were kept");
 });
 
 it("journals marketplace updates with the reviewed version and original target, and rejects mismatched history", () => {
@@ -193,7 +193,7 @@ it("journals marketplace updates with the reviewed version and original target, 
 });
 it("does not turn a missing operation status or an incomplete receipt into success", () => {
   const request = { operation: "templates.adoptionStatus", operationId: "missing" } as const;
-  expect(templateResult(EMPTY_TEMPLATES, request, null)?.notice).toContain("not found");
+  expect(templateResult(EMPTY_TEMPLATES, request, null)?.notice).toContain("no record");
   expect(
     templateResult(EMPTY_TEMPLATES, request, {
       operationId: "missing",

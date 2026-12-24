@@ -1,7 +1,7 @@
 import { expect, it } from "@effect/vitest";
 import { computerReadiness, computerCapabilities, computerSetup } from "./computer.ts";
 it("never treats runtime availability alone as permission to control the computer", () => {
-  expect(computerReadiness(null, null)).toBe("Check host capabilities first.");
+  expect(computerReadiness(null, null)).toBe("Check this computer first.");
   const caps = computerCapabilities({
     ready: true,
     platform: "darwin",
@@ -13,7 +13,7 @@ it("never treats runtime availability alone as permission to control the compute
     activeSessions: 0,
     maxSessions: 4,
   });
-  expect(computerReadiness(caps, null)).toBe("Check host setup before connecting.");
+  expect(computerReadiness(caps, null)).toBe("Check the setup before you connect.");
   const setup = computerSetup({
     platform: "darwin",
     hostName: "h",
@@ -28,7 +28,7 @@ it("never treats runtime availability alone as permission to control the compute
     activeSessions: 0,
     message: null,
   });
-  expect(computerReadiness(caps, setup)).toContain("Accessibility: blocked");
+  expect(computerReadiness(caps, setup)).toContain("Accessibility: Not allowed");
   expect(computerCapabilities({ ready: true })).toBeNull();
 });
 it("rejects invalid check timestamps instead of accepting a date-shaped prefix", () => {

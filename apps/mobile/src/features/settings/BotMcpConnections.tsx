@@ -12,6 +12,7 @@ import {
 } from "@t3tools/client-runtime/openbot/presentation";
 import { AppTextInput } from "../../components/ui/AppText";
 import { confirm, Picker } from "./BotConnectionControls";
+import { useLoadOnOpen } from "./BotSheetRow";
 import { T, useGT } from "gt-react-native";
 
 export function McpPanel({ controller: { state, run, busy, setError }, allowed }: PanelProps) {
@@ -19,6 +20,8 @@ export function McpPanel({ controller: { state, run, busy, setError }, allowed }
   const [draft, setDraft] = useState<BotMcpDraft | null>(null);
   const [editing, setEditing] = useState<{ id: string; patch: string } | null>(null);
   const [visible, setVisible] = useState(20);
+  const load = () => void run([{ operation: "mcp.list" }, { operation: "mcp.signIn.list" }]);
+  useLoadOnOpen(allowed, load);
   const savePatch = async () => {
     if (!editing) return;
     const request = botMcpPatchRequest(editing.id, editing.patch);
@@ -53,14 +56,12 @@ export function McpPanel({ controller: { state, run, busy, setError }, allowed }
   return (
     <View className="gap-3">
       <Text className="text-foreground-muted">
-        <T>Connect tools on this host. Saved credentials stay on the host.</T>
+        <T>Give bots more tools. Passwords and keys stay on the bot computer.</T>
       </Text>
       <View className="flex-row flex-wrap gap-2">
-        <Button
-          label={gt`Load MCP servers`}
-          disabled={!allowed || busy}
-          onPress={() => void run([{ operation: "mcp.list" }, { operation: "mcp.signIn.list" }])}
-        />
+        {!state.mcps && !busy && (
+          <Button label={gt`Try again`} tone="secondary" disabled={!allowed} onPress={load} />
+        )}
         <Button
           label={gt`Add MCP server`}
           disabled={!allowed || busy}
@@ -78,7 +79,7 @@ export function McpPanel({ controller: { state, run, busy, setError }, allowed }
             {row.name} · {row.enabled ? gt`Enabled` : gt`Disabled`}
           </Text>
           <Text className="text-foreground-muted">
-            {row.transport === "http" ? row.url : gt`Command on this host`}
+            {row.transport === "http" ? row.url : gt`Runs on the bot computer`}
             {state.signIns?.find((signIn) => signIn.mcpServerId === row.id)?.signedIn
               ? gt` · Signed in`
               : ""}
@@ -104,7 +105,7 @@ export function McpPanel({ controller: { state, run, busy, setError }, allowed }
             {row.transport === "http" && (
               <>
                 <Button
-                  label={gt`Sign in on host`}
+                  label={gt`Sign in on that computer`}
                   disabled={!allowed || busy}
                   onPress={() =>
                     void run([{ operation: "mcp.signIn.startById", mcpServerId: row.id }])
@@ -137,7 +138,7 @@ export function McpPanel({ controller: { state, run, busy, setError }, allowed }
               />
             )}
             <Button
-              label="Delete"
+              label={gt`Delete`}
               tone="danger"
               disabled={!allowed || busy}
               onPress={() => remove(row.id)}

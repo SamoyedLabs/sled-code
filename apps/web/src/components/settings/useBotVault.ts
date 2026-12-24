@@ -34,6 +34,7 @@ export function useBotVault(execute: VaultExecute) {
     return () => {
       alive.current = false;
       lifetime.current += 1;
+      lock.current = false;
     };
   }, []);
   const run = async (
@@ -75,8 +76,11 @@ export function useBotVault(execute: VaultExecute) {
           );
         return false;
       });
-    lock.current = false;
-    if (generation === lifetime.current) setBusy(false);
+    // A run from before a remount must not unlock the run that replaced it.
+    if (generation === lifetime.current) {
+      lock.current = false;
+      setBusy(false);
+    }
     return success;
   };
   return {

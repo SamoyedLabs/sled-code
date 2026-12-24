@@ -272,6 +272,11 @@
       box-shadow var(--openbot-duration-hover) ease;
   }
 
+  :where(.ui-input:not([data-size]), .ui-native-select:not([data-size])) {
+    min-height: var(--openbot-control-md);
+    padding-inline: var(--openbot-space-2-5, 10px);
+  }
+
   :where(.ui-input, .ui-native-select)[data-size="sm"] {
     height: var(--openbot-control-sm);
     padding-inline: var(--openbot-space-2);

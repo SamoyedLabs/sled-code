@@ -10,6 +10,8 @@ T3 Code is one product on every client. The most common defect in this repo is a
 
 A new feature, or a change to something a user does or sees, ships on every client in the same PR. A follow-up, "deferred", "later", "separate PR", "next PR in the stack" or "out of scope" is not a way to leave a client out: if the work is too large for one PR, the PR is too large, not the client optional.
 
+Android is out of scope ([Platform scope](../../AGENTS.md#platform-scope)): never ask for it, and never count its absence against a change.
+
 ## What may stay on one client
 
 Leaving a client out needs a reason in the PR's **Surfaces** section, and only these count:

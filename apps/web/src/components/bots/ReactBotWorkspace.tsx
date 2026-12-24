@@ -20,7 +20,7 @@ import { useAtomCommand } from "../../state/use-atom-command";
 import { settlePromise, squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
 import { readWorkspaceBot, retainWorkspaceBot } from "./upstream/workspaceSelection";
 import { selectWorkspaceEnvironment } from "./upstream/environment";
-import { BotDetail } from "./BotEnvironment";
+import { BotTasks } from "./BotTasks";
 const SourceCreateAgent = lazy(() =>
   import("./SourceCreateAgent").then((module) => ({ default: module.SourceCreateAgent })),
 );
@@ -68,7 +68,7 @@ import { MemoryEnvironment } from "./upstream/memory/MemoryEnvironment";
 import { dockThreadTab, closeThreadTab, moveThreadTab } from "./upstream/openbotThreadTabLayout";
 import { SourceNewThreadDraft } from "./upstream/tasks/SourceNewThreadDraft";
 import { Button } from "../ui/button";
-import { Select, SelectTrigger, SelectValue, SelectPopup, SelectItem } from "../ui/select";
+import { useSidebarMobile } from "../ui/sidebar";
 import {
   Empty,
   EmptyHeader,
@@ -99,7 +99,6 @@ function useRetainedBotNavigation() {
 
 /** React composition of the upstream sidebar + conversation + tools layout. */
 export function ReactBotWorkspace({ active }: { active: boolean }) {
-  const gt = useGT();
   const { environments } = useSettingsScope();
   const navigate = useNavigate();
   const requestedMachine = useRetainedBotNavigation().machine;
@@ -110,45 +109,17 @@ export function ReactBotWorkspace({ active }: { active: boolean }) {
   );
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      {environments.length > 1 && (
-        <div className="flex flex-wrap items-center gap-3 border-b border-border/60 px-4 py-2">
-          <span className="text-xs text-muted-foreground">
-            <T>Computer</T>
-          </span>
-          <div className="w-60 max-w-full">
-            <Select
-              value={environment?.environmentId ?? ""}
-              items={environments.map((item) => ({ value: item.environmentId, label: item.label }))}
-              onValueChange={(value) => {
-                const next = environments.find((item) => item.environmentId === value);
-                if (!next) return;
-                setSelected(next.environmentId);
-                void navigate({
-                  to: "/bots",
-                  search: { machine: next.environmentId, botPage: "chats" },
-                });
-              }}
-            >
-              <SelectTrigger aria-label={gt`Bots computer`}>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectPopup>
-                {environments.map((item) => (
-                  <SelectItem key={item.environmentId} value={item.environmentId}>
-                    {item.label}
-                  </SelectItem>
-                ))}
-              </SelectPopup>
-            </Select>
-          </div>
-        </div>
-      )}
       {environment ? (
         <EnvironmentWorkspace
           key={environment.environmentId}
           environmentId={environment.environmentId}
           label={environment.label}
           active={active}
+          computers={environments}
+          onComputer={(environmentId) => {
+            setSelected(environmentId);
+            void navigate({ to: "/bots", search: { machine: environmentId, botPage: "chats" } });
+          }}
         />
       ) : (
         <Empty size="compact">
@@ -178,10 +149,14 @@ function EnvironmentWorkspace({
   environmentId,
   label,
   active,
+  computers,
+  onComputer,
 }: {
   environmentId: EnvironmentId;
   label: string;
   active: boolean;
+  computers: readonly { environmentId: EnvironmentId; label: string }[];
+  onComputer: (id: EnvironmentId) => void;
 }) {
   const gt = useGT();
   const host = useEnvironmentQuery(openbot.status({ environmentId, input: {} }));
@@ -258,7 +233,9 @@ function EnvironmentWorkspace({
   const navigation = useRetainedBotNavigation();
   const [section, setSectionState] = useState<BotWorkspaceSection>("chats");
   const handledNavigation = useRef<string | null>(null);
+  const { setOpenMobile } = useSidebarMobile();
   const setSection = (next: BotWorkspaceSection) => {
+    setOpenMobile(false);
     if (next === "settings" || next === "host-settings") {
       void navigate({
         to: next === "settings" ? "/settings/general" : "/settings/bots",
@@ -442,20 +419,27 @@ function EnvironmentWorkspace({
       channelData: typeof channels.data,
     ) => {
       if (!enabled || !currentHost || handledNavigation.current === key) return;
-      if (navigation.botHost && navigation.botHost !== currentHost) return;
-      if (navigation.botAgent && !agentList?.some((agent) => agent.id === navigation.botAgent))
+      if (navigation.botHost && navigation.botHost !== currentHost) {
+        setThreadError(gt`This opens a bot on a computer that isn’t connected here.`);
         return;
+      }
+      if (navigation.botAgent && !agentList?.some((agent) => agent.id === navigation.botAgent)) {
+        if (agentList && !agents.isPending)
+          setThreadError(gt`That bot is no longer on this computer.`);
+        return;
+      }
       if (
         navigation.botChannel &&
         !channelList(channelData)?.some((channel) => channel.id === navigation.botChannel)
       )
         return;
       handledNavigation.current = key;
+      setThreadError(null);
       if (navigation.botCreate === "group") {
         setGroupCreation(navigation.botVisit ?? key);
         setSelectedChannel(null);
         setSection("groups");
-      } else if (navigation.botAgent && navigation.botMessage)
+      } else if (navigation.botAgent && (navigation.botMessage || navigation.botTask))
         openAgentThread(navigation.botAgent, navigation.botTask ?? null, navigation.botMessage);
       else if (navigation.botAgent) {
         openChat("bot", navigation.botAgent);
@@ -480,6 +464,8 @@ function EnvironmentWorkspace({
     <SourceProviderHost environmentId={environmentId} hostId={hostId}>
       <BotWorkspaceChrome
         label={label}
+        computers={computers}
+        onComputer={onComputer}
         environmentId={environmentId}
         hostId={hostId}
         section={section}
@@ -533,7 +519,6 @@ function EnvironmentWorkspace({
             />
           ) : undefined
         }
-
         onOpenSearch={() => openCommandPalette()}
         tasks={taskViews(tasks.data) ?? []}
         selectedTaskId={selectedTaskId}
@@ -595,7 +580,11 @@ function EnvironmentWorkspace({
         selectedChannel={selectedChannel}
         loading={agents.isPending}
         onSection={setSection}
-        onBot={(id) => (section === "flows" ? selectBot(id) : openChat("bot", id))}
+        onBot={(id) => {
+          if (section !== "flows") return openChat("bot", id);
+          setOpenMobile(false);
+          selectBot(id);
+        }}
         onGroup={(id) => openChat("group", id)}
         onView={setView}
         onRefresh={() => {
@@ -732,6 +721,10 @@ function EnvironmentWorkspace({
                       key={`${hostId}:${bot!.id}:${selectedTaskId ?? "main"}`}
                       {...scope}
                       taskId={selectedTaskId}
+                      onCloseTask={() =>
+                        selectedTaskId &&
+                        setThreadLayout(closeThreadTab(threadLayout, selectedTaskId, "open"))
+                      }
                       publishFileSelection
                       agentName={bot!.name}
                       agent={bot!}
@@ -766,6 +759,9 @@ function EnvironmentWorkspace({
                       key={`side:${threadScope}:${selectedSideThread}`}
                       {...scope}
                       taskId={selectedSideThread}
+                      onCloseTask={() =>
+                        setThreadLayout(closeThreadTab(threadLayout, selectedSideThread, "side"))
+                      }
                       agent={bot!}
                       onOpenQuotedFile={(preview) => {
                         selectThread(selectedSideThread);
@@ -781,29 +777,24 @@ function EnvironmentWorkspace({
                 )}
                 {panelVisible && view !== "Chat" && (
                   <div
-                    className={view === "Tasks" ? "flex min-h-0 flex-1 flex-col" : "ob-tools-pane"}
+                    className={
+                      view === "Tasks" ? "flex min-h-0 min-w-0 flex-1 flex-col" : "ob-tools-pane"
+                    }
                   >
-                    {view === "Tasks" && (
-                      <BotDetail
-                        key={`tasks:${bot!.id}`}
-                        {...scope}
-                        expectedHostId={hostId}
-                        workspaceView="task"
-                      />
-                    )}
+                    {view === "Tasks" && <BotTasks key={`tasks:${bot!.id}`} {...scope} />}
                     {view !== "Tasks" && (
                       <>
                         <div
                           className={cn(
                             "ob-tools-scroll ob-source-tool",
                             view === "Settings" && "side-panel-docked",
+                            (view === "Computer" || view === "Vault") && "p-4!",
                           )}
                         >
                           {view === "Memory" && (
                             <MemoryEnvironment
                               {...scope}
                               agentName={bot!.name}
-                              onBack={() => setView("Settings")}
                               onClose={() => setView("Chat")}
                             />
                           )}
@@ -814,7 +805,6 @@ function EnvironmentWorkspace({
                               {...(routineTarget?.agentId === bot!.id
                                 ? { initialRoutineId: routineTarget.id }
                                 : {})}
-                              onBack={() => setView("Settings")}
                               onClose={() => setView("Chat")}
                             />
                           )}
@@ -836,7 +826,6 @@ function EnvironmentWorkspace({
                               <FilesEnvironment
                                 {...scope}
                                 agentName={bot!.name}
-                                onBack={() => setView("Settings")}
                                 onClose={() => setView("Chat")}
                                 onOpenConversation={(conversationId) => {
                                   void openFileConversation(conversationId);
@@ -876,6 +865,7 @@ function EnvironmentWorkspace({
                               onManageProviders={openProviders}
                               onOpenMemory={() => setView("Memory")}
                               onOpenRoutines={() => setView("Routines")}
+                              onOpenMarketplace={() => setSection("marketplace")}
                               onOpenSharedTables={() => setView("Data")}
                               onOpenFiles={() => setView("Files")}
                             />
@@ -967,6 +957,7 @@ function EnvironmentWorkspace({
                 <SourceMarketplace
                   environmentId={environmentId}
                   hostId={hostId}
+                  hostName={label}
                   agents={agents.data ?? []}
                   activeAgentId={bot?.id}
                   onCompose={(agentId, text) => {
@@ -1051,7 +1042,7 @@ function EnvironmentWorkspace({
           actions={[
             {
               id: "new-agent",
-              label: gt`New agent`,
+              label: gt`New bot`,
               group: "actions",
               run: () => setSection("manage"),
             },

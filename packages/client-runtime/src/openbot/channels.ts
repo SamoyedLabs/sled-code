@@ -1,5 +1,8 @@
+import * as DateTime from "effect/DateTime";
+import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import * as Result from "effect/Result";
+import { mSource, msg } from "gt-i18n";
 import {
   OpenbotChannelMemory,
   OpenbotChannelRoutine,
@@ -20,6 +23,31 @@ const decodeConversationMessage = Schema.decodeUnknownResult(OpenbotConversation
 export function channelConversationMessage(entry: OpenbotChannelMessage) {
   const decoded = decodeConversationMessage(entry.message);
   return Result.isSuccess(decoded) ? decoded.success : null;
+}
+
+/** Whether a message follows the same sender closely enough to share their name and picture. */
+export function continuesGroupSender(
+  previous: OpenbotChannelMessage | undefined,
+  current: OpenbotChannelMessage,
+) {
+  if (
+    !previous ||
+    previous.author.id !== current.author.id ||
+    previous.author.kind !== current.author.kind
+  )
+    return false;
+  const before = DateTime.make(previous.message.createdAt);
+  const after = DateTime.make(current.message.createdAt);
+  if (Option.isNone(before) || Option.isNone(after)) return false;
+  return (
+    DateTime.toDate(before.value).toDateString() === DateTime.toDate(after.value).toDateString() &&
+    DateTime.toEpochMillis(after.value) - DateTime.toEpochMillis(before.value) <= 5 * 60_000
+  );
+}
+
+/** The computer names a member without a profile name "Team member". */
+export function groupAuthorName(name: string) {
+  return name === "Team member" ? mSource(msg("You")) : name;
 }
 
 export function channelAttentionRequests(
@@ -281,6 +309,11 @@ export function channelScheduleDraft(schedule?: ChannelSchedule): ChannelSchedul
 const decodeSchedule = Schema.decodeUnknownResult(
   OpenbotChannelRoutine.fields.trigger.fields.schedule,
 );
+/** A schedule stored as plain JSON, or null when it isn't one these clients know. */
+export function channelScheduleParse(value: unknown): ChannelSchedule | null {
+  const result = decodeSchedule(value);
+  return Result.isSuccess(result) ? result.success : null;
+}
 export function channelScheduleValue(draft: ChannelScheduleDraft): ChannelSchedule | null {
   const number = (value: string) => (value.trim() === "" ? NaN : Number(value));
   const numbers = (value: string) =>

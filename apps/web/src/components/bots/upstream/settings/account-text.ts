@@ -46,12 +46,8 @@ const messages: Record<string, string> = {
   "account.login.loadFailed": "OpenBot could not load the account service.",
   "account.login.companyTitle": m(msg("Continue in your browser")),
   "account.login.companyDescription": m(
-    msg(
-      "{email} signs in with a company account. Finish signing in on the page that opened in your browser.",
-    ),
+    msg("{email} signs in with a company account. Open the sign-in page and finish there."),
   ),
-  "account.login.companyWaiting": "Waiting for your browser…",
-  "account.login.companyOpenAgain": "Open the sign-in page again",
   "account.login.companyOpening": "Opening…",
   "account.login.companyUseAnotherEmail": "Use another email",
   "account.login.companyOpenFailed": "OpenBot couldn’t open the sign-in page. Try again.",

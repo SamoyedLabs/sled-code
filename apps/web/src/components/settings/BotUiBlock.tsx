@@ -1,3 +1,4 @@
+import { runStatusText } from "@t3tools/client-runtime/openbot/presentation";
 import {
   isSecretFormField,
   uiBlockHasPrivilegedAction,
@@ -121,7 +122,7 @@ export function BotUiBlock({
   return (
     <fieldset disabled={frozen} className="space-y-2 rounded border p-3">
       <legend>
-        {spec.title ?? gt`Choose a reply`} · {block.state.status}
+        {spec.title ?? gt`Choose a reply`} · {runStatusText(block.state.status)}
       </legend>
       {block.state.outcome && <p>{block.state.outcome}</p>}
       {spec.type === "confirm" && (

@@ -28,10 +28,10 @@ type Transfer = Awaited<ReturnType<typeof bindBotTransfer>>;
 type Recovery = NonNullable<Awaited<ReturnType<Transfer["recover"]>>>;
 type Target = BotTransferHost & { label: string };
 const titles: Record<Tab, string> = {
-  home: "Transfer",
+  home: "Move bots",
   export: "Export to a file",
   import: "Import from a file",
-  copy: "Copy to another server",
+  copy: "Copy to another computer",
 };
 
 function useCanTransfer(environmentId: EnvironmentId, hostId: string | null) {
@@ -59,13 +59,11 @@ export function BotInstanceTransfer(scope: BotTransferHost) {
   if (!available) return null;
   return (
     <>
-      <SettingsSection title={gt`Transfer`}>
-        <ListRow
-          icon="square.and.arrow.up"
-          label={gt`Transfer agents and settings`}
-          onPress={() => setOpen(true)}
-        />
-      </SettingsSection>
+      <ListRow
+        icon="square.and.arrow.up"
+        label={gt`Move bots to another computer`}
+        onPress={() => setOpen(true)}
+      />
       {open && <TransferSheet {...scope} onClose={() => setOpen(false)} />}
     </>
   );
@@ -114,7 +112,7 @@ function TransferSheet({
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
   const [includeFiles, setIncludeFiles] = useState(true);
   const [includeSettings, setIncludeSettings] = useState(false);
-  const [busy, setBusy] = useState<string | null>("Reading server…");
+  const [busy, setBusy] = useState<string | null>("Loading…");
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const active = useRef<AbortController | null>(null);
@@ -138,7 +136,7 @@ function TransferSheet({
     }
   };
   const refresh = (openPending = true) =>
-    run("Reading server…", async (signal) => {
+    run("Loading…", async (signal) => {
       const source = await bindBotTransfer(scope, signal);
       const [agents, pending] = await Promise.all([source.summary(), source.recover()]);
       signal.throwIfAborted();
@@ -335,10 +333,7 @@ function TransferSheet({
           />
         )}
         {tab === "home" && (
-          <SettingsSection
-            title={gt`Server transfer`}
-            footer="Chat history and account sign-ins stay on their original server."
-          >
+          <SettingsSection footer="Chats and account sign-ins stay on this computer.">
             <ListRow
               icon="square.and.arrow.up"
               label={titles.export}
@@ -364,7 +359,7 @@ function TransferSheet({
         {tab === "copy" && (
           <SettingsSection
             title={gt`Destination`}
-            footer="Only connected servers that support transfers are listed."
+            footer="Only connected computers that can receive bots are listed."
           >
             {candidates.map((environment) => (
               <TransferTarget
@@ -379,10 +374,10 @@ function TransferSheet({
         )}
         {(tab === "export" || tab === "copy") && summary && (
           <SettingsSection
-            title={gt`Agents`}
+            title={gt`Bots`}
             footer={
               tab === "copy"
-                ? "Copies include workspace files. Server settings stay on this server."
+                ? "Copies include workspace files. Settings stay on this computer."
                 : undefined
             }
           >
@@ -398,7 +393,7 @@ function TransferSheet({
             ))}
             {summary.agents.length === 0 && (
               <Text className="px-4 py-3">
-                <T>No agents to transfer.</T>
+                <T>No bots to move.</T>
               </Text>
             )}
           </SettingsSection>
@@ -415,7 +410,7 @@ function TransferSheet({
               />
               <SettingsSwitchRow
                 icon="gearshape"
-                label={gt`Server settings`}
+                label={gt`Shared settings`}
                 value={includeSettings}
                 disabled={!editable}
                 onValueChange={setIncludeSettings}
@@ -430,7 +425,7 @@ function TransferSheet({
         )}
         {tab === "copy" && (
           <Button
-            label={gt`Copy selected agents`}
+            label={gt`Copy selected bots`}
             disabled={!editable || !selected.size || !destination}
             onPress={() => void copy()}
           />
@@ -442,7 +437,7 @@ function TransferSheet({
             )}
             {review && (
               <>
-                <SettingsSection title={gt`Review agents`}>
+                <SettingsSection title={gt`Choose what to import`}>
                   {review.agents.map((agent) => (
                     <SettingsSwitchRow
                       key={agent.key}
@@ -456,7 +451,7 @@ function TransferSheet({
                   {review.hasSettings && (
                     <SettingsSwitchRow
                       icon="gearshape"
-                      label={gt`Import server settings`}
+                      label={gt`Import shared settings`}
                       value={includeSettings}
                       disabled={!editable}
                       onValueChange={setIncludeSettings}
@@ -478,7 +473,7 @@ function TransferSheet({
                 <View className="gap-2 px-4 py-3">
                   <Text>
                     <T>
-                      <Var>{receipt.result.agents.length}</Var> agents imported
+                      <Var>{receipt.result.agents.length}</Var> bots imported
                     </T>
                   </Text>
                   {receipt.result.skipped.map((item) => (

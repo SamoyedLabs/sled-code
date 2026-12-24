@@ -23,7 +23,7 @@ it("keeps actual tool commands hidden until the user inspects a span", async () 
   await expect.element(page.getByText("Bot turn", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Show step: date -u" }).click();
   await expect.element(screen.getByText('"command": "date -u"', { exact: false })).toBeVisible();
-  await screen.getByRole("button", { name: "Collapse agent steps" }).click();
+  await screen.getByRole("button", { name: "Collapse bot steps" }).click();
   expect(screen.container.querySelector("pre")).toBeNull();
 });
 it("does not present unsupported trace data as real work", async () => {

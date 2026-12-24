@@ -1,5 +1,9 @@
 import { expect, it } from "vite-plus/test";
-import { accountCallbackQuery, normalizeAccountCode, normalizeAccountEmail } from "./account-model";
+import {
+  accountCallbackQuery,
+  normalizeAccountCode,
+  normalizeAccountEmail,
+} from "./hostAccount.ts";
 it("retains source email and eight-character code validation", () => {
   expect(normalizeAccountEmail(" User@Example.com ")).toBe("user@example.com");
   expect(normalizeAccountEmail("user@localhost")).toBeNull();

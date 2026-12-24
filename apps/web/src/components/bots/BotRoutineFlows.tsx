@@ -1,3 +1,4 @@
+import { runStatusText } from "@t3tools/client-runtime/openbot/presentation";
 /* oxlint-disable shadcn/no-unknown-classes -- Pinned DiagramView selectors come from the imported diagram stylesheet. */
 import { useState } from "react";
 import type {
@@ -42,7 +43,7 @@ export function BotRoutineFlows(props: Props) {
       />
     ) : (
       <div className="diagram-view diagram-flows-notice">
-        <T>Choose an agent in the sidebar to view its routines.</T>
+        <T>Choose a bot in the sidebar to view its routines.</T>
       </div>
     );
   return (
@@ -265,7 +266,12 @@ function FlowPanel({
               <RoutineText>
                 <T>
                   Upcoming:{" "}
-                  <Var>{flow.upcomingRuns.slice(0, 5).join(", ") || gt`None scheduled`}</Var>
+                  <Var>
+                    {flow.upcomingRuns
+                      .slice(0, 5)
+                      .map((at) => new Date(at).toLocaleString())
+                      .join(", ") || gt`None scheduled`}
+                  </Var>
                 </T>
               </RoutineText>
               {flow.recentRuns.length === 0 && (
@@ -276,7 +282,7 @@ function FlowPanel({
               {flow.recentRuns.map((run) => (
                 <RoutineGroup key={run.id}>
                   <RoutineText>
-                    {run.status} · {run.scheduledFor}
+                    {runStatusText(run.status)} · {new Date(run.scheduledFor).toLocaleString()}
                   </RoutineText>
                   {run.error && <RoutineText alert>{run.error}</RoutineText>}
                 </RoutineGroup>
@@ -284,7 +290,7 @@ function FlowPanel({
               {flow.steps.map((step) => (
                 <RoutineGroup key={step.id}>
                   <RoutineText>
-                    {agentName(step.agentId)} · {step.status}
+                    {agentName(step.agentId)} · {runStatusText(step.status)}
                   </RoutineText>
                   <RoutineText>
                     <T>

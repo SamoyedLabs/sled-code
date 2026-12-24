@@ -1,10 +1,10 @@
 import type { EnvironmentId } from "@t3tools/contracts";
 import { MessagingOrchestrators } from "./BotMessagingOrchestrators";
-import { View } from "react-native";
+import { AppState, View } from "react-native";
 import { Button } from "../../components/ui/Button";
 import { AppText as Text } from "../../components/ui/AppText";
 import type { BotConnectionPanelProps as PanelProps } from "./useBotConnections";
-import { useState } from "react";
+import { useEffect, useEffectEvent, useState } from "react";
 import { Linking } from "react-native";
 import { openAuthSessionAsync } from "expo-web-browser";
 import {
@@ -14,6 +14,7 @@ import {
 } from "@t3tools/client-runtime/openbot/presentation";
 import { AppTextInput } from "../../components/ui/AppText";
 import { confirm, Picker } from "./BotConnectionControls";
+import { useLoadOnOpen } from "./BotSheetRow";
 import { T, Var, useGT } from "gt-react-native";
 
 export function MessagingPanel({
@@ -23,27 +24,62 @@ export function MessagingPanel({
   hostId,
 }: PanelProps & { environmentId: EnvironmentId; hostId: string }) {
   const gt = useGT();
-  const { state, run, busy, setError } = controller;
+  const { state, run, busy, setError, clearPage } = controller;
   const [platform, setPlatform] = useState<BotMessagingPlatform>("slack");
   const [callback, setCallback] = useState("");
   const [authorizing, setAuthorizing] = useState(false);
   const page = state.page?.platform === platform ? state.page : null;
   const rows = state.messaging[platform]?.connections;
+  const load = (target: BotMessagingPlatform) =>
+    void run([{ operation: "connector.messaging.overview", platform: target }]);
+  useLoadOnOpen(allowed, () => load(platform));
   const complete = async (value: string) => {
     if (!page?.nonce || platform === "telegram") return;
     const request = botMessagingGrant(platform, value, page.nonce);
-    setCallback("");
     if (!request) {
-      setError(gt`The return link must match this platform and pending connection.`);
+      setError(
+        gt`That isn’t the link for this connection. Copy the one that starts with openbot:// and try again.`,
+      );
       return;
     }
+    setCallback("");
     await run([request, { operation: "connector.messaging.overview", platform }]);
+  };
+  const returned = useEffectEvent(() => load(platform));
+  const waitingForTelegram = page?.platform === "telegram";
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Telegram finishes in its own app, so the result is read when the person comes back.
+  useEffect(() => {
+    if (!waitingForTelegram) return;
+    const subscription = AppState.addEventListener("change", (next) => {
+      if (next === "active") returned();
+    });
+    return () => subscription.remove();
+  }, [waitingForTelegram]);
+  const name = platform === "slack" ? "Slack" : platform === "discord" ? "Discord" : "Telegram";
+  const stateLabel = (value: string) => {
+    switch (value) {
+      case "connected":
+        return gt`Connected`;
+      case "reconnecting":
+        return gt`Reconnecting…`;
+      case "paused":
+        return gt`Paused`;
+      case "invalid_token":
+      case "removed":
+      case "not_linked":
+        return gt`No longer linked. Connect it again.`;
+      case "relay_unavailable":
+      case "rate_limited":
+        return gt`Can’t reach ${{ name }} right now. It keeps trying.`;
+      default:
+        return gt`Not working. Try Reconnect.`;
+    }
   };
   const openPage = async () => {
     const url = botConnectionUrl(page?.url ?? null);
     if (!url) return;
     if (platform === "telegram") {
-      await Linking.openURL(url).catch(() => setError(gt`Could not open Telegram.`));
+      await Linking.openURL(url).catch(() => setError(gt`Couldn’t open ${{ name }}. Try again.`));
       return;
     }
     if (!page?.nonce || authorizing) return;
@@ -53,17 +89,14 @@ export function MessagingPanel({
       platform === "slack" ? "openbot://slack-workspace" : "openbot://discord-guild",
     ).catch(() => null);
     if (result?.type === "success") await complete(result.url);
-    if (result === null)
-      setError(
-        gt`Could not open the connection page. Use its return link below to complete sign-in.`,
-      );
+    if (result === null) setError(gt`Couldn’t open ${{ name }}. Try again.`);
     setAuthorizing(false);
   };
   const disabled = !allowed || busy || authorizing;
   return (
     <View className="gap-3">
       <Picker
-        label={gt`Messaging platform`}
+        label={gt`App`}
         value={platform}
         options={[
           { id: "slack", name: "Slack" },
@@ -75,46 +108,69 @@ export function MessagingPanel({
           if (value === "slack" || value === "discord" || value === "telegram") {
             setPlatform(value);
             setCallback("");
+            if (!state.messaging[value]) load(value);
           }
         }}
       />
-      <View className="flex-row flex-wrap gap-2">
-        <Button
-          label={gt`Load connections`}
-          disabled={disabled}
-          onPress={() => void run([{ operation: "connector.messaging.overview", platform }])}
-        />
-        <Button
-          label={platform === "telegram" ? gt`Connect group chat` : gt`Connect workspace`}
-          disabled={disabled}
-          onPress={() =>
-            void run([{ operation: "connector.messaging.connect", platform, place: "group" }])
-          }
-        />
-        {platform === "telegram" && (
+      {!page && (
+        <View className="flex-row flex-wrap gap-2">
+          {!rows && !busy && (
+            <Button
+              label={gt`Try again`}
+              tone="secondary"
+              disabled={disabled}
+              onPress={() => load(platform)}
+            />
+          )}
           <Button
-            label={gt`Connect direct chat`}
+            label={
+              platform === "telegram"
+                ? gt`Add to group`
+                : platform === "discord"
+                  ? gt`Connect server`
+                  : gt`Connect workspace`
+            }
             disabled={disabled}
             onPress={() =>
-              void run([{ operation: "connector.messaging.connect", platform, place: "direct" }])
+              void run([{ operation: "connector.messaging.connect", platform, place: "group" }])
             }
           />
-        )}
-      </View>
+          {platform === "telegram" && (
+            <Button
+              label={gt`Open direct chat`}
+              disabled={disabled}
+              onPress={() =>
+                void run([{ operation: "connector.messaging.connect", platform, place: "direct" }])
+              }
+            />
+          )}
+        </View>
+      )}
       {page && (
         <View className="gap-2">
-          <Button
-            label={authorizing ? gt`Waiting for sign-in…` : gt`Open connection page`}
-            disabled={disabled || !page.url}
-            onPress={() => void openPage()}
-          />
+          <View className="flex-row flex-wrap gap-2">
+            <Button
+              label={authorizing ? gt`Waiting for sign-in…` : gt`Open ${{ name }}`}
+              tone="primary"
+              disabled={disabled || !page.url}
+              onPress={() => void openPage()}
+            />
+            <Button
+              label={gt`Cancel`}
+              disabled={busy || authorizing}
+              onPress={() => {
+                setCallback("");
+                clearPage();
+              }}
+            />
+          </View>
           {page.nonce && platform !== "telegram" && (
             <>
-              <Text>
-                <T>Return link from the connection page</T>
+              <Text textRole="footnote" className="text-foreground-muted">
+                <T>If this doesn’t continue, paste the link that starts with openbot://</T>
               </Text>
               <AppTextInput
-                accessibilityLabel={gt`Connection return link`}
+                accessibilityLabel={gt`Link that starts with openbot://`}
                 secureTextEntry
                 autoCapitalize="none"
                 autoCorrect={false}
@@ -122,40 +178,26 @@ export function MessagingPanel({
                 editable={!busy && !authorizing && allowed}
                 onChangeText={setCallback}
               />
-              <Button
-                label={gt`Complete connection`}
-                disabled={disabled || !callback.trim()}
-                onPress={() => void complete(callback)}
-              />
-              <Text textRole="footnote" className="text-foreground-muted">
-                <T>
-                  If the browser cannot hand the result back to Sled, paste its return link. The
-                  sealed grant clears after submission.
-                </T>
-              </Text>
+              {callback.trim() !== "" && (
+                <Button
+                  label={gt`Finish connecting`}
+                  disabled={disabled}
+                  onPress={() => void complete(callback)}
+                />
+              )}
             </>
           )}
         </View>
       )}
-      {rows && (
-        <MessagingOrchestrators
-          controller={controller}
-          allowed={allowed}
-          environmentId={environmentId}
-          hostId={hostId}
-          platform={platform}
-        />
-      )}
-      {rows?.length === 0 && (
+      {rows?.length === 0 && !page && (
         <Text className="text-foreground-muted">
-          <T>No connections for this platform.</T>
+          <T>Nothing connected yet.</T>
         </Text>
       )}
       {rows?.map((row) => (
         <View key={row.workspaceId} className="gap-2 border-t border-border pt-3">
-          <Text className="font-t3-medium">
-            {row.workspaceName} · {row.state}
-          </Text>
+          <Text className="font-t3-medium">{row.workspaceName}</Text>
+          <Text className="text-foreground-muted">{stateLabel(row.state)}</Text>
           {row.missingScopes.length > 0 && (
             <Text className="text-foreground-muted">
               <T>
@@ -165,7 +207,7 @@ export function MessagingPanel({
           )}
           <View className="flex-row flex-wrap gap-2">
             <Button
-              label={row.enabled ? gt`Disable` : gt`Enable`}
+              label={row.enabled ? gt`Pause` : gt`Resume`}
               disabled={disabled}
               onPress={() =>
                 void run([
@@ -179,26 +221,28 @@ export function MessagingPanel({
                 ])
               }
             />
-            <Button
-              label={gt`Reconnect`}
-              disabled={disabled}
-              onPress={() =>
-                void run([
-                  {
-                    operation: "connector.messaging.reconnect",
-                    platform,
-                    workspaceId: row.workspaceId,
-                  },
-                ])
-              }
-            />
+            {row.state !== "connected" && row.state !== "paused" && (
+              <Button
+                label={gt`Reconnect`}
+                disabled={disabled}
+                onPress={() =>
+                  void run([
+                    {
+                      operation: "connector.messaging.reconnect",
+                      platform,
+                      workspaceId: row.workspaceId,
+                    },
+                  ])
+                }
+              />
+            )}
             <Button
               label={gt`Disconnect`}
               tone="danger"
               disabled={disabled}
               onPress={() =>
                 confirm(
-                  gt`Disconnect this workspace or chat from the host? If no other linked place uses its orchestrator, Openbot also deletes that bot. Active work may need to finish first.`,
+                  gt`Disconnect this workspace or chat? If nothing else uses the bot that answers there, that bot is deleted too. Work in progress may need to finish first.`,
                   () =>
                     void run([
                       {
@@ -214,6 +258,15 @@ export function MessagingPanel({
           </View>
         </View>
       ))}
+      {rows && rows.length > 0 && (
+        <MessagingOrchestrators
+          controller={controller}
+          allowed={allowed}
+          environmentId={environmentId}
+          hostId={hostId}
+          platform={platform}
+        />
+      )}
     </View>
   );
 }

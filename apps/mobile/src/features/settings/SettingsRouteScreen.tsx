@@ -259,7 +259,7 @@ function useSettingsIndexSections(): SettingsListSection[] {
     target: SettingsPageTarget,
     icon: SettingsListRow["icon"],
     label: string,
-    extra?: Pick<SettingsListRow, "disabled" | "value">,
+    extra?: Pick<SettingsListRow, "disabled" | "searchOnly" | "value">,
   ): SettingsListRow => ({ id: target, icon, label, target, ...extra });
   const serverPage = (target: SettingsPageTarget, icon: SettingsListRow["icon"], label: string) =>
     page(target, icon, label, { disabled: noServerTargets });
@@ -289,12 +289,15 @@ function useSettingsIndexSections(): SettingsListSection[] {
         serverPage("SettingsProviderAccounts", "person.crop.circle", gt`Providers`),
         serverPage("SettingsThreads", "text.bubble", gt`Threads`),
         page("SettingsBots", "bubble.left.and.bubble.right", gt`Bots`),
+        // These open from the Bots page.
         ...(Platform.OS === "ios"
           ? [
-              page("SettingsBotConversations", "text.bubble", gt`Bot conversations`),
-              page("SettingsBotVoice", "headphones", gt`Bot voice`),
-              page("SettingsBotMotion", "paintbrush", gt`Bot animations`),
-              page("SettingsBotHaptics", "bell.badge", gt`Bot haptics`),
+              page("SettingsBotConversations", "text.bubble", gt`Bot conversations`, {
+                searchOnly: true,
+              }),
+              page("SettingsBotVoice", "headphones", gt`Bot voice`, { searchOnly: true }),
+              page("SettingsBotMotion", "paintbrush", gt`Bot animations`, { searchOnly: true }),
+              page("SettingsBotHaptics", "bell.badge", gt`Bot haptics`, { searchOnly: true }),
             ]
           : []),
         page("SettingsScheduledTasks", "clock", gt`Scheduled tasks`),

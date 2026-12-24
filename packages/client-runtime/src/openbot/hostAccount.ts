@@ -1,3 +1,4 @@
+import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
 const issue = Schema.Struct({
   code: Schema.String,
@@ -31,7 +32,7 @@ const state = Schema.Union([
   }),
   Schema.Struct({ status: Schema.Literal("error"), issue }),
 ]);
-export const decodeHostAccount = Schema.decodeUnknownSync(
+export const decodeHostAccount = Schema.decodeUnknownResult(
   Schema.Struct({
     state,
     flow: Schema.NullOr(
@@ -46,7 +47,7 @@ export const decodeHostAccount = Schema.decodeUnknownSync(
     ),
   }),
 );
-export type HostAccountView = ReturnType<typeof decodeHostAccount>;
+export type HostAccountView = Result.Result.Success<ReturnType<typeof decodeHostAccount>>;
 export type HostAccountState = HostAccountView["state"];
 export const ONE_TIME_CODE_ALPHABET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
 export function normalizeAccountCode(value: string) {

@@ -12,8 +12,8 @@ export interface AgentFilesViewProps extends Omit<FileListProps, "label" | "onPr
   agentName: string;
   breakdown: readonly StorageBreakdown[];
   conversations: readonly ConversationStorageRow[];
-  onBack: () => void;
-  onClose: () => void;
+  onBack?: (() => void) | undefined;
+  onClose?: (() => void) | undefined;
   onOpenWorkspace?: (() => void) | undefined;
   onOpenConversation: (conversationId: string) => void;
   onPreviewFile: FileListProps["onPreview"];

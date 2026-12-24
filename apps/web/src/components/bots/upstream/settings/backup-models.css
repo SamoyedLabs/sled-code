@@ -30,7 +30,6 @@
 
   .backup-models-intro {
     margin: 0;
-    padding-inline: var(--openbot-space-1);
   }
 
   .backup-models-empty {

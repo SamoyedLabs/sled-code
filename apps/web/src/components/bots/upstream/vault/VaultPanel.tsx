@@ -205,36 +205,36 @@ export function VaultPanel(props: VaultPanelProps) {
             )
           }
         >
-          <div className="vault-toolbar">
-            <OpenbotSlidingTabs
-              value={filter}
-              onChange={setFilter}
-              label={t("vault.filter.label")}
-              items={filters.map((item) => ({
-                value: item.value,
-                label: (
-                  <>
-                    {t(item.label)}{" "}
-                    <span className="vault-count">
-                      {
-                        props.state.items.filter(
-                          (row) => item.value === "all" || row.kind === item.value,
-                        ).length
-                      }
-                    </span>
-                  </>
-                ),
-              }))}
-            />
-            {props.state.items.length > 0 && (
+          {props.state.items.length > 0 && (
+            <div className="vault-toolbar">
+              <OpenbotSlidingTabs
+                value={filter}
+                onChange={setFilter}
+                label={t("vault.filter.label")}
+                items={filters.map((item) => ({
+                  value: item.value,
+                  label: (
+                    <>
+                      {t(item.label)}{" "}
+                      <span className="vault-count">
+                        {
+                          props.state.items.filter(
+                            (row) => item.value === "all" || row.kind === item.value,
+                          ).length
+                        }
+                      </span>
+                    </>
+                  ),
+                }))}
+              />
               <SettingsSearch
                 type="search"
                 label={t("vault.search")}
                 value={query}
                 onChange={setQuery}
               />
-            )}
-          </div>
+            </div>
+          )}
           {(notice || props.notice) && (
             <p className="ui-text" data-variant="caption" data-tone="muted" role="status">
               {notice || props.notice}

@@ -2,16 +2,16 @@
 import { m } from "../../../../i18n/messages";
 import { msg } from "gt-react";
 const messages: Record<string, string> = {
-  "agent.setup.nameFallback": "New agent",
-  "agent.setup.titleAdditional": "Create a new agent",
-  "agent.setup.titleFirst": "Create your first agent",
-  "agent.setup.color": "Agent color",
-  "agent.setup.colorAutomatic": "Automatic agent color",
-  "agent.setup.colorOption": "{color} agent color",
-  "agent.setup.face": "Agent face",
-  "agent.setup.faceOption": "Agent face {number}",
+  "agent.setup.nameFallback": "New bot",
+  "agent.setup.titleAdditional": "Create a new bot",
+  "agent.setup.titleFirst": "Create your first bot",
+  "agent.setup.color": "Bot color",
+  "agent.setup.colorAutomatic": "Automatic bot color",
+  "agent.setup.colorOption": "{color} bot color",
+  "agent.setup.face": "Bot face",
+  "agent.setup.faceOption": "Bot face {number}",
   "agent.setup.name": "Name",
-  "agent.setup.purpose": "What should this agent help with?",
+  "agent.setup.purpose": "What should this bot help with?",
   "agent.setup.purposePlaceholder": m(
     msg("Plan trips, compare options, or help with everyday work."),
   ),
@@ -20,9 +20,9 @@ const messages: Record<string, string> = {
   "agent.instructions.length": "{length} / {limit}",
   "agent.instructions.tooLong":
     "Shorten the instructions to {limit} characters. Longer instructions are not saved.",
-  "agent.setup.model": "Agent model",
-  "agent.setup.creating": "Creating agent\u2026",
-  "agent.setup.create": "Create agent",
+  "agent.setup.model": "Bot model",
+  "agent.setup.creating": "Creating bot\u2026",
+  "agent.setup.create": "Create bot",
   "agent.setup.suggestions": "Suggestions",
   "agent.setup.suggestion.label": "{name}. {description}",
   "agent.setup.suggestion.inboxHelper.name": "Inbox Helper",

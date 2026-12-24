@@ -106,7 +106,7 @@ it("inspects shared Telegram and per-workspace orchestrators without crossing pl
       { operation: "connector.messaging.orchestrator", platform: "slack", workspaceId: "one" },
       { agentId: "shared", sectionId: null, apiKey: "private-value" },
     )?.notice,
-  ).toBe("Orchestrator ready: shared.");
+  ).toBe("A bot is ready to answer.");
   expect(
     botConnectionResult(
       EMPTY_BOT_CONNECTIONS,

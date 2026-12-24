@@ -51,7 +51,7 @@ export function SidebarDeleteDialog({
                   </AlertDialog.Title>
                   <AlertDialog.Description className="ui-confirm-dialog-description">
                     <T>
-                      The chats and folders in this folder move up one level. No agent or channel is
+                      The chats and folders in this folder move up one level. No bot or channel is
                       deleted.
                     </T>
                   </AlertDialog.Description>

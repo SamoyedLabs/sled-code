@@ -5,7 +5,10 @@ import { botNotificationDeepLink } from "@t3tools/shared/agentAwareness";
 import type { StaticScreenProps } from "@react-navigation/native";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
-import { BotChatWorkspace, BotDetail } from "./BotsRouteScreen";
+import { BotDetail, BotRoutinesPanel, BotThreadsPanel } from "./BotDetail";
+import { BotRoutineNotification } from "./BotRoutineNotification";
+import { BotChatWorkspace } from "./BotsRouteScreen";
+import { BotAgentThreadRoute } from "./BotThreadsRoute";
 import { BotChannels } from "../settings/BotChannels";
 import { SettingsScreen } from "../settings/components/SettingsScreen";
 import { ScreenScrollView } from "../../components/ui/ScreenScrollView";
@@ -96,15 +99,47 @@ function Destination({ target }: { target: OpenbotNotificationTarget }) {
         }}
       />
     );
+  const scope = {
+    environmentId: target.environmentId,
+    hostId: target.hostId,
+    agentId: target.agentId,
+  };
+  if (Platform.OS === "ios" && target.taskId !== undefined)
+    return (
+      <BotAgentThreadRoute
+        route={{
+          params: {
+            ...scope,
+            name: agent.name,
+            taskId: target.taskId,
+            ...(agent.avatarSeed ? { avatarSeed: agent.avatarSeed } : {}),
+            avatarHue: agent.avatarHue ?? null,
+          },
+        }}
+      />
+    );
+  if (target.taskId === undefined && target.routineId === undefined)
+    return <BotDetail {...scope} name={agent.name} />;
   return (
-    <BotDetail
-      environmentId={target.environmentId}
-      hostId={target.hostId}
-      agentId={target.agentId}
-      name={agent.name}
-      {...(target.taskId === undefined ? {} : { initialTaskId: target.taskId })}
-      {...(target.routineId === undefined ? {} : { initialRoutineId: target.routineId })}
-      {...(target.routineRunId === undefined ? {} : { initialRoutineRunId: target.routineRunId })}
-    />
+    <SettingsScreen title={agent.name}>
+      <ScreenScrollView
+        keyboardShouldPersistTaps="handled"
+        contentInsetAdjustmentBehavior="automatic"
+        contentContainerClassName="gap-5 px-5 py-4"
+      >
+        {target.routineId === undefined ? (
+          <BotThreadsPanel {...scope} initialTaskId={target.taskId!} />
+        ) : (
+          <>
+            <BotRoutineNotification
+              {...scope}
+              routineId={target.routineId}
+              {...(target.routineRunId === undefined ? {} : { runId: target.routineRunId })}
+            />
+            <BotRoutinesPanel {...scope} />
+          </>
+        )}
+      </ScreenScrollView>
+    </SettingsScreen>
   );
 }

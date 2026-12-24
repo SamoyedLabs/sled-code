@@ -10,7 +10,7 @@ const messages: Record<string, string | { one: string; other: string }> = {
   "routine.kind.custom": "Custom",
 
   "routine.feed.calendarName": "OpenBot routines",
-  "routine.feed.eventAgent": "Agent: {name}",
+  "routine.feed.eventAgent": "Bot: {name}",
   "routine.feed.eventChannel": "Channel: {name}",
   "routine.feed.eventTimezone": "Time zone: {timezone}",
   "routine.clock.am": "AM",
@@ -160,7 +160,7 @@ const messages: Record<string, string | { one: string; other: string }> = {
   "routine.card.open": "Open routine {name}",
   "routine.card.webhookCreated": "Created webhook routine",
   "routine.card.webhookSecretNote":
-    "To get the signing secret, regenerate it. The agent does not get the secret.",
+    "To get the signing secret, regenerate it. The bot does not get the secret.",
   "routine.card.webhookUpdated": "Updated webhook routine",
   "routine.card.webhookChanged": "Changes not saved",
   "routine.card.webhookSaveFailed": "Could not save the events.",
@@ -215,7 +215,7 @@ const messages: Record<string, string | { one: string; other: string }> = {
   "routine.calendar.emptyLead": "Set it once.",
   "routine.calendar.emptyTitle": m(msg("Wake up to it {done}.")),
   "routine.calendar.emptyDone": "done",
-  "routine.calendar.emptySchedule": "Your agents keep their own schedule.",
+  "routine.calendar.emptySchedule": "Your bots keep their own schedule.",
   "routine.calendar.emptyNote": "Each run leaves a note.",
   "routine.calendar.sample.morningBrief": "Morning brief",
   "routine.calendar.sample.paperDigest": "Paper digest",
@@ -358,10 +358,10 @@ const messages: Record<string, string | { one: string; other: string }> = {
   "routine.webhook.pointerInvalid": 'Start the pointer with "/", for example /order/status.',
 
   "routine.settings.instruction": "Instruction",
-  "routine.settings.instructionPlaceholderAgent": "Describe what this agent should do.",
+  "routine.settings.instructionPlaceholderAgent": "Describe what this bot should do.",
   "routine.settings.instructionPlaceholderChannel": "Describe what this channel should do.",
   "routine.settings.instructionNoUpdateHint": m(
-    msg("To stay silent when there is nothing to report, ask the agent to answer [[no-update]]."),
+    msg("To stay silent when there is nothing to report, ask the bot to answer [[no-update]]."),
   ),
   "routine.settings.limitPolicy": "If the account is at its limit",
   "routine.settings.limitPolicy.wait": "Wait and run after the reset",

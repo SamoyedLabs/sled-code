@@ -1,50 +1,59 @@
-import { useState } from "react";
-import { View } from "react-native";
+import { useEffect, useEffectEvent, useState } from "react";
+import { AppState, View } from "react-native";
 import { Button } from "../../components/ui/Button";
 import { AppText as Text } from "../../components/ui/AppText";
 import type { BotConnectionPanelProps as PanelProps } from "./useBotConnections";
 import { confirm, ExternalLink } from "./BotConnectionControls";
+import { useLoadOnOpen } from "./BotSheetRow";
 import { T, Var, useGT } from "gt-react-native";
 
 export function GitHubPanel({ controller: { state, run, busy, setError }, allowed }: PanelProps) {
   const gt = useGT();
   const [visible, setVisible] = useState(40);
   const status = state.github;
+  const load = () => void run([{ operation: "connector.github.status" }]);
+  useLoadOnOpen(allowed, load);
+  const waiting = status?.state === "pending";
+  const check = useEffectEvent(load);
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- GitHub sign-in finishes in the browser; reread it when the person returns.
+  useEffect(() => {
+    if (!waiting) return;
+    const subscription = AppState.addEventListener("change", (state) => {
+      if (state === "active") check();
+    });
+    return () => subscription.remove();
+  }, [waiting]);
   const failed = () => setError(gt`Could not open the connection page.`);
   return (
     <View className="gap-3">
       <Text className="text-foreground-muted">
-        <T>The GitHub connection is shared by bots on this host.</T>
+        <T>All bots on this computer share one GitHub connection.</T>
       </Text>
-      <Button
-        label={gt`Check GitHub connection`}
-        disabled={!allowed || busy}
-        onPress={() => void run([{ operation: "connector.github.status" }])}
-      />
+      {!status && !busy && (
+        <Button label={gt`Try again`} tone="secondary" disabled={!allowed} onPress={load} />
+      )}
       {status && (
         <>
           <Text>
-            {status.state}
-            {status.login ? ` · ${status.login}` : ""}
+            {status.state === "connected"
+              ? status.login
+                ? gt`Connected as ${{ login: status.login }}`
+                : gt`Connected`
+              : status.state === "pending"
+                ? gt`Waiting for you to sign in`
+                : gt`Not connected`}
           </Text>
           {!status.available ? (
             <Text className="text-foreground-muted">
-              <T>This host has no GitHub App configured.</T>
+              <T>GitHub isn’t set up on this computer’s bot engine.</T>
             </Text>
           ) : (
             <View className="flex-row flex-wrap gap-2">
-              {status.state !== "connected" && (
+              {status.state !== "connected" && !waiting && (
                 <Button
                   label={gt`Connect GitHub`}
-                  disabled={!allowed || busy || status.state === "pending"}
-                  onPress={() => void run([{ operation: "connector.github.connect" }])}
-                />
-              )}
-              {status.state === "pending" && (
-                <Button
-                  label={gt`Cancel sign-in`}
                   disabled={!allowed || busy}
-                  onPress={() => void run([{ operation: "connector.github.cancel" }])}
+                  onPress={() => void run([{ operation: "connector.github.connect" }])}
                 />
               )}
               {status.state === "connected" && (
@@ -60,7 +69,7 @@ export function GitHubPanel({ controller: { state, run, busy, setError }, allowe
                     disabled={!allowed || busy}
                     onPress={() =>
                       confirm(
-                        gt`Disconnect GitHub from every bot on this host?`,
+                        gt`Disconnect GitHub from every bot on this computer?`,
                         () => void run([{ operation: "connector.github.disconnect" }]),
                       )
                     }
@@ -70,30 +79,58 @@ export function GitHubPanel({ controller: { state, run, busy, setError }, allowe
             </View>
           )}
           {status.userCode && (
-            <Text selectable>
-              <T>
-                Enter code <Var>{status.userCode}</Var> on GitHub, then check the connection again.
-              </T>
-            </Text>
+            <>
+              <Text className="text-foreground-muted">
+                <T>Open GitHub and type this code, then come back here.</T>
+              </Text>
+              <Text
+                selectable
+                accessibilityLabel={status.userCode}
+                className="text-center font-t3-bold text-3xl tracking-widest"
+              >
+                {status.userCode}
+              </Text>
+            </>
           )}
           <ExternalLink
             disabled={!allowed || busy}
             address={status.verificationUri}
-            label={gt`Open GitHub sign-in`}
+            label={gt`Open GitHub`}
+            primary
             onFailure={failed}
           />
-          <ExternalLink
-            disabled={!allowed || busy}
-            address={status.installUrl}
-            label={gt`Manage repository access`}
-            onFailure={failed}
-          />
-          <ExternalLink
-            disabled={!allowed || busy}
-            address={status.revokeUrl}
-            label={gt`Manage GitHub authorization`}
-            onFailure={failed}
-          />
+          {waiting && (
+            <View className="flex-row flex-wrap gap-2">
+              <Button
+                label={gt`Check again`}
+                tone="secondary"
+                disabled={!allowed || busy}
+                onPress={load}
+              />
+              <Button
+                label={gt`Cancel sign-in`}
+                tone="secondary"
+                disabled={!allowed || busy}
+                onPress={() => void run([{ operation: "connector.github.cancel" }])}
+              />
+            </View>
+          )}
+          {status.state === "connected" && (
+            <>
+              <ExternalLink
+                disabled={!allowed || busy}
+                address={status.installUrl}
+                label={gt`Manage repository access`}
+                onFailure={failed}
+              />
+              <ExternalLink
+                disabled={!allowed || busy}
+                address={status.revokeUrl}
+                label={gt`Manage GitHub authorization`}
+                onFailure={failed}
+              />
+            </>
+          )}
           {status.error && (
             <Text accessibilityRole="alert" className="text-danger">
               <T>GitHub sign-in failed. Reconnect to try again.</T>

@@ -79,7 +79,7 @@ type Item = {
 };
 const labels = {
   all: "All",
-  agents: "Agents",
+  agents: "Bots",
   channels: "Channels",
   messages: "Messages",
   files: "Files",

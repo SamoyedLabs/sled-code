@@ -9,7 +9,7 @@ import {
   SettingsLinkRow,
 } from "../settings/SettingsPanel";
 import { SourceButton } from "../settings/SettingsParts";
-import { SourceSwitch } from "../provider/SourceSwitch";
+import { SourceSwitch } from "../settings/SourceSwitch";
 import { t } from "../data/source-text";
 import { AgentMemoriesEmpty } from "./AgentMemoriesEmpty";
 import { memoryMatches, splitMemory, type MemoryEntry } from "./memory-model";
@@ -26,8 +26,8 @@ export interface AgentMemoriesViewProps {
   savingId: string | null;
   canEdit?: boolean;
   canSetInclusion?: boolean;
-  onBack: () => void;
-  onClose: () => void;
+  onBack?: (() => void) | undefined;
+  onClose?: (() => void) | undefined;
   onCreate: (text: string) => Promise<boolean>;
   onUpdate: (memory: MemoryEntry, text: string) => Promise<boolean>;
   onDelete: (memory: MemoryEntry) => void;
@@ -69,7 +69,7 @@ export function AgentMemoriesView(props: AgentMemoriesViewProps) {
   const back = () => {
     if (!current || openId === null) {
       setOpenId(null);
-      props.onBack();
+      props.onBack?.();
       return;
     }
     const id = openId;
@@ -81,7 +81,8 @@ export function AgentMemoriesView(props: AgentMemoriesViewProps) {
     <div className="agent-memories-view">
       <SettingsPanelHeader
         title={current ? (split?.body ? split.title : t("memory.single")) : t("memory.title")}
-        onBack={back}
+        onBack={current ? back : props.onBack}
+        parent={current ? t("memory.title") : undefined}
         backLabel={t(current ? "memory.backToList" : "memory.backToSettings")}
         onClose={props.onClose}
         closeLabel={t("memory.closePane")}

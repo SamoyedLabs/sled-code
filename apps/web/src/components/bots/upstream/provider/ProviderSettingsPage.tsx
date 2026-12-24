@@ -25,6 +25,7 @@ import {
   SettingsRow,
   SourceButton,
 } from "../settings/SettingsParts";
+import { SettingsPageBack } from "../settings/SettingsPanel";
 import { DetailHeader } from "../marketplace/MarketplaceParts";
 import { MenuPopup } from "../OpenbotMenu";
 import { SourceConfirmDialog } from "../data/SourceConfirmDialog";
@@ -72,7 +73,6 @@ export interface ProviderSettingsPageProps {
   actions: (id: string) => ProviderSettingsActions;
   disabled?: boolean;
   error?: string | null;
-  onDetailChange?: ((detail: { title: string; back: () => void } | null) => void) | undefined;
   modelVisibility?: (id: string) => ReactNode;
   promptCache?: ReactNode;
   custom?: { summary: string; detail: ReactNode; connected?: boolean } | undefined;
@@ -82,15 +82,11 @@ export function ProviderSettingsPage(props: ProviderSettingsPageProps) {
   const [selected, setSelected] = useState<string | null>(null);
   const option = props.options.find((o) => o.id === selected);
   const custom = selected === "custom" && props.custom;
-  const onDetailChange = props.onDetailChange;
-  const title = option?.name ?? (custom ? t("provider.custom.name") : null);
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Publish the nested source page title to the enclosing settings navigation and clear it on unmount.
-  useEffect(() => {
-    onDetailChange?.(title ? { title, back: () => setSelected(null) } : null);
-    return () => onDetailChange?.(null);
-  }, [title, onDetailChange]);
   return (
     <div className="provider-settings-stack">
+      {(option || custom) && (
+        <SettingsPageBack parent={t("provider.settings.models")} onBack={() => setSelected(null)} />
+      )}
       {props.error && (
         <p className="provider-settings-error" role="alert">
           {props.error}
@@ -125,20 +121,16 @@ function ProviderList(props: ProviderSettingsPageProps & { onOpen: (id: string) 
       >
         <SettingsCard>
           {rows.connected.length === 0 && !(custom && props.custom?.connected) && (
-            <div className="ui-item server-settings-empty-row">
-              <div className="ui-item-content">
-                <div className="ui-item-description">
-                  {t(
-                    query.trim()
-                      ? rows.other.length
-                        ? "provider.settings.noConnectedMatch"
-                        : "provider.settings.noMatch"
-                      : "provider.settings.noneConnected",
-                    { query: query.trim() },
-                  )}
-                </div>
-              </div>
-            </div>
+            <p className="px-4 py-3 text-xs text-muted-foreground">
+              {t(
+                query.trim()
+                  ? rows.other.length
+                    ? "provider.settings.noConnectedMatch"
+                    : "provider.settings.noMatch"
+                  : "provider.settings.noneConnected",
+                { query: query.trim() },
+              )}
+            </p>
           )}
           {rows.connected.map((o) => (
             <ProviderNav key={o.id} option={o} onOpen={() => props.onOpen(o.id)} />
@@ -336,7 +328,12 @@ function ProviderPage(props: ProviderSettingsPageProps & { option: ProviderSetti
             <SettingsSection title={t("provider.settings.signIn")}>
               <SettingsCard>
                 <SettingsRow
-                  title={o.email ?? providerSettingsLabel(o)}
+                  title={
+                    o.email ??
+                    (runtime?.phase === "not-downloaded" && a.connect
+                      ? t("provider.status.notConnected")
+                      : providerSettingsLabel(o))
+                  }
                   description={
                     <>
                       {o.checkError && <div>{o.checkError}</div>}
@@ -456,7 +453,9 @@ function ProviderPage(props: ProviderSettingsPageProps & { option: ProviderSetti
                       : runtimeAction
                         ? a.download && (
                             <SourceButton
-                              variant={runtimeAction === "download" ? "default" : "outline"}
+                              variant={
+                                runtimeAction === "download" && !a.connect ? "default" : "outline"
+                              }
                               disabled={props.disabled}
                               onClick={() => void run(() => a.download!(o.id))}
                             >

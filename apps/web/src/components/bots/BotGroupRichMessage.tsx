@@ -11,7 +11,7 @@ import {
   channelAttentionRequests,
 } from "@t3tools/client-runtime/openbot/presentation";
 import { blockAnswers } from "@t3tools/client-runtime/openbot/rich-conversation";
-import { squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
+import { atomCommandFailureMessage } from "@t3tools/client-runtime/state/runtime";
 import { openbot } from "../../state/openbot";
 import { useEnvironmentQuery } from "../../state/query";
 import { useAtomCommand } from "../../state/use-atom-command";
@@ -110,7 +110,7 @@ export function BotGroupRichMessage({
             },
           });
           if (result._tag === "Failure") {
-            setError(String(squashAtomCommandFailure(result)));
+            setError(atomCommandFailureMessage(result));
             return false;
           }
           attention.refresh();

@@ -5,7 +5,11 @@ import * as Schema from "effect/Schema";
 import * as Option from "effect/Option";
 import { Copy, RefreshCw, X } from "lucide-react";
 import type { EnvironmentId } from "@t3tools/contracts";
-import { settlePromise, squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
+import {
+  atomCommandFailureMessage,
+  settlePromise,
+  squashAtomCommandFailure,
+} from "@t3tools/client-runtime/state/runtime";
 import { openbot } from "../../../../state/openbot";
 import { readPreparedConnection, usePreparedConnection } from "../../../../state/session";
 import { useAtomCommand } from "../../../../state/use-atom-command";
@@ -92,7 +96,7 @@ function WebhookSettings({
       setError(null);
     });
     if (settled._tag === "Failure" && active() && current())
-      setError(String(squashAtomCommandFailure(settled)));
+      setError(atomCommandFailureMessage(settled));
   });
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Pull the admin-only address for this exact saved workflow and invalidate late replies on close/session replacement.
   useEffect(() => {
@@ -122,13 +126,14 @@ function WebhookSettings({
       await load(() => mounted.current);
       if (current()) onChanged();
     });
-    if (settled._tag === "Failure" && current())
-      setError(String(squashAtomCommandFailure(settled)));
+    if (settled._tag === "Failure" && current()) setError(atomCommandFailureMessage(settled));
     pending.current = false;
     if (current()) setBusy(false);
   };
   const copy = (text: string) =>
-    void navigator.clipboard.writeText(text).catch((cause) => setError(String(cause)));
+    void navigator.clipboard
+      .writeText(text)
+      .catch((cause) => setError(cause instanceof Error ? cause.message : String(cause)));
   return (
     <>
       {config?.webhookUrl && (

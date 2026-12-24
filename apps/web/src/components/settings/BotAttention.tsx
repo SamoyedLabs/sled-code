@@ -6,7 +6,7 @@ import type {
   OpenbotAttentionRequest,
 } from "@t3tools/contracts";
 import { promptAnswerRequest } from "@t3tools/client-runtime/openbot/presentation";
-import { squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
+import { atomCommandFailureMessage } from "@t3tools/client-runtime/state/runtime";
 import { openbot } from "../../state/openbot";
 import { useEnvironmentQuery } from "../../state/query";
 import { useAtomCommand } from "../../state/use-atom-command";
@@ -140,7 +140,7 @@ export function BotAttentionRequest({
     const result = isResponse
       ? await answerRequest({ environmentId, input: { hostId, request: input } })
       : await admin({ environmentId, input });
-    if (result._tag === "Failure") setError(String(squashAtomCommandFailure(result)));
+    if (result._tag === "Failure") setError(atomCommandFailureMessage(result));
     else {
       setAnswers({});
       if (isResponse) setSubmitted(true);

@@ -58,7 +58,11 @@ import { useAppActive } from "../../lib/appState";
 import { openbot } from "../../state/openbot";
 import { useAtomCommand } from "../../state/use-atom-command";
 import * as Dialog from "../../components/ui/Dialog";
-import { botMessageSections, taskViews } from "@t3tools/client-runtime/openbot/presentation";
+import {
+  botMessageSectionLabel,
+  botMessageSections,
+  taskViews,
+} from "@t3tools/client-runtime/openbot/presentation";
 import { useBotConversationPanel } from "../settings/useBotConversationPanel";
 import { BotConversationQueue } from "../settings/BotConversationQueue";
 import { useBotFileUpload, type BotFilePicker } from "../settings/useBotFileUpload";
@@ -83,7 +87,7 @@ import {
   ownBotMessageReaction,
 } from "./BotMessageActions";
 import { m as i18nMessage } from "../../i18n/messages";
-import { T, msg, useGT } from "gt-react-native";
+import { T, msg, useGT, useMessages } from "gt-react-native";
 
 type Props = {
   environmentId: EnvironmentId;
@@ -94,6 +98,8 @@ type Props = {
   initialMessageId?: string | undefined;
   workspace?: boolean;
   visible?: boolean;
+  /** Height of a translucent header this chat scrolls under. */
+  topInset?: number;
   avatarSeed?: string | undefined;
   avatarHue?: number | null | undefined;
   onFiles?: () => void;
@@ -119,6 +125,7 @@ function ConversationBody({
   agentId,
   name,
   taskId = null,
+  topInset = 0,
   initialMessageId,
   avatarSeed,
   avatarHue,
@@ -127,6 +134,7 @@ function ConversationBody({
   visible = true,
 }: Props) {
   const gt = useGT();
+  const messages = useMessages();
   const [anchor, setAnchor] = useState(initialMessageId);
   const positioned = useRef(false);
   const editingQueued = useEditingBotOutbox({
@@ -538,6 +546,7 @@ function ConversationBody({
         ref={scroll}
         onTouchStart={() => setHighlightedQuote(null)}
         style={{ flex: 1 }}
+        scrollIndicatorInsets={{ top: topInset }}
         keyboardDismissMode="interactive"
         keyboardShouldPersistTaps="handled"
         onScroll={pull.onScroll}
@@ -566,7 +575,7 @@ function ConversationBody({
         }}
         contentContainerStyle={{
           paddingHorizontal: 20,
-          paddingTop: 18,
+          paddingTop: 18 + topInset,
           paddingBottom: 20,
           gap: 20,
         }}
@@ -655,15 +664,13 @@ function ConversationBody({
           const sections = botMessageSections(message).filter(
             (section) =>
               section.kind !== "reactions" &&
+              section.kind !== "questionPrompt" &&
               section.kind !== "reaction" &&
               section.kind !== "attachments" &&
               section.kind !== "trace" &&
               section.kind !== "subagents" &&
               section.kind !== "memoryChanges" &&
-              !(
-                renderedForm &&
-                (section.kind === "questionPrompt" || section.kind === "uiBlock")
-              ) &&
+              !(renderedForm && section.kind === "uiBlock") &&
               !["[]", "{}", "null", ""].includes(section.value.trim()),
           );
           return (
@@ -786,7 +793,9 @@ function ConversationBody({
                         onPress={() => setDetails(details === message.id ? null : message.id)}
                       >
                         <Text style={{ fontSize: 13, color: p.muted, marginTop: 6 }}>
-                          {sections.map((s) => s.kind).join(" · ")}
+                          {sections
+                            .map((s) => messages(botMessageSectionLabel(s.kind)))
+                            .join(" · ")}
                         </Text>
                       </Pressable>
                     )}

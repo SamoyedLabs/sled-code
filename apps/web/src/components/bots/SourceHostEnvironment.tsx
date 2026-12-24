@@ -24,12 +24,12 @@ import { SourceHostMcpEnvironment } from "./SourceHostMcpEnvironment";
 import { BotVault } from "../settings/BotVault";
 import { DataEnvironment } from "../settings/DataEnvironment";
 import { ComputerEnvironment } from "../settings/ComputerEnvironment";
-import { BotRoutineFlows } from "./BotRoutineFlows";
 import { TemplateEnvironment } from "../settings/TemplateEnvironment";
 import { useGT } from "gt-react";
 type MarketplaceScope = {
   environmentId: EnvironmentId;
   hostId: string;
+  hostName: string;
   agents: readonly (typeof OpenbotAgent.Type)[];
   onOpenAgent: (id: string) => void;
   onSignIn?: () => void;
@@ -50,6 +50,7 @@ export function SourceMarketplace(props: MarketplaceScope) {
 function MarketplaceHost({
   environmentId,
   hostId,
+  hostName,
   agents,
   onOpenAgent,
   onSignIn,
@@ -58,6 +59,7 @@ function MarketplaceHost({
 }: {
   environmentId: EnvironmentId;
   hostId: string;
+  hostName: string;
   agents: readonly (typeof OpenbotAgent.Type)[];
   onOpenAgent: (id: string) => void;
   onSignIn?: () => void;
@@ -71,6 +73,8 @@ function MarketplaceHost({
   const apps = useSourceMarketplaceApps({
     environmentId,
     hostId,
+    hostName,
+    onSignIn,
     ...(requestDraft
       ? { onPrompt: (text) => requestDraft({ title: gt`Try this app`, text }) }
       : {}),
@@ -149,10 +153,12 @@ export function SourceHostSettings({
   hostName,
   initialSection,
   embeddedSection,
+  onOpenAgent,
 }: {
   environmentId: EnvironmentId;
   hostId: string;
   hostName: string;
+  onOpenAgent?: ((agentId: string) => void) | undefined;
   initialSection?: import("./upstream/settings/HostSettingsPage").HostSettingsSection;
   embeddedSection?: import("./upstream/settings/HostSettingsPage").HostSettingsSection;
 }) {
@@ -162,7 +168,16 @@ export function SourceHostSettings({
       {...(embeddedSection ? { embeddedSection } : {})}
       {...(initialSection ? { initialSection } : {})}
       panels={{
-        transfer: <InstanceTransferSettings environmentId={environmentId} hostId={hostId} />,
+        transfer: (
+          <div className="space-y-8">
+            <InstanceTransferSettings environmentId={environmentId} hostId={hostId} />
+            <TemplateEnvironment
+              environmentId={environmentId}
+              hostId={hostId}
+              hostName={hostName}
+            />
+          </div>
+        ),
         "browser-profiles": (
           <BrowserProfilesSettings environmentId={environmentId} hostId={hostId} />
         ),
@@ -175,11 +190,14 @@ export function SourceHostSettings({
         ),
         vault: <BotVault environmentId={environmentId} hostId={hostId} />,
         storage: (
-          <SourceHostStorage environmentId={environmentId} hostId={hostId} hostName={hostName} />
+          <SourceHostStorage
+            environmentId={environmentId}
+            hostId={hostId}
+            hostName={hostName}
+            onOpenAgent={onOpenAgent}
+          />
         ),
         desktop: <ComputerEnvironment environmentId={environmentId} hostId={hostId} workspace />,
-        import: <TemplateEnvironment environmentId={environmentId} hostId={hostId} />,
-        routines: <BotRoutineFlows environmentId={environmentId} hostId={hostId} workspace />,
         mcp: (
           <SourceHostMcpEnvironment
             environmentId={environmentId}

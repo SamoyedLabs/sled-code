@@ -265,7 +265,7 @@ export function RoutineFlowWorkspace({
     if (problem) {
       setMessage(
         {
-          "same-node": "Choose another agent.",
+          "same-node": "Choose another bot.",
           "into-routine": "Routines start a flow; they cannot receive answers.",
           duplicate: "These cards are already connected.",
           cycle: "That connection would create a cycle.",
@@ -277,7 +277,7 @@ export function RoutineFlowWorkspace({
       fromAgentId = agentIdOfNode(from),
       toAgentId = agentIdOfNode(target);
     if (!routineId || !fromAgentId || !toAgentId) {
-      setMessage(gt`Choose a routine, then connect one agent’s output to another agent’s input.`);
+      setMessage(gt`Choose a routine, then connect one bot’s output to another bot’s input.`);
       return;
     }
     const ok = await c.act({ operation: "routineFlow.connect", routineId, fromAgentId, toAgentId });
@@ -445,7 +445,7 @@ export function RoutineFlowWorkspace({
         {actionError ? (
           <p role="alert">{actionError}</p>
         ) : (
-          <p>{c.loading ? gt`Loading routines…` : gt`Choose an agent to view its routines.`}</p>
+          <p>{c.loading ? gt`Loading routines…` : gt`Choose a bot to view its routines.`}</p>
         )}
       </main>
     );
@@ -779,7 +779,7 @@ export function RoutineFlowWorkspace({
                         onClick={() => setNewAgentAt(menuAt.current)}
                       >
                         <Plus />
-                        <T>New agent</T>
+                        <T>New bot</T>
                       </ContextMenu.Item>
                       <ContextMenu.Item
                         className="ui-menu-item"
@@ -853,7 +853,7 @@ export function RoutineFlowWorkspace({
                 discovery.refresh();
                 if (!(await placeAgent(id, newAgentAt.world)))
                   throw new Error(
-                    "The agent was created, but its placement was not confirmed. Open the existing agent instead of creating another.",
+                    "The bot was created, but its placement was not confirmed. Open the existing bot instead of creating another.",
                   );
                 setNewAgentAt(null);
               }}
@@ -949,7 +949,7 @@ function NodeCard({
   const outputDrag = useRef<{ start: DiagramPoint; moved: boolean } | null>(null);
   const draggedOutput = useRef(false);
   const agent = node.kind === "agent" ? agents.find((a) => a.id === node.agentId) : undefined;
-  const name = node.kind === "routine" ? node.name : (agent?.name ?? "Unavailable agent");
+  const name = node.kind === "routine" ? node.name : (agent?.name ?? "Unavailable bot");
   const result = run?.steps.find((s) => s.nodeId === node.id);
   const status = result?.status ?? "idle";
   const kicker =
@@ -961,7 +961,7 @@ function NodeCard({
           : node.webhook
             ? "Webhook"
             : "Routine"
-      : agent?.title || agent?.provider || "Agent";
+      : agent?.title || agent?.provider || "Bot";
   return (
     <div
       className="diagram-node"
@@ -1120,7 +1120,7 @@ function NodeCard({
         ) : (
           <>
             <p className="diagram-node-task">
-              {diagramAgentTask(node, focus) || gt`What this agent does with its input.`}
+              {diagramAgentTask(node, focus) || gt`What this bot does with its input.`}
             </p>
             {routines.length > 0 && (
               <ul className="diagram-node-routines" aria-label={gt`Started by`}>
@@ -1408,7 +1408,7 @@ function RoutineEmpty({ onCreate }: { onCreate: () => void }) {
               <T>A routine starts the work.</T>
             </span>
             <span>
-              <T>Each agent hands its answer to the next.</T>
+              <T>Each bot hands its answer to the next.</T>
             </span>
           </p>
           <SourceButton className="diagram-empty-action" onClick={onCreate}>

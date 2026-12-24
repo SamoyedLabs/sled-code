@@ -81,7 +81,7 @@ it("queues effort on another account's provider tab, applies it with the model, 
   );
   await screen.getByRole("button", { name: "Current model · Medium", exact: true }).click();
   await page.getByRole("tab", { name: "Claude · Work", exact: true }).click();
-  await page.getByRole("combobox", { name: "Agent reasoning effort", exact: true }).click();
+  await page.getByRole("combobox", { name: "Bot reasoning effort", exact: true }).click();
   await page.getByRole("option", { name: "High", exact: true }).click();
   expect(onEffort).not.toHaveBeenCalled();
   await page.getByRole("option", { name: "Next model", exact: true }).click();

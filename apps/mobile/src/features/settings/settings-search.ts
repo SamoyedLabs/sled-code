@@ -252,6 +252,8 @@ export interface SettingsSearchRow {
   readonly id: string;
   readonly label: string;
   readonly terms?: readonly (string | Msg)[];
+  /** Listed only in search results, because the row lives on another page. */
+  readonly searchOnly?: boolean;
 }
 
 export interface SettingsSearchSection<Row extends SettingsSearchRow> {
@@ -288,7 +290,7 @@ export function filterSettingsSections<
       )
     : null;
   return sections.flatMap((section) => {
-    const kept = matched ? section.rows.filter((row) => matched.has(row)) : section.rows;
+    const kept = section.rows.filter((row) => (matched ? matched.has(row) : !row.searchOnly));
     return kept.length ? [{ ...section, rows: kept }] : [];
   });
 }

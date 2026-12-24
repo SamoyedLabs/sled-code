@@ -106,14 +106,12 @@ export function providerWebConnectRoute(
   const relay =
     capabilities.includes("sign-in-relay-v1") &&
     ["codex", "claude", "antigravity", "muse"].includes(provider);
-  const connect: ProviderLoginMethod | "use-app" | null = code
+  const connect: ProviderLoginMethod | null = code
     ? "code"
     : hostPage
       ? "host-page"
-      : relay && provider === "muse"
+      : relay
         ? "relay"
-        : relay
-          ? "use-app"
-          : null;
+        : null;
   return { connect, alternative: connect !== "relay" && relay ? ("relay" as const) : null };
 }

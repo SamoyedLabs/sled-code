@@ -1,10 +1,8 @@
-import { AppText as Text } from "../../../components/ui/AppText";
 import { Pressable, View, type ViewStyle } from "react-native";
 import { GlassView, isLiquidGlassAvailable } from "expo-glass-effect";
 import { SymbolView, type AppSymbolName } from "../../../components/ui/AppSymbol";
 import type { ReactNode } from "react";
 import { useAppearancePreferences } from "../../settings/appearance/AppearancePreferencesProvider";
-import { T, useGT } from "gt-react-native";
 
 // OpenBot packages/brand/src/tokens-native.css, scoped to the native Bots surface.
 export function useBotPalette() {
@@ -97,33 +95,6 @@ export function BotIconButton({
     </Pressable>
   );
 }
-export function BotCodeButton({ onPress }: { onPress: () => void }) {
-  const gt = useGT();
-  const p = useBotPalette();
-  return (
-    <BotGlass>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={gt`Return to Code`}
-        onPress={onPress}
-        style={({ pressed }) => ({
-          minHeight: 44,
-          paddingHorizontal: 12,
-          flexDirection: "row",
-          gap: 5,
-          alignItems: "center",
-          opacity: pressed ? 0.55 : 1,
-        })}
-      >
-        <Text style={{ color: p.text, fontSize: 15, fontWeight: "600" }}>
-          <T>Code</T>
-        </Text>
-        <SymbolView name="chevron.right" size={13} tintColor={p.text} />
-      </Pressable>
-    </BotGlass>
-  );
-}
-
 export function BotHeaderRow({ children }: { children: ReactNode }) {
   return (
     <View

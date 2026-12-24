@@ -35,7 +35,9 @@ import { ListRow } from "../../components/ui/ListRow";
 import { ScreenScrollView } from "../../components/ui/ScreenScrollView";
 import { Sheet } from "../../components/ui/Sheet";
 import { Picker } from "./BotConnectionControls";
-import { T, Var, useGT } from "gt-react-native";
+import * as Dialog from "../../components/ui/Dialog";
+import { ListActionRow } from "../../components/ui/ListActionRow";
+import { T, Var, msg, useGT, useMessages } from "gt-react-native";
 export function BotVaultEntry(scope: { environmentId: EnvironmentId; hostId: string }) {
   const gt = useGT();
   const [open, setOpen] = useState(false);
@@ -54,18 +56,13 @@ export function BotVaultEntry(scope: { environmentId: EnvironmentId; hostId: str
   if (!canManage || !settingsCapabilities(compatibility.data).includes("vault-v1")) return null;
   return (
     <>
-      <SettingsSection title={gt`Vault`}>
-        <ListRow
-          icon="lock"
-          label={gt`Vault and password managers`}
-          onPress={() => setOpen(true)}
-        />
-      </SettingsSection>
+      <ListRow icon="lock" label={gt`Vault`} onPress={() => setOpen(true)} />
       {open && (
         <Sheet title={gt`Vault`} onClose={() => setOpen(false)}>
           <ScreenScrollView
             contentInsetAdjustmentBehavior="automatic"
-            keyboardShouldPersistTaps="handled"
+            keyboardShouldPersistTaps="always"
+            keyboardDismissMode="interactive"
             contentContainerClassName="px-5 pb-6 pt-4"
           >
             <BotVault {...scope} />
@@ -76,13 +73,7 @@ export function BotVaultEntry(scope: { environmentId: EnvironmentId; hostId: str
   );
 }
 
-export function BotVault({
-  environmentId,
-  hostId,
-}: {
-  environmentId: EnvironmentId;
-  hostId: string;
-}) {
+function BotVault({ environmentId, hostId }: { environmentId: EnvironmentId; hostId: string }) {
   return (
     <VaultHost key={`${environmentId}:${hostId}`} environmentId={environmentId} hostId={hostId} />
   );
@@ -126,16 +117,54 @@ function VaultHost({ environmentId, hostId }: { environmentId: EnvironmentId; ho
     />
   );
 }
+const kinds = ["login", "card", "contact", "apiKey"] as const satisfies readonly VaultKind[];
+const kindLabels = {
+  login: msg("Login"),
+  card: msg("Card"),
+  contact: msg("Contact"),
+  apiKey: msg("API key"),
+};
+const connectorNames = { onepassword: "1Password", bitwarden: "Bitwarden" };
+const fieldLabels = {
+  website: msg("Website"),
+  username: msg("Username"),
+  notes: msg("Notes"),
+  password: msg("Password"),
+  label: msg("Name"),
+  name: msg("Name"),
+  nameOnCard: msg("Name on card"),
+  number: msg("Card number"),
+  securityCode: msg("Security code"),
+  expMonth: msg("Expiry month"),
+  expYear: msg("Expiry year"),
+  billingContactId: msg("Billing contact ID"),
+  fillSites: msg("Sites it may be used on, one per line"),
+  fullName: msg("Full name"),
+  address: msg("Address"),
+  address2: msg("Address line 2"),
+  city: msg("City"),
+  region: msg("State or region"),
+  postalCode: msg("Postal code"),
+  country: msg("Country"),
+  phone: msg("Phone"),
+  email: msg("Email"),
+  key: msg("Key"),
+};
+
 type Authority = { environmentId: EnvironmentId; hostId: string };
 function Action({
   request,
   label,
   disabled,
   onAction,
+  tone = "secondary",
+  row = false,
   ...authority
 }: Authority & {
   request: OpenbotVaultRequest;
   label: string;
+  tone?: "primary" | "secondary" | "danger";
+  row?: boolean;
   disabled: boolean;
   onAction: () => void;
 }) {
@@ -145,7 +174,12 @@ function Action({
       request,
     }),
   );
-  return <Button label={label} disabled={disabled || !allowed} onPress={onAction} />;
+  const off = disabled || !allowed;
+  return row ? (
+    <ListActionRow icon="arrow.down.circle" label={label} disabled={off} onPress={onAction} />
+  ) : (
+    <Button label={label} tone={tone} disabled={off} onPress={onAction} />
+  );
 }
 function VaultPanel({
   controller: c,
@@ -153,6 +187,7 @@ function VaultPanel({
   ...authority
 }: Authority & { controller: VaultController; version: OpenbotVaultVersion }) {
   const gt = useGT();
+  const m = useMessages();
   const hasTwoStep = version === "v3" || version === "v4";
   const agentQuery = useEnvironmentQuery(
     version === "v4"
@@ -162,12 +197,11 @@ function VaultPanel({
         })
       : null,
   );
+  const [view, setView] = useState<"list" | "entry" | "onepassword" | "bitwarden">("list");
   const [selection, setSelection] = useState<OpenbotVaultItem | null>(null);
   const [kind, setKind] = useState<VaultKind>("login");
   const [fields, setFields] = useState<Record<string, string>>({});
   const [epoch, setEpoch] = useState(0);
-  const [confirmDelete, setConfirmDelete] = useState(false);
-  const [confirmReset, setConfirmReset] = useState(false);
   const secrets = useRef<Record<string, string>>({});
   const [setup, setSetup] = useState(false);
   const [keyChange, setKeyChange] = useState<"keep" | "update" | "remove">("keep");
@@ -199,6 +233,7 @@ function VaultPanel({
         setAccessOpen(false);
         setEpoch((v) => v + 1);
         setSelection(null);
+        setView("list");
       }
     });
     return () => subscription.remove();
@@ -210,7 +245,23 @@ function VaultPanel({
     setKind(item?.kind ?? "login");
     setAgentScope(undefined);
     setAccessOpen(false);
-    setConfirmDelete(false);
+  };
+  const edit = (item: OpenbotVaultItem | null) => {
+    choose(item);
+    setLocalError(null);
+    setView("entry");
+  };
+  const close = () => {
+    choose(null);
+    setView("list");
+  };
+  const connector = (next: "onepassword" | "bitwarden") => {
+    clear();
+    setLocalError(null);
+    setView(next);
+    void c.run({
+      operation: next === "onepassword" ? "vault.onepassword.status" : "vault.bitwarden.status",
+    });
   };
   const run = (request: OpenbotVaultRequest) => {
     clear();
@@ -239,7 +290,7 @@ function VaultPanel({
     }
     setLocalError(null);
     void c.run(request).then((ok) => {
-      if (ok) choose(null);
+      if (ok) close();
     });
   };
   const [localError, setLocalError] = useState<string | null>(null);
@@ -280,174 +331,304 @@ function VaultPanel({
     const timer = setTimeout(reloadCode, delay);
     return () => clearTimeout(timer);
   }, [codeOpen, code]);
-  return (
-    <View className="gap-3">
-      {
-        <Action
-          {...authority}
-          request={{ operation: "vault.list", version }}
-          label={gt`Refresh vault`}
-          disabled={c.busy}
-          onAction={() => {
-            choose(null);
-            void run({ operation: "vault.list", version });
-          }}
-        />
-      }
-      {c.state && c.state.status !== "ready" && (
-        <Text>
-          <T>
-            Vault <Var>{c.state.status}</Var>
-          </T>
+  const connectorLabel = (state: string | undefined) => {
+    switch (state) {
+      case undefined:
+        return gt`Checking…`;
+      case "connected":
+        return gt`Connected`;
+      case "connecting":
+        return gt`Connecting…`;
+      case "error":
+        return gt`Needs attention`;
+      default:
+        return gt`Not connected`;
+    }
+  };
+  const ready = c.state?.status === "ready";
+  const problem = c.error ?? localError;
+  const messages = (
+    <>
+      {problem && (
+        <Text accessibilityRole="alert" className="text-danger-foreground">
+          {problem}
         </Text>
       )}
-      {(c.error || localError) && <Text>{c.error || localError}</Text>}
-      {c.notice && <Text>{c.notice}</Text>}
-      {c.state?.items.map((item) => (
-        <View key={item.id}>
-          <Plain label={vaultLabel(item)} onClick={() => choose(item)} disabled={c.busy} />
-        </View>
-      ))}
-      <Plain label={gt`New entry`} onClick={() => choose(null)} disabled={c.busy} />
-      <Picker
-        label={gt`Item kind`}
-        value={kind}
-        options={(version !== "v1"
-          ? ["login", "card", "contact", "apiKey"]
-          : ["login", "card", "contact"]
-        ).map((id) => ({ id, name: id }))}
-        disabled={c.busy || selection !== null}
-        onChange={(value) => {
-          if (value === "login" || value === "card" || value === "contact" || value === "apiKey") {
-            clear();
-            setKind(value);
-            setFields({});
-            setAgentScope(undefined);
-            setAccessOpen(false);
-          }
-        }}
-      />
-      <View key={epoch}>
-        {vaultFields[kind].map((key) => (
-          <Field
-            key={key}
-            label={key}
-            value={fields[key] ?? ""}
-            onChange={(value) => setFields({ ...fields, [key]: value })}
-            disabled={c.busy}
-          />
-        ))}
-        {vaultPrivateFields[kind].map((key) => (
-          <Private
-            key={key}
-            label={gt`Replacement ${{ key }}`}
-            onChange={(value) => {
-              secrets.current[key] = value;
-            }}
-            disabled={c.busy}
-          />
-        ))}
-      </View>
-      {hasTwoStep && kind === "login" && (
-        <SettingsSection title={gt`Two-step verification`}>
-          <View className="gap-2 px-4 py-3">
-            <Text className="text-foreground-muted">
-              {keyChange === "update"
-                ? gt`New key ready to save`
-                : keyChange === "remove"
-                  ? gt`Key will be removed when saved`
-                  : selection?.kind === "login" && selection.hasTwoStep
-                    ? gt`Verification key saved`
-                    : gt`No verification key`}
-            </Text>
-            <Button
-              label={gt`Set up verification key`}
-              disabled={c.busy || c.state?.status !== "ready"}
-              onPress={() => setSetup(true)}
+      {c.notice && <Text accessibilityLiveRegion="polite">{c.notice}</Text>}
+    </>
+  );
+  const backButton = (
+    <Button
+      label={gt`Back`}
+      icon="chevron.left"
+      size="compact"
+      tone="secondary"
+      disabled={c.busy}
+      onPress={close}
+    />
+  );
+  if (view === "onepassword" || view === "bitwarden") {
+    const status = view === "onepassword" ? c.onepassword : c.bitwarden;
+    const connected = status?.state === "connected";
+    return (
+      <View className="gap-5" key={`${view}:${epoch}`}>
+        {backButton}
+        <Text accessibilityRole="header" textRole="headline">
+          {connectorNames[view]}
+        </Text>
+        <Text className="text-foreground-muted">{connectorLabel(status?.state)}</Text>
+        {view === "onepassword" && connected && c.onepassword && (
+          <Text className="text-foreground-muted">
+            <T>
+              <Var>{c.onepassword.loginCount ?? 0}</Var> logins from{" "}
+              <Var>{c.onepassword.vaultNames.join(", ")}</Var>
+            </T>
+          </Text>
+        )}
+        {status?.error && (
+          <Text accessibilityRole="alert" className="text-danger-foreground">
+            {status.error}
+          </Text>
+        )}
+        {messages}
+        {!connected && (
+          <>
+            {(view === "onepassword"
+              ? ([["token", gt`Service account token`]] as const)
+              : ([
+                  ["serverUrl", gt`Server address`],
+                  ["clientId", gt`Client ID`],
+                  ["clientSecret", gt`Client secret`],
+                  ["masterPassword", gt`Master password`],
+                ] as const)
+            ).map(([key, label]) => (
+              <Private
+                key={key}
+                label={label}
+                onChange={(value) => {
+                  secrets.current[key] = value;
+                }}
+                disabled={c.busy}
+              />
+            ))}
+            <Action
+              {...authority}
+              request={
+                view === "onepassword"
+                  ? { operation: "vault.onepassword.connect", token: "" }
+                  : {
+                      operation: "vault.bitwarden.connect",
+                      serverUrl: "",
+                      clientId: "",
+                      clientSecret: "",
+                      masterPassword: "",
+                    }
+              }
+              label={gt`Connect`}
+              disabled={c.busy}
+              onAction={() => {
+                const {
+                  token = "",
+                  serverUrl = "",
+                  clientId = "",
+                  clientSecret = "",
+                  masterPassword = "",
+                } = secrets.current;
+                clear();
+                void c.run(
+                  view === "onepassword"
+                    ? { operation: "vault.onepassword.connect", token }
+                    : {
+                        operation: "vault.bitwarden.connect",
+                        serverUrl,
+                        clientId,
+                        clientSecret,
+                        masterPassword,
+                      },
+                );
+              }}
             />
-            {selection?.kind === "login" && selection.hasTwoStep && (
+          </>
+        )}
+        <Button
+          label={gt`Check again`}
+          tone="secondary"
+          disabled={c.busy}
+          onPress={() => connector(view)}
+        />
+        {status && status.state !== "idle" && (
+          <Action
+            {...authority}
+            tone="danger"
+            request={{
+              operation:
+                view === "onepassword"
+                  ? "vault.onepassword.disconnect"
+                  : "vault.bitwarden.disconnect",
+            }}
+            label={gt`Disconnect`}
+            disabled={c.busy}
+            onAction={() => {
+              void run({
+                operation:
+                  view === "onepassword"
+                    ? "vault.onepassword.disconnect"
+                    : "vault.bitwarden.disconnect",
+              });
+            }}
+          />
+        )}
+      </View>
+    );
+  }
+  if (view === "entry")
+    return (
+      <View className="gap-5">
+        {backButton}
+        {messages}
+        {!selection && (
+          <Picker
+            label={gt`Kind`}
+            value={kind}
+            options={kinds
+              .filter((id) => id !== "apiKey" || version !== "v1")
+              .map((id) => ({ id, name: m(kindLabels[id]) }))}
+            disabled={c.busy}
+            onChange={(value) => {
+              const next = kinds.find((id) => id === value);
+              if (!next) return;
+              clear();
+              setKind(next);
+              setFields({});
+              setAgentScope(undefined);
+              setAccessOpen(false);
+            }}
+          />
+        )}
+        <View key={epoch} className="gap-4">
+          {vaultFields[kind].map((key) => (
+            <Field
+              key={key}
+              label={m(fieldLabels[key])}
+              value={fields[key] ?? ""}
+              onChange={(value) => setFields({ ...fields, [key]: value })}
+              disabled={c.busy}
+            />
+          ))}
+          {vaultPrivateFields[kind].map((key) => (
+            <Private
+              key={key}
+              label={m(fieldLabels[key])}
+              placeholder={selection ? gt`Leave empty to keep the saved one` : undefined}
+              onChange={(value) => {
+                secrets.current[key] = value;
+              }}
+              disabled={c.busy}
+            />
+          ))}
+        </View>
+        {hasTwoStep && kind === "login" && (
+          <SettingsSection title={gt`Two-step verification`}>
+            <View className="gap-2 px-4 py-3">
+              <Text className="text-foreground-muted">
+                {keyChange === "update"
+                  ? gt`New key ready to save`
+                  : keyChange === "remove"
+                    ? gt`Key will be removed when saved`
+                    : selection?.kind === "login" && selection.hasTwoStep
+                      ? gt`Verification key saved`
+                      : gt`No verification key`}
+              </Text>
+              <Button
+                label={gt`Set up verification key`}
+                disabled={c.busy || c.state?.status !== "ready"}
+                onPress={() => setSetup(true)}
+              />
+              {selection?.kind === "login" && selection.hasTwoStep && (
+                <>
+                  <Button
+                    label={gt`Show verification code`}
+                    disabled={c.busy || codeOpen}
+                    onPress={() => {
+                      setCodeOpen(true);
+                      void refreshCode();
+                    }}
+                  />
+                  <Button
+                    label={
+                      keyChange === "remove"
+                        ? gt`Keep verification key`
+                        : gt`Remove verification key`
+                    }
+                    disabled={c.busy}
+                    onPress={() => {
+                      delete secrets.current.twoStepKey;
+                      setKeyChange(keyChange === "remove" ? "keep" : "remove");
+                    }}
+                  />
+                </>
+              )}
+            </View>
+          </SettingsSection>
+        )}
+        {codeOpen && (
+          <BotVaultCodePanel live={code} busy={c.busy} onRefresh={() => void refreshCode()} />
+        )}
+        {setup && (
+          <BotVaultTwoStepSetup
+            onClose={() => setSetup(false)}
+            onApply={(key) => {
+              secrets.current.twoStepKey = key;
+              setKeyChange("update");
+              setSetup(false);
+            }}
+          />
+        )}
+        {version === "v4" && (
+          <SettingsSection title={gt`Who can use it`}>
+            <View className="gap-2 px-4 py-3">
+              <Text className="text-foreground-muted">
+                {effectiveScope === null
+                  ? gt`Every bot`
+                  : gt`Chosen bots: ${{ count: effectiveScope.length }}`}
+              </Text>
+              <Button
+                label={accessOpen ? gt`Done` : gt`Change`}
+                disabled={c.busy}
+                onPress={() => setAccessOpen(!accessOpen)}
+              />
+            </View>
+            {accessOpen && (
               <>
-                <Button
-                  label={gt`Show verification code`}
-                  disabled={c.busy || codeOpen}
-                  onPress={() => {
-                    setCodeOpen(true);
-                    void refreshCode();
-                  }}
-                />
-                <Button
-                  label={
-                    keyChange === "remove" ? gt`Keep verification key` : gt`Remove verification key`
-                  }
+                <SettingsSwitchRow
+                  label={gt`Every bot`}
+                  value={effectiveScope === null}
                   disabled={c.busy}
-                  onPress={() => {
-                    delete secrets.current.twoStepKey;
-                    setKeyChange(keyChange === "remove" ? "keep" : "remove");
-                  }}
+                  onValueChange={(include) => setAgentScope(include ? null : [])}
                 />
+                {effectiveScope !== null &&
+                  workflowAgents(agentQuery.data).map((agent) => (
+                    <SettingsSwitchRow
+                      key={agent.id}
+                      label={agent.name}
+                      value={effectiveScope.includes(agent.id)}
+                      disabled={c.busy}
+                      onValueChange={(include) =>
+                        setAgentScope(
+                          include
+                            ? [...new Set([...effectiveScope, agent.id])]
+                            : effectiveScope.filter((id) => id !== agent.id),
+                        )
+                      }
+                    />
+                  ))}
               </>
             )}
-          </View>
-        </SettingsSection>
-      )}
-      {codeOpen && (
-        <BotVaultCodePanel live={code} busy={c.busy} onRefresh={() => void refreshCode()} />
-      )}
-      {setup && (
-        <BotVaultTwoStepSetup
-          onClose={() => setSetup(false)}
-          onApply={(key) => {
-            secrets.current.twoStepKey = key;
-            setKeyChange("update");
-            setSetup(false);
-          }}
-        />
-      )}
-      {version === "v4" && (
-        <SettingsSection title={gt`Agent access`}>
-          <View className="gap-2 px-4 py-3">
-            <Text className="text-foreground-muted">
-              {effectiveScope === null ? gt`Every agent` : `${effectiveScope.length} selected`}
-            </Text>
-            <Button
-              label={accessOpen ? gt`Close agent access` : gt`Edit agent access`}
-              disabled={c.busy}
-              onPress={() => setAccessOpen(!accessOpen)}
-            />
-          </View>
-          {accessOpen && (
-            <>
-              <SettingsSwitchRow
-                icon="person.2"
-                label={gt`Every agent`}
-                value={effectiveScope === null}
-                disabled={c.busy}
-                onValueChange={(include) => setAgentScope(include ? null : [])}
-              />
-              {effectiveScope !== null &&
-                workflowAgents(agentQuery.data).map((agent) => (
-                  <SettingsSwitchRow
-                    key={agent.id}
-                    icon="person.crop.circle"
-                    label={agent.name}
-                    value={effectiveScope.includes(agent.id)}
-                    disabled={c.busy}
-                    onValueChange={(include) =>
-                      setAgentScope(
-                        include
-                          ? [...new Set([...effectiveScope, agent.id])]
-                          : effectiveScope.filter((id) => id !== agent.id),
-                      )
-                    }
-                  />
-                ))}
-            </>
-          )}
-        </SettingsSection>
-      )}
-      {
+          </SettingsSection>
+        )}
         <Action
           {...authority}
+          tone="primary"
           request={{
             operation: "vault.save",
             version,
@@ -460,18 +641,17 @@ function VaultPanel({
               password: null,
             },
           }}
-          label={gt`Save entry`}
-          disabled={c.busy || c.state?.status !== "ready"}
+          label={gt`Save`}
+          disabled={c.busy || !ready}
           onAction={save}
         />
-      }
-      {selection && (
-        <View>
-          {vaultSecretFields(selection).map((field) => (
+        {selection &&
+          vaultSecretFields(selection).map((field) => (
             <SecretField
               key={`${selection.id}:${field}`}
               {...authority}
               controller={c}
+              label={m(fieldLabels[field])}
               request={
                 field === "key"
                   ? {
@@ -484,225 +664,152 @@ function VaultPanel({
               }
             />
           ))}
-          <Plain
-            label={confirmDelete ? gt`Cancel removal` : gt`Remove entry`}
-            onClick={() => setConfirmDelete(!confirmDelete)}
+        {selection && (
+          <Action
+            {...authority}
+            tone="danger"
+            request={{ operation: "vault.delete", version, id: selection.id }}
+            label={gt`Delete`}
             disabled={c.busy}
+            onAction={() =>
+              Dialog.confirm({
+                title: gt`Delete ${{ name: vaultLabel(selection) }}?`,
+                message: gt`Bots can no longer use it. This can’t be undone.`,
+                confirmText: gt`Delete`,
+                destructive: true,
+                onConfirm: () =>
+                  void run({ operation: "vault.delete", version, id: selection.id }).then((ok) => {
+                    if (ok) close();
+                  }),
+              })
+            }
           />
-          {confirmDelete && (
-            <Action
-              {...authority}
-              request={{ operation: "vault.delete", version, id: selection.id }}
-              label={gt`Confirm removal`}
-              disabled={c.busy}
-              onAction={() => {
-                void run({ operation: "vault.delete", version, id: selection.id }).then((ok) => {
-                  if (ok) choose(null);
-                });
-              }}
+        )}
+      </View>
+    );
+  return (
+    <View className="gap-5">
+      <Text className="text-foreground-muted">
+        <T>Passwords, cards and contacts bots may use to sign in or fill in forms.</T>
+      </Text>
+      {messages}
+      {!c.state && (
+        <>
+          <Text className="text-foreground-muted">
+            {c.busy ? gt`Loading…` : gt`The vault didn’t load.`}
+          </Text>
+          {!c.busy && (
+            <Button
+              label={gt`Try again`}
+              tone="secondary"
+              disabled={!canLoad}
+              onPress={() => void run({ operation: "vault.list", version })}
             />
           )}
-        </View>
+        </>
+      )}
+      {c.state && ready && (
+        <SettingsSection title={gt`Saved here`}>
+          {c.state.items.map((item) => (
+            <ListRow
+              key={item.id}
+              label={vaultLabel(item)}
+              detail={m(kindLabels[item.kind])}
+              disabled={c.busy}
+              onPress={() => edit(item)}
+            />
+          ))}
+          <ListActionRow
+            icon="plus"
+            label={gt`Add an item`}
+            disabled={c.busy}
+            onPress={() => edit(null)}
+          />
+          <Action
+            row
+            {...authority}
+            request={{ operation: "vault.import", csv: "" }}
+            label={gt`Import passwords from a CSV file`}
+            disabled={c.busy || c.state?.status !== "ready"}
+            onAction={() => {
+              clear();
+              void DocumentPicker.getDocumentAsync({
+                copyToCacheDirectory: false,
+                type: ["text/csv", "text/comma-separated-values", "text/plain"],
+              })
+                .then(async (result) => {
+                  if (result.canceled || !c.isActive()) return;
+                  const asset = result.assets[0];
+                  if (!asset || (asset.size !== undefined && asset.size > 1048576)) {
+                    setLocalError(gt`Choose a CSV file smaller than 1 MB.`);
+                    return;
+                  }
+                  const csv = await new File(asset.uri).text();
+                  if (csv.length > 262144) {
+                    setLocalError(gt`That file is too long. Split it into smaller files.`);
+                    return;
+                  }
+                  if (await c.run({ operation: "vault.import", csv }))
+                    await c.run({ operation: "vault.list", version });
+                })
+                .catch(() => setLocalError(gt`That file couldn’t be read.`));
+            }}
+          />
+        </SettingsSection>
+      )}
+      {c.state && !ready && c.state.status !== "unreadable" && (
+        <Text className="text-foreground-muted">
+          <T>The vault isn’t available on this computer.</T>
+        </Text>
       )}
       {c.state?.status === "unreadable" && (
-        <View>
+        <View className="gap-3">
           <Text>
-            <T>Reset permanently removes unreadable vault data.</T>
+            <T>The saved vault can’t be read. Resetting it deletes everything in it for good.</T>
           </Text>
-          <Plain
-            label={gt`Prepare unreadable vault reset`}
-            onClick={() => setConfirmReset(!confirmReset)}
+          <Action
+            {...authority}
+            tone="danger"
+            request={{ operation: "vault.reset", version }}
+            label={gt`Reset the vault`}
             disabled={c.busy}
+            onAction={() =>
+              Dialog.confirm({
+                title: gt`Reset the vault?`,
+                message: gt`Everything saved in it is deleted. This can’t be undone.`,
+                confirmText: gt`Reset`,
+                destructive: true,
+                onConfirm: () => void run({ operation: "vault.reset", version }),
+              })
+            }
           />
-          {confirmReset && (
-            <Action
-              {...authority}
-              request={{ operation: "vault.reset", version }}
-              label={gt`Confirm vault reset`}
-              disabled={c.busy}
-              onAction={() => {
-                void run({ operation: "vault.reset", version });
-              }}
-            />
-          )}
         </View>
       )}
-      <Action
-        {...authority}
-        request={{ operation: "vault.import", csv: "" }}
-        label={gt`Import login CSV file`}
-        disabled={c.busy || c.state?.status !== "ready"}
-        onAction={() => {
-          clear();
-          void DocumentPicker.getDocumentAsync({
-            copyToCacheDirectory: false,
-            type: ["text/csv", "text/comma-separated-values", "text/plain"],
-          })
-            .then(async (result) => {
-              if (result.canceled || !c.isActive()) return;
-              const asset = result.assets[0];
-              if (!asset || (asset.size !== undefined && asset.size > 1048576)) {
-                setLocalError(gt`Choose a CSV export smaller than 1 MiB.`);
-                return;
-              }
-              const csv = await new File(asset.uri).text();
-              if (csv.length > 262144) {
-                setLocalError(gt`CSV exports must be at most 262144 characters.`);
-                return;
-              }
-              await c.run({ operation: "vault.import", csv });
-            })
-            .catch(() => setLocalError(gt`Could not read the selected CSV export.`));
-        }}
-      />
-      <Text>
-        <T>
-          Import adds login rows from a password-export CSV; other item kinds are skipped. Refresh
-          after importing. Existing entries are not replaced.
-        </T>
-      </Text>
-      <View key={`connectors:${epoch}`}>
-        <Text>1Password: {c.onepassword?.state ?? gt`Not loaded`}</Text>
-        {c.onepassword && (
-          <Text>
-            <T>
-              <Var>{c.onepassword.vaultNames.join(", ")}</Var> ·{" "}
-              <Var>{c.onepassword.loginCount ?? 0}</Var> logins ·<Var> </Var>
-              <Var>{c.onepassword.error ?? ""}</Var>
-            </T>
-          </Text>
-        )}
-        <Private
-          label={gt`1Password service account token`}
-          onChange={(value) => {
-            secrets.current.token = value;
-          }}
+      <SettingsSection title={gt`Password managers`}>
+        <ListRow
+          label={connectorNames.onepassword}
+          onPress={() => connector("onepassword")}
           disabled={c.busy}
         />
-        {
-          <Action
-            {...authority}
-            request={{ operation: "vault.onepassword.connect", token: "" }}
-            label={gt`Connect 1Password`}
-            disabled={c.busy}
-            onAction={() => {
-              const token = secrets.current.token ?? "";
-              clear();
-              void c.run({ operation: "vault.onepassword.connect", token });
-            }}
-          />
-        }
-        {
-          <Action
-            {...authority}
-            request={{ operation: "vault.onepassword.status" }}
-            label={gt`Refresh 1Password / check access`}
-            disabled={c.busy}
-            onAction={() => {
-              void run({ operation: "vault.onepassword.status" });
-            }}
-          />
-        }
-        {
-          <Action
-            {...authority}
-            request={{ operation: "vault.onepassword.disconnect" }}
-            label={gt`Disconnect 1Password`}
-            disabled={c.busy}
-            onAction={() => {
-              void run({ operation: "vault.onepassword.disconnect" });
-            }}
-          />
-        }
-        <Text>
-          <T>
-            Bitwarden: <Var>{c.bitwarden?.state ?? gt`Not loaded`}</Var>{" "}
-            <Var>{c.bitwarden?.serverUrl}</Var>
-            <Var> </Var>
-            <Var>{c.bitwarden?.error}</Var>
-          </T>
-        </Text>
-        {["serverUrl", "clientId", "clientSecret", "masterPassword"].map((key) => (
-          <Private
-            key={key}
-            label={gt`Bitwarden ${{ key }}`}
-            onChange={(value) => {
-              secrets.current[key] = value;
-            }}
-            disabled={c.busy}
-          />
-        ))}
-        {
-          <Action
-            {...authority}
-            request={{
-              operation: "vault.bitwarden.connect",
-              serverUrl: "",
-              clientId: "",
-              clientSecret: "",
-              masterPassword: "",
-            }}
-            label={gt`Connect Bitwarden`}
-            disabled={c.busy}
-            onAction={() => {
-              const {
-                serverUrl = "",
-                clientId = "",
-                clientSecret = "",
-                masterPassword = "",
-              } = secrets.current;
-              clear();
-              void c.run({
-                operation: "vault.bitwarden.connect",
-                serverUrl,
-                clientId,
-                clientSecret,
-                masterPassword,
-              });
-            }}
-          />
-        }
-        {
-          <Action
-            {...authority}
-            request={{ operation: "vault.bitwarden.status" }}
-            label={gt`Refresh Bitwarden status`}
-            disabled={c.busy}
-            onAction={() => {
-              void run({ operation: "vault.bitwarden.status" });
-            }}
-          />
-        }
-        {
-          <Action
-            {...authority}
-            request={{ operation: "vault.bitwarden.disconnect" }}
-            label={gt`Disconnect Bitwarden`}
-            disabled={c.busy}
-            onAction={() => {
-              void run({ operation: "vault.bitwarden.disconnect" });
-            }}
-          />
-        }
-      </View>
-      <Text>
-        <T>
-          These released connectors have no separate test endpoint. Connect validates credentials;
-          refresh checks host status. Bitwarden may remain connecting until a later refresh.
-        </T>
-      </Text>
+        <ListRow
+          label={connectorNames.bitwarden}
+          onPress={() => connector("bitwarden")}
+          disabled={c.busy}
+        />
+      </SettingsSection>
     </View>
   );
 }
 type FieldProps = {
   label: string;
   value?: string;
+  placeholder?: string | undefined;
   onChange: (value: string) => void;
   disabled: boolean;
 };
 function Field({ label, value, onChange, disabled }: FieldProps) {
   return (
-    <View>
+    <View className="gap-2">
       <Text>{label}</Text>
       <AppTextInput
         accessibilityLabel={label}
@@ -715,12 +822,13 @@ function Field({ label, value, onChange, disabled }: FieldProps) {
     </View>
   );
 }
-function Private({ label, onChange, disabled }: FieldProps) {
+function Private({ label, placeholder, onChange, disabled }: FieldProps) {
   return (
-    <View>
+    <View className="gap-2">
       <Text>{label}</Text>
       <AppTextInput
         accessibilityLabel={label}
+        placeholder={placeholder}
         secureTextEntry
         autoCapitalize="none"
         autoCorrect={false}
@@ -732,23 +840,14 @@ function Private({ label, onChange, disabled }: FieldProps) {
     </View>
   );
 }
-function Plain({
-  label,
-  onClick,
-  disabled,
-}: {
-  label: string;
-  onClick: () => void;
-  disabled: boolean;
-}) {
-  return <Button label={label} onPress={onClick} disabled={disabled} />;
-}
 function SecretField({
   controller: c,
   request,
+  label,
   ...authority
 }: Authority & {
   controller: VaultController;
+  label: string;
   request: Extract<OpenbotVaultRequest, { operation: "vault.reveal" }>;
 }) {
   const gt = useGT();
@@ -784,23 +883,23 @@ function SecretField({
     });
   };
   return (
-    <View>
+    <View className="gap-3">
       <Action
         {...authority}
         request={request}
-        label={gt`Reveal ${{ field: request.field }}`}
+        label={gt`Show ${{ field: label }}`}
         disabled={c.busy}
         onAction={reveal}
       />
       <Action
         {...authority}
         request={request}
-        label={gt`Copy ${{ field: request.field }}`}
+        label={gt`Copy ${{ field: label }}`}
         disabled={c.busy}
         onAction={copy}
       />
       {value !== null && (
-        <View>
+        <View className="gap-2">
           <AppTextInput
             accessibilityLabel={gt`Revealed secret`}
             value={value}
@@ -811,7 +910,7 @@ function SecretField({
             textContentType="none"
             onBlur={() => setValue(null)}
           />
-          <Plain label={gt`Hide secret`} onClick={() => setValue(null)} disabled={false} />
+          <Button label={gt`Hide`} tone="secondary" onPress={() => setValue(null)} />
         </View>
       )}
     </View>

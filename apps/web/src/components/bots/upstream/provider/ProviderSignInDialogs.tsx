@@ -5,6 +5,7 @@ import { ExternalLink, Copy, X, OctagonX } from "lucide-react";
 import { QRCodeSvg } from "../../../ui/qr-code";
 import { SourceButton } from "../settings/SettingsParts";
 import { currentText } from "./text";
+import "../OpenbotSidebarDeleteDialog.css";
 import "./ProviderSignIn.css";
 const { t } = currentText();
 export type ProviderCodeState =
@@ -64,7 +65,7 @@ export function ProviderCodeLoginDialog(props: {
     >
       <Dialog.Portal>
         <div className="openbot-react">
-          <Dialog.Viewport className="provider-code-login-backdrop">
+          <Dialog.Viewport className="ui-dialog-overlay provider-code-login-backdrop">
             <Dialog.Popup
               className="provider-code-login-dialog"
               data-page={state.phase === "page" ? "" : undefined}
@@ -292,7 +293,7 @@ export function ProviderKeyDialog(props: {
     >
       <Dialog.Portal>
         <div className="openbot-react">
-          <Dialog.Viewport className="opencode-key-backdrop">
+          <Dialog.Viewport className="ui-dialog-overlay opencode-key-backdrop">
             <Dialog.Popup className="opencode-key-dialog" render={<section />}>
               <header className="opencode-key-header">
                 <Dialog.Title className="opencode-key-title">{t(`${prefix}.title`)}</Dialog.Title>
@@ -395,7 +396,7 @@ export function SourceSignInRelayControls(props: {
     try {
       await props.onOpen();
     } catch (cause) {
-      setError(String(cause));
+      setError(cause instanceof Error ? cause.message : String(cause));
     }
   };
   return (
@@ -418,7 +419,7 @@ export function SourceSignInRelayControls(props: {
             setError(null);
             void props
               .onPaste(address)
-              .catch((cause) => setError(String(cause)))
+              .catch((cause) => setError(cause instanceof Error ? cause.message : String(cause)))
               .finally(() => setSending(false));
           }}
         >
@@ -457,54 +458,5 @@ export function SourceSignInRelayControls(props: {
         </div>
       ) : null}
     </>
-  );
-}
-
-export function ProviderUseAppDialog({ name, onClose }: { name: string; onClose: () => void }) {
-  return (
-    <Dialog.Root
-      open
-      onOpenChange={(open) => {
-        if (!open) onClose();
-      }}
-    >
-      <Dialog.Portal>
-        <div className="openbot-react">
-          <Dialog.Viewport className="provider-code-login-backdrop">
-            <Dialog.Popup className="provider-code-login-dialog" render={<section />}>
-              <header className="provider-code-login-header">
-                <Dialog.Title className="provider-code-login-title">
-                  {t("provider.useApp.title", { name })}
-                </Dialog.Title>
-                <Dialog.Description className="provider-code-login-description">
-                  {t("provider.useApp.description", { name })}
-                </Dialog.Description>
-              </header>
-              <div className="provider-code-login-body provider-use-app-actions">
-                <SourceButton variant="outline" onClick={onClose}>
-                  {t("common.close")}
-                </SourceButton>
-                <SourceButton
-                  onClick={() =>
-                    window.open("https://openbot.run/download", "_blank", "noopener,noreferrer")
-                  }
-                >
-                  {t("provider.useApp.download")}
-                </SourceButton>
-              </div>
-              <SourceButton
-                className="provider-code-login-close ui-icon-button"
-                variant="ghost"
-                size="sm"
-                aria-label={t("common.close")}
-                onClick={onClose}
-              >
-                <X />
-              </SourceButton>
-            </Dialog.Popup>
-          </Dialog.Viewport>
-        </div>
-      </Dialog.Portal>
-    </Dialog.Root>
   );
 }

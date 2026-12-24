@@ -1,20 +1,29 @@
-import { useState } from "react";
-import { View } from "react-native";
 import type { Json } from "effect/Schema";
 import {
   SETTING_FORMS,
-  settingRecord,
   settingOptions,
+  settingRecord,
   settingRequest,
   type SettingsActions,
   type SettingsField,
 } from "@t3tools/client-runtime/openbot/settings";
-import { useBotSettings } from "./useBotSettings";
-import { Button } from "../../components/ui/Button";
-import { AppText as Text, AppTextInput } from "../../components/ui/AppText";
-import { Picker } from "./BotConnectionControls";
+import { useGT } from "gt-react-native";
+import { AppText as Text } from "../../components/ui/AppText";
+import { ListActionRow } from "../../components/ui/ListActionRow";
 import { BotSettingsAdvanced } from "./BotSettingsAdvanced";
-import { T, useGT } from "gt-react-native";
+import { BotMenuRow, useLoadOnOpen } from "./BotSheetRow";
+import { SettingsSection } from "./components/SettingsSection";
+import { SettingsSwitchRow } from "./components/SettingsSwitchRow";
+import { useBotSettings } from "./useBotSettings";
+
+// Time zone, memory and storage have their own rows on a computer's pages.
+const HOST_PAGES_COVER: readonly string[] = [
+  "host-timezone",
+  "agent-memory-limit",
+  "memory-review",
+  "storage",
+];
+
 export function BotSettings({
   agentId,
   capabilities,
@@ -25,93 +34,103 @@ export function BotSettings({
   actions: SettingsActions;
 }) {
   const gt = useGT();
-  const c = useBotSettings(actions);
-  const [drafts, setDrafts] = useState<Readonly<Record<string, Json>>>({});
+  const forms = SETTING_FORMS.filter(
+    (form) =>
+      form.agent === Boolean(agentId) &&
+      !HOST_PAGES_COVER.includes(form.id) &&
+      capabilities.includes(`${form.id}-v1`),
+  );
   return (
-    <View className="gap-4">
-      <Text accessibilityRole="header">
-        <T>Bot settings</T>
-      </Text>
-      {SETTING_FORMS.filter(
-        (form) => form.agent === Boolean(agentId) && capabilities.includes(`${form.id}-v1`),
-      ).map((form) => {
-        const value = c.results[form.read] ?? c.results[form.update];
-        const data = settingRecord(value);
-        const fields: readonly SettingsField[] = form.fields;
-        const fieldValue = (field: SettingsField) =>
-          Object.hasOwn(drafts, `${form.id}:${field.key}`)
-            ? (drafts[`${form.id}:${field.key}`] ?? null)
-            : (data[field.key] ?? null);
-        const body: Record<string, Json> = form.agent && agentId ? { agentId } : {};
-        for (const field of fields) body[field.key] = fieldValue(field);
-        const save = settingRequest(form.update, body);
-        const read = settingRequest(form.read, form.agent && agentId ? { agentId } : {});
-        return (
-          <View className="gap-2 rounded border p-3" key={form.id}>
-            <Text accessibilityRole="header">{form.label}</Text>
-            <Button
-              label={gt`Refresh`}
-              disabled={c.busy || !read || !actions.can(read)}
-              onPress={() => {
-                void c.run(form.read, form.agent && agentId ? { agentId } : {}).then((result) => {
-                  if (result !== null)
-                    setDrafts((current) =>
-                      Object.fromEntries(
-                        Object.entries(current).filter(([key]) => !key.startsWith(`${form.id}:`)),
-                      ),
-                    );
-                });
-              }}
-            />
-            {value !== undefined &&
-              fields.map((field) => {
-                const draftKey = `${form.id}:${field.key}`;
-                return field.text ? (
-                  <View key={field.key}>
-                    <Text>{field.label}</Text>
-                    <AppTextInput
-                      accessibilityLabel={field.label}
-                      value={typeof fieldValue(field) === "string" ? String(fieldValue(field)) : ""}
-                      onChangeText={(value) =>
-                        setDrafts((current) => ({
-                          ...current,
-                          [draftKey]: value || (field.nullable ? null : ""),
-                        }))
-                      }
-                    />
-                  </View>
-                ) : (
-                  <Picker
-                    key={field.key}
-                    label={field.label}
-                    value={JSON.stringify(fieldValue(field))}
-                    disabled={c.busy}
-                    options={settingOptions(field, value).map((option) => ({
-                      id: JSON.stringify(option.value),
-                      name: option.label,
-                    }))}
-                    onChange={(selected) => {
-                      const option = settingOptions(field, value).find(
-                        (item) => JSON.stringify(item.value) === selected,
-                      );
-                      if (option)
-                        setDrafts((current) => ({ ...current, [draftKey]: option.value }));
-                    }}
-                  />
-                );
-              })}
-            <Button
-              label={gt`Save`}
-              disabled={c.busy || value === undefined || !save || !actions.can(save)}
-              onPress={() => {
-                void c.run(form.update, body);
-              }}
-            />
-          </View>
+    <>
+      {forms.length > 0 && (
+        <SettingsSection title={agentId ? gt`How this bot works` : gt`Models`}>
+          {forms.map((form) => (
+            <SettingForm key={form.id} form={form} agentId={agentId} actions={actions} />
+          ))}
+        </SettingsSection>
+      )}
+      <BotSettingsAdvanced
+        agentId={agentId}
+        capabilities={capabilities}
+        actions={actions}
+        exclude={agentId ? [] : HOST_PAGES_COVER}
+      />
+    </>
+  );
+}
+
+function SettingForm({
+  form,
+  agentId,
+  actions,
+}: {
+  form: (typeof SETTING_FORMS)[number];
+  agentId: string | undefined;
+  actions: SettingsActions;
+}) {
+  const gt = useGT();
+  const c = useBotSettings(actions);
+  const fields: readonly SettingsField[] = form.fields;
+  const scope: Record<string, Json> = form.agent && agentId ? { agentId } : {};
+  const read = settingRequest(form.read, scope);
+  const canRead = read !== null && actions.can(read);
+  const value = c.results[form.read] ?? c.results[form.update];
+  const data = settingRecord(value);
+  const load = () => void c.run(form.read, scope);
+  useLoadOnOpen(canRead, load);
+  if (!canRead) return null;
+  const body = (key: string, next: Json) => ({
+    ...scope,
+    ...Object.fromEntries(fields.map((field) => [field.key, data[field.key] ?? null])),
+    [key]: next,
+  });
+  const save = async (key: string, next: Json) => {
+    if ((await c.run(form.update, body(key, next))) !== null) await c.run(form.read, scope);
+  };
+  return (
+    <>
+      {fields.map((field) => {
+        const options = settingOptions(field, value);
+        const current = data[field.key] ?? null;
+        const request = settingRequest(form.update, body(field.key, options[0]?.value ?? null));
+        const disabled = c.busy || value === undefined || !request || !actions.can(request);
+        return options.every((option) => typeof option.value === "boolean") ? (
+          <SettingsSwitchRow
+            key={field.key}
+            label={field.label}
+            value={current === true}
+            disabled={disabled}
+            onValueChange={(next) => void save(field.key, next)}
+          />
+        ) : (
+          <BotMenuRow
+            key={field.key}
+            label={field.label}
+            value={JSON.stringify(current)}
+            options={options.map((option) => ({
+              id: JSON.stringify(option.value),
+              name: option.label,
+            }))}
+            disabled={disabled}
+            onChange={(id) => {
+              const option = options.find((item) => JSON.stringify(item.value) === id);
+              if (option) void save(field.key, option.value);
+            }}
+          />
         );
       })}
-      <BotSettingsAdvanced agentId={agentId} capabilities={capabilities} actions={actions} />
-      {c.notice && <Text accessibilityLiveRegion="polite">{c.notice}</Text>}
-    </View>
+      {c.notice && (
+        <Text
+          accessibilityRole="alert"
+          textRole="footnote"
+          className="px-4 pb-3 text-danger-foreground"
+        >
+          {c.notice}
+        </Text>
+      )}
+      {!c.busy && value === undefined && c.notice && (
+        <ListActionRow icon="arrow.clockwise" label={gt`Try again`} onPress={load} />
+      )}
+    </>
   );
 }

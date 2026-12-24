@@ -77,9 +77,9 @@
   place-items: center;
   border-radius: var(--openbot-radius-pill);
   outline: var(--agent-avatar-outline-width) solid var(--agent-avatar-outline, transparent);
-  background: var(--openbot-bg-control-active);
-  color: var(--openbot-text-secondary);
-  font-size: var(--openbot-text-sm);
+  background: color-mix(in srgb, var(--openbot-text-primary) 16%, var(--openbot-bg-sidebar));
+  color: var(--openbot-text-primary);
+  font-size: min(var(--openbot-text-sm), calc(var(--channel-avatar-size) * 0.32));
   line-height: 1;
   font-weight: var(--openbot-weight-semibold);
   font-variant-numeric: tabular-nums;
