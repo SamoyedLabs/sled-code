@@ -73,7 +73,7 @@ if [[ "$GITHUB_REPOSITORY" == SamoyedLabs/sled-code ]] &&
 
   if [[ "$trusted_ci" == true ]]; then
     wsl_total=$(jq -r '.wsl | if type == "number" and . >= 0 and . <= 4 then floor else 0 end' <<< "$CAPACITY")
-    # Route each job to the local machine proven fastest for it with zero runner contention.
+    # Route each job to the local machine proven fastest for it. Mac jobs queue when every Mac is busy.
     if available mac; then
       host=sled-mac-release
       test_runner=sled-mac-release

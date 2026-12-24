@@ -207,11 +207,18 @@ the organization runner groups `sled-local-macs` and `sled-local-linux` accept o
 workflows at `refs/heads/main`. Never widen them to pull requests: job code runs as the logged-in
 user.
 
-SledTop publishes which machines are idle, plus estimated hosted usage, to the
+SledTop publishes which Macs are online, which WSL runners are idle and estimated hosted usage to the
 `SLED_LOCAL_CAPACITY` repository variable through the `com.samoyedlabs.sled-capacity` LaunchAgent.
 It runs a copy of `.github/scripts/sled-capacity.py` in `~/sled-ci/bin`; copy it again after
 changing the script. Workflows ignore a snapshot older than five minutes and use GitHub's runners,
 so an offline machine slows a release instead of blocking it.
+
+Mac jobs go to the minis even when all of them are busy, and wait for the first one to finish. Each
+Mac runs one job at a time on purpose: release signing changes the login user's keychain list, so
+two release jobs on one Mac could break each other.
+
+Approve macOS permission pop-ups on a Mac as they appear. A build that triggers one waits silently
+until somebody clicks it.
 
 - Pause every local runner: `launchctl bootout gui/$(id -u)/com.samoyedlabs.sled-capacity` on
   SledTop, then wait five minutes.
