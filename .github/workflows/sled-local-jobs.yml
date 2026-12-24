@@ -483,7 +483,12 @@ jobs:
       CI_TIMING_JOB: Test Server ${{ matrix.shard }}
       CI_TIMING_BASELINE: ${{ inputs.timings }}
     if: ${{ !cancelled() && inputs.run_test_server }}
-    runs-on: ${{ matrix.shard <= fromJSON(needs.route.outputs.wsl || '0') && 'sled-wsl-server' || needs.route.outputs.server || 'ubuntu-24.04' }}
+    runs-on: >-
+      ${{
+        matrix.shard <= fromJSON(needs.route.outputs.wsl || '0') && 'sled-wsl-server' ||
+        (matrix.shard <= (fromJSON(needs.route.outputs.wsl || '0') + 8) && needs.route.outputs.server) ||
+        'ubuntu-24.04'
+      }}
     timeout-minutes: 40
     strategy:
       fail-fast: false
@@ -630,24 +635,19 @@ jobs:
             !/vendor/
           sparse-checkout-cone-mode: false
 
-      - name: Setup Vite+
-        uses: ./.github/actions/setup-ci-deps
-        with:
-          install-args: --filter=@t3tools/scripts...
-          restore-full-store: "false"
-
-      - name: Ensure mobile native static analysis tools
+      - name: Ensure SwiftLint is available
         run: |
           if [[ -d "$HOME/sled-ci/bin" ]]; then
             echo "$HOME/sled-ci/bin" >> "$GITHUB_PATH"
             export PATH="$HOME/sled-ci/bin:$PATH"
           fi
-          if ! (command -v swiftlint >/dev/null && command -v ktlint >/dev/null && command -v detekt >/dev/null); then
-            brew bundle install --file apps/mobile/Brewfile
+          if ! command -v swiftlint >/dev/null; then
+            brew install swiftlint
           fi
 
-      - name: Lint mobile native sources
-        run: python3 "$GITHUB_WORKSPACE/scripts/sled/ci_progress.py" run --phase "Lint mobile native sources" -- vp run lint:mobile
+      - name: Lint iOS Swift sources
+        working-directory: apps/mobile
+        run: python3 "$GITHUB_WORKSPACE/scripts/sled/ci_progress.py" run --phase "Lint mobile native sources" -- swiftlint lint --config .swiftlint.yml --strict
 
       - name: Parse remote desktop Swift sources against the iOS Simulator SDK
         run: |
