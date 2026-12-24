@@ -4,6 +4,8 @@ import * as FileSystem from "effect/FileSystem";
 import * as Path from "effect/Path";
 import * as Schema from "effect/Schema";
 
+import * as ProcessRunner from "../../processRunner.ts";
+
 // The Chrome Web Store id of Claude in Chrome, the extension Claude Code connects to.
 const CLAUDE_IN_CHROME_EXTENSION_ID = "fcoeoabgfenejglbffodgkkbkcdhcgfn";
 
@@ -65,6 +67,37 @@ const browserDataRoots = (
   return [];
 };
 
+// Longer than any real lookup, short enough that a blocked one barely delays the session.
+const MAC_LOOKUP_TIMEOUT = "2 seconds";
+
+/**
+ * macOS guards other apps' data and holds the read until its permission prompt is answered. In
+ * this process each blocked read would keep one of libuv's few file threads for good, and a few
+ * of them stop the whole server, so a separate process reads the folders and is given up on.
+ */
+const hasExtensionOnMac = Effect.fn("hasExtensionOnMac")(function* (roots: ReadonlyArray<string>) {
+  const processRunner = yield* ProcessRunner.make();
+  return yield* processRunner
+    .run({
+      command: "/usr/bin/find",
+      args: [
+        ...roots,
+        "-maxdepth",
+        "3",
+        "-path",
+        `*/Extensions/${CLAUDE_IN_CHROME_EXTENSION_ID}`,
+        "-prune",
+        "-print",
+      ],
+      timeout: MAC_LOOKUP_TIMEOUT,
+    })
+    .pipe(
+      // Browsers that are not installed make `find` exit nonzero, so only its output counts.
+      Effect.map(({ stdout }) => stdout.trim() !== ""),
+      Effect.orElseSucceed(() => false),
+    );
+});
+
 const isProfileFolder = (name: string) => name === "Default" || /^Profile \d+$/.test(name);
 
 /**
@@ -79,6 +112,7 @@ export const hasClaudeInChromeExtension = Effect.fn("hasClaudeInChromeExtension"
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const roots = browserDataRoots(host.platform, host.home, host.environment, path);
+  if (host.platform === "darwin") return yield* hasExtensionOnMac(roots);
   const profiles = yield* Effect.forEach(
     roots,
     (root) =>
