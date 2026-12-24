@@ -39,6 +39,8 @@ const RUNS_EVERYTHING = [
 
 // Includes cross-package reads absent from package.json dependencies.
 const EXTRA_OWNERS = [
+  [/^\.github\/workflows\/sled-desktop-release\.yml$/, ["@t3tools/desktop", "@t3tools/scripts"]],
+  [/^\.github\/workflows\/sled-mobile-release\.yml$/, ["@t3tools/mobile", "@t3tools/scripts"]],
   // Vite configs and tsconfigs of these apps import scripts/lib directly.
   [/^scripts\/lib\//, ["@t3tools/desktop", "@t3tools/mobile", "@t3tools/web", "t3"]],
   // scripts/build-desktop-artifact.ts reads the GNOME extension manifest.
@@ -81,12 +83,13 @@ const TEST_ONLY_DEPS = {
 const BUILD_ONLY_DEPS = { t3: ["@t3tools/web"] };
 
 const MOBILE_NATIVE =
-  /^apps\/mobile\/.*\.(swift|kt|kts)$|^apps\/mobile\/(\.swiftlint\.yml|detekt\.yml|\.editorconfig|Brewfile)$|^scripts\/mobile-native-static-check\.ts$|^package\.json$|^\.github\/workflows\/ci\.yml$/;
+  /^apps\/mobile\/.*\.swift$|^apps\/mobile\/(\.swiftlint\.yml|\.editorconfig|Brewfile)$|^scripts\/mobile-native-static-check\.ts$|^package\.json$|^\.github\/workflows\/(ci|sled-local-jobs)\.yml$/;
 
 // Startup, migration, settlement, and sidebar paths that decide whether an upgraded user's
 // threads show after launch. Build runs scripts/smoke-desktop-app.ts for them, so they do not
 // first fail in the release launch check.
 const DESKTOP_LAUNCH = [
+  /^\.github\/workflows\/sled-desktop-release\.yml$/,
   /^apps\/desktop\/src\/((main|boot|compileCache|serverCompileCache)\.ts$|(app|backend|window)\/)/,
   /^apps\/desktop\/src\/electron\/(ElectronApp|ElectronProtocol|ElectronWindow)\.ts$/,
   /^apps\/web\/src\/((main|AppRoot|appInit)\.tsx|(bootstrap|router)\.ts)$/,
@@ -244,11 +247,16 @@ function decide(files, packages, full) {
       remote_native:
         everything ||
         files.some((file) =>
-          /^native\/remote-desktop\/|^scripts\/sled\/prepare-native\.py$|^scripts\/prepare-webrtc|^sources\.lock\.json$|^\.github\/workflows\/ci\.yml$/.test(
+          /^native\/remote-desktop\/|^scripts\/sled\/prepare-native\.py$|^scripts\/prepare-webrtc|^sources\.lock\.json$|^\.github\/workflows\/(ci|sled-local-jobs)\.yml$/.test(
             file,
           ),
         ),
-      mobile_native: everything || files.some((file) => MOBILE_NATIVE.test(file)),
+      mobile_native:
+        everything ||
+        files.some(
+          (file) =>
+            MOBILE_NATIVE.test(file) || file === ".github/workflows/sled-mobile-release.yml",
+        ),
     },
   };
 }

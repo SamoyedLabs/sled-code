@@ -15,7 +15,7 @@ class HostedReleaseTest(unittest.TestCase):
     def test_resolve_requires_exact_main_check_and_deduplicates_drafts(self):
         sha = 'a' * 40
         def check(head=sha, conclusion='success'):
-            return {'name': 'Check', 'head_sha': head, 'app': {'slug': 'github-actions'}, 'conclusion': conclusion}
+            return {'id': 1, 'name': 'Check', 'head_sha': head, 'app': {'slug': 'github-actions'}, 'status': 'completed', 'conclusion': conclusion}
         cases = [([], [], False), ([check(conclusion='failure')], [], False),
                  ([check(head='b' * 40)], [], False),
                  ([check()], [{'draft': True, 'body': 'Sled source: ' + sha}], False),
@@ -28,6 +28,26 @@ class HostedReleaseTest(unittest.TestCase):
                     hosted, 'api', side_effect=[{'object': {'sha': sha}}, {'check_runs': checks}, releases]):
                     hosted.resolve()
                 self.assertEqual(target.read_text(), f'sha={sha}\nversion=0.2.42\n' if expected else '')
+
+    def test_resolve_allow_pending_and_wait_for_check_gate_publish(self):
+        sha = 'a' * 40
+        with tempfile.TemporaryDirectory() as temp:
+            target = Path(temp) / 'output'
+            target.touch()
+            with patch.dict(os.environ, {'GITHUB_RUN_NUMBER': '43', 'GITHUB_OUTPUT': str(target)}), patch.object(
+                hosted, 'api', side_effect=[{'object': {'sha': sha}}, {'check_runs': []}, []]):
+                hosted.resolve(allow_pending_check=True)
+            self.assertEqual(target.read_text(), f'sha={sha}\nversion=0.2.43\n')
+        with patch.dict(os.environ, {'SLED_RELEASE_SHA': sha}), patch.object(
+            hosted, 'api', side_effect=[
+                {'check_runs': [{'id': 1, 'name': 'Check', 'head_sha': sha, 'app': {'slug': 'github-actions'}, 'status': 'in_progress', 'conclusion': None}]},
+                {'check_runs': [{'id': 1, 'name': 'Check', 'head_sha': sha, 'app': {'slug': 'github-actions'}, 'status': 'completed', 'conclusion': 'success'}]},
+            ]), patch('time.sleep'):
+            hosted.wait_for_check(timeout_seconds=60, poll_seconds=1)
+        with patch.dict(os.environ, {'SLED_RELEASE_SHA': sha}), patch.object(
+            hosted, 'api', return_value={'check_runs': [{'id': 1, 'name': 'Check', 'head_sha': sha, 'app': {'slug': 'github-actions'}, 'status': 'completed', 'conclusion': 'failure'}]}):
+            with self.assertRaisesRegex(ValueError, 'did not succeed'):
+                hosted.wait_for_check(timeout_seconds=60, poll_seconds=1)
 
     def test_missing_cloud_credentials_fail_before_import_or_build(self):
         for platform in ['mac', 'win']:

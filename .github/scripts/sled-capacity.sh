@@ -1,0 +1,129 @@
+#!/bin/bash
+# Only fixed labels leave this step. A missing or stale snapshot uses GitHub-hosted jobs.
+# Trust for local runners is verified strictly from GitHub's own environment and event payload.
+set -euo pipefail
+mac=macos-15
+ios=xcode-27
+host=macos-15
+lint_mac=xcode-27
+linux=ubuntu-24.04
+lint=ubuntu-24.04
+build=ubuntu-24.04
+test_runner=ubuntu-24.04
+server=ubuntu-24.04
+wsl=0
+mobile=ubuntu-24.04
+
+ALLOWED_PR_ACTORS="RaajYedida"
+
+is_allowed_actor() {
+  local actor="${1:-}"
+  [[ -n "$actor" ]] || return 1
+  for allowed in $ALLOWED_PR_ACTORS; do
+    if [[ "$actor" == "$allowed" ]]; then
+      return 0
+    fi
+  done
+  return 1
+}
+
+if [[ "$GITHUB_REPOSITORY" == SamoyedLabs/sled-code ]] &&
+  jq -e --argjson now "${CAPACITY_NOW:-$(date +%s)}" '(.at | type == "number") and ($now - .at | . >= 0 and . < 300)' <<< "${CAPACITY:-}" >/dev/null 2>&1; then
+  available() { jq -e --arg key "$1" '.[$key] == true' <<< "$CAPACITY" >/dev/null; }
+  if available blacksmith; then
+    lint_mac=blacksmith-6vcpu-macos-27
+    host=blacksmith-6vcpu-macos-26
+    linux=blacksmith-8vcpu-ubuntu-2404
+    lint=blacksmith-8vcpu-ubuntu-2404
+    test_runner=blacksmith-8vcpu-ubuntu-2404
+  fi
+  if available sengi; then
+    server=sengi-basic-4-ubuntu-2404
+  fi
+
+  trusted_release=false
+  trusted_ci=false
+
+  if [[ "$GITHUB_REF" == refs/heads/main ]]; then
+    if [[ "$GITHUB_EVENT_NAME" == push ]]; then
+      trusted_release=true
+      trusted_ci=true
+    elif [[ "$GITHUB_EVENT_NAME" == workflow_run || "$GITHUB_EVENT_NAME" == schedule ]]; then
+      trusted_release=true
+    fi
+  elif [[ "$GITHUB_EVENT_NAME" == pull_request && "${SLED_LOCAL_PR_READY:-false}" == true ]]; then
+    if [[ -n "${GITHUB_EVENT_PATH:-}" && -f "${GITHUB_EVENT_PATH}" ]] &&
+      is_allowed_actor "${GITHUB_ACTOR:-}" &&
+      is_allowed_actor "${GITHUB_TRIGGERING_ACTOR:-${GITHUB_ACTOR:-}}"; then
+      pr_head=$(jq -r '.pull_request.head.repo.full_name // ""' "$GITHUB_EVENT_PATH")
+      pr_base=$(jq -r '.pull_request.base.repo.full_name // ""' "$GITHUB_EVENT_PATH")
+      pr_author=$(jq -r '.pull_request.user.login // ""' "$GITHUB_EVENT_PATH")
+      sender=$(jq -r '.sender.login // ""' "$GITHUB_EVENT_PATH")
+      if [[ "$pr_head" == "SamoyedLabs/sled-code" && "$pr_base" == "SamoyedLabs/sled-code" ]] &&
+        is_allowed_actor "$pr_author" && is_allowed_actor "$sender"; then
+        trusted_ci=true
+      fi
+    fi
+  fi
+
+  if [[ "$trusted_release" == true ]]; then
+    if available mac; then mac=sled-mac-release; fi
+    if available ios; then ios=sled-ios-27; fi
+  fi
+
+  if [[ "$trusted_ci" == true ]]; then
+    wsl_total=$(jq -r '.wsl | if type == "number" and . >= 0 and . <= 4 then floor else 0 end' <<< "$CAPACITY")
+    # Route each job to the local machine proven fastest for it with zero runner contention.
+    if available mac; then
+      host=sled-mac-release
+      test_runner=sled-mac-release
+    fi
+    if available mac_lint; then
+      lint_mac=sled-mac-lint
+    fi
+    if available spare; then
+      mobile=sled-mac-release
+    fi
+    if (( wsl_total >= 1 )); then
+      lint=sled-wsl-server
+      linux=sled-wsl-server
+    fi
+    if (( wsl_total >= 2 )); then
+      build=sled-wsl-server
+    fi
+    if [[ "$test_runner" != sled-mac-release ]] && (( wsl_total >= 3 )); then
+      test_runner=sled-wsl-server
+    fi
+    reserved=0
+    if [[ "${RUN_LINT:-true}" != false && "$lint" == sled-wsl-server ]]; then
+      reserved=$((reserved + 1))
+    fi
+    if [[ "${RUN_BUILD:-true}" != false && "$build" == sled-wsl-server ]]; then
+      reserved=$((reserved + 1))
+    fi
+    if [[ "${RUN_TEST:-true}" != false && "$test_runner" == sled-wsl-server ]]; then
+      reserved=$((reserved + 1))
+    fi
+    wsl=$((wsl_total > reserved ? wsl_total - reserved : 0))
+  fi
+fi
+
+sengi_max=0
+if [[ "$server" == sengi-* ]]; then
+  sengi_max=$((wsl + 8))
+fi
+
+{
+  echo "mac=$mac"
+  echo "ios=$ios"
+  echo "host=$host"
+  echo "lint_mac=$lint_mac"
+  echo "linux=$linux"
+  echo "lint=$lint"
+  echo "build=$build"
+  echo "test=$test_runner"
+  echo "mobile=$mobile"
+  echo "server=$server"
+  echo "wsl=$wsl"
+  echo "sengi_max=$sengi_max"
+} | tee -a "$GITHUB_OUTPUT"

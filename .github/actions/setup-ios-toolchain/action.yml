@@ -10,11 +10,15 @@ runs:
         xcode=$(jq -er .xcode "$config")
         sdk=$(jq -er .sdk "$config")
         export DEVELOPER_DIR="/Applications/Xcode_${xcode}.app/Contents/Developer"
+        if [[ "$RUNNER_ENVIRONMENT" == self-hosted && ! -d "$DEVELOPER_DIR" ]]; then
+          export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer
+        fi
         if [[ ! -d "$DEVELOPER_DIR" ]]; then
           echo "::error::Xcode $xcode is missing from this runner"
           exit 1
         fi
         xcodebuild -version
+        [[ "$(xcodebuild -version | head -1)" == "Xcode $xcode" ]]
         for platform in iphoneos iphonesimulator; do
           actual=$(xcrun --sdk "$platform" --show-sdk-version)
           echo "$platform $actual"

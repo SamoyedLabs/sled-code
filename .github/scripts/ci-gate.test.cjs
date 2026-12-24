@@ -6,6 +6,10 @@ const { spawnSync } = require("node:child_process");
 const { decide, readWorkspace } = require("./ci-changes.cjs");
 
 const workflow = fs.readFileSync(path.join(__dirname, "../workflows/ci.yml"), "utf8");
+const localWorkflow = fs.readFileSync(
+  path.join(__dirname, "../workflows/sled-local-jobs.yml"),
+  "utf8",
+);
 const jobs = [...workflow.split("\njobs:\n")[1].matchAll(/^  ([a-z_]+):$/gm)]
   .map((match) => match[1])
   .filter((job) => job !== "check");
@@ -19,9 +23,29 @@ const gateStep = check
   .split("      - name: Require every job to pass\n")[1]
   .split(/\n      (?:#|- name:)/)[0];
 const script = gateStep.split("        run: |\n")[1].replace(/^          /gm, "");
+
+const localJobs = [...localWorkflow.split("\njobs:\n")[1].matchAll(/^  ([a-z_]+):$/gm)]
+  .map((match) => match[1])
+  .filter((job) => job !== "local_check");
+const localCheck = localWorkflow.split("  local_check:\n")[1];
+const localNeeds = localCheck
+  .match(/    needs:\s*\[([\s\S]*?)\]/)[1]
+  .split(",")
+  .map((job) => job.trim())
+  .filter(Boolean);
+
 const renamed = {
-  build: ["build", "typecheck"],
-  mobile_native_static_analysis: ["mobile_native"],
+  local_jobs: [
+    "lint",
+    "typecheck",
+    "build",
+    "desktop_launch",
+    "test",
+    "test_server",
+    "mobile_native",
+    "remote_native",
+    "test_mobile",
+  ],
   test_web_boot: ["test_web"],
 };
 function resultsFor(files) {
@@ -50,9 +74,11 @@ function passes(results) {
   assert.ifError(run.error);
   return run.status === 0;
 }
-test("Check depends on every CI job, including every split test group", () => {
+test("Check depends on every CI job, including local_jobs and split test groups", () => {
   assert.deepEqual([...needs].sort(), [...jobs].sort());
   assert.match(check, /if: \$\{\{ always\(\) \}\}/);
+  assert.deepEqual([...localNeeds].sort(), [...localJobs].sort());
+  assert.match(localCheck, /if: \$\{\{ always\(\) \}\}/);
 });
 test("the real Check gate accepts full, affected and documentation-only results", () => {
   for (const files of [
@@ -79,4 +105,157 @@ test("missing routing output cannot authorize a skipped compiler job", () => {
   const results = resultsFor(["README.md"]);
   delete results.changes.outputs.test_mobile;
   assert.equal(passes(results), false);
+});
+
+test("only trusted main and allowlisted same-repo PR jobs use fresh local runner capacity", (t) => {
+  const directory = fs.mkdtempSync(path.join(require("node:os").tmpdir(), "sled-capacity-"));
+  t.after(() => fs.rmSync(directory, { recursive: true, force: true }));
+  const full = {
+    at: 1_800_000_000,
+    wsl: 4,
+    mac: true,
+    mac_idle: 3,
+    mac_lint: true,
+    spare: true,
+    ios: true,
+    sengi: true,
+    blacksmith: true,
+  };
+  const select = (event, ref, capacity = full, extraEnv = {}, eventPayload = null) => {
+    let eventPath = "";
+    if (eventPayload) {
+      eventPath = path.join(directory, `event-${Math.random().toString(36).slice(2)}.json`);
+      fs.writeFileSync(eventPath, JSON.stringify(eventPayload));
+    }
+    const run = spawnSync("bash", [path.join(__dirname, "sled-capacity.sh")], {
+      encoding: "utf8",
+      env: {
+        ...process.env,
+        GITHUB_REPOSITORY: "SamoyedLabs/sled-code",
+        GITHUB_OUTPUT: path.join(directory, "output"),
+        GITHUB_EVENT_NAME: event,
+        GITHUB_REF: ref,
+        GITHUB_EVENT_PATH: eventPath,
+        CAPACITY: JSON.stringify(capacity),
+        CAPACITY_NOW: "1800000060",
+        ...extraEnv,
+      },
+    });
+    assert.equal(run.status, 0, run.stderr);
+    return Object.fromEntries(
+      run.stdout
+        .trim()
+        .split("\n")
+        .map((row) => row.split("=")),
+    );
+  };
+  const main = "refs/heads/main";
+  const mainPush = select("push", main);
+  assert.equal(mainPush.lint, "sled-wsl-server");
+  assert.equal(mainPush.build, "sled-wsl-server");
+  assert.equal(mainPush.test, "sled-mac-release");
+  assert.equal(mainPush.wsl, "2");
+  assert.equal(mainPush.sengi_max, "10");
+  assert.equal(mainPush.host, "sled-mac-release");
+  assert.equal(mainPush.lint_mac, "sled-mac-lint");
+  assert.equal(mainPush.mobile, "sled-mac-release");
+
+  // Server-only change releases all 4 WSL runners to server shards.
+  const serverOnly = select("push", main, full, { RUN_LINT: "false", RUN_BUILD: "false" });
+  assert.equal(serverOnly.wsl, "4");
+
+  assert.equal(select("workflow_run", main).ios, "sled-ios-27");
+  assert.equal(select("workflow_run", main).mac, "sled-mac-release");
+  assert.equal(select("schedule", main, { ...full, mac: false }).mac, "macos-15");
+
+  // Trusted same-repo PR by allowlisted owner when SLED_LOCAL_PR_READY=true.
+  const ownerPr = {
+    sender: { login: "RaajYedida" },
+    pull_request: {
+      user: { login: "RaajYedida" },
+      head: { repo: { full_name: "SamoyedLabs/sled-code" } },
+      base: { repo: { full_name: "SamoyedLabs/sled-code" } },
+    },
+  };
+  const trustedPr = select(
+    "pull_request",
+    "refs/pull/79/merge",
+    full,
+    {
+      SLED_LOCAL_PR_READY: "true",
+      GITHUB_ACTOR: "RaajYedida",
+      GITHUB_TRIGGERING_ACTOR: "RaajYedida",
+    },
+    ownerPr,
+  );
+  assert.equal(trustedPr.lint, "sled-wsl-server");
+  assert.equal(trustedPr.build, "sled-wsl-server");
+  assert.equal(trustedPr.test, "sled-mac-release");
+  assert.equal(trustedPr.host, "sled-mac-release");
+  assert.equal(trustedPr.lint_mac, "sled-mac-lint");
+  assert.equal(trustedPr.wsl, "2");
+
+  // Fork PR, untrusted actor, or disabled SLED_LOCAL_PR_READY never touches local runners.
+  const forkPr = {
+    ...ownerPr,
+    pull_request: {
+      ...ownerPr.pull_request,
+      head: { repo: { full_name: "stranger/sled-code" } },
+    },
+  };
+  for (const [label, extraEnv, payload] of [
+    [
+      "fork PR",
+      {
+        SLED_LOCAL_PR_READY: "true",
+        GITHUB_ACTOR: "RaajYedida",
+        GITHUB_TRIGGERING_ACTOR: "RaajYedida",
+      },
+      forkPr,
+    ],
+    [
+      "untrusted actor",
+      {
+        SLED_LOCAL_PR_READY: "true",
+        GITHUB_ACTOR: "stranger",
+        GITHUB_TRIGGERING_ACTOR: "stranger",
+      },
+      ownerPr,
+    ],
+    [
+      "PR routing not enabled",
+      {
+        SLED_LOCAL_PR_READY: "false",
+        GITHUB_ACTOR: "RaajYedida",
+        GITHUB_TRIGGERING_ACTOR: "RaajYedida",
+      },
+      ownerPr,
+    ],
+  ]) {
+    const pool = select("pull_request", "refs/pull/99/merge", full, extraEnv, payload);
+    assert.equal(pool.wsl, "0", label);
+    assert.equal(pool.lint, "blacksmith-8vcpu-ubuntu-2404", label);
+    assert.equal(pool.build, "ubuntu-24.04", label);
+    assert.equal(pool.test, "blacksmith-8vcpu-ubuntu-2404", label);
+    assert.equal(pool.host, "blacksmith-6vcpu-macos-26", label);
+    assert.equal(pool.lint_mac, "blacksmith-6vcpu-macos-27", label);
+  }
+
+  for (const [event, ref] of [
+    ["workflow_dispatch", main],
+    ["push", "refs/heads/other"],
+  ]) {
+    const pool = select(event, ref);
+    assert.equal(pool.wsl, "0");
+    assert.equal(pool.mobile, "ubuntu-24.04");
+    assert.equal(pool.host, "blacksmith-6vcpu-macos-26");
+    assert.equal(pool.server, "sengi-basic-4-ubuntu-2404");
+  }
+  for (const at of [full.at - 300, full.at + 3600]) {
+    const pool = select("push", main, { ...full, at });
+    assert.equal(pool.wsl, "0");
+    assert.equal(pool.ios, "xcode-27");
+    assert.equal(pool.host, "macos-15");
+    assert.equal(pool.server, "ubuntu-24.04");
+  }
 });

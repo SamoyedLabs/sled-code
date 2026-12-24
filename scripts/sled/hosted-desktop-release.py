@@ -25,13 +25,21 @@ def output(**values):
         for key, value in values.items():
             stream.write(f'{key}={value}\n')
 
-def resolve():
-    sha = api('git/ref/heads/main')['object']['sha']
+def check_run_for(sha):
     checks = api(f'commits/{sha}/check-runs?per_page=100')['check_runs']
+    gates = [c for c in checks if c['name'] == 'Check' and c['head_sha'] == sha
+             and c['app']['slug'] == 'github-actions']
+    return max(gates, key=lambda c: c['id']) if gates else None
+
+def resolve(allow_pending_check=False):
+    sha = api('git/ref/heads/main')['object']['sha']
+    gate = check_run_for(sha)
     # Never publish a candidate branch or use an unrelated main/PR check.
-    gate = next((c for c in checks if c['name'] == 'Check' and c['head_sha'] == sha
-                 and c['app']['slug'] == 'github-actions'), None)
-    if not gate or gate['conclusion'] != 'success':
+    if allow_pending_check:
+        if gate and gate.get('status') == 'completed' and gate['conclusion'] != 'success':
+            print('Main Check already failed; no release started.')
+            return
+    elif not gate or gate['conclusion'] != 'success':
         print('Main is not yet certified by Check; no release started.')
         return
     releases = api('releases?per_page=100')
@@ -41,6 +49,23 @@ def resolve():
     run_number = int(os.environ['GITHUB_RUN_NUMBER'])
     version = f"0.{2 + run_number // 60000}.{run_number % 60000}"
     output(sha=sha, version=version)
+
+def wait_for_check(timeout_seconds=900, poll_seconds=10):
+    sha = os.environ['SLED_RELEASE_SHA']
+    if not re.fullmatch(r'[0-9a-f]{40}', sha):
+        raise ValueError('Invalid release provenance')
+    deadline = time.monotonic() + timeout_seconds
+    while True:
+        gate = check_run_for(sha)
+        if gate and gate.get('status', 'completed') == 'completed':
+            if gate['conclusion'] == 'success':
+                print(f'Exact-commit Check passed for {sha[:12]}.', flush=True)
+                return
+            raise ValueError(f"Check did not succeed for {sha[:12]}: {gate['conclusion']}")
+        if time.monotonic() >= deadline:
+            raise ValueError(f'Timed out waiting for Check on {sha[:12]}')
+        print(f'Waiting for exact-commit Check on {sha[:12]}...', flush=True)
+        time.sleep(poll_seconds)
 
 def credentials(platform):
     private_mac = os.environ.get('SLED_MAC_DISTRIBUTION', 'private-development') == 'private-development'
@@ -209,14 +234,19 @@ def publish():
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('action', choices=['resolve', 'credentials', 'cleanup', 'publish'])
+    parser.add_argument('action', choices=['resolve', 'wait-for-check', 'credentials', 'cleanup', 'publish'])
     parser.add_argument('--platform', choices=['mac', 'win'])
+    parser.add_argument('--allow-pending-check', action='store_true')
     args = parser.parse_args()
     try:
         if args.action in ('credentials', 'cleanup'):
             if not args.platform:
                 parser.error(f'{args.action} requires --platform')
             globals()[args.action](args.platform)
+        elif args.action == 'resolve':
+            resolve(allow_pending_check=args.allow_pending_check)
+        elif args.action == 'wait-for-check':
+            wait_for_check()
         else:
             globals()[args.action]()
     except (ValueError, OSError, subprocess.CalledProcessError) as error:

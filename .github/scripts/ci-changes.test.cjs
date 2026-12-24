@@ -263,6 +263,20 @@ test("desktop branding validates packaging without unrelated application or nati
   );
 });
 
+test("release workflow edits keep packaging checks without selecting unrelated suites", () => {
+  for (const target of ["desktop", "mobile"]) {
+    const workflow = `.github/workflows/sled-${target}-release.yml`;
+    const { outputs } = decide([workflow], packages, false);
+    for (const gate of ["automation", "test_scripts", "release_smoke"]) {
+      assert.equal(outputs[gate], true, gate);
+    }
+    assert.equal(outputs.build, target === "desktop");
+    assert.equal(outputs.mobile_native, target === "mobile");
+    assert.equal(outputs.test_server, false);
+    assert.equal(decide([workflow, "pnpm-lock.yaml"], packages, false).outputs.test_server, true);
+  }
+});
+
 test("mobile tests move out of both full and affected general test selections", () => {
   for (const files of [
     null,

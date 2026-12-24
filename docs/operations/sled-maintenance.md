@@ -163,7 +163,7 @@ Mobile release planning runs on Linux and selects Linux for compatible OTA updat
 
 To measure native compiler reuse without publishing, dispatch `sled-mobile-release.yml` with `benchmark=true`. It builds two unsigned Release archives on one Mac runner, round-trips the compiler cache through GitHub, and removes DerivedData between builds. The job summary reports archive time and compiler hits/misses; `native-cache-benchmark` retains the evidence. This measures compiler reuse with warm OS/dependency state, not a fresh-runner signed release or TestFlight availability. Native release evidence also includes `phase-timings.jsonl` for Pods, package resolution, archive, export, and upload.
 
-`sled-desktop-release.yml` runs on GitHub-hosted Ubuntu, macOS arm64 and Windows x64 VMs. No personal computer, self-hosted runner, local cron or persistent server is required. Its five-minute cloud schedule covers bot merges even without a push event. It selects main only after successful `Check` for that exact SHA and avoids duplicate source releases/drafts. Both platforms must verify before the draft is published. Devices receive releases when next online. Mobile OTA/native cloud automation is separate and is not implemented by this desktop workflow.
+`sled-desktop-release.yml` builds Windows x64 on GitHub-hosted VMs and macOS arm64 on an idle [local Mac](#local-ci-and-release-runners), or on a GitHub-hosted Mac when none is available. Its five-minute cloud schedule covers bot merges even without a push event. It selects main only after successful `Check` for that exact SHA and avoids duplicate source releases/drafts. Both platforms must verify before the draft is published. Devices receive releases when next online. Mobile OTA/native cloud automation is separate and is not implemented by this desktop workflow.
 
 To verify a branch's desktop build tooling without signing or publishing, dispatch
 `sled-desktop-release.yml` on that branch with `verify_only=true`. This runs the desktop
@@ -199,3 +199,22 @@ Windows uses `SLED_WIN_CSC_LINK` (base64 signing PKCS#12), `SLED_WIN_CSC_KEY_PAS
 The hosted Windows job installs official `Microsoft.VisualStudio.Component.VC.Runtimes.x86.x64.Spectre` libraries via Visual Studio Installer `modify --add`, waiting through PowerShell `Start-Process -Wait`. It validates that the latest selected MSVC toolset has the x64 Spectre directory. No UAC interaction on copethyself or disabled mitigations are involved. The cloud native jobs remain unverified until credentials are provisioned and the coherent source is committed/pushed.
 
 Versions are Sled-owned stable `0.<2 + run-number // 60000>.<run-number % 60000>` (each Windows version component stays below 65536), separate from upstream's prereleases. The publisher uploads only the native jobs' frozen certified assets, checks GitHub's remote SHA-256 digests and exposes Mac+Windows together. Failed uploads remain draft for inspection; remove an abandoned draft/tag explicitly before retrying that source. An in-app restart/install remains an explicit user action so active agent sessions are not forcibly interrupted. No workflow is claimed operational until a successful hosted build/sign/publish run exists.
+
+## Local CI and release runners
+
+The Mac minis and copethyself's WSL run jobs from `main` only. This repository is public, so
+the organization runner groups `sled-local-macs` and `sled-local-linux` accept only the listed
+workflows at `refs/heads/main`. Never widen them to pull requests: job code runs as the logged-in
+user.
+
+SledTop publishes which machines are idle, plus estimated hosted usage, to the
+`SLED_LOCAL_CAPACITY` repository variable through the `com.samoyedlabs.sled-capacity` LaunchAgent.
+It runs a copy of `.github/scripts/sled-capacity.py` in `~/sled-ci/bin`; copy it again after
+changing the script. Workflows ignore a snapshot older than five minutes and use GitHub's runners,
+so an offline machine slows a release instead of blocking it.
+
+- Pause every local runner: `launchctl bootout gui/$(id -u)/com.samoyedlabs.sled-capacity` on
+  SledTop, then wait five minutes.
+- Resume: `launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.samoyedlabs.sled-capacity.plist`.
+- A new signing Mac needs Apple's WWDR G3 intermediate in its login keychain. Without it, release
+  signing stops with "Require exactly one authorized Apple Development signing identity".
