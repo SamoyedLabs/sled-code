@@ -53,7 +53,8 @@ import {
 
 const RETRY_BASE_DELAY_MS = 1_000;
 const LEARNED_ROUTE_SAVE_RETRY_DELAY_MS = 1_000;
-const RETRY_MAX_DELAY_MS = 300_000;
+const RETRY_MAX_DELAY_MS = 30_000;
+const FOCUS_RETRY_COOLDOWN_NANOS = Duration.toNanosUnsafe("5 seconds");
 const SESSION_LOSS_RETRY_DELAY_MS = 250;
 // Someone is approving this device on the host; check back soon rather than climbing the ladder.
 const APPROVAL_PENDING_RETRY_DELAY_MS = 4_000;
@@ -1791,6 +1792,7 @@ export const make = Effect.fn("EnvironmentSupervisor.make")(function* (
 
   const waitForRetrySignal = Effect.fnUntraced(function* (delayMs: number) {
     yield* dropReplacement;
+    const enteredAt = yield* Clock.monotonicTimeNanos;
     // oxlint-disable-next-line effecttsgo/race-first-with-sleep-to-timeout -- the sleep is the retry delay (false), not a timeout around the signal loop
     return yield* Effect.raceFirst(
       Effect.sleep(delayMs).pipe(Effect.as(false)),
@@ -1799,6 +1801,12 @@ export const make = Effect.fn("EnvironmentSupervisor.make")(function* (
           const next = yield* Queue.take(signals);
           switch (next._tag) {
             case "Wakeup":
+              if (ConnectionWakeups.wakesOnlyBackedOffRetry(next.reason)) {
+                if ((yield* Clock.monotonicTimeNanos) - enteredAt >= FOCUS_RETRY_COOLDOWN_NANOS) {
+                  return false;
+                }
+                break;
+              }
               return ConnectionWakeups.resetsRetryBackoff(next.reason);
             case "ConnectRequested":
             case "DisconnectRequested":
@@ -1815,7 +1823,11 @@ export const make = Effect.fn("EnvironmentSupervisor.make")(function* (
 
   const waitForSignal = dropReplacement.pipe(
     Effect.andThen(Queue.take(signals)),
-    Effect.repeat({ while: (next) => next._tag === "BetterRouteAvailable" }),
+    Effect.repeat({
+      while: (next) =>
+        next._tag === "BetterRouteAvailable" ||
+        (next._tag === "Wakeup" && ConnectionWakeups.wakesOnlyBackedOffRetry(next.reason)),
+    }),
     Effect.map(
       (next) => next._tag === "Wakeup" && ConnectionWakeups.resetsRetryBackoff(next.reason),
     ),
@@ -2046,7 +2058,6 @@ export const make = Effect.fn("EnvironmentSupervisor.make")(function* (
   yield* keepRunning(
     "wakeup-listener",
     wakeups.changes.pipe(
-      Stream.filter(ConnectionWakeups.reachesConnectionSupervisor),
       Stream.runForEach((reason) =>
         // A suspended app can miss a network change, and rotated credentials can
         // make a previously refused route ready again.

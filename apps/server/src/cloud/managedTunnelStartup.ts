@@ -163,8 +163,9 @@ function nextManagedTunnelRecoveryCooldown(input: {
 
 // Existing hosts register on their first boot after an upgrade, and desktop
 // auto-update delivers that boot to many hosts at once. Spread the first
-// registration so the relay and Cloudflare see a ramp instead of a spike.
-export const MANAGED_TUNNEL_FIRST_REGISTRATION_JITTER = Duration.seconds(30);
+// registration briefly so the relay and Cloudflare see a ramp instead of a
+// spike without adding tens of seconds of downtime to restarts.
+export const MANAGED_TUNNEL_FIRST_REGISTRATION_JITTER = Duration.seconds(5);
 
 /**
  * Runs one recovery per request, one at a time: waits out the current

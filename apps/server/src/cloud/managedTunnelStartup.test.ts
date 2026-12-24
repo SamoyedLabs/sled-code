@@ -1,4 +1,5 @@
 import { describe, expect, it } from "@effect/vitest";
+import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
 import * as Queue from "effect/Queue";
@@ -6,10 +7,18 @@ import * as Stream from "effect/Stream";
 import * as TestClock from "effect/testing/TestClock";
 
 import {
+  MANAGED_TUNNEL_FIRST_REGISTRATION_JITTER,
   makeManagedTunnelRecovery,
   retryManagedTunnelRegistration,
   watchManagedTunnelOrigin,
 } from "./managedTunnelStartup.ts";
+
+describe("MANAGED_TUNNEL_FIRST_REGISTRATION_JITTER", () => {
+  it("keeps first-boot registration jitter short enough to avoid long reconnect outages", () => {
+    expect(Duration.toMillis(MANAGED_TUNNEL_FIRST_REGISTRATION_JITTER)).toBeGreaterThan(0);
+    expect(Duration.toMillis(MANAGED_TUNNEL_FIRST_REGISTRATION_JITTER)).toBeLessThanOrEqual(5_000);
+  });
+});
 
 describe("retryManagedTunnelRegistration", () => {
   it.effect("does not fall back or retry when registration is permanently rejected", () =>

@@ -930,4 +930,133 @@ describe("Spec: Connection Lifecycle, Routing, Wakeups, and Registry", () => {
       Connection.expectState(approvalBox, { minAttempt: 4 }),
     );
   });
+
+  it.effect("caps reconnect backoff at 30s after repeated failures", () => {
+    const cappedBox = Story.Host.define("env-backoff-cap", {
+      label: "Capped Peer",
+      httpBaseUrl: "https://capped-peer.example.test",
+      dpopEnabled: true,
+    });
+
+    return Story.make({
+      name: "backoff-capped-at-30s",
+      hosts: [cappedBox],
+    })(
+      Connection.setEndpoint(cappedBox, { failSocketOpen: true }),
+      Story.Client.registerBearer(cappedBox, { bearerToken: "capped-tok" }),
+      Story.Client.awaitPhase(cappedBox, "backoff"),
+      // Step through repeated failures so backoff hits its ceiling (attempt >= 6).
+      Story.advance("2 seconds"),
+      Story.Client.awaitPhase(cappedBox, "backoff"),
+      Story.advance("4 seconds"),
+      Story.Client.awaitPhase(cappedBox, "backoff"),
+      Story.advance("8 seconds"),
+      Story.Client.awaitPhase(cappedBox, "backoff"),
+      Story.advance("16 seconds"),
+      Story.Client.awaitPhase(cappedBox, "backoff"),
+      Story.advance("30 seconds"),
+      Story.Client.awaitPhase(cappedBox, "backoff"),
+      Connection.expectState(cappedBox, { phase: "backoff", minAttempt: 6 }),
+
+      // Once healthy again, capped backoff guarantees reconnect within 30s.
+      Connection.setEndpoint(cappedBox, { failSocketOpen: false }),
+      Story.advance("30 seconds"),
+      Story.Client.awaitConnected(cappedBox, { minGeneration: 1 }),
+    );
+  });
+
+  it.effect(
+    "wakes backed-off paired peers on application-focused after a 5s cooldown without disturbing connected peers",
+    () => {
+      const focusBox = Story.Host.define("env-focus-wake", {
+        label: "Focus Wake Peer",
+        httpBaseUrl: "https://focus-wake.example.test",
+        dpopEnabled: true,
+      });
+      const steadyBox = Story.Host.define("env-focus-steady", {
+        label: "Steady Peer",
+        httpBaseUrl: "https://focus-steady.example.test",
+        dpopEnabled: true,
+      });
+
+      return Story.make({
+        name: "focus-wakes-backed-off-paired-peer",
+        hosts: [focusBox, steadyBox],
+      })(
+        Connection.setEndpoint(focusBox, { failSocketOpen: true }),
+        Story.Client.registerBearer(steadyBox, { bearerToken: "steady-tok" }),
+        Story.Client.awaitConnected(steadyBox, { minGeneration: 1 }),
+        Story.Client.registerBearer(focusBox, { bearerToken: "focus-tok" }),
+        Story.Client.awaitPhase(focusBox, "backoff"),
+        // Advance through 4 failed retries so attempt >= 5 has a 15-30s backoff window.
+        Story.advance("2 seconds"),
+        Story.Client.awaitPhase(focusBox, "backoff"),
+        Story.advance("4 seconds"),
+        Story.Client.awaitPhase(focusBox, "backoff"),
+        Story.advance("8 seconds"),
+        Story.Client.awaitPhase(focusBox, "backoff"),
+        Story.advance("16 seconds"),
+        Story.Client.awaitPhase(focusBox, "backoff"),
+        Connection.expectState(focusBox, { phase: "backoff", minAttempt: 5 }),
+
+        // Rapid focus within the 5s cooldown is ignored.
+        Connection.setEndpoint(focusBox, { failSocketOpen: false }),
+        Story.advance("2 seconds"),
+        Story.Network.wakeup("application-focused"),
+        Story.settle(2),
+        Story.Client.expectPhase(focusBox, "backoff"),
+
+        // Once 5s have elapsed in backoff, focusing the window immediately reconnects
+        // without reconnecting the already-connected peer.
+        Story.advance("4 seconds"),
+        Story.Network.wakeup("application-focused"),
+        Story.Client.awaitConnected(focusBox, { minGeneration: 1 }),
+        Connection.expectState(steadyBox, { phase: "connected", generation: 1 }),
+      );
+    },
+  );
+
+  it.effect(
+    "wakes a backed-off paired BearerConnectionTarget peer when discovery sees it come online",
+    () => {
+      const discoveryPairedBox = Story.Host.define("env-discovery-paired", {
+        label: "Discovery Paired Peer",
+        httpBaseUrl: "https://discovery-paired.example.test",
+        dpopEnabled: true,
+      });
+
+      return Story.make({
+        name: "discovery-wakes-backed-off-paired-peer",
+        initialCloudAccount: { accountId: "account-1" },
+        hosts: [discoveryPairedBox],
+      })(
+        Story.Relay.linkHost(discoveryPairedBox, {
+          status: "offline",
+          checkedAt: "2026-06-06T00:00:00Z",
+        }),
+        Connection.setEndpoint(discoveryPairedBox, { failSocketOpen: true }),
+        Story.Client.registerBearer(discoveryPairedBox, { bearerToken: "disc-tok" }),
+        Story.Client.awaitPhase(discoveryPairedBox, "backoff"),
+        // Advance through 4 failed retries (and past initial discovery startup) into a 15-30s backoff.
+        Story.advance("2 seconds"),
+        Story.Client.awaitPhase(discoveryPairedBox, "backoff"),
+        Story.advance("4 seconds"),
+        Story.Client.awaitPhase(discoveryPairedBox, "backoff"),
+        Story.advance("8 seconds"),
+        Story.Client.awaitPhase(discoveryPairedBox, "backoff"),
+        Story.advance("16 seconds"),
+        Story.Client.awaitPhase(discoveryPairedBox, "backoff"),
+        Connection.expectState(discoveryPairedBox, { phase: "backoff", minAttempt: 5 }),
+
+        // Fresh online discovery wakes the paired peer immediately without waiting out backoff.
+        Connection.setEndpoint(discoveryPairedBox, { failSocketOpen: false }),
+        Story.Relay.setStatus(discoveryPairedBox, {
+          status: "online",
+          checkedAt: "2026-06-06T00:10:00Z",
+        }),
+        Story.Relay.refreshDiscovery(),
+        Story.Client.awaitConnected(discoveryPairedBox, { minGeneration: 1 }),
+      );
+    },
+  );
 });
