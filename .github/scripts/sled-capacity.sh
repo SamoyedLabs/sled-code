@@ -81,9 +81,6 @@ if [[ "$GITHUB_REPOSITORY" == SamoyedLabs/sled-code ]] &&
     if available mac_lint; then
       lint_mac=sled-mac-lint
     fi
-    if available spare; then
-      mobile=sled-mac-release
-    fi
     if (( wsl_total >= 1 )); then
       lint=sled-wsl-server
       linux=sled-wsl-server
