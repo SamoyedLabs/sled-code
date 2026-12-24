@@ -349,7 +349,7 @@ const downloadUpdate = Effect.fn("ElectronUpdater.downloadUpdate")(function* () 
     if (finished) return;
     yield* Effect.logWarning("Update download is too slow; retrying on a new connection.");
     yield* Effect.promise(() => autoUpdater.netSession.closeAllConnections()).pipe(
-      Effect.catchCause(() => Effect.void),
+      Effect.ignoreCause,
     );
   }
   yield* downloadOnce;

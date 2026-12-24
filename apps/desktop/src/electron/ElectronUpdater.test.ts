@@ -60,7 +60,7 @@ describe("ElectronUpdater download", () => {
       (token) =>
         new Promise((resolve, reject) => {
           let cancelled = false;
-          token!.onCancel(() => {
+          token!.once("cancel", () => {
             cancelled = true;
             reject(new Error("cancelled"));
           });
