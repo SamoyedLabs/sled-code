@@ -1068,6 +1068,150 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
     );
   });
 
+  it.effect(
+    "configures desktop macOS entitlements with library validation disabled for signed and private builds",
+    () =>
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem;
+        const path = yield* Path.Path;
+        const entitlementsPath = path.resolve(
+          process.cwd(),
+          "apps/desktop/resources/mac/entitlements.plist",
+        );
+        const plist = yield* fs.readFileString(entitlementsPath);
+
+        assert.match(plist, /<key>com\.apple\.security\.cs\.allow-jit<\/key>\s*<true\/>/u);
+        assert.match(
+          plist,
+          /<key>com\.apple\.security\.cs\.allow-unsigned-executable-memory<\/key>\s*<true\/>/u,
+        );
+        assert.match(
+          plist,
+          /<key>com\.apple\.security\.cs\.disable-library-validation<\/key>\s*<true\/>/u,
+        );
+        assert.match(
+          plist,
+          /<key>com\.apple\.security\.automation\.apple-events<\/key>\s*<true\/>/u,
+        );
+        assert.match(plist, /<key>com\.apple\.security\.device\.camera<\/key>\s*<true\/>/u);
+        assert.match(plist, /<key>com\.apple\.security\.device\.audio-input<\/key>\s*<true\/>/u);
+        assert.notInclude(plist, "com.apple.application-identifier");
+        assert.notInclude(plist, "keychain-access-groups");
+
+        const signedMac = (yield* createBuildConfig(
+          "mac",
+          "dmg",
+          "1.2.3",
+          true,
+          false,
+          undefined,
+          undefined,
+        )).mac as Record<string, unknown>;
+        assert.equal(signedMac.entitlements, entitlementsPath);
+        assert.equal(signedMac.entitlementsInherit, entitlementsPath);
+
+        const passkeyMac = (yield* createBuildConfig(
+          "mac",
+          "dmg",
+          "1.2.3",
+          true,
+          false,
+          undefined,
+          {
+            entitlementsPath: "/tmp/passkey.entitlements.plist",
+            provisioningProfilePath: "/tmp/t3code.provisionprofile",
+          },
+        )).mac as Record<string, unknown>;
+        assert.equal(passkeyMac.entitlements, "/tmp/passkey.entitlements.plist");
+        assert.equal(passkeyMac.entitlementsInherit, entitlementsPath);
+
+        const privateMac = (yield* createBuildConfig(
+          "mac",
+          "dmg",
+          "1.2.3",
+          false,
+          false,
+          undefined,
+          undefined,
+        ).pipe(
+          Effect.provide(
+            ConfigProvider.layer(
+              ConfigProvider.fromEnv({
+                env: {
+                  T3CODE_DESKTOP_PRIVATE_BUILD: "true",
+                  T3CODE_DESKTOP_PRIVATE_HOME: "/tmp/sled-private",
+                  T3_REMOTE_SIGNING_IDENTITY: "Apple Development: Test (TEAM123456)",
+                },
+              }),
+            ),
+          ),
+        )).mac as Record<string, unknown>;
+        assert.equal(privateMac.entitlements, entitlementsPath);
+        assert.equal(privateMac.entitlementsInherit, entitlementsPath);
+        assert.match(privateMac.sign as string, /scripts\/sign-private-desktop\.cjs$/u);
+      }),
+  );
+
+  it.effect("applies desktop and OpenBot entitlements cleanly in sign-private-desktop.cjs", () =>
+    Effect.gen(function* () {
+      const path = yield* Path.Path;
+      type PrivateSignOptions = {
+        hardenedRuntime: boolean;
+        timestamp: string;
+        entitlements?: string;
+      };
+      type PrivateSignApi = {
+        desktopEntitlements: string;
+        openbotEntitlements: string;
+        optionsForPrivateDesktopFile: (
+          filePath: string,
+          upstream?: (filePath: string) => { entitlements?: string } | undefined,
+        ) => PrivateSignOptions;
+      };
+      const moduleSpecifier: string = "./sign-private-desktop.cjs";
+      const loaded = (yield* Effect.promise(() => import(moduleSpecifier))) as unknown as {
+        default?: PrivateSignApi;
+      } & Partial<PrivateSignApi>;
+      const api = (loaded.default ?? loaded) as PrivateSignApi;
+      const optionsFor = api.optionsForPrivateDesktopFile;
+
+      assert.equal(
+        api.desktopEntitlements,
+        path.resolve(process.cwd(), "apps/desktop/resources/mac/entitlements.plist"),
+      );
+      assert.deepStrictEqual(optionsFor("/tmp/Sled Code.app"), {
+        hardenedRuntime: true,
+        timestamp: "none",
+        entitlements: api.desktopEntitlements,
+      });
+      assert.deepStrictEqual(
+        optionsFor("/tmp/Sled Code.app/Contents/Resources/openbot/OpenBot.app"),
+        {
+          hardenedRuntime: true,
+          timestamp: "none",
+          entitlements: api.openbotEntitlements,
+        },
+      );
+      assert.deepStrictEqual(
+        optionsFor("/tmp/Sled Code.app/Contents/Frameworks/Sled Code Helper (Renderer).app"),
+        {
+          hardenedRuntime: true,
+          timestamp: "none",
+        },
+      );
+      assert.deepStrictEqual(
+        optionsFor("/tmp/Sled Code.app", () => ({
+          entitlements: "/tmp/custom-passkey.plist",
+        })),
+        {
+          hardenedRuntime: true,
+          timestamp: "none",
+          entitlements: "/tmp/custom-passkey.plist",
+        },
+      );
+    }),
+  );
+
   it.effect("signs Windows builds with signtool on Windows and the jsign hook elsewhere", () =>
     Effect.gen(function* () {
       const signedWinConfig = (hostPlatform: string) =>

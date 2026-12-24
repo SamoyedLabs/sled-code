@@ -3329,9 +3329,21 @@ export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
       ...(macPasskeySigning
         ? {
             entitlements: macPasskeySigning.entitlementsPath,
+            entitlementsInherit: path.join(
+              repoRoot,
+              "apps/desktop/resources/mac/entitlements.plist",
+            ),
             provisioningProfile: macPasskeySigning.provisioningProfilePath,
           }
-        : {}),
+        : signed || usePrivateIdentity
+          ? {
+              entitlements: path.join(repoRoot, "apps/desktop/resources/mac/entitlements.plist"),
+              entitlementsInherit: path.join(
+                repoRoot,
+                "apps/desktop/resources/mac/entitlements.plist",
+              ),
+            }
+          : {}),
     };
   }
 

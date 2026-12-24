@@ -10,11 +10,43 @@ const desktopRequire = createRequire(path.join(root, "apps/desktop/package.json"
 const electronRequire = createRequire(desktopRequire.resolve("electron-builder/package.json"));
 const builderRequire = createRequire(electronRequire.resolve("app-builder-lib/package.json"));
 const { signAsync } = builderRequire("@electron/osx-sign");
+const desktopEntitlements = path.join(root, "apps/desktop/resources/mac/entitlements.plist");
 const openbotEntitlements = path.join(
   root,
   "apps/desktop/resources/mac/openbot-entitlements.plist",
 );
-async function signPrivateApp({ app }) {
+
+function isScopedElectronHelper(filePath) {
+  return (
+    filePath.includes("(GPU).app") ||
+    filePath.includes("(Renderer).app") ||
+    filePath.includes("(Plugin).app")
+  );
+}
+
+function optionsForPrivateDesktopFile(filePath, upstreamOptionsForFile) {
+  if (filePath.includes("/Contents/Resources/openbot/OpenBot.app")) {
+    return {
+      hardenedRuntime: true,
+      timestamp: "none",
+      entitlements: openbotEntitlements,
+    };
+  }
+  if (isScopedElectronHelper(filePath)) {
+    return {
+      hardenedRuntime: true,
+      timestamp: "none",
+    };
+  }
+  const upstreamEntitlements = upstreamOptionsForFile?.(filePath)?.entitlements;
+  return {
+    hardenedRuntime: true,
+    timestamp: "none",
+    entitlements: upstreamEntitlements ?? desktopEntitlements,
+  };
+}
+
+async function signPrivateApp({ app, optionsForFile: upstreamOptionsForFile }) {
   const identity = process.env.T3_REMOTE_SIGNING_IDENTITY;
   if (!identity || identity === "-")
     throw new Error("Set T3_REMOTE_SIGNING_IDENTITY to your Apple development identity.");
@@ -25,16 +57,14 @@ async function signPrivateApp({ app }) {
     type: "development",
     preAutoEntitlements: false,
     preEmbedProvisioningProfile: false,
-    optionsForFile: (filePath) => ({
-      hardenedRuntime: true,
-      timestamp: "none",
-      ...(filePath.includes("/Contents/Resources/openbot/OpenBot.app")
-        ? { entitlements: openbotEntitlements }
-        : {}),
-    }),
+    optionsForFile: (filePath) => optionsForPrivateDesktopFile(filePath, upstreamOptionsForFile),
   });
   execFileSync("/usr/bin/codesign", ["--verify", "--deep", "--strict", app]);
 }
+
+signPrivateApp.desktopEntitlements = desktopEntitlements;
+signPrivateApp.openbotEntitlements = openbotEntitlements;
+signPrivateApp.optionsForPrivateDesktopFile = optionsForPrivateDesktopFile;
 
 module.exports = signPrivateApp;
 
