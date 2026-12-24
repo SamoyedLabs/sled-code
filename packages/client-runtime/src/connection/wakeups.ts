@@ -37,9 +37,10 @@ export function shouldRelistAccountAfterWakeup(reason: ConnectionWakeup): boolea
   );
 }
 
-// Focus fires on every window switch; any wakeup would arm a running probe's silent-socket check.
-export function reachesConnectionSupervisor(reason: ConnectionWakeup): boolean {
-  return reason !== "application-focused";
+// Focus fires on every window switch: it must not probe connected sockets or
+// disturb parked environments, only cut a long retry backoff short after a cooldown.
+export function wakesOnlyBackedOffRetry(reason: ConnectionWakeup): boolean {
+  return reason === "application-focused";
 }
 
 export class ConnectionWakeups extends Context.Service<

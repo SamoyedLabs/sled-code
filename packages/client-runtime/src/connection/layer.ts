@@ -73,7 +73,7 @@ const watchDiscoveredCompatibility = Effect.fn("connection.watchDiscoveredCompat
 );
 
 /**
- * Cuts a T3 Connect environment's retry backoff short once a fresh discovery health check
+ * Cuts a backed-off environment's retry wait short once a fresh T3 Connect discovery health check
  * confirms the host is online again, such as when the user refocuses the app.
  */
 const wakeBackedOffDiscoveredEnvironments = Effect.fn(
@@ -98,8 +98,9 @@ const wakeBackedOffDiscoveredEnvironments = Effect.fn(
           if (seenOnlineChecks.get(environmentId) === status.checkedAt) continue;
           seenOnlineChecks.set(environmentId, status.checkedAt);
           const saved = registered.get(environmentId);
-          if (saved === undefined || !saved.enabled || !hasRelayRoute(saved)) continue;
+          if (saved === undefined || !saved.enabled) continue;
           if (
+            hasRelayRoute(saved) &&
             status.descriptor !== undefined &&
             orchestrationProtocolCompatibilityError(status.descriptor) !== null
           ) {
