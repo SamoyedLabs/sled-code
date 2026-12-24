@@ -163,7 +163,7 @@ jobs:
         needs.changes.outputs.remote_native != 'false' ||
         needs.changes.outputs.test_mobile != 'false'
       ) }}
-    uses: ./.github/workflows/sled-local-jobs.yml
+    uses: SamoyedLabs/sled-code/.github/workflows/sled-local-jobs.yml@main
     with:
       timings: ${{ needs.changes.outputs.timings }}
       candidate_sha: ${{ inputs.candidate_sha || '' }}
