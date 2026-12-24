@@ -155,6 +155,7 @@ test("only trusted main and allowlisted same-repo PR jobs use fresh local runner
   assert.equal(mainPush.build, "sled-wsl-server");
   assert.equal(mainPush.test, "sled-mac-release");
   assert.equal(mainPush.wsl, "2");
+  assert.equal(mainPush.sengi_max, "10");
   assert.equal(mainPush.host, "sled-mac-release");
   assert.equal(mainPush.lint_mac, "sled-mac-lint");
   assert.equal(mainPush.mobile, "sled-mac-release");

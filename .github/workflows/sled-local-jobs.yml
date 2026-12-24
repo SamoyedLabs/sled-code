@@ -61,6 +61,7 @@ jobs:
       test: ${{ steps.capacity.outputs.test }}
       server: ${{ steps.capacity.outputs.server }}
       wsl: ${{ steps.capacity.outputs.wsl }}
+      sengi_max: ${{ steps.capacity.outputs.sengi_max }}
       mobile: ${{ steps.capacity.outputs.mobile }}
       lint_mac: ${{ steps.capacity.outputs.lint_mac }}
       host: ${{ steps.capacity.outputs.host }}
@@ -483,12 +484,7 @@ jobs:
       CI_TIMING_JOB: Test Server ${{ matrix.shard }}
       CI_TIMING_BASELINE: ${{ inputs.timings }}
     if: ${{ !cancelled() && inputs.run_test_server }}
-    runs-on: >-
-      ${{
-        matrix.shard <= fromJSON(needs.route.outputs.wsl || '0') && 'sled-wsl-server' ||
-        (matrix.shard <= (fromJSON(needs.route.outputs.wsl || '0') + 8) && needs.route.outputs.server) ||
-        'ubuntu-24.04'
-      }}
+    runs-on: ${{ matrix.shard <= fromJSON(needs.route.outputs.wsl || '0') && 'sled-wsl-server' || (matrix.shard <= fromJSON(needs.route.outputs.sengi_max || '0') && needs.route.outputs.server) || 'ubuntu-24.04' }}
     timeout-minutes: 40
     strategy:
       fail-fast: false

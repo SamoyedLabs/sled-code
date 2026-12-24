@@ -108,6 +108,11 @@ if [[ "$GITHUB_REPOSITORY" == SamoyedLabs/sled-code ]] &&
   fi
 fi
 
+sengi_max=0
+if [[ "$server" == sengi-* ]]; then
+  sengi_max=$((wsl + 8))
+fi
+
 {
   echo "mac=$mac"
   echo "ios=$ios"
@@ -120,4 +125,5 @@ fi
   echo "mobile=$mobile"
   echo "server=$server"
   echo "wsl=$wsl"
+  echo "sengi_max=$sengi_max"
 } | tee -a "$GITHUB_OUTPUT"
