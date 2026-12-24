@@ -114,9 +114,8 @@ runs:
       env:
         INSTALL_ARGS: ${{ inputs.install-args }}
       run: |
-        store="$(vp pm cache dir)"
-        echo "path=$store" >> "$GITHUB_OUTPUT"
-        if [[ -d "$store" && -n "$(ls -A "$store")" ]]; then
+        echo "path=$(vp pm cache dir)" >> "$GITHUB_OUTPUT"
+        if [[ "$RUNNER_NAME" == *-mac-mini || "$RUNNER_NAME" == copethyself-wsl-* ]]; then
           echo "persistent=true" >> "$GITHUB_OUTPUT"
         fi
         metadata_dir="${pnpm_config_cache_dir:-$RUNNER_TEMP/pnpm-metadata}"
@@ -135,7 +134,7 @@ runs:
     # package across filesystems instead of hard-linking it: install took 28-49s
     # against 9s plus an 11s restore.
     # Our own machines keep the store between jobs. Restoring would download it again, and
-    # saving would upload everything else installed on that machine.
+    # saving compresses and uploads the whole 4.5 GB store over a home connection.
     - name: Restore pnpm store
       id: pnpm_cache
       if: inputs.install == 'true' && steps.pnpm_store.outputs.persistent != 'true'
