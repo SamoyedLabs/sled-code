@@ -1075,8 +1075,8 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
         const fs = yield* FileSystem.FileSystem;
         const path = yield* Path.Path;
         const entitlementsPath = path.resolve(
-          process.cwd(),
-          "apps/desktop/resources/mac/entitlements.plist",
+          import.meta.dirname,
+          "../apps/desktop/resources/mac/entitlements.plist",
         );
         const plist = yield* fs.readFileString(entitlementsPath);
 
@@ -1177,7 +1177,7 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
 
       assert.equal(
         api.desktopEntitlements,
-        path.resolve(process.cwd(), "apps/desktop/resources/mac/entitlements.plist"),
+        path.resolve(import.meta.dirname, "../apps/desktop/resources/mac/entitlements.plist"),
       );
       assert.deepStrictEqual(optionsFor("/tmp/Sled Code.app"), {
         hardenedRuntime: true,
