@@ -1,8 +1,10 @@
 // oxlint-disable effecttsgo/node-builtin-import -- Runs the same shell command electron-updater would, without blocking.
 import * as NodeChildProcess from "node:child_process";
+import * as NodePath from "node:path";
 
 import * as Context from "effect/Context";
 import * as Deferred from "effect/Deferred";
+import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Schema from "effect/Schema";
@@ -280,6 +282,79 @@ const prepareInstall = (() => {
   );
 })();
 
+const downloadOnce = Effect.callback<void, ElectronUpdaterDownloadUpdateError>((resume) => {
+  const channel = autoUpdater.channel;
+  const token = new CancellationToken();
+  const settled = Promise.try(() => autoUpdater.downloadUpdate(token)).then(
+    () => resume(Effect.void),
+    (cause) => resume(Effect.fail(new ElectronUpdaterDownloadUpdateError({ channel, cause }))),
+  );
+  // electron-updater reuses the same promise across channels until cancellation cleanup finishes.
+  return Effect.promise(() => {
+    token.cancel();
+    return settled;
+  });
+});
+
+// A bad route can leave one connection crawling for hours while a new one to the same server runs at
+// full speed. It never goes quiet for long enough to trip the idle timeout, so its rate is checked too.
+const SLOW_DOWNLOAD_WINDOW = Duration.seconds(20);
+const SLOW_DOWNLOAD_BYTES = 5_000_000;
+// The last attempt runs unchecked, so a link that is always this slow still gets its update.
+const SLOW_DOWNLOAD_RESTARTS = 2;
+
+/** Completes once a window passes with too little downloaded; never does after the last byte. */
+const downloadTooSlow = Effect.acquireUseRelease(
+  Effect.sync(() => {
+    const seen = { transferred: 0, complete: false, started: Deferred.makeUnsafe<void>() };
+    const listener = (progress: { readonly transferred: number; readonly percent: number }) => {
+      seen.transferred = progress.transferred;
+      seen.complete = progress.percent >= 100;
+      Deferred.doneUnsafe(seen.started, Effect.void);
+    };
+    autoUpdater.on("download-progress", listener);
+    return { seen, listener };
+  }),
+  ({ seen }) =>
+    Effect.gen(function* () {
+      yield* Deferred.await(seen.started);
+      while (true) {
+        const before = seen.transferred;
+        yield* Effect.sleep(SLOW_DOWNLOAD_WINDOW);
+        // The count starts over when a partial download falls back to the whole file.
+        const received = seen.transferred - before;
+        if (!seen.complete && received >= 0 && received < SLOW_DOWNLOAD_BYTES) return;
+      }
+    }),
+  ({ listener }) => Effect.sync(() => autoUpdater.removeListener("download-progress", listener)),
+);
+
+// T3 Code installs use the same folder name, and each app deletes the other's downloaded update.
+// electron-updater reads this once, when the first download creates its cache.
+const useOwnUpdateCache = Effect.sync(() => {
+  const { app } = autoUpdater as unknown as { readonly app: { readonly baseCachePath: string } };
+  if (Object.hasOwn(app, "baseCachePath")) return;
+  Object.defineProperty(app, "baseCachePath", {
+    value: NodePath.join(app.baseCachePath, "sled-code"),
+  });
+});
+
+const downloadUpdate = Effect.fn("ElectronUpdater.downloadUpdate")(function* () {
+  yield* useOwnUpdateCache;
+  for (let restart = 0; restart < SLOW_DOWNLOAD_RESTARTS; restart++) {
+    const finished = yield* Effect.raceFirst(
+      downloadOnce.pipe(Effect.as(true)),
+      downloadTooSlow.pipe(Effect.as(false)),
+    );
+    if (finished) return;
+    yield* Effect.logWarning("Update download is too slow; retrying on a new connection.");
+    yield* Effect.promise(() => autoUpdater.netSession.closeAllConnections()).pipe(
+      Effect.ignoreCause,
+    );
+  }
+  yield* downloadOnce;
+});
+
 /** @public */
 export const make = ElectronUpdater.of({
   setFeedURL: Effect.fn("ElectronUpdater.setFeedURL")(function (options) {
@@ -352,19 +427,7 @@ export const make = ElectronUpdater.of({
       catch: (cause) => new ElectronUpdaterCheckForUpdatesError({ channel, cause }),
     }).pipe(Effect.asVoid);
   }),
-  downloadUpdate: Effect.callback<void, ElectronUpdaterDownloadUpdateError>((resume) => {
-    const channel = autoUpdater.channel;
-    const token = new CancellationToken();
-    const settled = Promise.try(() => autoUpdater.downloadUpdate(token)).then(
-      () => resume(Effect.void),
-      (cause) => resume(Effect.fail(new ElectronUpdaterDownloadUpdateError({ channel, cause }))),
-    );
-    // electron-updater reuses the same promise across channels until cancellation cleanup finishes.
-    return Effect.promise(() => {
-      token.cancel();
-      return settled;
-    });
-  }),
+  downloadUpdate: downloadUpdate(),
   prepareInstall: prepareInstall(),
   quitAndInstall: Effect.fn("ElectronUpdater.quitAndInstall")(function ({
     isSilent,
