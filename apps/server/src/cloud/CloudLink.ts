@@ -1375,6 +1375,12 @@ const make = Effect.fn("CloudLink.make")(function* (options?: {
       yield* Effect.logInfo("Keeping the managed tunnel across the update restart");
       return false;
     }
+    // macOS offers Quit & Reopen after each permission change, and a quit cannot tell whether the
+    // app is coming back. The next launch, or its recovery, reuses the tunnel under the same name.
+    if (config.mode === "desktop") {
+      yield* Effect.logInfo("Keeping the managed tunnel after the desktop app quits");
+      return false;
+    }
     // The CLI credential is for the configured relay. A saved link cannot redirect that token.
     const relayUrl = yield* makeRelayUrlConfig().pipe(Effect.option);
     const installedRelayUrl = yield* secrets.get(RELAY_URL_SECRET);
