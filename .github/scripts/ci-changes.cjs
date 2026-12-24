@@ -83,7 +83,7 @@ const TEST_ONLY_DEPS = {
 const BUILD_ONLY_DEPS = { t3: ["@t3tools/web"] };
 
 const MOBILE_NATIVE =
-  /^apps\/mobile\/.*\.(swift|kt|kts)$|^apps\/mobile\/(\.swiftlint\.yml|detekt\.yml|\.editorconfig|Brewfile)$|^scripts\/mobile-native-static-check\.ts$|^package\.json$|^\.github\/workflows\/ci\.yml$/;
+  /^apps\/mobile\/.*\.(swift|kt|kts)$|^apps\/mobile\/(\.swiftlint\.yml|detekt\.yml|\.editorconfig|Brewfile)$|^scripts\/mobile-native-static-check\.ts$|^package\.json$|^\.github\/workflows\/(ci|sled-local-jobs)\.yml$/;
 
 // Startup, migration, settlement, and sidebar paths that decide whether an upgraded user's
 // threads show after launch. Build runs scripts/smoke-desktop-app.ts for them, so they do not
@@ -247,7 +247,7 @@ function decide(files, packages, full) {
       remote_native:
         everything ||
         files.some((file) =>
-          /^native\/remote-desktop\/|^scripts\/sled\/prepare-native\.py$|^scripts\/prepare-webrtc|^sources\.lock\.json$|^\.github\/workflows\/ci\.yml$/.test(
+          /^native\/remote-desktop\/|^scripts\/sled\/prepare-native\.py$|^scripts\/prepare-webrtc|^sources\.lock\.json$|^\.github\/workflows\/(ci|sled-local-jobs)\.yml$/.test(
             file,
           ),
         ),

@@ -58,6 +58,8 @@ def usage():
                 weight = {'blacksmith-6vcpu-macos-26': 20, 'blacksmith-6vcpu-macos-27': 20,
                           'blacksmith-8vcpu-ubuntu-2404': 4, 'blacksmith-4vcpu-ubuntu-2404': 2,
                           'blacksmith-2vcpu-ubuntu-2404': 1, 'sengi-basic-4-ubuntu-2404': 2}
+                if label not in weight:
+                    continue
                 totals[provider] += max(1, math.ceil((end - start).total_seconds() / 60)) * weight[label]
             runs[key] = dict(totals, attempt=run['run_attempt'])
             CACHE.with_suffix('.tmp').write_text(json.dumps(cache))
@@ -69,10 +71,19 @@ def usage():
 
 if __name__ == '__main__':
     blacksmith, sengi = usage()
-    macs = idle('13', 'sled-mac-release')
-    snapshot = dict(mac=macs > 0, spare=macs >= 3, ios=idle('13', 'sled-ios-27') > 0,
-                    wsl=min(4, idle('14', 'sled-wsl-server')), at=int(time.time()),
-                    blacksmith=blacksmith < 2850, sengi=sengi < 2750)
+    mac_idle = idle('13', 'sled-mac-release')
+    mac_lint_idle = idle('13', 'sled-mac-lint')
+    snapshot = dict(
+        mac=mac_idle > 0,
+        mac_idle=mac_idle,
+        mac_lint=mac_lint_idle > 0,
+        spare=mac_idle >= 3,
+        ios=idle('13', 'sled-ios-27') > 0,
+        wsl=min(4, idle('14', 'sled-wsl-server')),
+        at=int(time.time()),
+        blacksmith=blacksmith < 2850,
+        sengi=sengi < 2750,
+    )
     print(f'Estimated CI usage: Blacksmith {blacksmith}, Sengi {sengi}', snapshot, flush=True)
     subprocess.run(['gh', 'variable', 'set', 'SLED_LOCAL_CAPACITY', '--repo', REPO,
                     '--body', json.dumps(snapshot)], check=True, timeout=20)

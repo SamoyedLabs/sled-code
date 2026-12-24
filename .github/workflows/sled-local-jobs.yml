@@ -1,0 +1,763 @@
+name: Sled Local CI Jobs
+
+on:
+  workflow_call:
+    inputs:
+      timings:
+        type: string
+        required: false
+        default: "{}"
+      candidate_sha:
+        type: string
+        required: false
+        default: ""
+      run_lint:
+        type: boolean
+        required: true
+      run_build:
+        type: boolean
+        required: true
+      run_desktop_launch:
+        type: boolean
+        required: true
+      run_test_web:
+        type: boolean
+        required: true
+      run_test:
+        type: boolean
+        required: true
+      test_packages:
+        type: string
+        required: false
+        default: ""
+      run_test_server:
+        type: boolean
+        required: true
+      run_mobile_native:
+        type: boolean
+        required: true
+      run_remote_native:
+        type: boolean
+        required: true
+      run_mobile_unit:
+        type: boolean
+        required: true
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  # Always runs on GitHub-hosted ubuntu-24.04 before any job is dispatched.
+  # Reads sled-capacity.sh from refs/heads/main once SLED_LOCAL_PR_READY is enabled
+  # so pull requests can never alter routing or touch local runners unless allowlisted.
+  route:
+    name: Route Local CI
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      lint: ${{ steps.capacity.outputs.lint }}
+      build: ${{ steps.capacity.outputs.build }}
+      test: ${{ steps.capacity.outputs.test }}
+      server: ${{ steps.capacity.outputs.server }}
+      wsl: ${{ steps.capacity.outputs.wsl }}
+      mobile: ${{ steps.capacity.outputs.mobile }}
+      lint_mac: ${{ steps.capacity.outputs.lint_mac }}
+      host: ${{ steps.capacity.outputs.host }}
+    steps:
+      - name: Checkout trusted router
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          ref: ${{ github.event_name == 'pull_request' && vars.SLED_LOCAL_PR_READY == 'true' && 'main' || github.sha }}
+          persist-credentials: false
+          sparse-checkout: |
+            /.github/scripts/sled-capacity.sh
+          sparse-checkout-cone-mode: false
+
+      - name: Select available runners
+        id: capacity
+        env:
+          CAPACITY: ${{ vars.SLED_LOCAL_CAPACITY }}
+          SLED_LOCAL_PR_READY: ${{ vars.SLED_LOCAL_PR_READY }}
+          RUN_LINT: ${{ inputs.run_lint }}
+          RUN_BUILD: ${{ inputs.run_build }}
+          RUN_TEST: ${{ inputs.run_test }}
+        run: bash .github/scripts/sled-capacity.sh
+
+  lint:
+    permissions:
+      contents: read
+      actions: read
+    name: Lint
+    needs: route
+    env:
+      CI_TIMING_JOB: Lint
+      CI_TIMING_BASELINE: ${{ inputs.timings }}
+    if: ${{ !cancelled() && inputs.run_lint }}
+    runs-on: ${{ needs.route.outputs.lint || 'ubuntu-24.04' }}
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          ref: ${{ github.event_name == 'workflow_dispatch' && inputs.candidate_sha || github.sha }}
+          persist-credentials: false
+          sparse-checkout: |
+            /*
+            !/.repos/
+            !/vendor/
+            !/apps/mobile/modules/t3-terminal/Vendor/**/*.a
+          sparse-checkout-cone-mode: false
+
+      - name: Reject repository-owned PR assets
+        run: |
+          files="$(git ls-files .github/pr-assets)"
+          if test -n "$files"; then
+            printf 'PR evidence must be uploaded to GitHub, not committed:\n%s\n' "$files" >&2
+            exit 1
+          fi
+
+      - name: Setup Vite+
+        uses: ./.github/actions/setup-ci-deps
+
+      - name: Cache Electron download
+        if: runner.environment == 'github-hosted'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/electron
+          key: electron-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('node_modules/.pnpm/electron@*/node_modules/electron/package.json') }}
+
+      - name: Ensure Electron runtime is installed
+        run: vp run --filter @t3tools/desktop ensure:electron
+
+      - name: Check unused code
+        run: python3 "$GITHUB_WORKSPACE/scripts/sled/ci_progress.py" run --phase "Check unused code" -- vp run knip:check
+
+      - name: Check generated GitHub GraphQL operations
+        run: vp run --filter @t3tools/source-control-github generate --check
+
+      - name: Check generated Expo GraphQL operations
+        run: vp run --filter t3 generate --check
+
+      - name: Check generated Linear GraphQL operations
+        run: vp run --filter @t3tools/issue-tracker-linear generate --check
+
+      - name: Check generated HTML preview assets
+        run: vp run html-render:generate --check
+
+      - name: Check i18n catalogs
+        run: vp run i18n:check
+
+      - name: Check
+        run: vpr check
+
+  build:
+    permissions:
+      contents: read
+      id-token: write
+    name: Build
+    needs: route
+    env:
+      CI_TIMING_JOB: Build
+      CI_TIMING_BASELINE: ${{ inputs.timings }}
+    if: ${{ !cancelled() && inputs.run_build }}
+    runs-on: ${{ needs.route.outputs.build || 'ubuntu-24.04' }}
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          ref: ${{ github.event_name == 'workflow_dispatch' && inputs.candidate_sha || github.sha }}
+          persist-credentials: false
+          sparse-checkout: |
+            /*
+            !/.repos/
+            !/vendor/
+            !/apps/mobile/modules/t3-terminal/Vendor/**/*.a
+          sparse-checkout-cone-mode: false
+
+      - name: Start installing browser secret helper build libraries
+        if: runner.environment == 'github-hosted' && inputs.run_build
+        run: |
+          for sources in /etc/apt/blacksmith-ubuntu-mirrors.txt /etc/apt/sources.list.d/ubuntu.sources; do
+            if [[ -f "$sources" ]]; then
+              sudo sed -i -e 's|http://|https://|g' -e 's/^Components: .*/Components: main universe/' "$sources"
+            fi
+          done
+          (
+            set +e
+            update() {
+              sudo apt-get update -o Acquire::Languages=none \
+                -o Acquire::IndexTargets::deb::DEP-11::DefaultEnabled=false \
+                -o Acquire::IndexTargets::deb::CNF::DefaultEnabled=false
+            }
+            { update || { sleep 10 && update; } || { sleep 10 && update; }; } &&
+              sudo apt-get install -y libsecret-1-dev pkg-config xvfb
+            echo "$?" > "$RUNNER_TEMP/apt-status"
+          ) > "$RUNNER_TEMP/apt.log" 2>&1 < /dev/null &
+
+      - name: Setup Vite+
+        uses: ./.github/actions/setup-ci-deps
+
+      - name: Cache Electron download
+        if: runner.environment == 'github-hosted'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/electron
+          key: electron-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('node_modules/.pnpm/electron@*/node_modules/electron/package.json') }}
+
+      - name: Ensure Electron runtime is installed
+        id: electron
+        run: vp run --filter @t3tools/desktop ensure:electron
+
+      - name: Finish installing browser secret helper build libraries
+        id: apt
+        if: ${{ !cancelled() && runner.environment == 'github-hosted' && inputs.run_build }}
+        timeout-minutes: 5
+        run: |
+          for _ in $(seq 280); do test -s "$RUNNER_TEMP/apt-status" && break; sleep 1; done
+          cat "$RUNNER_TEMP/apt.log"
+          test -s "$RUNNER_TEMP/apt-status" || { echo "::error::apt did not finish in 280s"; exit 1; }
+          exit "$(cat "$RUNNER_TEMP/apt-status")"
+
+      - name: Build desktop pipeline
+        id: build
+        if: ${{ !cancelled() && steps.electron.outcome == 'success' && (steps.apt.outcome == 'success' || steps.apt.outcome == 'skipped') && inputs.run_build }}
+        run: python3 "$GITHUB_WORKSPACE/scripts/sled/ci_progress.py" run --phase "Build desktop pipeline" -- vp run build:desktop
+
+      - name: Verify preload bundle output
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: node apps/desktop/scripts/verify-preload-bundle.mjs
+
+      - name: Check the web app's startup chunk budget
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: node apps/web/scripts/verify-eager-chunks.ts
+
+      - name: Build CLI single-executable
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: |
+          node apps/server/scripts/cli.ts build-exe
+          apps/server/dist-exe/t3 --version
+
+      - name: Open the seeded thread in the built desktop app
+        id: desktop_launch
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && inputs.run_desktop_launch }}
+        timeout-minutes: 4
+        run: |
+          electron=$(node -p "require('./apps/desktop/node_modules/electron')")
+          xvfb-run -a node scripts/smoke-desktop-app.ts --executable "$electron" --app apps/desktop \
+            --artifacts-dir "$RUNNER_TEMP/desktop-launch-check"
+
+      - name: Upload desktop launch check
+        if: ${{ failure() && steps.desktop_launch.outcome == 'failure' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: desktop-launch-check
+          path: ${{ runner.temp }}/desktop-launch-check
+          if-no-files-found: ignore
+
+      - name: Resolve Playwright version
+        id: playwright_version
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && inputs.run_test_web }}
+        run: echo "version=$(node -p "require('./apps/web/node_modules/playwright/package.json').version")" >> "$GITHUB_OUTPUT"
+
+      - name: Cache Chromium
+        id: chromium_cache
+        if: ${{ !cancelled() && runner.environment == 'github-hosted' && steps.build.outcome == 'success' && inputs.run_test_web }}
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-chromium-shell-${{ runner.os }}-${{ runner.arch }}-${{ steps.playwright_version.outputs.version }}
+
+      - name: Install Chromium for the built web client boot check
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && inputs.run_test_web && steps.chromium_cache.outputs.cache-hit != 'true' }}
+        run: node apps/web/node_modules/playwright/cli.js install --only-shell chromium
+
+      - name: Install missing Chromium system dependencies
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && inputs.run_test_web }}
+        run: |
+          browser=$(find "$HOME/.cache/ms-playwright" -name chrome-headless-shell -type f -print -quit)
+          test -n "$browser"
+          if ldd "$browser" | grep '=> not found'; then
+            node apps/web/node_modules/playwright/cli.js install-deps chromium
+          fi
+
+      - name: Boot the built web client
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && inputs.run_test_web }}
+        timeout-minutes: 3
+        run: node apps/web/scripts/verify-built-boot.ts
+
+      - name: Retain phase timing records
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: phase-timings-${{ github.job }}-${{ strategy.job-index || 0 }}
+          path: ${{ runner.temp }}/ci-timings.jsonl
+          retention-days: 7
+          if-no-files-found: ignore
+
+  test:
+    permissions:
+      contents: read
+      actions: read
+    name: Test
+    needs: route
+    env:
+      CI_TIMING_JOB: Test
+      CI_TIMING_BASELINE: ${{ inputs.timings }}
+    if: ${{ !cancelled() && inputs.run_test }}
+    runs-on: ${{ needs.route.outputs.test || 'ubuntu-24.04' }}
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          ref: ${{ github.event_name == 'workflow_dispatch' && inputs.candidate_sha || github.sha }}
+          persist-credentials: false
+          sparse-checkout: |
+            /*
+            !/.repos/
+            !/vendor/
+            !/apps/mobile/modules/t3-terminal/Vendor/**/*.a
+          sparse-checkout-cone-mode: false
+
+      - name: Start installing browser secret helper build libraries
+        if: runner.os == 'Linux' && runner.environment == 'github-hosted'
+        run: |
+          for sources in /etc/apt/blacksmith-ubuntu-mirrors.txt /etc/apt/sources.list.d/ubuntu.sources; do
+            if [[ -f "$sources" ]]; then
+              sudo sed -i -e 's|http://|https://|g' -e 's/^Components: .*/Components: main universe/' "$sources"
+            fi
+          done
+          (
+            set +e
+            update() {
+              sudo apt-get update -o Acquire::Languages=none \
+                -o Acquire::IndexTargets::deb::DEP-11::DefaultEnabled=false \
+                -o Acquire::IndexTargets::deb::CNF::DefaultEnabled=false
+            }
+            { update || { sleep 10 && update; } || { sleep 10 && update; }; } &&
+              sudo apt-get install -y libsecret-1-dev pkg-config
+            echo "$?" > "$RUNNER_TEMP/apt-status"
+          ) > "$RUNNER_TEMP/apt.log" 2>&1 < /dev/null &
+
+      - name: Setup Vite+
+        uses: ./.github/actions/setup-ci-deps
+
+      - name: Cache Electron download
+        if: runner.environment == 'github-hosted'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/electron
+          key: electron-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('node_modules/.pnpm/electron@*/node_modules/electron/package.json') }}
+
+      - name: Ensure Electron runtime is installed
+        run: vp run --filter @t3tools/desktop ensure:electron
+
+      - name: Test preview artifact validation
+        run: python3 -B .github/scripts/stage-preview-bundle.test.py
+
+      - name: Test release checks
+        run: node --test .github/scripts/asc-next-build-number.test.mjs .github/scripts/check-nightly-release.test.cjs .github/scripts/thread-transfer-report.test.cjs .github/scripts/vercel-deployment-output.test.cjs .github/scripts/workflow-credentials.test.cjs
+
+      - name: Finish installing browser secret helper build libraries
+        if: runner.os == 'Linux' && runner.environment == 'github-hosted'
+        timeout-minutes: 5
+        run: |
+          for _ in $(seq 280); do test -s "$RUNNER_TEMP/apt-status" && break; sleep 1; done
+          cat "$RUNNER_TEMP/apt.log"
+          test -s "$RUNNER_TEMP/apt-status" || { echo "::error::apt did not finish in 280s"; exit 1; }
+          exit "$(cat "$RUNNER_TEMP/apt-status")"
+
+      - name: Test
+        env:
+          TEST_PACKAGES: ${{ inputs.test_packages }}
+          T3CODE_CLIENT_WIRE_BENCHMARK_REPORT_PATH: ${{ runner.temp }}/t3code-client-wire-benchmark.md
+          T3CODE_CLIENT_WIRE_BENCHMARK_RESULT_PATH: ${{ runner.temp }}/client-wire-benchmark.json
+        run: |
+          set -o pipefail
+          filters=(--filter '!t3' --filter '!@t3tools/monorepo' --filter '!@t3tools/web' --filter '!@t3tools/mobile' --filter '!@t3tools/scripts' --filter '!@t3tools/oxlint-plugin-t3code')
+          if [[ -n "$TEST_PACKAGES" ]]; then
+            filters=()
+            for package in $TEST_PACKAGES; do filters+=(--filter "$package"); done
+          fi
+          python3 "$GITHUB_WORKSPACE/scripts/sled/ci_progress.py" run --phase "Test" -- vp run --parallel --concurrency-limit 4 "${filters[@]}" test 2>&1 | python3 -u -c '
+          import sys
+          for line in sys.stdin:
+              sys.stdout.write(line.encode("ascii", "backslashreplace").decode("ascii"))
+          '
+
+      - name: Detect client wire benchmark report
+        id: client_wire_benchmark
+        if: always()
+        run: |
+          if test -f "${{ runner.temp }}/client-wire-benchmark.json"; then
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "present=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Publish client wire benchmark report
+        if: always() && steps.client_wire_benchmark.outputs.present == 'true'
+        run: |
+          if test -f "${{ runner.temp }}/t3code-client-wire-benchmark.md"; then
+            tee -a "$GITHUB_STEP_SUMMARY" < "${{ runner.temp }}/t3code-client-wire-benchmark.md"
+          else
+            echo "Client wire benchmark report was not produced." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Upload client wire benchmark result
+        if: always() && steps.client_wire_benchmark.outputs.present == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: client-wire-benchmark-results
+          path: ${{ runner.temp }}/client-wire-benchmark.json
+          if-no-files-found: ignore
+          retention-days: 30
+
+  test_mobile_unit:
+    name: Test Mobile unit 1/1
+    needs: route
+    env:
+      CI_TIMING_JOB: Test Mobile unit 1/1
+      CI_TIMING_BASELINE: ${{ inputs.timings }}
+    if: ${{ !cancelled() && inputs.run_mobile_unit }}
+    runs-on: ${{ needs.route.outputs.mobile || 'ubuntu-24.04' }}
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event_name == 'workflow_dispatch' && inputs.candidate_sha || github.sha }}
+          persist-credentials: false
+          sparse-checkout: |
+            /*
+            !/.repos/
+            !/vendor/
+            !/apps/mobile/modules/t3-terminal/Vendor/**/*.a
+          sparse-checkout-cone-mode: false
+
+      - name: Setup Vite+
+        id: dependencies
+        uses: ./.github/actions/setup-ci-deps
+
+      - name: Check for ambiguous Swift classes in the Expo modules provider
+        working-directory: apps/mobile
+        shell: bash
+        run: |
+          vp exec expo-modules-autolinking resolve --platform apple --json |
+            jq -e '[.modules[] | .packageName as $package | .modules[] | {class, package: $package}]
+              | group_by(.class) | map(select(length > 1))
+              | if length == 0 then true else error("Duplicate Expo module classes: \(.)") end'
+
+      - name: Test
+        id: tests
+        working-directory: apps/mobile
+        run: python3 "$GITHUB_WORKSPACE/scripts/sled/ci_progress.py" run --phase "Test" -- vp test run --project unit --shard=1/1 --reporter=default --reporter=json --outputFile=${{ runner.temp }}/test-results.json
+
+      - name: Upload test timings
+        if: always() && steps.tests.outcome != 'skipped'
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-timings-mobile-1-unit
+          path: ${{ runner.temp }}/test-results.json
+          retention-days: 7
+          if-no-files-found: error
+
+      - name: Retain phase timing records
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: phase-timings-${{ github.job }}-${{ strategy.job-index || 0 }}
+          path: ${{ runner.temp }}/ci-timings.jsonl
+          retention-days: 7
+          if-no-files-found: ignore
+
+  test_server:
+    permissions:
+      contents: read
+      actions: read
+    name: Test Server ${{ matrix.shard }}
+    needs: route
+    env:
+      CI_TIMING_JOB: Test Server ${{ matrix.shard }}
+      CI_TIMING_BASELINE: ${{ inputs.timings }}
+    if: ${{ !cancelled() && inputs.run_test_server }}
+    runs-on: ${{ matrix.shard <= fromJSON(needs.route.outputs.wsl || '0') && 'sled-wsl-server' || needs.route.outputs.server || 'ubuntu-24.04' }}
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          ref: ${{ github.event_name == 'workflow_dispatch' && inputs.candidate_sha || github.sha }}
+          persist-credentials: false
+          sparse-checkout: |
+            /*
+            !/.repos/
+            !/vendor/
+            !/apps/mobile/modules/t3-terminal/Vendor/**/*.a
+          sparse-checkout-cone-mode: false
+
+      - name: Setup Vite+
+        uses: ./.github/actions/setup-ci-deps
+
+      - name: Resolve Playwright version
+        id: playwright_version
+        run: echo "version=$(node -p "require('./apps/server/node_modules/playwright-core/package.json').version")" >> "$GITHUB_OUTPUT"
+
+      - name: Cache Chromium
+        id: chromium_cache
+        if: runner.environment == 'github-hosted'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-chromium-shell-${{ runner.os }}-${{ runner.arch }}-${{ steps.playwright_version.outputs.version }}
+
+      - name: Install Chromium for server browser integration tests
+        if: steps.chromium_cache.outputs.cache-hit != 'true'
+        run: node apps/server/node_modules/playwright-core/cli.js install --only-shell chromium
+
+      - name: Install missing Chromium system dependencies
+        run: |
+          browser=$(find "$HOME/.cache/ms-playwright" -name chrome-headless-shell -type f -print -quit)
+          test -n "$browser"
+          if ldd "$browser" | grep '=> not found'; then
+            node apps/server/node_modules/playwright-core/cli.js install-deps chromium
+          fi
+
+      - name: Test
+        id: tests
+        working-directory: apps/server
+        env:
+          T3CODE_TRANSFER_BUDGET_REPORT_PATH: ${{ runner.temp }}/t3code-transfer-budget.md
+          T3CODE_TRANSFER_BUDGET_RESULT_PATH: ${{ runner.temp }}/thread-transfer-result.json
+          T3CODE_TRANSFER_BUDGET_SCENARIOS_PATH: ${{ runner.temp }}/thread-transfer-scenarios.json
+          T3CODE_WIRE_BENCHMARK_REPORT_PATH: ${{ runner.temp }}/t3code-wire-benchmark.md
+          T3CODE_WIRE_BENCHMARK_RESULT_PATH: ${{ runner.temp }}/wire-transfer-benchmark.json
+        run: >-
+          python3 "$GITHUB_WORKSPACE/scripts/sled/ci_progress.py" run --phase "Test" -- vp test run --shard=${{ matrix.shard }}/${{ strategy.job-total }}
+          --reporter=default --reporter=json --outputFile=${{ runner.temp }}/test-results.json
+
+      - name: Upload test timings
+        if: always() && steps.tests.outcome != 'skipped'
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-timings-server-${{ matrix.shard }}
+          retention-days: 7
+          path: ${{ runner.temp }}/test-results.json
+          if-no-files-found: error
+
+      - name: Detect transfer budget report
+        id: transfer_budget
+        if: always()
+        run: |
+          if test -f "${{ runner.temp }}/thread-transfer-result.json"; then
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "present=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Publish transfer budget report
+        if: always() && steps.transfer_budget.outputs.present == 'true'
+        run: |
+          if test -f "${{ runner.temp }}/t3code-transfer-budget.md"; then
+            tee -a "$GITHUB_STEP_SUMMARY" < "${{ runner.temp }}/t3code-transfer-budget.md"
+          else
+            echo "Transfer budget report was not produced." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Upload thread transfer result
+        if: always() && steps.transfer_budget.outputs.present == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: thread-transfer-results
+          path: |
+            ${{ runner.temp }}/thread-transfer-result.json
+            ${{ runner.temp }}/thread-transfer-scenarios.json
+          if-no-files-found: ignore
+          retention-days: 30
+
+      - name: Detect wire transfer benchmark report
+        id: wire_benchmark
+        if: always()
+        run: |
+          if test -f "${{ runner.temp }}/wire-transfer-benchmark.json"; then
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "present=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Publish wire transfer benchmark report
+        if: always() && steps.wire_benchmark.outputs.present == 'true'
+        run: |
+          if test -f "${{ runner.temp }}/t3code-wire-benchmark.md"; then
+            tee -a "$GITHUB_STEP_SUMMARY" < "${{ runner.temp }}/t3code-wire-benchmark.md"
+          else
+            echo "Wire transfer benchmark report was not produced." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Upload wire transfer benchmark result
+        if: always() && steps.wire_benchmark.outputs.present == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: wire-transfer-benchmark-results
+          path: ${{ runner.temp }}/wire-transfer-benchmark.json
+          if-no-files-found: ignore
+          retention-days: 30
+
+  mobile_native_static_analysis:
+    name: Mobile Native Static Analysis
+    needs: route
+    env:
+      CI_TIMING_JOB: Mobile Native Static Analysis
+      CI_TIMING_BASELINE: ${{ inputs.timings }}
+    if: ${{ !cancelled() && inputs.run_mobile_native }}
+    runs-on: ${{ needs.route.outputs.lint_mac || 'xcode-27' }}
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          ref: ${{ github.event_name == 'workflow_dispatch' && inputs.candidate_sha || github.sha }}
+          persist-credentials: false
+          sparse-checkout: |
+            /*
+            !/.repos/
+            !/vendor/
+          sparse-checkout-cone-mode: false
+
+      - name: Setup Vite+
+        uses: ./.github/actions/setup-ci-deps
+        with:
+          install-args: --filter=@t3tools/scripts...
+          restore-full-store: "false"
+
+      - name: Ensure mobile native static analysis tools
+        run: |
+          if [[ -d "$HOME/sled-ci/bin" ]]; then
+            echo "$HOME/sled-ci/bin" >> "$GITHUB_PATH"
+            export PATH="$HOME/sled-ci/bin:$PATH"
+          fi
+          if ! (command -v swiftlint >/dev/null && command -v ktlint >/dev/null && command -v detekt >/dev/null); then
+            brew bundle install --file apps/mobile/Brewfile
+          fi
+
+      - name: Lint mobile native sources
+        run: python3 "$GITHUB_WORKSPACE/scripts/sled/ci_progress.py" run --phase "Lint mobile native sources" -- vp run lint:mobile
+
+      - name: Parse remote desktop Swift sources against the iOS Simulator SDK
+        run: |
+          xcodebuild -version
+          mapfile_compat() { while IFS= read -r line; do sources+=("$line"); done; }
+          sources=()
+          mapfile_compat < <(find apps/mobile/modules/t3-remote-desktop/ios apps/mobile/modules/t3-remote-desktop/Vendor -name '*.swift' -type f)
+          test "${#sources[@]}" -gt 0
+          xcrun swiftc -frontend -parse -target arm64-apple-ios18.0-simulator \
+            -sdk "$(xcrun --sdk iphonesimulator --show-sdk-path)" "${sources[@]}"
+
+      - name: Retain phase timing records
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: phase-timings-${{ github.job }}-${{ strategy.job-index || 0 }}
+          path: ${{ runner.temp }}/ci-timings.jsonl
+          retention-days: 7
+          if-no-files-found: ignore
+
+  remote_native:
+    name: Remote Desktop Host Build
+    needs: route
+    if: ${{ !cancelled() && inputs.run_remote_native }}
+    runs-on: ${{ needs.route.outputs.host || 'macos-15' }}
+    timeout-minutes: 30
+    env:
+      CI_TIMING_JOB: Remote Desktop Host Build
+      CI_TIMING_BASELINE: ${{ inputs.timings }}
+      DEVELOPER_DIR: ${{ needs.route.outputs.host == 'sled-mac-release' && '/Applications/Xcode.app/Contents/Developer' || '/Applications/Xcode_26.3.app/Contents/Developer' }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event_name == 'workflow_dispatch' && inputs.candidate_sha || github.sha }}
+          persist-credentials: false
+
+      - name: Reuse local WebRTC archive on self-hosted Macs
+        if: runner.environment == 'self-hosted'
+        run: |
+          mkdir -p .tools/webrtc "$HOME/Library/Caches/Sled/webrtc"
+          cp -c "$HOME/Library/Caches/Sled/webrtc/"*.zip .tools/webrtc/ 2>/dev/null || true
+
+      - name: Cache pinned WebRTC binary
+        if: runner.environment == 'github-hosted'
+        uses: actions/cache@v6
+        with:
+          path: .tools/webrtc/*.zip
+          key: webrtc-archive-macos-v1-${{ hashFiles('third-party/webrtc/manifest.json') }}
+
+      - name: Prepare pinned native dependencies
+        run: |
+          python3 scripts/sled/prepare-native.py
+          if [[ "$RUNNER_ENVIRONMENT" == self-hosted ]]; then
+            mkdir -p "$HOME/Library/Caches/Sled/webrtc"
+            cp -c .tools/webrtc/*.zip "$HOME/Library/Caches/Sled/webrtc/" 2>/dev/null || true
+          fi
+
+      - name: Report native build toolchain
+        run: |
+          xcodebuild -version
+          xcrun --sdk macosx --show-sdk-version
+          swift --version
+
+      - name: Compile macOS capture, encoding, transport and input host
+        run: python3 "$GITHUB_WORKSPACE/scripts/sled/ci_progress.py" run --phase "Compile macOS capture, encoding, transport and input host" -- swift build --package-path native/remote-desktop --product T3RemoteHost -c debug
+
+      - name: Retain phase timing records
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: phase-timings-${{ github.job }}-${{ strategy.job-index || 0 }}
+          path: ${{ runner.temp }}/ci-timings.jsonl
+          retention-days: 7
+          if-no-files-found: ignore
+
+  local_check:
+    name: Local CI Gate
+    if: ${{ always() }}
+    needs:
+      [
+        route,
+        lint,
+        build,
+        test,
+        test_mobile_unit,
+        test_server,
+        mobile_native_static_analysis,
+        remote_native,
+      ]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Require every requested local job to pass
+        env:
+          RESULTS: ${{ toJSON(needs) }}
+          EXPECTED: ${{ toJSON(inputs) }}
+        run: |
+          echo "$RESULTS" | jq -r 'to_entries[] | "\(.key): \(.value.result)"'
+          jq -n -e --argjson r "$RESULTS" --argjson e "$EXPECTED" '
+            {
+              route: true,
+              lint: $e.run_lint,
+              build: $e.run_build,
+              test: $e.run_test,
+              test_mobile_unit: $e.run_mobile_unit,
+              test_server: $e.run_test_server,
+              mobile_native_static_analysis: $e.run_mobile_native,
+              remote_native: $e.run_remote_native
+            } as $want
+            | all($r | to_entries[];
+                .value.result == "success"
+                or (.value.result == "skipped" and ($want[.key] == false)))
+          ' > /dev/null
