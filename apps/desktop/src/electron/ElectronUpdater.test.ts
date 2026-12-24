@@ -49,6 +49,97 @@ const childProcess = NodeModule.createRequire(import.meta.url)("node:child_proce
   ) => NodeChildProcess.ChildProcess;
 };
 
+describe("ElectronUpdater download", () => {
+  const setup = () => {
+    const closeAllConnections = vi.fn(() => Promise.resolve());
+    vi.spyOn(autoUpdater, "netSession", "get").mockReturnValue({
+      closeAllConnections,
+    } as unknown as typeof autoUpdater.netSession);
+    const attempts: Array<{ finish: () => void; cancelled: () => boolean }> = [];
+    vi.spyOn(autoUpdater, "downloadUpdate").mockImplementation(
+      (token) =>
+        new Promise((resolve, reject) => {
+          let cancelled = false;
+          token!.onCancel(() => {
+            cancelled = true;
+            reject(new Error("cancelled"));
+          });
+          attempts.push({ finish: () => resolve([]), cancelled: () => cancelled });
+        }),
+    );
+    const progress = (transferred: number, percent = 10) =>
+      autoUpdater.emit("download-progress", {
+        transferred,
+        percent,
+        total: 100_000_000,
+        delta: 0,
+        bytesPerSecond: 0,
+      });
+    return { attempts, closeAllConnections, progress };
+  };
+
+  it.effect("moves a crawling download to a new connection, then lets a slow link finish", () =>
+    Effect.gen(function* () {
+      const { attempts, closeAllConnections, progress } = setup();
+      const updater = yield* ElectronUpdater.ElectronUpdater;
+      const listeners = autoUpdater.listenerCount("download-progress");
+      const download = yield* updater.downloadUpdate.pipe(
+        Effect.forkChild({ startImmediately: true }),
+      );
+      for (const restarts of [1, 2]) {
+        progress(1_000);
+        yield* TestClock.adjust("10 seconds");
+        progress(400_000);
+        assert.lengthOf(attempts, restarts);
+        yield* TestClock.adjust("10 seconds");
+        yield* Effect.promise(() => vi.waitFor(() => assert.lengthOf(attempts, restarts + 1)));
+        assert.isTrue(attempts[restarts - 1]!.cancelled());
+        assert.equal(closeAllConnections.mock.calls.length, restarts);
+      }
+      progress(1_000);
+      yield* TestClock.adjust("10 minutes");
+      assert.lengthOf(attempts, 3);
+      assert.isFalse(attempts[2]!.cancelled());
+      attempts[2]!.finish();
+      yield* Fiber.join(download);
+      assert.equal(autoUpdater.listenerCount("download-progress"), listeners);
+    }).pipe(
+      Effect.provide(ElectronUpdater.layer),
+      Effect.ensuring(Effect.sync(() => vi.restoreAllMocks())),
+    ),
+  );
+
+  it.effect("leaves a healthy download alone, including while it is verified", () =>
+    Effect.gen(function* () {
+      const { attempts, closeAllConnections, progress } = setup();
+      const updater = yield* ElectronUpdater.ElectronUpdater;
+      const download = yield* updater.downloadUpdate.pipe(
+        Effect.forkChild({ startImmediately: true }),
+      );
+      progress(0);
+      yield* TestClock.adjust("10 seconds");
+      progress(60_000_000, 60);
+      yield* TestClock.adjust("10 seconds");
+      // A failed partial download starts over with the whole file.
+      progress(1_000_000, 1);
+      yield* TestClock.adjust("20 seconds");
+      progress(100_000_000, 100);
+      yield* TestClock.adjust("5 minutes");
+      attempts[0]!.finish();
+      yield* Fiber.join(download);
+      assert.lengthOf(attempts, 1);
+      assert.equal(closeAllConnections.mock.calls.length, 0);
+      const { app } = autoUpdater as unknown as {
+        readonly app: { readonly baseCachePath: string };
+      };
+      assert.match(app.baseCachePath, /[\\/]sled-code$/);
+    }).pipe(
+      Effect.provide(ElectronUpdater.layer),
+      Effect.ensuring(Effect.sync(() => vi.restoreAllMocks())),
+    ),
+  );
+});
+
 describe.skipIf(HostProcess.Platform.defaultValue() !== "darwin")(
   "ElectronUpdater macOS install",
   () => {
