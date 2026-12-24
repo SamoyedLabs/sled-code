@@ -226,5 +226,8 @@ until somebody clicks it.
 - Pause every local runner: `launchctl bootout gui/$(id -u)/com.samoyedlabs.sled-capacity` on
   SledTop, then wait five minutes.
 - Resume: `launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.samoyedlabs.sled-capacity.plist`.
+- A new Mac needs `gh` 2.99 or newer and one `gh auth login` in its own desktop session, so agents can
+  open PRs and attach screenshots. Over SSH the login keychain is locked, so `gh auth status` reports an
+  invalid token there even when the login works.
 - A new signing Mac needs Apple's WWDR G3 intermediate in its login keychain. Without it, release
   signing stops with "Require exactly one authorized Apple Development signing identity".
