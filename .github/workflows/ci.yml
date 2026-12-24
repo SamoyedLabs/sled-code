@@ -888,7 +888,9 @@ jobs:
       CI_TIMING_JOB: Test Server ${{ matrix.shard }}
       CI_TIMING_BASELINE: ${{ needs.changes.outputs.timings }}
     if: ${{ !cancelled() && needs.changes.outputs.test_server != 'false' }}
-    runs-on: blacksmith-4vcpu-ubuntu-2404
+    # Set the repository variable to another provider's 4 vCPU Ubuntu 24.04 label to move these
+    # jobs without a commit, for example sengi-basic-4-ubuntu-2404. Delete it to move back.
+    runs-on: ${{ vars.CI_SERVER_TEST_RUNNER || 'blacksmith-4vcpu-ubuntu-2404' }}
     timeout-minutes: 40
     strategy:
       fail-fast: false
