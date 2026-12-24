@@ -82,6 +82,8 @@ def credentials(platform):
     cert.write_bytes(base64.b64decode(''.join(os.environ['CSC_LINK'].split()), validate=True))
     cert.chmod(0o600)
     keychain = str(temporary / 'sled-signing.keychain-db')
+    if Path(keychain).exists():
+        subprocess.run(['security', 'delete-keychain', keychain], check=False, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     password = secrets.token_hex(32)
     print('::add-mask::' + password)
     for command in [
@@ -92,7 +94,12 @@ def credentials(platform):
         ['security', 'set-key-partition-list', '-S', 'apple-tool:,apple:', '-s', '-k', password, keychain],
     ]:
         subprocess.run(command, check=True, stdout=subprocess.DEVNULL)
-    current = run('security', 'list-keychains', '-d', 'user').replace('"', '').split()
+    current = [
+        line.strip().strip('"')
+        for line in run('security', 'list-keychains', '-d', 'user').splitlines()
+        if line.strip()
+    ]
+    current = [entry for entry in current if entry != keychain]
     subprocess.run(['security', 'list-keychains', '-d', 'user', '-s', keychain, *current], check=True)
     identities = run('security', 'find-identity', '-v', '-p', 'codesigning', keychain)
     prefix = 'Apple Development' if private_mac else 'Developer ID Application'
@@ -111,6 +118,27 @@ def credentials(platform):
         for name, value in exports.items():
             stream.write(f'{name}={value}\n')
     cert.unlink()
+
+def cleanup(platform):
+    if platform != 'mac':
+        return
+    runner_temp = os.environ.get('RUNNER_TEMP')
+    if not runner_temp:
+        return
+    temporary = Path(runner_temp)
+    keychain = str(temporary / 'sled-signing.keychain-db')
+    if Path(keychain).exists():
+        subprocess.run(['security', 'delete-keychain', keychain], check=False, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    current = [
+        line.strip().strip('"')
+        for line in run('security', 'list-keychains', '-d', 'user').splitlines()
+        if line.strip()
+    ]
+    remaining = [entry for entry in current if entry != keychain]
+    if len(remaining) != len(current) and remaining:
+        subprocess.run(['security', 'list-keychains', '-d', 'user', '-s', *remaining], check=False, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    for name in ('sled-signing.p12', 'sled-notary.p8'):
+        (temporary / name).unlink(missing_ok=True)
 
 def sha256(path):
     with path.open('rb') as stream:
@@ -181,14 +209,14 @@ def publish():
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('action', choices=['resolve', 'credentials', 'publish'])
+    parser.add_argument('action', choices=['resolve', 'credentials', 'cleanup', 'publish'])
     parser.add_argument('--platform', choices=['mac', 'win'])
     args = parser.parse_args()
     try:
-        if args.action == 'credentials':
+        if args.action in ('credentials', 'cleanup'):
             if not args.platform:
-                parser.error('credentials requires --platform')
-            credentials(args.platform)
+                parser.error(f'{args.action} requires --platform')
+            globals()[args.action](args.platform)
         else:
             globals()[args.action]()
     except (ValueError, OSError, subprocess.CalledProcessError) as error:
