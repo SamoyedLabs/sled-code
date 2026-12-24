@@ -5,6 +5,10 @@ import { AsyncResult, Atom, type AtomRegistry } from "effect/reactivity";
 import * as MobilePreferences from "../persistence/mobile-preferences";
 import * as Runtime from "../lib/runtime";
 import { appAtomRegistry } from "./atom-registry";
+import {
+  DEFAULT_MOBILE_PROJECT_GROUPING_SETTINGS,
+  resolveMobileProjectGroupingSettings,
+} from "./project-grouping.logic";
 
 interface OptimisticPreferences {
   readonly values: Partial<MobilePreferences.Preferences>;
@@ -123,6 +127,13 @@ const mobilePreferencesRuntime = Atom.runtime(Runtime.layer);
 const mobilePreferencesState = createMobilePreferencesState(mobilePreferencesRuntime);
 
 export const mobilePreferencesAtom = mobilePreferencesState.preferencesAtom;
+
+export const projectGroupingModeAtom = Atom.make((get) => {
+  const preferences = get(mobilePreferencesAtom);
+  return AsyncResult.isSuccess(preferences)
+    ? resolveMobileProjectGroupingSettings(preferences.value).sidebarProjectGroupingMode
+    : DEFAULT_MOBILE_PROJECT_GROUPING_SETTINGS.sidebarProjectGroupingMode;
+}).pipe(Atom.withLabel("mobile-project-grouping-mode"));
 export const saveMobilePreferences = mobilePreferencesState.savePreferences;
 export const usageLimitsShowUsedAtom = Atom.make((get): boolean | null => {
   const preferences = get(mobilePreferencesAtom);

@@ -65,7 +65,7 @@ export function PersonalRelaySettings() {
         </Text>
       ) : null}
       <Text className="text-sm text-clerk-foreground-muted">
-        {gt`Changing relays reconnects this app. Background push notifications are not available yet.`}
+        {gt`Changing relays reconnects this app.`}
       </Text>
       {error ? (
         <Text accessibilityRole="alert" className="text-sm text-destructive">

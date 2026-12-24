@@ -1,5 +1,6 @@
 import { useAtomValue } from "@effect/atom-react";
 import { errorDisplayMessage } from "@t3tools/client-runtime/errors";
+import { AuthRelayWriteScope } from "@t3tools/contracts";
 import { msg } from "gt-i18n";
 import { useEffect, useRef, useState } from "react";
 import { Platform } from "nitro-ui-core";
@@ -15,10 +16,12 @@ import {
   savePreferences,
 } from "../../state/preferences.ts";
 import { appAtomRegistry } from "../../state/registry.ts";
+import { agentActivityPublishing } from "../../state/agentActivityPublishing.ts";
 import { GroupedSection } from "../../ui/Grouped.tsx";
 import { showAlert } from "../../ui/uikit.ts";
 import {
   applyLiveActivityUpdatesPreference,
+  canManageConnect,
   isLiveActivityEnvironmentUpdateError,
 } from "../notifications/liveActivityPreferences.ts";
 import {
@@ -65,6 +68,8 @@ export function NotificationsScreen() {
   const [liveActivityUpdating, setLiveActivityUpdating] = useState(false);
   const [savingOnlyWhenNeeded, setSavingOnlyWhenNeeded] = useState(false);
   const liveActivityWriteInFlight = useRef(false);
+  const silentHosts = useAtomValue(agentActivityPublishing.silentHostsAtom);
+  const [turningOnHosts, setTurningOnHosts] = useState(false);
 
   const isAndroid = Platform.OS === "android";
   const supportsAndroidLiveUpdateSettings = isAndroidLiveUpdateSettingsSupported();
@@ -86,6 +91,27 @@ export function NotificationsScreen() {
       stop();
     };
   }, []);
+
+  const turnOnHosts = async (hosts: typeof silentHosts) => {
+    setTurningOnHosts(true);
+    const allOn = await agentActivityPublishing.turnOn(
+      appAtomRegistry,
+      hosts.map(({ environmentId }) => environmentId),
+      (environmentId) => canManageConnect(environmentId, AuthRelayWriteScope),
+    );
+    setTurningOnHosts(false);
+    return allOn;
+  };
+
+  const turnOnHost = async (host: (typeof silentHosts)[number]) => {
+    if (await turnOnHosts([host])) return;
+    void showAlert(
+      mNow(msg`Couldn't turn on notifications for ${{ environment: host.label }}`),
+      mNow(
+        msg`On that computer, open Settings → Sharing & access and turn on ${{ product: "Sled Connect" }} and Publish agent activity.`,
+      ),
+    );
+  };
 
   const promptSignInForLiveActivities = async () => {
     const choice = await showAlert(
@@ -127,6 +153,7 @@ export function NotificationsScreen() {
       );
       return;
     }
+    if (next === "granted") void turnOnHosts(silentHosts);
     setPermission(next);
     if (next === "denied") {
       void showAlert(
@@ -308,6 +335,16 @@ export function NotificationsScreen() {
           disabled={savingOnlyWhenNeeded}
           onChange={(value) => void onOnlyWhenNeededChange(value)}
         />
+        {permission === "granted" && notificationsReady && !turningOnHosts
+          ? silentHosts.map((host) => (
+              <ActionRow
+                key={host.environmentId}
+                icon="bell.slash"
+                title={m(msg`Turn on for ${{ environment: host.label }}`)}
+                onPress={() => void turnOnHost(host)}
+              />
+            ))
+          : null}
         <ToggleRow
           title={liveActivityTitle}
           description={liveActivityDescription}

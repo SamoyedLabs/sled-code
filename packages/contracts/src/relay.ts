@@ -13,10 +13,12 @@ import {
   DpopFailureReason,
   EnvironmentId,
   PositiveInt,
+  ProjectId,
   ThreadId,
   TrimmedNonEmptyString,
 } from "./baseSchemas.ts";
 import { ExecutionEnvironmentDescriptor } from "./environment.ts";
+import { ReceivedProjectIcon } from "./project.ts";
 import {
   RelayApproveHostRequestPayload,
   RelayHostRequest,
@@ -135,11 +137,18 @@ export type RelayDeviceUnregistrationParams = typeof RelayDeviceUnregistrationPa
 export const RelayAgentActivityState = Schema.Struct({
   environmentId: EnvironmentId,
   threadId: ThreadId,
+  /** Lets the phone show the icon it keeps for this project. */
+  projectId: Schema.optional(ProjectId),
   projectTitle: TrimmedNonEmptyString,
+  /** The icon someone chose, for a phone that has not loaded this project yet. */
+  projectIcon: Schema.optional(Schema.NullOr(ReceivedProjectIcon)),
   threadTitle: TrimmedNonEmptyString,
   phase: RelayAgentAwarenessPhase,
   headline: TrimmedNonEmptyString,
+  /** What the agent asked, wants approved, said or failed with, for a notification to show. */
   detail: Schema.optional(TrimmedNonEmptyString),
+  /** The request or run behind this state, so one wait or result alerts exactly once. */
+  alertId: Schema.optional(TrimmedNonEmptyString),
   modelTitle: TrimmedNonEmptyString,
   updatedAt: TrimmedNonEmptyString,
   deepLink: TrimmedNonEmptyString,

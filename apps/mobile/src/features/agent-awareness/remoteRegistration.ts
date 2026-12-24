@@ -46,7 +46,11 @@ import {
   startAgentLiveActivity,
 } from "./agentLiveActivity";
 import { resolveCloudPublicConfig } from "../cloud/publicConfig";
-import { isAgentAwarenessEnabled, supportsAgentAwarenessPush } from "./capabilities";
+import {
+  isAgentAwarenessEnabled,
+  supportsAgentAwarenessPush,
+  supportsRemoteLiveActivities,
+} from "./capabilities";
 import { makeRelayDeviceRegistrationRequest, resolveApsEnvironment } from "./registrationPayload";
 import { SLED_PRODUCT_NAME } from "../../lib/mobileBranding";
 
@@ -183,10 +187,6 @@ function readRelayConfig(): { readonly url: string } | null {
   }
 
   return { url: relayUrl };
-}
-
-function canRegisterRemoteLiveActivities(): boolean {
-  return isAgentAwarenessEnabled() && Platform.OS === "ios";
 }
 
 function canRegisterPushNotifications(): boolean {
@@ -520,7 +520,7 @@ export function armAgentAwarenessLiveActivityForLocalWork(input: {
   readonly threadTitle: string;
   readonly projectTitle: string;
 }): void {
-  if (!canRegisterRemoteLiveActivities() || !relayTokenProvider) {
+  if (!supportsRemoteLiveActivities() || !relayTokenProvider) {
     return;
   }
   if (!environmentPublishesAgentActivity(input.environmentId)) {
@@ -831,7 +831,7 @@ function ensureAppStateListener(): void {
 }
 
 function publishWidget(source: AgentActivityWidgetSource): void {
-  if (!canRegisterRemoteLiveActivities()) {
+  if (!supportsRemoteLiveActivities()) {
     return;
   }
   publishAgentActivityWidget(source).catch((error: unknown) => {
@@ -849,7 +849,7 @@ function dismissEndedLocalLiveActivities(): void {
 }
 
 function endLocalLiveActivities(context: string): void {
-  if (!canRegisterRemoteLiveActivities()) {
+  if (!supportsRemoteLiveActivities()) {
     return;
   }
   dismissEndedLocalLiveActivities();
@@ -961,7 +961,7 @@ export const registerLiveActivityPushToken = Effect.fn(
 )(function* (input: {
   readonly activity: LiveActivity<AgentActivityProps>;
 }): Effect.fn.Return<boolean, AgentAwarenessRegistrationError, AgentAwarenessRegistrationServices> {
-  if (!canRegisterRemoteLiveActivities()) {
+  if (!supportsRemoteLiveActivities()) {
     return false;
   }
 
@@ -1069,7 +1069,7 @@ function scheduleActiveLiveActivityRegistrationRetry(): void {
 export const refreshActiveLiveActivityRemoteRegistration = Effect.fn(
   "remoteRegistration.refreshActiveLiveActivityRemoteRegistration",
 )(function* (): Effect.fn.Return<void, never, AgentAwarenessRegistrationServices> {
-  if (!canRegisterRemoteLiveActivities() || !relayTokenProvider) {
+  if (!supportsRemoteLiveActivities() || !relayTokenProvider) {
     return;
   }
 

@@ -1,5 +1,9 @@
-// Leave the rest of the screen available for row swipes and interior gestures.
 export const BOTS_SCREEN_EDGE_WIDTH = 44;
+
+/** Rows keep their own swipes, so away from the screen edge only blank space opens Bots. */
+export function canStartBotsSwipe(startX: number, startedOnRow: boolean) {
+  return startX <= BOTS_SCREEN_EDGE_WIDTH || !startedOnRow;
+}
 
 export function isBotsEdgeRoot(routeName: string) {
   return routeName === "Home";
