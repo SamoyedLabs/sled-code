@@ -32,13 +32,33 @@ def configure_cache(env, project, derived_data=None, disabled=False):
         'COMPILATION_CACHE_CAS_PATH=' + str(compiler),
         'COMPILATION_CACHE_KEEP_CAS_DIRECTORY=YES',
         'COMPILATION_CACHE_ENABLE_PLUGIN=NO',
-        'COMPILATION_CACHE_LIMIT_SIZE=2G',
+        # One release archive stores about 3.6 GB; a smaller limit evicts results the next one needs.
+        'COMPILATION_CACHE_LIMIT_SIZE=' + env.get('SLED_IOS_COMPILER_CACHE_LIMIT', '10G'),
     ]
     # DerivedData contains checkout-specific project paths and a writable build DB;
     # compiler results and dependency downloads can be shared across checkouts.
-    project_id = hashlib.sha256(str(Path(project).resolve()).encode()).hexdigest()[:12]
+    project = Path(project).resolve()
+    project_id = hashlib.sha256(str(project).encode()).hexdigest()[:12]
     data = Path(derived_data).resolve() if derived_data else cache / 'derived-data' / project_id
+    if not disabled:
+        # Cache keys contain absolute paths. Without these, a result compiled under one
+        # checkout, user name or Xcode location is never reused under another.
+        mappings = ' '.join(f'{path}=/^{name}' for path, name in (
+            (data, 'derived'), (env['SLED_IOS_SWIFT_PACKAGE_DIR'], 'packages'), (project, 'sled')))
+        for language in ('SWIFT', 'CLANG'):
+            compilation += [f'{language}_ENABLE_PREFIX_MAPPING=YES',
+                            f'{language}_OTHER_PREFIX_MAPPINGS={mappings}']
     return dict(toolchain=identity, derivedData=data, packages=flags, compiler=compilation)
+
+
+def compile_jobs(env):
+    """Our Macs can use every core their memory allows; hosted Macs have few cores and 4 is safe."""
+    if env.get('SLED_IOS_COMPILE_JOBS'):
+        return int(env['SLED_IOS_COMPILE_JOBS'])
+    if env.get('RUNNER_ENVIRONMENT') != 'self-hosted':
+        return 4
+    gigabytes = os.sysconf('SC_PAGE_SIZE') * os.sysconf('SC_PHYS_PAGES') // 2**30
+    return max(4, min(os.cpu_count() or 4, gigabytes // 2))
 
 
 class NativePreparation:

@@ -54,6 +54,10 @@ jobs:
         with:
           ref: main
           persist-credentials: false
+          sparse-checkout: |
+            /*
+            !/.repos/
+          sparse-checkout-cone-mode: false
       - name: Select an unreleased checked commit before allocating macOS
         id: resolve
         env:
@@ -181,6 +185,14 @@ jobs:
       checks: read
       actions: read
     steps:
+      # CI jobs on our Macs share this folder and check out without the vendored
+      # terminal library. `git sparse-checkout disable` in actions/checkout does
+      # not clear their setting, so the archive would fail to link.
+      - name: Clear the sparse checkout left by CI jobs
+        run: |
+          if [[ -d .git ]]; then
+            git config --local --unset-all core.sparseCheckout || true
+          fi
       - uses: actions/checkout@v6
         with:
           ref: ${{ needs.resolve.outputs.sha }}

@@ -45,6 +45,7 @@ const renamed = {
     "mobile_native",
     "remote_native",
     "test_mobile",
+    "test_web",
   ],
   test_web_boot: ["test_web"],
 };
@@ -146,7 +147,7 @@ test("only trusted main and allowlisted same-repo PR jobs use fresh local runner
       run.stdout
         .trim()
         .split("\n")
-        .map((row) => row.split("=")),
+        .map((row) => [row.slice(0, row.indexOf("=")), row.slice(row.indexOf("=") + 1)]),
     );
   };
   const main = "refs/heads/main";
@@ -158,7 +159,14 @@ test("only trusted main and allowlisted same-repo PR jobs use fresh local runner
   assert.equal(mainPush.sengi_max, "10");
   assert.equal(mainPush.host, "sled-mac-release");
   assert.equal(mainPush.lint_mac, "sled-mac-lint");
-  assert.equal(mainPush.mobile, "ubuntu-24.04");
+  const runners = (matrix) => JSON.parse(matrix).map((job) => job.runner);
+  assert.deepEqual(runners(mainPush.mobile), ["sled-mac-release"]);
+  assert.deepEqual(runners(mainPush.web_unit), ["sled-mac-release"]);
+  // Native work waits for a busy Mac; tests that Linux can run do not.
+  const busy = select("push", main, { ...full, mac_idle: 0 });
+  assert.equal(busy.host, "sled-mac-release");
+  assert.deepEqual(new Set(runners(busy.mobile)), new Set(["ubuntu-24.04"]));
+  assert.deepEqual(new Set(runners(busy.web_unit)), new Set(["ubuntu-24.04"]));
 
   // Server-only change releases all 4 WSL runners to server shards.
   const serverOnly = select("push", main, full, { RUN_LINT: "false", RUN_BUILD: "false" });
@@ -239,6 +247,9 @@ test("only trusted main and allowlisted same-repo PR jobs use fresh local runner
     assert.equal(pool.test, "blacksmith-8vcpu-ubuntu-2404", label);
     assert.equal(pool.host, "blacksmith-6vcpu-macos-26", label);
     assert.equal(pool.lint_mac, "blacksmith-6vcpu-macos-27", label);
+    for (const matrix of [pool.mobile, pool.web_unit]) {
+      assert.deepEqual(new Set(runners(matrix)), new Set(["ubuntu-24.04"]), label);
+    }
   }
 
   for (const [event, ref] of [
@@ -247,7 +258,7 @@ test("only trusted main and allowlisted same-repo PR jobs use fresh local runner
   ]) {
     const pool = select(event, ref);
     assert.equal(pool.wsl, "0");
-    assert.equal(pool.mobile, "ubuntu-24.04");
+    assert.deepEqual(new Set(runners(pool.mobile)), new Set(["ubuntu-24.04"]));
     assert.equal(pool.host, "blacksmith-6vcpu-macos-26");
     assert.equal(pool.server, "sengi-basic-4-ubuntu-2404");
   }

@@ -63,6 +63,7 @@ jobs:
       wsl: ${{ steps.capacity.outputs.wsl }}
       sengi_max: ${{ steps.capacity.outputs.sengi_max }}
       mobile: ${{ steps.capacity.outputs.mobile }}
+      web_unit: ${{ steps.capacity.outputs.web_unit }}
       lint_mac: ${{ steps.capacity.outputs.lint_mac }}
       host: ${{ steps.capacity.outputs.host }}
     steps:
@@ -131,26 +132,16 @@ jobs:
       - name: Ensure Electron runtime is installed
         run: vp run --filter @t3tools/desktop ensure:electron
 
-      - name: Check unused code
-        run: python3 "$GITHUB_WORKSPACE/scripts/sled/ci_progress.py" run --phase "Check unused code" -- vp run knip:check
-
-      - name: Check generated GitHub GraphQL operations
-        run: vp run --filter @t3tools/source-control-github generate --check
-
-      - name: Check generated Expo GraphQL operations
-        run: vp run --filter t3 generate --check
-
-      - name: Check generated Linear GraphQL operations
-        run: vp run --filter @t3tools/issue-tracker-linear generate --check
-
-      - name: Check generated HTML preview assets
-        run: vp run html-render:generate --check
-
-      - name: Check i18n catalogs
-        run: vp run i18n:check
-
       - name: Check
-        run: vpr check
+        run: |
+          python3 "$GITHUB_WORKSPACE/scripts/sled/ci_progress.py" run --phase "Check" -- bash .github/scripts/run-together.sh \
+            "vpr check" \
+            "vp run knip:check" \
+            "vp run i18n:check" \
+            "vp run html-render:generate --check" \
+            "vp run --filter @t3tools/source-control-github generate --check" \
+            "vp run --filter t3 generate --check" \
+            "vp run --filter @t3tools/issue-tracker-linear generate --check"
 
   build:
     permissions:
@@ -416,15 +407,19 @@ jobs:
           if-no-files-found: ignore
           retention-days: 30
 
-  test_mobile_unit:
-    name: Test Mobile unit 1/1
+  test_mobile:
+    name: Test Mobile ${{ matrix.part }}
     needs: route
     env:
-      CI_TIMING_JOB: Test Mobile unit 1/1
+      CI_TIMING_JOB: Test Mobile ${{ matrix.part }}
       CI_TIMING_BASELINE: ${{ inputs.timings }}
     if: ${{ !cancelled() && inputs.run_mobile_unit }}
-    runs-on: ${{ needs.route.outputs.mobile || 'ubuntu-24.04' }}
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.route.outputs.mobile) }}
     steps:
       - name: Checkout
         uses: actions/checkout@v6
@@ -439,10 +434,15 @@ jobs:
           sparse-checkout-cone-mode: false
 
       - name: Setup Vite+
-        id: dependencies
         uses: ./.github/actions/setup-ci-deps
+        with:
+          # The same set the phone release installs, so both read one cached store.
+          install-args: --filter @t3tools/mobile... --filter @t3tools/scripts...
+          restore-full-store: "false"
+          save-pnpm-store: ${{ strategy.job-index == 0 }}
 
       - name: Check for ambiguous Swift classes in the Expo modules provider
+        if: strategy.job-index == 0
         working-directory: apps/mobile
         shell: bash
         run: |
@@ -451,17 +451,78 @@ jobs:
               | group_by(.class) | map(select(length > 1))
               | if length == 0 then true else error("Duplicate Expo module classes: \(.)") end'
 
+      # Each compiler shard is one busy core, so it runs beside the other tests.
       - name: Test
         id: tests
         working-directory: apps/mobile
-        run: python3 "$GITHUB_WORKSPACE/scripts/sled/ci_progress.py" run --phase "Test" -- vp test run --project unit --shard=1/1 --reporter=default --reporter=json --outputFile=${{ runner.temp }}/test-results.json
+        env:
+          TESTS: ${{ matrix.tests }}
+          COMPILER_SHARDS: ${{ matrix.compiler }}
+        run: |
+          commands=("vp test run $TESTS --reporter=default --reporter=json --outputFile=$RUNNER_TEMP/test-results.json")
+          for shard in $COMPILER_SHARDS; do
+            commands+=("env T3_MOBILE_COMPILER_SHARD=$shard vp test run --project compiler --reporter=default --reporter=json --outputFile=$RUNNER_TEMP/test-results-compiler-${shard%/*}.json")
+          done
+          python3 "$GITHUB_WORKSPACE/scripts/sled/ci_progress.py" run --phase "Test" -- bash "$GITHUB_WORKSPACE/.github/scripts/run-together.sh" "${commands[@]}"
 
       - name: Upload test timings
         if: always() && steps.tests.outcome != 'skipped'
         uses: actions/upload-artifact@v7
         with:
-          name: test-timings-mobile-1-unit
-          path: ${{ runner.temp }}/test-results.json
+          name: test-timings-mobile-${{ strategy.job-index }}
+          path: ${{ runner.temp }}/test-results*.json
+          retention-days: 7
+          if-no-files-found: error
+
+      - name: Retain phase timing records
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: phase-timings-${{ github.job }}-${{ strategy.job-index || 0 }}
+          path: ${{ runner.temp }}/ci-timings.jsonl
+          retention-days: 7
+          if-no-files-found: ignore
+
+  test_web_unit:
+    name: Test Web unit ${{ matrix.shard }}
+    needs: route
+    env:
+      CI_TIMING_JOB: Test Web unit ${{ matrix.shard }}
+      CI_TIMING_BASELINE: ${{ inputs.timings }}
+    if: ${{ !cancelled() && inputs.run_test_web }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.route.outputs.web_unit) }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event_name == 'workflow_dispatch' && inputs.candidate_sha || github.sha }}
+          persist-credentials: false
+          sparse-checkout: |
+            /*
+            !/.repos/
+            !/vendor/
+            !/apps/mobile/modules/t3-terminal/Vendor/**/*.a
+          sparse-checkout-cone-mode: false
+
+      - name: Setup Vite+
+        uses: ./.github/actions/setup-ci-deps
+
+      - name: Test
+        id: tests
+        working-directory: apps/web
+        run: python3 "$GITHUB_WORKSPACE/scripts/sled/ci_progress.py" run --phase "Test" -- vp test run --project unit --shard=${{ matrix.shard }} --reporter=default --reporter=json --outputFile=${{ runner.temp }}/test-results.json
+
+      - name: Upload test timings
+        if: always() && steps.tests.outcome != 'skipped'
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-timings-web-unit-${{ strategy.job-index }}
+          path: ${{ runner.temp }}/test-results*.json
           retention-days: 7
           if-no-files-found: error
 
@@ -728,7 +789,8 @@ jobs:
         lint,
         build,
         test,
-        test_mobile_unit,
+        test_mobile,
+        test_web_unit,
         test_server,
         mobile_native_static_analysis,
         remote_native,
@@ -748,7 +810,8 @@ jobs:
               lint: $e.run_lint,
               build: $e.run_build,
               test: $e.run_test,
-              test_mobile_unit: $e.run_mobile_unit,
+              test_mobile: $e.run_mobile_unit,
+              test_web_unit: $e.run_test_web,
               test_server: $e.run_test_server,
               mobile_native_static_analysis: $e.run_mobile_native,
               remote_native: $e.run_remote_native

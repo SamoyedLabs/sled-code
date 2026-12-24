@@ -36,6 +36,8 @@ runs:
         echo "toolchain=$toolchain" >> "$GITHUB_OUTPUT"
         echo "root=$cache_root" >> "$GITHUB_OUTPUT"
         echo "SLED_IOS_COMPILER_CACHE_DIR=$cache_root/compiler" >> "$GITHUB_ENV"
+        # Uploaded to GitHub's cache, which holds 10 GB for the whole repository.
+        echo "SLED_IOS_COMPILER_CACHE_LIMIT=2G" >> "$GITHUB_ENV"
         echo "SLED_IOS_SWIFT_PACKAGE_DIR=$cache_root/source-packages" >> "$GITHUB_ENV"
         echo "SLED_IOS_SWIFT_PACKAGE_CACHE_DIR=$cache_root/package-cache" >> "$GITHUB_ENV"
         if [[ -n "$(find "$cache_root/compiler" -type f -print -quit)" ]]; then

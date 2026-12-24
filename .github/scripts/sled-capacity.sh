@@ -12,7 +12,9 @@ build=ubuntu-24.04
 test_runner=ubuntu-24.04
 server=ubuntu-24.04
 wsl=0
-mobile=ubuntu-24.04
+# One job per GitHub runner; a Mac has the cores to run every part in a single job.
+mobile='[{"runner":"ubuntu-24.04","part":"unit 1/2","tests":"--project unit --shard=1/2","compiler":""},{"runner":"ubuntu-24.04","part":"unit 2/2","tests":"--project unit --shard=2/2","compiler":""},{"runner":"ubuntu-24.04","part":"react 1/3","tests":"--project react --shard=1/3","compiler":"1/3"},{"runner":"ubuntu-24.04","part":"react 2/3","tests":"--project react --shard=2/3","compiler":"2/3"},{"runner":"ubuntu-24.04","part":"react 3/3","tests":"--project react --shard=3/3","compiler":"3/3"}]'
+web_unit='[{"runner":"ubuntu-24.04","shard":"1/2"},{"runner":"ubuntu-24.04","shard":"2/2"}]'
 
 ALLOWED_PR_ACTORS="RaajYedida"
 
@@ -73,10 +75,17 @@ if [[ "$GITHUB_REPOSITORY" == SamoyedLabs/sled-code ]] &&
 
   if [[ "$trusted_ci" == true ]]; then
     wsl_total=$(jq -r '.wsl | if type == "number" and . >= 0 and . <= 4 then floor else 0 end' <<< "$CAPACITY")
-    # Route each job to the local machine proven fastest for it with zero runner contention.
+    # Route each job to the local machine proven fastest for it. Mac jobs queue when every Mac is busy.
     if available mac; then
       host=sled-mac-release
       test_runner=sled-mac-release
+    fi
+    mac_idle=$(jq -r '.mac_idle | if type == "number" then floor else 0 end' <<< "$CAPACITY")
+    if available mac && (( mac_idle >= 1 )); then
+      mobile='[{"runner":"sled-mac-release","part":"all","tests":"--project unit --project react","compiler":"1/3 2/3 3/3"}]'
+    fi
+    if available mac && (( mac_idle >= 2 )); then
+      web_unit='[{"runner":"sled-mac-release","shard":"1/1"}]'
     fi
     if available mac_lint; then
       lint_mac=sled-mac-lint
@@ -120,6 +129,7 @@ fi
   echo "build=$build"
   echo "test=$test_runner"
   echo "mobile=$mobile"
+  echo "web_unit=$web_unit"
   echo "server=$server"
   echo "wsl=$wsl"
   echo "sengi_max=$sengi_max"

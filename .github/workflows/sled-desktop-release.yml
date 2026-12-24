@@ -45,6 +45,11 @@ jobs:
         with:
           ref: main
           persist-credentials: false
+          sparse-checkout: |
+            /.github/
+            /scripts/sled/
+            /package.json
+          sparse-checkout-cone-mode: false
       - id: resolve
         name: Select an unreleased main commit for desktop release
         env:
@@ -98,6 +103,8 @@ jobs:
       T3CODE_DESKTOP_UPDATE_REPOSITORY: SamoyedLabs/sled-code
       SLED_DESKTOP_PORTABLE: "true"
       SLED_DESKTOP_AUTO_UPDATE: "true"
+      # The default (7 for zip, 9 for the Windows installer) spends over a minute to save about 5%.
+      ELECTRON_BUILDER_COMPRESSION_LEVEL: "3"
       SLED_WINDOWS_PUBLISHER_NAME: ${{ vars.SLED_WINDOWS_PUBLISHER_NAME }}
       SLED_APPLE_TEAM_ID: ${{ vars.SLED_APPLE_TEAM_ID }}
       SLED_MAC_DISTRIBUTION: ${{ vars.SLED_MAC_DISTRIBUTION || 'private-development' }}
@@ -113,6 +120,12 @@ jobs:
         with:
           ref: ${{ needs.resolve.outputs.sha }}
           persist-credentials: false
+          sparse-checkout: |
+            /*
+            !/.repos/
+            !/vendor/
+            !/apps/mobile/modules/t3-terminal/Vendor/**/*.a
+          sparse-checkout-cone-mode: false
       - name: Require authorized signing configuration before building
         shell: bash
         env:
@@ -319,6 +332,11 @@ jobs:
         with:
           ref: ${{ needs.resolve.outputs.sha }}
           persist-credentials: false
+          sparse-checkout: |
+            /.github/
+            /scripts/sled/
+            /package.json
+          sparse-checkout-cone-mode: false
       - name: Require exact-commit Check to pass before publishing
         env:
           GH_TOKEN: ${{ github.token }}
