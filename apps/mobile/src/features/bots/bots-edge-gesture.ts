@@ -1,8 +1,8 @@
-// Leave the rest of the row available for its own swipe actions.
-export const BOTS_SCREEN_EDGE_WIDTH = 56;
+// Leave the rest of the screen available for row swipes and interior gestures.
+export const BOTS_SCREEN_EDGE_WIDTH = 44;
 
 export function isBotsEdgeRoot(routeName: string) {
-  return routeName === "Home" || routeName === "Thread";
+  return routeName === "Home";
 }
 
 export function shouldOpenBots(

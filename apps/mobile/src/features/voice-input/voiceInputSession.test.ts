@@ -483,4 +483,32 @@ describe("global voice input", () => {
       vi.useRealTimers();
     }
   });
+
+  it("deactivates recording before leaving playAndRecord and still drops ownership on failure", async () => {
+    const order: string[] = [];
+    audio.setActive.mockImplementationOnce(async () => {});
+    audio.setMode.mockImplementationOnce(async () => {});
+    const recording = acquireAudioSession("recording");
+    await activateAudioSession(recording);
+    audio.setActive.mockImplementationOnce(async (active) => {
+      order.push(`active:${String(active)}`);
+    });
+    audio.setMode.mockImplementationOnce(async (mode) => {
+      order.push(`mode:${JSON.stringify(mode)}`);
+    });
+    await releaseAudioSession(recording);
+    expect(order).toEqual(["active:false", 'mode:{"allowsRecording":false}']);
+    expect(isAudioSessionOwner(recording)).toBe(false);
+
+    const busy = acquireAudioSession("recording");
+    await activateAudioSession(busy);
+    audio.setActive.mockRejectedValueOnce(new Error("AVAudioSessionErrorCodeIsBusy"));
+    audio.setMode.mockClear();
+    await expect(releaseAudioSession(busy)).rejects.toThrow("AVAudioSessionErrorCodeIsBusy");
+    expect(audio.setMode).toHaveBeenCalledWith({ allowsRecording: false });
+    expect(isAudioSessionOwner(busy)).toBe(false);
+    const next = acquireAudioSession("playback");
+    expect(isAudioSessionOwner(next)).toBe(true);
+    await releaseAudioSession(next);
+  });
 });

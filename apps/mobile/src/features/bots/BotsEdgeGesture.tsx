@@ -1,5 +1,5 @@
 import { useIsFocused } from "@react-navigation/native";
-import { createContext, type ReactNode } from "react";
+import { createContext, use, type ReactNode } from "react";
 import { Platform, View } from "react-native";
 import {
   GestureDetector,
@@ -8,6 +8,10 @@ import {
   type PanGesture,
 } from "react-native-gesture-handler";
 import { rootNavigationRef } from "../../lib/rootNavigation";
+import {
+  NativePrimaryColumnContext,
+  NativeWorkspaceTabActivityContext,
+} from "../../native/v5-workspace-context";
 import { BOTS_SCREEN_EDGE_WIDTH, isBotsEdgeRoot, shouldOpenBots } from "./bots-edge-gesture";
 
 export const BotsEdgeGestureContext = createContext<PanGesture | undefined>(undefined);
@@ -20,10 +24,16 @@ export function BotsEdgeGesture({
   children: ReactNode;
 }) {
   const focused = useIsFocused();
-  const edgeOnly = routeName === "Thread";
+  const tabActive = use(NativeWorkspaceTabActivityContext)?.active ?? true;
+  const primaryColumn = use(NativePrimaryColumnContext);
   const gesture = usePanGesture({
-    enabled: Platform.OS === "ios" && focused && isBotsEdgeRoot(routeName),
-    hitSlop: edgeOnly ? { left: 0, width: BOTS_SCREEN_EDGE_WIDTH } : undefined,
+    enabled:
+      Platform.OS === "ios" &&
+      focused &&
+      tabActive &&
+      (primaryColumn?.presented ?? true) &&
+      isBotsEdgeRoot(routeName),
+    hitSlop: { left: 0, width: BOTS_SCREEN_EDGE_WIDTH },
     maxPointers: 1,
     activeOffsetX: 16,
     failOffsetX: -8,
@@ -31,7 +41,7 @@ export function BotsEdgeGesture({
     runOnJS: true,
     onTouchesDown: (event) => {
       const touch = event.allTouches[0];
-      if (!touch || (edgeOnly && touch.absoluteX > BOTS_SCREEN_EDGE_WIDTH))
+      if (!touch || touch.absoluteX > BOTS_SCREEN_EDGE_WIDTH)
         GestureStateManager.fail(event.handlerTag);
     },
     onDeactivate: (event) => {
@@ -41,7 +51,7 @@ export function BotsEdgeGesture({
         rootNavigationRef.isReady()
       ) {
         rootNavigationRef.navigate("Bots", {
-          openRoster: routeName === "Home",
+          openRoster: true,
           openingVelocity: event.velocityX,
         });
       }
