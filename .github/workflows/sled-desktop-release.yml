@@ -98,6 +98,8 @@ jobs:
       T3CODE_DESKTOP_UPDATE_REPOSITORY: SamoyedLabs/sled-code
       SLED_DESKTOP_PORTABLE: "true"
       SLED_DESKTOP_AUTO_UPDATE: "true"
+      # The default (7 for zip, 9 for the Windows installer) spends over a minute to save about 5%.
+      ELECTRON_BUILDER_COMPRESSION_LEVEL: "3"
       SLED_WINDOWS_PUBLISHER_NAME: ${{ vars.SLED_WINDOWS_PUBLISHER_NAME }}
       SLED_APPLE_TEAM_ID: ${{ vars.SLED_APPLE_TEAM_ID }}
       SLED_MAC_DISTRIBUTION: ${{ vars.SLED_MAC_DISTRIBUTION || 'private-development' }}

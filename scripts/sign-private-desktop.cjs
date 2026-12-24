@@ -5,16 +5,16 @@ const os = require("node:os");
 const path = require("node:path");
 const { execFileSync } = require("node:child_process");
 const root = path.resolve(__dirname, "..");
-const { createRequire } = require("node:module");
-const desktopRequire = createRequire(path.join(root, "apps/desktop/package.json"));
-const electronRequire = createRequire(desktopRequire.resolve("electron-builder/package.json"));
-const builderRequire = createRequire(electronRequire.resolve("app-builder-lib/package.json"));
-const { signAsync } = builderRequire("@electron/osx-sign");
 const desktopEntitlements = path.join(root, "apps/desktop/resources/mac/entitlements.plist");
 const openbotEntitlements = path.join(
   root,
   "apps/desktop/resources/mac/openbot-entitlements.plist",
 );
+
+const pluginEntitlements = [
+  "com.apple.security.cs.allow-unsigned-executable-memory",
+  "com.apple.security.cs.disable-library-validation",
+];
 
 function isScopedElectronHelper(filePath) {
   return (
@@ -36,6 +36,8 @@ function optionsForPrivateDesktopFile(filePath, upstreamOptionsForFile) {
     return {
       hardenedRuntime: true,
       timestamp: "none",
+      // osx-sign 2 also grants this helper allow-jit by default; it has never needed it.
+      ...(filePath.includes("(Plugin).app") ? { entitlements: pluginEntitlements } : {}),
     };
   }
   const upstreamEntitlements = upstreamOptionsForFile?.(filePath)?.entitlements;
@@ -50,13 +52,15 @@ async function signPrivateApp({ app, optionsForFile: upstreamOptionsForFile }) {
   const identity = process.env.T3_REMOTE_SIGNING_IDENTITY;
   if (!identity || identity === "-")
     throw new Error("Set T3_REMOTE_SIGNING_IDENTITY to your Apple development identity.");
-  await signAsync({
+  const { sign } = await import("@electron/osx-sign");
+  await sign({
     app,
     identity,
     platform: "darwin",
     type: "development",
     preAutoEntitlements: false,
     preEmbedProvisioningProfile: false,
+    batchCodesignCalls: true,
     optionsForFile: (filePath) => optionsForPrivateDesktopFile(filePath, upstreamOptionsForFile),
   });
   execFileSync("/usr/bin/codesign", ["--verify", "--deep", "--strict", app]);

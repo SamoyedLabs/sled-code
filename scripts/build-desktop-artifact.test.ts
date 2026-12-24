@@ -1158,7 +1158,7 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
       type PrivateSignOptions = {
         hardenedRuntime: boolean;
         timestamp: string;
-        entitlements?: string;
+        entitlements?: string | Array<string>;
       };
       type PrivateSignApi = {
         desktopEntitlements: string;
@@ -1198,6 +1198,14 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
           hardenedRuntime: true,
           timestamp: "none",
         },
+      );
+      assert.deepStrictEqual(
+        optionsFor("/tmp/Sled Code.app/Contents/Frameworks/Sled Code Helper (Plugin).app")
+          .entitlements,
+        [
+          "com.apple.security.cs.allow-unsigned-executable-memory",
+          "com.apple.security.cs.disable-library-validation",
+        ],
       );
       assert.deepStrictEqual(
         optionsFor("/tmp/Sled Code.app", () => ({

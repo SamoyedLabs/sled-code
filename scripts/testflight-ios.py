@@ -14,7 +14,7 @@ import time
 
 from sled.native_build_diagnostics import publish_progress
 from sled.native_signing import signing_session
-from sled.native_build_cache import NativePreparation, configure_cache
+from sled.native_build_cache import NativePreparation, compile_jobs, configure_cache
 
 
 def build_activity(log):
@@ -212,7 +212,7 @@ if args.action == 'archive':
                    cwd=mobile, env=env, log=output / 'packages.log', check=True)
     command = ['xcodebuild', 'archive', '-workspace', str(workspace),
                '-scheme', project_name, '-configuration', 'Release', '-sdk', 'iphoneos',
-               '-destination', 'generic/platform=iOS', '-jobs', '4',
+               '-destination', 'generic/platform=iOS', '-jobs', str(compile_jobs(env)),
                '-disableAutomaticPackageResolution', '-skipPackageUpdates',
                '-derivedDataPath', str(args.derived_data_path.resolve()),
                '-archivePath', str(archive), '-allowProvisioningUpdates',
