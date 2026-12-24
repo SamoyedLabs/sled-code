@@ -53,7 +53,7 @@ module.exports = async function archiveBundledOpenbot(directory, resolveArchiver
   resetTimestamps(runtime);
   const result = NodeChildProcess.spawnSync(
     await resolveArchiver(),
-    ["a", "-tzip", "-mm=Deflate", "-mx=5", "-mtc=off", "-bd", "-y", ARCHIVE_NAME, "OpenBot"],
+    ["a", "-tzip", "-mm=Deflate", "-mx=3", "-mtc=off", "-bd", "-y", ARCHIVE_NAME, "OpenBot"],
     { cwd: directory, encoding: "utf8", maxBuffer: 16 * 1024 * 1024 },
   );
   if (result.error) throw result.error;

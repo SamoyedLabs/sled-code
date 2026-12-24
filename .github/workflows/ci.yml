@@ -161,7 +161,8 @@ jobs:
         needs.changes.outputs.test_server != 'false' ||
         needs.changes.outputs.mobile_native != 'false' ||
         needs.changes.outputs.remote_native != 'false' ||
-        needs.changes.outputs.test_mobile != 'false'
+        needs.changes.outputs.test_mobile != 'false' ||
+        needs.changes.outputs.test_web != 'false'
       ) }}
     uses: SamoyedLabs/sled-code/.github/workflows/sled-local-jobs.yml@main
     with:
@@ -321,8 +322,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { project: unit, shard: 1, total: 2 }
-          - { project: unit, shard: 2, total: 2 }
           - { project: browser, shard: 1, total: 3 }
           - { project: browser, shard: 2, total: 3 }
           - { project: browser, shard: 3, total: 3 }
@@ -453,79 +452,6 @@ jobs:
           retention-days: 7
           if-no-files-found: ignore
 
-  test_mobile:
-    name: Test Mobile ${{ matrix.project }} ${{ matrix.shard }}/${{ matrix.total }}
-    needs: changes
-    env:
-      CI_TIMING_JOB: Test Mobile ${{ matrix.project }} ${{ matrix.shard }}/${{ matrix.total }}
-      CI_TIMING_BASELINE: ${{ needs.changes.outputs.timings }}
-    if: ${{ !cancelled() && needs.changes.outputs.test_mobile != 'false' }}
-    runs-on: ubuntu-24.04
-    timeout-minutes: 30
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - { project: react, shard: 1, total: 3 }
-          - { project: react, shard: 2, total: 3 }
-          - { project: react, shard: 3, total: 3 }
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v6
-        with:
-          ref: ${{ inputs.candidate_sha || github.sha }}
-          persist-credentials: false
-          sparse-checkout: |
-            /*
-            !/.repos/
-            !/vendor/
-            !/apps/mobile/modules/t3-terminal/Vendor/**/*.a
-          sparse-checkout-cone-mode: false
-
-      - name: Setup Vite+
-        id: dependencies
-        uses: ./.github/actions/setup-ci-deps
-
-      - name: Test
-        id: tests
-        working-directory: apps/mobile
-        run: python3 "$GITHUB_WORKSPACE/scripts/sled/ci_progress.py" run --phase "Test" -- vp test run --project ${{ matrix.project }} --shard=${{ matrix.shard }}/${{ matrix.total }} --reporter=default --reporter=json --outputFile=${{ runner.temp }}/test-results.json
-
-      - name: Upload test timings
-        if: always() && steps.tests.outcome != 'skipped'
-        uses: actions/upload-artifact@v7
-        with:
-          name: test-timings-mobile-${{ matrix.shard }}-${{ matrix.project }}
-          path: ${{ runner.temp }}/test-results.json
-          retention-days: 7
-          if-no-files-found: error
-
-      - name: Test compiler coverage
-        if: ${{ !cancelled() && matrix.project == 'react' && steps.dependencies.outcome == 'success' }}
-        id: compiler
-        working-directory: apps/mobile
-        env:
-          T3_MOBILE_COMPILER_SHARD: ${{ matrix.shard }}/${{ matrix.total }}
-        run: python3 "$GITHUB_WORKSPACE/scripts/sled/ci_progress.py" run --phase "Test compiler coverage" -- vp test run --project compiler --reporter=default --reporter=json --outputFile=${{ runner.temp }}/test-results.json
-
-      - name: Upload compiler timings
-        if: always() && matrix.project == 'react' && steps.compiler.outcome != 'skipped'
-        uses: actions/upload-artifact@v7
-        with:
-          name: test-timings-compiler-${{ matrix.shard }}
-          path: ${{ runner.temp }}/test-results.json
-          retention-days: 7
-          if-no-files-found: error
-
-      - name: Retain phase timing records
-        if: always()
-        uses: actions/upload-artifact@v7
-        with:
-          name: phase-timings-${{ github.job }}-${{ strategy.job-index || 0 }}
-          path: ${{ runner.temp }}/ci-timings.jsonl
-          retention-days: 7
-          if-no-files-found: ignore
-
   # Split out of Check and Test: both paid ~7-9s to install a Rust toolchain
   # for checks that take under 3s, on the critical path of every PR.
   rust:
@@ -623,7 +549,6 @@ jobs:
         test_web_boot,
         test_scripts,
         test_lint_rules,
-        test_mobile,
         rust,
         release_smoke,
       ]
@@ -639,7 +564,7 @@ jobs:
           # not needed.
           echo "$RESULTS" | jq -e '.changes.outputs as $gates
             | {
-                local_jobs: ["lint", "typecheck", "build", "desktop_launch", "test", "test_server", "mobile_native", "remote_native", "test_mobile"],
+                local_jobs: ["lint", "typecheck", "build", "desktop_launch", "test", "test_server", "mobile_native", "remote_native", "test_mobile", "test_web"],
                 test_web_boot: ["test_web"]
               } as $renamed
             | all(to_entries[];
