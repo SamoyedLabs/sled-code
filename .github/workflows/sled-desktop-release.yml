@@ -252,6 +252,9 @@ jobs:
         run: |
           python3 scripts/sled/ci_progress.py run --phase "Stage patched OpenBot runtime" -- node apps/desktop/scripts/stage-openbot.mjs --target v2 --arch '${{ matrix.arch }}' --output "$SLED_OPENBOT_OUT" --cache-dir "$SLED_OPENBOT_CACHE" --github-env
       - name: Build desktop
+        env:
+          # Packaging skips its own build, so the bundled server and web app only learn the release version here.
+          APP_VERSION: ${{ needs.resolve.outputs.version }}
         run: python3 scripts/sled/ci_progress.py run --phase "Build desktop" -- vp run build:desktop
       - name: Build signed final installer and updater metadata
         env:

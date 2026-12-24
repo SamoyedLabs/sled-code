@@ -236,5 +236,13 @@ class HostedReleaseTest(unittest.TestCase):
                 finally:
                     os.chdir(old)
 
+    def test_release_build_bakes_in_the_published_version(self):
+        # A server still reporting the package version makes every remote desktop update look failed.
+        workflow = Path(__file__).parents[2] / '.github/workflows/sled-desktop-release.yml'
+        build = next(job for job in workflow.read_text().split('\n    steps:\n')
+            if 'Build signed final installer' in job)
+        step = next(step for step in build.split('\n      - ') if step.startswith('name: Build desktop\n'))
+        self.assertIn('APP_VERSION: ${{ needs.resolve.outputs.version }}', step)
+
 if __name__ == '__main__':
     unittest.main()
