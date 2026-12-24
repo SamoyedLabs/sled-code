@@ -267,7 +267,10 @@ private final class SpeechCapture {
   /// makes a new one. An engine keeps the microphone format of the route it first saw, and a reply
   /// or a new route between two captures changes that format: the old engine then cannot start.
   /// Only `queue` reads and writes it.
-  private(set) var engine = AVAudioEngine()
+  private(set) var engine: AVAudioEngine?
+  private var originalSession: (
+    AVAudioSession.Category, AVAudioSession.Mode, AVAudioSession.CategoryOptions
+  )?
   private let target = AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: captureSampleRate, channels: 1, interleaved: false)!
   private var meter = LoudnessMeter()
   private var pending: [Float] = []
@@ -300,10 +303,12 @@ private final class SpeechCapture {
     meter = LoudnessMeter()
     let audio = AVAudioSession.sharedInstance()
     guard audio.recordPermission == .granted else { throw CaptureError.permission }
+    originalSession = (audio.category, audio.mode, audio.categoryOptions)
     try audio.setCategory(.playAndRecord, mode: .default, options: [.defaultToSpeaker, .allowBluetoothHFP, .allowBluetoothA2DP])
     try audio.setActive(true)
     allowHapticsWhileRecording()
-    engine = AVAudioEngine()
+    let engine = AVAudioEngine()
+    self.engine = engine
     let input = engine.inputNode
     let hardware = input.inputFormat(forBus: 0)
     guard hardware.sampleRate > 0, hardware.channelCount > 0 else { throw CaptureError.noMicrophone }
@@ -383,8 +388,21 @@ private final class SpeechCapture {
   }
 
   private func stopEngine() {
-    if engine.isRunning { engine.stop() }
-    engine.inputNode.removeTap(onBus: 0)
+    if let engine {
+      if engine.isRunning { engine.stop() }
+      engine.inputNode.removeTap(onBus: 0)
+      self.engine = nil
+    }
+    releaseSession()
+  }
+
+  private func releaseSession() {
+    guard let (category, mode, options) = originalSession else { return }
+    originalSession = nil
+    let session = AVAudioSession.sharedInstance()
+    guard session.category == .playAndRecord else { return }
+    try? session.setActive(false, options: .notifyOthersOnDeactivation)
+    try? session.setCategory(category, mode: mode, options: options)
   }
 
   /// Runs on the tap's thread, one buffer after another, so the converter keeps its state.
@@ -716,7 +734,7 @@ public class OpenBotSpeechModule: Module {
         center.addObserver(forName: .AVAudioEngineConfigurationChange, object: nil, queue: nil) { notification in
           let changed = notification.object as AnyObject?
           capture.queue.async {
-            if changed === capture.engine && !capture.engine.isRunning { capture.fail("interrupted") }
+            if let engine = capture.engine, changed === engine, !engine.isRunning { capture.fail("interrupted") }
           }
         },
         // About 1 GB that the next session can load again.

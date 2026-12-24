@@ -401,7 +401,7 @@ index 0d63c9b949cfae7a101902fc3bb70fcf46094f68..a312b8fcdaf728220db3d6c04d92fd78
       * Replaces the current audio source with a new one.
       */
 diff --git a/ios/AudioModule.swift b/ios/AudioModule.swift
-index 6d26c72148005a36361168310dca6ebdeead8d85..040092bd069216bd7e55d923962e2c312111c71f 100644
+index 6d26c72..f53ad83 100644
 --- a/ios/AudioModule.swift
 +++ b/ios/AudioModule.swift
 @@ -6,6 +6,7 @@ public class AudioModule: Module {
@@ -457,7 +457,70 @@ index 6d26c72148005a36361168310dca6ebdeead8d85..040092bd069216bd7e55d923962e2c31
            deactivateSessionOnFailure: deactivateSessionOnFailure
          )
          recordSessionActive(true)
-@@ -895,11 +907,15 @@ public class AudioModule: Module {
+@@ -696,10 +708,19 @@ public class AudioModule: Module {
+ 
+   private func handleInterruptionEnded(with options: AVAudioSession.InterruptionOptions) {
+     sessionQueue.async { [weak self] in
+-      guard let self, self.audioEnabled.withLock({ $0 }), self.applySessionActive(true) else {
++      guard let self, self.audioEnabled.withLock({ $0 }) else {
++        return
++      }
++      let shouldResume = options.contains(.shouldResume) && (!self.interruptedPlayers.isEmpty || self.hasSystemPausedRecorders)
++      guard shouldResume || self.hasAudioSessionOwner || !self.audioSessionActivityKeepers.isEmpty else {
++        self.interruptedPlayers.removeAll()
++        self.playerVolumes.removeAll()
+         return
+       }
+-      if options.contains(.shouldResume) {
++      guard self.applySessionActive(true) else {
++        return
++      }
++      if shouldResume {
+         self.resumeInterruptedPlayers()
+       }
+     }
+@@ -749,7 +770,8 @@ public class AudioModule: Module {
+         log.warn("[expo-audio] Failed to reconfigure the audio session after a media services reset: \(error.localizedDescription)")
+         return
+       }
+-      guard self.audioEnabled.withLock({ $0 }) else {
++      guard self.audioEnabled.withLock({ $0 }),
++        self.sessionIsActive || self.hasAudioSessionOwner || !self.audioSessionActivityKeepers.isEmpty || self.isSessionInUse else {
+         self.sessionIsActive = false
+         return
+       }
+@@ -828,10 +850,22 @@ public class AudioModule: Module {
+     audioEnabled.withLock { $0 = isActive }
+     if !isActive {
+       pauseAllPlayers()
++      #if os(iOS)
++      registry.allRecorders.values.forEach { recorder in
++        if recorder.isRecording {
++          recorder.stopRecording()
++        }
++      }
++      #endif
+     }
+ 
+     do {
+       try sessionQueue.sync {
++        #if os(iOS)
++        if !isActive {
++          try? AVAudioSession.sharedInstance().setPreferredInput(nil)
++        }
++        #endif
+         try AVAudioSession.sharedInstance().setActive(isActive, options: activationOptions(isActive: isActive))
+         self.sessionIsActive = isActive
+         if !isActive {
+@@ -863,6 +897,7 @@ public class AudioModule: Module {
+         }
+         recorder.allowsRecording = false
+       }
++      try? session.setPreferredInput(nil)
+     } else {
+       registry.allRecorders.values.forEach { recorder in
+         recorder.allowsRecording = true
+@@ -895,11 +930,15 @@ public class AudioModule: Module {
          if !mode.shouldRouteThroughEarpiece {
            categoryOptions.insert(.defaultToSpeaker)
          }
@@ -475,7 +538,16 @@ index 6d26c72148005a36361168310dca6ebdeead8d85..040092bd069216bd7e55d923962e2c31
        }
  #endif
  
-@@ -960,6 +976,7 @@ public class AudioModule: Module {
+@@ -909,7 +948,7 @@ public class AudioModule: Module {
+     if sessionOptions.isEmpty {
+       try session.setCategory(category, mode: .default)
+     } else {
+-      try session.setCategory(category, options: sessionOptions)
++      try session.setCategory(category, mode: .default, options: sessionOptions)
+     }
+   }
+ 
+@@ -960,6 +999,7 @@ public class AudioModule: Module {
      sessionQueue.asyncAfter(deadline: .now() + .milliseconds(100)) { [weak self] in
        guard let self,
          self.sessionIsActive,
@@ -483,10 +555,34 @@ index 6d26c72148005a36361168310dca6ebdeead8d85..040092bd069216bd7e55d923962e2c31
          self.audioSessionActivityKeepers.isEmpty,
          !self.isSessionInUse else {
          return
+@@ -1004,6 +1044,14 @@ public class AudioModule: Module {
+     #endif
+   }
+ 
++  private var hasSystemPausedRecorders: Bool {
++    #if os(iOS)
++    return registry.allRecorders.values.contains { $0.isPausedBySystem }
++    #else
++    return false
++    #endif
++  }
++
+   private func recordSessionActive(_ isActive: Bool) {
+     sessionQueue.async { [weak self] in
+       self?.sessionIsActive = isActive
 diff --git a/ios/AudioRecorder.swift b/ios/AudioRecorder.swift
-index 198fe6dc95b564ff3916657f14ea67fc44d2e424..9e8f37a0256aaef7c0fc080caf6bbb8fbbf02831 100644
+index 198fe6d..fa35d4e 100644
 --- a/ios/AudioRecorder.swift
 +++ b/ios/AudioRecorder.swift
+@@ -19,7 +19,7 @@ class AudioRecorder: SharedRef<AVAudioRecorder>, RecordingResultHandler {
+   private var currentState: RecordingState = .idle
+   private var recordingSession = AVAudioSession.sharedInstance()
+   var allowsRecording = false
+-  private var isPausedBySystem = false
++  private(set) var isPausedBySystem = false
+   weak var owningRegistry: AudioComponentRegistry?
+   private var mediaServicesDidReset = false
+   private var currentOptions: RecordingOptions?
 @@ -81,6 +81,7 @@ class AudioRecorder: SharedRef<AVAudioRecorder>, RecordingResultHandler {
    func prepare(
      options: RecordingOptions?,

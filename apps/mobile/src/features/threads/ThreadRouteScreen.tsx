@@ -1,4 +1,3 @@
-import { BotsEdgeGesture } from "../bots/BotsEdgeGesture";
 import * as Dialog from "../../components/ui/Dialog";
 import { type EnvironmentConnectionPhase } from "@t3tools/client-runtime/connection";
 import { errorDisplayMessage } from "@t3tools/client-runtime/errors";
@@ -469,11 +468,7 @@ function ReopenedThreadClose(props: {
 }
 
 export function ThreadRouteScreen(props: ThreadRouteScreenProps) {
-  return (
-    <BotsEdgeGesture routeName="Thread">
-      <ThreadRouteWithState {...props} />
-    </BotsEdgeGesture>
-  );
+  return <ThreadRouteWithState {...props} />;
 }
 
 function ThreadRouteWithState(props: ThreadRouteScreenProps) {

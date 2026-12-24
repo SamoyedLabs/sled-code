@@ -32,7 +32,6 @@ import {
   getProviderOptionCurrentValue,
 } from "@t3tools/shared/model";
 import { useNavigation, type StaticScreenProps } from "@react-navigation/native";
-import { type NativeStackNavigationProp } from "@react-navigation/native-stack";
 import * as Haptics from "expo-haptics";
 import { AsyncResult } from "effect/reactivity";
 import {
@@ -44,7 +43,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { Pressable, ScrollView, View } from "react-native";
+import { Platform, Pressable, ScrollView, View } from "react-native";
 import { READABLE_WIDTH_STYLE, ROW_MIN_HEIGHT } from "../../components/ui/listMetrics";
 import { RefreshControl } from "../../components/ui/RefreshControl";
 import Animated, {
@@ -302,7 +301,6 @@ type ThreadSettingsSessionProps = {
   readonly onPromptChange: (prompt: string) => void;
   readonly reportedModelSelection?: ModelSelection | null;
   readonly onSelectModel: (option: ModelOption) => void;
-  readonly onClose: () => void;
   readonly restoreSelection?: (selection: ModelSelection) => ModelSelection;
   readonly onUpdateOptionSelections: (selections: ReadonlyArray<ProviderOptionSelection>) => void;
   readonly runtimeMode: RuntimeMode;
@@ -571,7 +569,6 @@ function ThreadSettingsSessionProvider(
       );
       if (mode !== props.runtimeMode) props.onUpdateRuntimeMode(mode);
     }
-    props.onClose();
   };
 
   const environmentId = props.environmentId;
@@ -643,7 +640,6 @@ function useThreadSettingsSession() {
 }
 
 type ThreadSettingsCatalogItem =
-  | { readonly kind: "header"; readonly key: string; readonly group?: ProviderGroup }
   | { readonly kind: "legacy"; readonly key: string; readonly expanded: boolean }
   | {
       readonly kind: "subProvider";
@@ -780,13 +776,11 @@ function buildThreadSettingsCatalogItems(
     const models = searching
       ? searchCatalogModels(groups, session.searchQuery, session.favoriteKeys)
       : favoriteCatalogModels(groups, session.favoriteKeys);
-    if (!searching) items.push({ kind: "header", key: FAVORITES_SECTION_KEY });
     items.push(...modelItems(models, true));
   }
   for (const group of groups) {
     if (!searching && group.providerKey !== session.rail) continue;
     if (!searching) {
-      items.push({ kind: "header", key: `header:${group.providerKey}`, group });
       const key = `legacy:${group.providerKey}`;
       const expanded = session.providerExpansionOverrides.has(key);
       const models = group.models.filter(isCatalogModelVisible);
@@ -812,8 +806,7 @@ function buildThreadSettingsCatalogItems(
       if (text) items.push({ kind: "notice", key: `notice:${group.providerKey}`, text });
     }
   }
-  if (!items.some((item) => item.kind !== "header"))
-    return [...items, { kind: "empty", key: "empty" }];
+  if (items.length === 0) return [{ kind: "empty", key: "empty" }];
   return items;
 }
 
@@ -957,8 +950,10 @@ function ModelRail() {
   return (
     <View className="w-[58px] items-center">
       <ScrollView
+        alwaysBounceVertical={false}
+        bounces={false}
         className="w-full flex-1"
-        contentContainerClassName="items-center gap-[4px] pt-[7px] pb-[12px]"
+        contentContainerClassName="items-center gap-[4px] pt-[4px] pb-[12px]"
         contentInsetAdjustmentBehavior="never"
         keyboardDismissMode="on-drag"
         keyboardShouldPersistTaps="handled"
@@ -1103,38 +1098,16 @@ function ThreadSettingsMainContent(props: {
   const options = (
     <ThreadSettingsOptionsItem animationsReady={animationsReady} showModel={showModel} />
   );
+  const activeGroup =
+    session.rail === FAVORITES_SECTION_KEY
+      ? null
+      : (session.providerGroups.find((group) => group.providerKey === session.rail) ?? null);
+  const activeHeaderModel = activeGroup?.models[0];
+  const showHeader = !searching && (session.rail === FAVORITES_SECTION_KEY || activeGroup !== null);
   // Rows recycle without an entering fade: keyed fades remounted every row scrolled into view and
   // showed it half transparent. The list's item layout animation still moves rows on filter changes.
   const renderCatalogItem = (itemProps: LegendListRenderItemProps<ThreadSettingsCatalogItem>) => {
     const item = itemProps.item;
-    if (item.kind === "header") {
-      const model = item.group?.models[0];
-      return (
-        <View
-          accessibilityRole="header"
-          className="flex-row items-center gap-[6px] px-[14px] pt-[5px] pb-[6px]"
-        >
-          {model ? (
-            <ProviderIcon
-              provider={model.providerDriver}
-              iconUrl={model.providerIconUrl}
-              size={15}
-            />
-          ) : (
-            <SymbolView
-              name="star.fill"
-              size={13}
-              tintColorClassName="accent-foreground-muted"
-              type="monochrome"
-            />
-          )}
-          <Text className="shrink text-xs font-t3-semibold text-foreground-muted" numberOfLines={1}>
-            {item.group?.providerLabel ??
-              gt({ context: "section heading for favorite models" })`Favorites`}
-          </Text>
-        </View>
-      );
-    }
     if (item.kind === "legacy") {
       return (
         <Pressable
@@ -1174,54 +1147,95 @@ function ThreadSettingsMainContent(props: {
     return options;
   };
 
+  // Keep the top header outside the scroll views so pulling down anywhere across the top bar
+  // dismisses the sheet instead of triggering the list's pull-to-refresh.
   return (
     <View
-      className="flex-1 flex-row bg-screen"
-      style={[
-        READABLE_WIDTH_STYLE,
-        { paddingTop: props.topInset, paddingBottom: props.bottomInset },
-      ]}
+      className="flex-1 bg-screen"
+      style={[READABLE_WIDTH_STYLE, { paddingBottom: props.bottomInset }]}
     >
-      <ModelRail />
-      <View className="my-2 w-px bg-foreground/[0.08]" />
-      <View className="flex-1" onLayout={(event) => setHeight(event.nativeEvent.layout.height)}>
-        <View className="flex-1">
-          {
-            // oxlint-disable-next-line t3code/require-registered-list-scroll -- Sheet content; sheets sit outside workspace columns and keep their own header handling.
-            <AnimatedLegendList
-              alwaysBounceVertical
-              automaticallyAdjustsScrollIndicatorInsets
-              key={searching ? "search" : session.rail}
-              className="flex-1"
-              contentContainerStyle={{ paddingTop: 6, paddingBottom: pinsOptions ? 20 : 16 }}
-              contentInsetAdjustmentBehavior="never"
-              data={listItems}
-              estimatedItemSize={50}
-              extraData={animationsReady}
-              getItemType={(item) =>
-                item.kind === "model" && item.showProvider ? "favoriteModel" : item.kind
-              }
-              itemLayoutAnimation={THREAD_SETTINGS_CATALOG_LAYOUT_TRANSITION}
-              keyExtractor={(item) => item.key}
-              keyboardDismissMode="on-drag"
-              keyboardShouldPersistTaps="handled"
-              maintainVisibleContentPosition={THREAD_SETTINGS_MAINTAIN_VISIBLE_CONTENT_POSITION}
-              recycleItems
-              refreshControl={
-                session.environmentId ? (
-                  <RefreshControl refreshing={isRefreshingProviders} onRefresh={refreshProviders} />
-                ) : undefined
-              }
-              onLoad={() => setListLoaded(true)}
-              renderItem={renderCatalogItem}
-              showImmediately
-              showsVerticalScrollIndicator={false}
-            />
-          }
-          {props.topInset > 0 ? <PickerFade edge="top" colorClassName="accent-screen" /> : null}
-          {pinsOptions ? <PickerFade edge="bottom" colorClassName="accent-screen" /> : null}
+      <View
+        className="flex-row items-center pb-[6px]"
+        style={{ paddingTop: Math.max(props.topInset, Platform.OS === "ios" ? 24 : 6) }}
+      >
+        <View className="w-[58px]" />
+        <View className="w-px" />
+        <View
+          accessibilityRole={showHeader ? "header" : undefined}
+          className="min-h-[34px] flex-1 flex-row items-center gap-[6px] px-[14px]"
+        >
+          {showHeader ? (
+            <>
+              {activeHeaderModel ? (
+                <ProviderIcon
+                  provider={activeHeaderModel.providerDriver}
+                  iconUrl={activeHeaderModel.providerIconUrl}
+                  size={15}
+                />
+              ) : (
+                <SymbolView
+                  name="star.fill"
+                  size={13}
+                  tintColorClassName="accent-foreground-muted"
+                  type="monochrome"
+                />
+              )}
+              <Text
+                className="shrink text-xs font-t3-semibold text-foreground-muted"
+                numberOfLines={1}
+              >
+                {activeGroup?.providerLabel ??
+                  gt({ context: "section heading for favorite models" })`Favorites`}
+              </Text>
+            </>
+          ) : null}
         </View>
-        {pinsOptions ? options : null}
+      </View>
+      <View className="flex-1 flex-row">
+        <ModelRail />
+        <View className="mb-2 w-px bg-foreground/[0.08]" />
+        <View className="flex-1" onLayout={(event) => setHeight(event.nativeEvent.layout.height)}>
+          <View className="flex-1">
+            {
+              // oxlint-disable-next-line t3code/require-registered-list-scroll -- Sheet content; sheets sit outside workspace columns and keep their own header handling.
+              <AnimatedLegendList
+                alwaysBounceVertical
+                automaticallyAdjustsScrollIndicatorInsets
+                key={searching ? "search" : session.rail}
+                className="flex-1"
+                contentContainerStyle={{ paddingTop: 4, paddingBottom: pinsOptions ? 20 : 16 }}
+                contentInsetAdjustmentBehavior="never"
+                data={listItems}
+                estimatedItemSize={50}
+                extraData={animationsReady}
+                getItemType={(item) =>
+                  item.kind === "model" && item.showProvider ? "favoriteModel" : item.kind
+                }
+                itemLayoutAnimation={THREAD_SETTINGS_CATALOG_LAYOUT_TRANSITION}
+                keyExtractor={(item) => item.key}
+                keyboardDismissMode="on-drag"
+                keyboardShouldPersistTaps="handled"
+                maintainVisibleContentPosition={THREAD_SETTINGS_MAINTAIN_VISIBLE_CONTENT_POSITION}
+                recycleItems
+                refreshControl={
+                  session.environmentId ? (
+                    <RefreshControl
+                      refreshing={isRefreshingProviders}
+                      onRefresh={refreshProviders}
+                    />
+                  ) : undefined
+                }
+                onLoad={() => setListLoaded(true)}
+                renderItem={renderCatalogItem}
+                showImmediately
+                showsVerticalScrollIndicator={false}
+              />
+            }
+            <PickerFade edge="top" colorClassName="accent-screen" />
+            {pinsOptions ? <PickerFade edge="bottom" colorClassName="accent-screen" /> : null}
+          </View>
+          {pinsOptions ? options : null}
+        </View>
       </View>
     </View>
   );
@@ -1285,7 +1299,6 @@ export function ExistingThreadSettingsRouteScreen({
   route,
 }: StaticScreenProps<ExistingThreadSettingsRouteParams>) {
   const m = useMessages();
-  const navigation = useNavigation<NativeStackNavigationProp<Record<string, object | undefined>>>();
   // Reads the same environmentId/threadId params as the Thread route beneath it.
   const { selectedThread, selectedThreadDetailRef, selectedEnvironmentRuntime } =
     useThreadSelection();
@@ -1349,14 +1362,12 @@ export function ExistingThreadSettingsRouteScreen({
       }}
       runtimeMode={threadDraftSettings.runtimeMode ?? selectedThread.runtimeMode}
       onUpdateRuntimeMode={(runtimeMode) => updateComposerDraftSettings(threadKey, { runtimeMode })}
-      onClose={() => navigation.goBack()}
     />
   );
 }
 
 export function NewTaskThreadSettingsRouteScreen() {
   const flow = useNewTaskFlow();
-  const navigation = useNavigation<NativeStackNavigationProp<Record<string, object | undefined>>>();
 
   return (
     <ThreadSettingsPickerScreen
@@ -1372,7 +1383,6 @@ export function NewTaskThreadSettingsRouteScreen() {
       onUpdateOptionSelections={flow.setSelectedModelOptions}
       runtimeMode={flow.runtimeMode}
       onUpdateRuntimeMode={flow.setRuntimeMode}
-      onClose={() => navigation.goBack()}
     />
   );
 }

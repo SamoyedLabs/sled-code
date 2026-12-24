@@ -1311,8 +1311,11 @@ function ThreadDetailBody(
     const overlay = measure(composerOverlayRef);
     if (overlay === null) return;
     const row = measure(composerRowRef);
+    const nextRowHeight = composerRowHeight.get();
     contentInsetEndAdjustment.set(
-      overlay.height + (row === null ? 0 : composerRowHeight.get() - row.height),
+      controlInsets.bottom +
+        overlay.height +
+        (row === null || nextRowHeight <= 0 ? 0 : nextRowHeight - row.height),
     );
   };
   useAnimatedReaction(

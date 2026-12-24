@@ -111,6 +111,7 @@ final class HybridT3Voice: HybridT3VoiceSpec {
       let session = AVAudioSession.sharedInstance()
       try? session.setPreferredInput(nil)
       try session.setActive(false, options: .notifyOthersOnDeactivation)
+      try? session.setCategory(.ambient, mode: .default)
     }
   }
 

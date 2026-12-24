@@ -178,11 +178,6 @@ type RailRowMap = {
 };
 
 type MainRowMap = {
-  header: {
-    readonly title: string;
-    readonly driver: string | null;
-    readonly icon: string | null;
-  };
   model: {
     readonly option: ModelOption;
     readonly selected: boolean;
@@ -260,7 +255,11 @@ const railRenderers: ListRenderers<RailRowMap> = {
   rail: ({ item }) => <RailItemView {...item.data} />,
 };
 
-function SectionHeaderView(props: MainRowMap["header"]) {
+function SectionHeaderView(props: {
+  readonly title: string;
+  readonly driver: string | null;
+  readonly icon: string | null;
+}) {
   const theme = useTheme();
   return (
     <View
@@ -270,8 +269,7 @@ function SectionHeaderView(props: MainRowMap["header"]) {
         gap: 6,
         paddingLeft: 14,
         paddingRight: 14,
-        paddingTop: 6,
-        paddingBottom: 6,
+        minHeight: 34,
       }}
     >
       {props.icon !== null ? <Icon name={props.icon} size={13} color={theme.secondary} /> : null}
@@ -598,7 +596,6 @@ function OptionsCardView(props: { readonly state: OptionsState; readonly bottomI
 }
 
 const mainRenderers: ListRenderers<MainRowMap> = {
-  header: ({ item }) => <SectionHeaderView {...item.data} />,
   model: ({ item }) => <ModelRowView {...item.data} />,
   legacyToggle: ({ item }) => <LegacyToggleView {...item.data} />,
   empty: ({ item }) => <EmptyView message={item.data.message} />,
@@ -727,7 +724,6 @@ function ModelPickerContent() {
         const option = options.find((candidate) => candidate.key === key);
         if (!option || target === null) return;
         if (key !== current?.key) applySelection(option.selection);
-        uikit().dismissSheet();
       },
       toggleLegacy: (providerKey) => {
         const next = new Set(appAtomRegistry.get(expandedLegacyAtom));
@@ -784,10 +780,6 @@ function ModelPickerContent() {
     () =>
       new ListDataSource<MainRowMap>({
         isContentEqualByType: {
-          header: (left, right) =>
-            left.data.title === right.data.title &&
-            left.data.driver === right.data.driver &&
-            left.data.icon === right.data.icon,
           model: (left, right) =>
             left.data.option.key === right.data.option.key &&
             left.data.option.label === right.data.option.label &&
@@ -853,7 +845,6 @@ function ModelPickerContent() {
   }, [railDataSource, railItems]);
 
   const mainItems: Array<
-    | { readonly type: "header"; readonly key: string; readonly data: MainRowMap["header"] }
     | { readonly type: "model"; readonly key: string; readonly data: MainRowMap["model"] }
     | {
         readonly type: "legacyToggle";
@@ -863,30 +854,6 @@ function ModelPickerContent() {
     | { readonly type: "empty"; readonly key: string; readonly data: MainRowMap["empty"] }
     | { readonly type: "options"; readonly key: string; readonly data: MainRowMap["options"] }
   > = [];
-
-  if (!searching) {
-    if (rail === "favorites") {
-      mainItems.push({
-        type: "header",
-        key: "header:favorites",
-        data: {
-          title: m(msg({ context: "section heading for favorite models" })`Favorites`),
-          driver: null,
-          icon: "star.fill",
-        },
-      });
-    } else if (activeGroup !== null) {
-      mainItems.push({
-        type: "header",
-        key: `header:${activeGroup.providerKey}`,
-        data: {
-          title: activeGroup.providerLabel,
-          driver: activeGroup.driver,
-          icon: null,
-        },
-      });
-    }
-  }
 
   if (visible.length === 0 && !hasFoldedModels) {
     mainItems.push({
@@ -941,85 +908,120 @@ function ModelPickerContent() {
   // those end at each list's bounds, which shows as a seam at the divider when one list is scrolled.
   const fadeIn = { start: { x: 0.5, y: 0 }, end: { x: 0.5, y: 1 } };
 
+  const header = searching
+    ? null
+    : rail === "favorites"
+      ? {
+          title: m(msg({ context: "section heading for favorite models" })`Favorites`),
+          driver: null,
+          icon: "star.fill",
+        }
+      : activeGroup !== null
+        ? {
+            title: activeGroup.providerLabel,
+            driver: activeGroup.driver,
+            icon: null,
+          }
+        : null;
+
+  // Keep the top header outside the scroll views so pulling down across the top band dismisses the sheet.
   return (
     <ActionsContext.Provider value={actionsRef}>
       <OptionsContext.Provider value={optionsState}>
         <View
           layout={{
             flex: 1,
-            flexDirection: "row",
             paddingLeft: insets.left,
             paddingRight: insets.right,
           }}
           style={{ background: theme.screen }}
         >
-          <View layout={{ width: 58 }}>
-            <List
-              dataSource={railDataSource}
-              renderers={railRenderers}
-              estimatedItemSize={50}
-              showsVerticalScrollIndicator={false}
-              contentPadding={{ top: 8, bottom: 12, left: 0, right: 0 }}
-              layout={{ flex: 1 }}
-            />
-          </View>
           <View
-            layout={{ width: 1, marginTop: insets.top + 8, marginBottom: bottomInset + 8 }}
-            style={{ background: dividerColor }}
-          />
-          {/* The models scroll in their own list; the options sit under it, outside any scroll view. */}
-          <View layout={{ flex: 1 }}>
-            <View layout={{ flex: 1 }}>
+            layout={{
+              flexDirection: "row",
+              alignItems: "center",
+              paddingTop: Math.max(insets.top, 24),
+              paddingBottom: 6,
+            }}
+          >
+            <View layout={{ width: 58 }} />
+            <View layout={{ width: 1 }} />
+            <View layout={{ flex: 1, minHeight: 34, justifyContent: "center" }}>
+              {header !== null ? <SectionHeaderView {...header} /> : null}
+            </View>
+          </View>
+          <View layout={{ flex: 1, flexDirection: "row" }}>
+            <View layout={{ width: 58 }}>
               <List
-                dataSource={mainDataSource}
-                renderers={mainRenderers}
+                dataSource={railDataSource}
+                renderers={railRenderers}
                 estimatedItemSize={50}
-                contentPadding={{
-                  top: 6,
-                  bottom: pinsOptions ? OPTIONS_FADE : 16,
-                  left: 0,
-                  right: 0,
-                }}
+                showsVerticalScrollIndicator={false}
+                contentPadding={{ top: 4, bottom: 12, left: 0, right: 0 }}
                 layout={{ flex: 1 }}
               />
-              {pinsOptions ? (
+            </View>
+            <View
+              layout={{ width: 1, marginBottom: bottomInset + 8 }}
+              style={{ background: dividerColor }}
+            />
+            {/* The models scroll in their own list; the options sit under it, outside any scroll view. */}
+            <View layout={{ flex: 1 }}>
+              <View layout={{ flex: 1 }}>
+                <List
+                  dataSource={mainDataSource}
+                  renderers={mainRenderers}
+                  estimatedItemSize={50}
+                  contentPadding={{
+                    top: 4,
+                    bottom: pinsOptions ? OPTIONS_FADE : 16,
+                    left: 0,
+                    right: 0,
+                  }}
+                  layout={{ flex: 1 }}
+                />
                 <View
                   isUserInteractionEnabled={false}
                   layout={{
                     position: "absolute",
                     left: 0,
                     right: 0,
-                    bottom: 0,
-                    height: OPTIONS_FADE,
+                    top: 0,
+                    height: SEARCH_FADE,
                   }}
                   style={{
                     background: {
                       type: "linear-gradient",
-                      colors: [theme.screenClear, theme.screen],
+                      colors: [theme.screen, theme.screenClear],
                       ...fadeIn,
                     },
                   }}
                 />
+                {pinsOptions ? (
+                  <View
+                    isUserInteractionEnabled={false}
+                    layout={{
+                      position: "absolute",
+                      left: 0,
+                      right: 0,
+                      bottom: 0,
+                      height: OPTIONS_FADE,
+                    }}
+                    style={{
+                      background: {
+                        type: "linear-gradient",
+                        colors: [theme.screenClear, theme.screen],
+                        ...fadeIn,
+                      },
+                    }}
+                  />
+                ) : null}
+              </View>
+              {pinsOptions ? (
+                <OptionsCardView state={optionsState} bottomInset={bottomInset} />
               ) : null}
             </View>
-            {pinsOptions ? (
-              <OptionsCardView state={optionsState} bottomInset={bottomInset} />
-            ) : null}
           </View>
-          {insets.top > 0 ? (
-            <View
-              isUserInteractionEnabled={false}
-              layout={{ position: "absolute", left: 0, right: 0, top: 0, height: insets.top }}
-              style={{
-                background: {
-                  type: "linear-gradient",
-                  colors: [theme.screen, theme.screenClear],
-                  locations: [Math.max(0, 1 - SEARCH_FADE / insets.top), 1],
-                  ...fadeIn,
-                },
-              }}
-            />
-          ) : null}
           {bottomInset > 0 ? (
             <View
               isUserInteractionEnabled={false}

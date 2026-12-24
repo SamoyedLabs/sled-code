@@ -38,7 +38,6 @@ function MissingTaskDraft() {
 }
 
 export function ScheduledTaskModelPickerRouteScreen() {
-  const navigation = useNavigation();
   const { editor, setEditor } = useScheduledTaskEditor();
   const config = useEnvironmentServerConfig(editor?.environmentId ?? null);
   const selectedModel = editor?.draft.modelSelection ?? null;
@@ -103,7 +102,6 @@ export function ScheduledTaskModelPickerRouteScreen() {
             : current,
         )
       }
-      onClose={() => navigation.goBack()}
     />
   );
 }
