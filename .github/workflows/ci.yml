@@ -26,12 +26,16 @@ concurrency:
   group: ci-${{ github.event.pull_request.number || inputs.candidate_sha || github.ref }}
   cancel-in-progress: true
 
+# Blacksmith bills past a monthly allowance; GitHub's Linux runners are free for this public
+# repository but cap how many jobs run at once. So only the longest Linux jobs and the macOS
+# jobs, which wait too long on GitHub, use Blacksmith. Keep the GitHub jobs of one run under
+# that cap (20), or they start queueing.
 jobs:
   automation:
     name: Automation
     needs: changes
     if: ${{ !cancelled() && needs.changes.outputs.automation != 'false' }}
-    runs-on: blacksmith-2vcpu-ubuntu-2404
+    runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v6
@@ -74,7 +78,7 @@ jobs:
 
   changes:
     name: Changes
-    runs-on: blacksmith-2vcpu-ubuntu-2404
+    runs-on: ubuntu-24.04
     timeout-minutes: 5
     outputs:
       timings: ${{ steps.timing.outputs.timings }}
@@ -150,7 +154,7 @@ jobs:
     name: Docs
     needs: changes
     if: ${{ !cancelled() && needs.changes.outputs.docs == 'true' }}
-    runs-on: blacksmith-2vcpu-ubuntu-2404
+    runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v6
@@ -263,7 +267,7 @@ jobs:
       CI_TIMING_JOB: Build
       CI_TIMING_BASELINE: ${{ needs.changes.outputs.timings }}
     if: ${{ !cancelled() && needs.changes.outputs.build != 'false' }}
-    runs-on: blacksmith-8vcpu-ubuntu-2404
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
       - name: Checkout
@@ -556,7 +560,7 @@ jobs:
       CI_TIMING_JOB: Test Scripts
       CI_TIMING_BASELINE: ${{ needs.changes.outputs.timings }}
     if: ${{ !cancelled() && needs.changes.outputs.test_scripts != 'false' }}
-    runs-on: blacksmith-8vcpu-ubuntu-2404
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
       - name: Checkout
@@ -602,7 +606,7 @@ jobs:
       CI_TIMING_JOB: Test Lint Rules
       CI_TIMING_BASELINE: ${{ needs.changes.outputs.timings }}
     if: ${{ !cancelled() && needs.changes.outputs.test_lint_rules != 'false' }}
-    runs-on: blacksmith-4vcpu-ubuntu-2404
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
       - name: Checkout
@@ -650,7 +654,7 @@ jobs:
       CI_TIMING_JOB: Test Web ${{ matrix.project }} ${{ matrix.shard }}/2
       CI_TIMING_BASELINE: ${{ needs.changes.outputs.timings }}
     if: ${{ !cancelled() && needs.changes.outputs.test_web != 'false' }}
-    runs-on: blacksmith-8vcpu-ubuntu-2404
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     strategy:
       fail-fast: false
@@ -729,7 +733,7 @@ jobs:
       CI_TIMING_JOB: Web Production Boot
       CI_TIMING_BASELINE: ${{ needs.changes.outputs.timings }}
     if: ${{ !cancelled() && needs.changes.outputs.test_web != 'false' }}
-    runs-on: blacksmith-8vcpu-ubuntu-2404
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
       - name: Checkout
@@ -791,7 +795,7 @@ jobs:
       CI_TIMING_JOB: Test Mobile ${{ matrix.project }} ${{ matrix.shard }}/${{ matrix.total }}
       CI_TIMING_BASELINE: ${{ needs.changes.outputs.timings }}
     if: ${{ !cancelled() && needs.changes.outputs.test_mobile != 'false' }}
-    runs-on: blacksmith-8vcpu-ubuntu-2404
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     strategy:
       fail-fast: false
@@ -1031,7 +1035,7 @@ jobs:
     name: Rust
     needs: changes
     if: ${{ !cancelled() && needs.changes.outputs.rust != 'false' }}
-    runs-on: blacksmith-4vcpu-ubuntu-2404
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
       - name: Checkout
@@ -1167,7 +1171,7 @@ jobs:
       CI_TIMING_JOB: Release Smoke
       CI_TIMING_BASELINE: ${{ needs.changes.outputs.timings }}
     if: ${{ !cancelled() && needs.changes.outputs.release_smoke != 'false' }}
-    runs-on: blacksmith-8vcpu-ubuntu-2404
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
       - name: Checkout
@@ -1224,7 +1228,7 @@ jobs:
         remote_native,
         release_smoke,
       ]
-    runs-on: blacksmith-2vcpu-ubuntu-2404
+    runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
       - name: Require every job to pass
