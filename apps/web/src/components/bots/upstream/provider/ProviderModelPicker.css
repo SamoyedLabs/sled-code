@@ -188,14 +188,14 @@
     text-overflow: ellipsis;
   }
 
-  /* A newly chosen provider's mark springs in. */
+  /* A newly chosen provider's mark eases in. */
   .provider-model-trigger-mark {
     display: flex;
     flex: 0 0 auto;
   }
 
   .provider-model-trigger-mark[data-entering] {
-    animation: provider-model-mark-in 420ms cubic-bezier(0.34, 1.36, 0.64, 1) both;
+    animation: provider-model-mark-in 220ms cubic-bezier(0.23, 1, 0.32, 1) both;
   }
 
   .provider-model-picker-field {

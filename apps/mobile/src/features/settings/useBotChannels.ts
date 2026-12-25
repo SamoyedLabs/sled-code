@@ -15,7 +15,7 @@ import {
   type ChannelActionInput,
   type ChannelEdit,
 } from "@t3tools/client-runtime/openbot/presentation";
-import { squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
+import { atomCommandFailureMessage } from "@t3tools/client-runtime/state/runtime";
 import { openbot } from "../../state/openbot";
 import { useEnvironmentQuery } from "../../state/query";
 import { useAtomQueryRunner } from "../../state/use-atom-query-runner";
@@ -127,22 +127,22 @@ export function useBotChannels(
     agentsQuery.refresh();
   };
   const act = async (input: ChannelActionInput) => {
-    if (lock.current) return;
+    if (lock.current) return false;
     const key = JSON.stringify(input);
     const id = receipts.current.get(key) ?? newId();
     receipts.current.set(key, id);
     const request = channelAdminRequest(input, id);
     if (!request) {
-      setError(gt`Complete the channel settings before continuing.`);
-      return;
+      setError(gt`Fill in the group’s name first.`);
+      return false;
     }
     lock.current = true;
     setBusy(true);
     setError(null);
     setNotice(null);
     const result = await admin({ environmentId, input: { hostId, request } }).catch(() => null);
-    if (!result) setError(gt`The channel request could not complete. Retry the same action.`);
-    else if (result._tag === "Failure") setError(String(squashAtomCommandFailure(result)));
+    if (!result) setError(gt`That didn’t go through. Try again.`);
+    else if (result._tag === "Failure") setError(atomCommandFailureMessage(result));
     else {
       receipts.current.delete(key);
       if (request.operation === "channel.save") {
@@ -153,7 +153,7 @@ export function useBotChannels(
         setText("");
         setReply(null);
       } else if (request.operation === "channel.restore")
-        setNotice(gt`Channel restored. Paused tasks can be resumed individually.`);
+        setNotice(gt`Group restored. Its paused tasks wait for you to continue them.`);
       else if (request.operation === "channel.delete") {
         setSelected(null);
         setEdit(null);
@@ -163,6 +163,7 @@ export function useBotChannels(
     }
     setBusy(false);
     lock.current = false;
+    return result?._tag === "Success";
   };
   const olderCursor = pages.length ? pages.at(-1)!.olderCursor : (latest?.olderCursor ?? null);
   const older = async () => {
@@ -177,12 +178,12 @@ export function useBotChannels(
         request: { operation: "channel.read", channelId: selected, beforeSequence: olderCursor },
       },
     }).catch(() => null);
-    if (!result) setError(gt`Could not load older channel messages.`);
-    else if (result._tag === "Failure") setError(String(squashAtomCommandFailure(result)));
+    if (!result) setError(gt`Couldn’t load older messages.`);
+    else if (result._tag === "Failure") setError(atomCommandFailureMessage(result));
     else {
       const value = channelPage(result.value);
       if (value?.channel.id === selected) setPages((previous) => [...previous, value]);
-      else setError(gt`The engine returned an unsupported channel history page.`);
+      else setError(gt`Couldn’t read older messages.`);
     }
     setBusy(false);
     lock.current = false;
@@ -229,6 +230,13 @@ export function useBotChannels(
       setError(null);
       setNotice(null);
     },
+    deselect: () => {
+      setSelected(null);
+      setPages([]);
+      setEdit(null);
+      setError(null);
+      setNotice(null);
+    },
     create: () => {
       setSelected(null);
       setPages([]);
@@ -246,10 +254,7 @@ export function useBotChannels(
         if (request) {
           const { operationId: _operationId, ...input } = request;
           void act(input);
-        } else
-          setError(
-            gt`Channel settings changed or are incomplete. Review the current settings before saving.`,
-          );
+        } else setError(gt`Someone else changed this group. Cancel and open it again.`);
       }
     },
     send: async (committedText = text) => {

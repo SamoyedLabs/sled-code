@@ -40,6 +40,13 @@ The rest of this document is meant to help you navigate the codebase and make ch
 
 Of note: Most T3 Code contributions will come from T3 Code itself, often controlled remotely. This means you should be careful about accessing data, killing dev servers, and other things that may damage the T3 Code instance that the contributor is using.
 
+## Platform scope
+
+**Android is out of scope in Sled.** Do not build, test, polish or review for Android, and do not list it as a gap, a risk, a follow-up or a "not tested" item. The phone client is iOS only. This overrides every mention of Android in this file, `docs/internals/`, skills and review checks.
+
+- Do not write new Android-only code. When you change a shared component, do not delete or break its existing Android branch, but do not extend it or spend time on it either.
+- "Both mobile clients" means `apps/mobile` and `apps/mobile-nitro` on iOS.
+
 ## Terminology
 
 - **you** = the agent reading this file. **we / us / maintainers** = Theo, Julius, and the people building T3 Code. **user** = person driving coding agents in T3 Code. **agent** = coding agent running inside T3 Code.

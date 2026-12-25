@@ -10,9 +10,11 @@ import { BotTemplates } from "./BotTemplates";
 export function TemplateEnvironment({
   environmentId,
   hostId,
+  hostName,
 }: {
   environmentId: EnvironmentId;
   hostId: string;
+  hostName: string;
 }) {
   const registry = useContext(RegistryContext);
   const canRead = useAtomValue(
@@ -46,7 +48,7 @@ export function TemplateEnvironment({
   return (
     <BotTemplates
       scopeKey={JSON.stringify([environmentId, hostId])}
-      hostLabel={hostId}
+      hostLabel={hostName}
       agents={agents}
       reviewAvailable={features.reviewAvailable}
       adoptionAvailable={features.adoptionAvailable}

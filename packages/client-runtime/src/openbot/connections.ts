@@ -345,6 +345,17 @@ export function botConnectionResult(
         result.success.connections.some((entry) => entry.platform !== request.platform)
       )
         return null;
+      const before = state.messaging[request.platform]?.connections;
+      if (
+        before &&
+        next.page?.platform === request.platform &&
+        result.success.connections.some(
+          (entry) =>
+            entry.state === "connected" &&
+            !before.some((known) => known.workspaceId === entry.workspaceId),
+        )
+      )
+        next.page = null;
       next.messaging[request.platform] = result.success;
       break;
     }
@@ -366,7 +377,7 @@ export function botConnectionResult(
     case "connector.messaging.orchestrator": {
       const result = decodeOrchestrator(value);
       if (!Result.isSuccess(result)) return null;
-      next.notice = `Orchestrator ready: ${result.success.agentId}.`;
+      next.notice = "A bot is ready to answer.";
       break;
     }
     case "skill.list": {

@@ -1,14 +1,32 @@
-import { Linking, View } from "react-native";
-import { AppText as Text } from "../../components/ui/AppText";
-import { useState } from "react";
 import {
   hostedSiteLink,
   tableOwner,
   type DataActions,
 } from "@t3tools/client-runtime/openbot/presentation";
+import { formatAttachmentSize } from "@t3tools/client-runtime/state/attachments";
+import { Linking } from "react-native";
+import { SymbolView } from "../../components/ui/AppSymbol";
 import { Button } from "../../components/ui/Button";
+import * as Dialog from "../../components/ui/Dialog";
+import { ListRowLayout } from "../../components/ui/ListRowLayout";
+import { Menu } from "../../components/ui/Menu";
+import { Muted, Problem } from "./BotFormParts";
+import { useLoadOnOpen } from "./BotSheetRow";
+import { SettingsSection } from "./components/SettingsSection";
 import { useBotData } from "./useBotData";
-import { T, Var, useGT } from "gt-react-native";
+import { T, useGT } from "gt-react-native";
+
+const more = (
+  <SymbolView name="ellipsis" size={16} tintColorClassName="accent-chevron" type="monochrome" />
+);
+const dayText = (value: string) => {
+  const day = new Date(value);
+  return Number.isNaN(day.getTime())
+    ? value
+    : day.toLocaleDateString(undefined, { dateStyle: "medium" });
+};
+
+/** Tables and websites the bots made on this computer. */
 export function BotData({
   actions,
   agents,
@@ -17,175 +35,143 @@ export function BotData({
   agents: readonly { id: string; name: string }[];
 }) {
   const gt = useGT();
-  const [expanded, setExpanded] = useState(false);
-  return (
-    <View className="gap-3">
-      <Button onPress={() => setExpanded(!expanded)} label={gt`Tables and sites`} />
-      {expanded && <DataPanel actions={actions} agents={agents} />}
-    </View>
-  );
-}
-function DataPanel({
-  actions,
-  agents,
-}: {
-  actions: DataActions;
-  agents: readonly { id: string; name: string }[];
-}) {
-  const gt = useGT();
   const data = useBotData(actions);
+  useLoadOnOpen(actions.canReadTables || actions.canReadSites, data.refresh);
+  if (!actions.canReadTables && !actions.canReadSites)
+    return (
+      <Muted>
+        <T>This phone can’t read bot data on this computer.</T>
+      </Muted>
+    );
   return (
-    <View className="gap-3">
-      <Text>
-        <T>Shared tables</T>
-      </Text>
-      <Text>
-        <T>
-          Agents share one database. Ask an agent to create, query or update a table with its table
-          tools. This released API lists summaries and deletes tables; it does not expose rows or
-          editing.
-        </T>
-      </Text>
-      <Button
-        disabled={data.busy || !actions.canReadTables}
-        onPress={data.refreshTables}
-        label={gt`Refresh tables`}
-      />
-      {!actions.canReadTables && (
-        <Text>
-          <T>Table summaries require settings access and orchestration read permission.</T>
-        </Text>
+    <>
+      <Problem>{data.error}</Problem>
+      {data.error && (
+        <Button label={gt`Try again`} fullWidth loading={data.busy} onPress={data.refresh} />
       )}
-      {data.tables !== null && (
-        <Text>
-          <T>
-            <Var>{data.tables.length}</Var> tables on this host
-          </T>
-        </Text>
-      )}
-      {data.tables?.map((table) => (
-        <View key={table.name} className="gap-2">
-          <Text>{table.name}</Text>
-          <Text>
-            {table.rowCount === null ? gt`Row count unavailable` : `${table.rowCount} rows`} ·{" "}
-            {tableOwner(table.ownerAgentId, agents)}
-          </Text>
-          <Button
-            disabled={
-              data.busy || !actions.canDelete({ operation: "tables.delete", name: table.name })
-            }
-            onPress={() => data.setPending({ operation: "tables.delete", name: table.name })}
-            label={gt`Delete table ${{ name: table.name }}`}
-          />
-        </View>
-      ))}
-      <Text>
-        <T>Hosted sites</T>
-      </Text>
-      <Text>
-        <T>
-          Ask an agent to publish a site using its hosting tools. Publishing uses the host account.
-          This panel cannot publish or edit site files. Sites may expire.
-        </T>
-      </Text>
-      <Button
-        disabled={data.busy || !actions.canReadSites}
-        onPress={data.refreshSites}
-        label={gt`Refresh sites`}
-      />
-      {!actions.canReadSites && (
-        <Text>
-          <T>Site summaries require orchestration read permission.</T>
-        </Text>
-      )}
-      {data.sites && (
-        <Text>
-          <T>
-            <Var>{data.sites.used}</Var> / <Var>{data.sites.limit}</Var> site slots used
-            <Var>{data.sites.used >= data.sites.limit ? gt` · Limit reached` : ""}</Var>
-          </T>
-        </Text>
-      )}
-      {data.sites?.sites.length === 0 && (
-        <Text>
-          <T>No hosted sites returned by this host.</T>
-        </Text>
-      )}
-      {data.sites?.sites.map((site) => (
-        <View key={site.id} className="gap-2">
-          <Text>{site.title || site.hostname}</Text>
-          <Text>{site.description}</Text>
-          <Text>
-            <T>
-              <Var>{site.status}</Var> · <Var>{site.framework}</Var> · <Var>{site.fileCount}</Var>{" "}
-              files · <Var>{site.size}</Var> bytes
-            </T>
-          </Text>
-          <Text>
-            <T>
-              Updated: <Var>{site.updatedAt}</Var> · Expires:{" "}
-              <Var>{site.expiresAt ?? gt`Unavailable`}</Var>
-            </T>
-          </Text>
-          <Text>
-            {site.serverId === null
-              ? gt`Not linked to a server; account quota applies`
-              : gt`Server: ${{ serverId: site.serverId }}`}
-          </Text>
-          {hostedSiteLink(site) ? (
-            <Button
-              label={gt`Open ${{ hostname: site.hostname }}`}
-              onPress={() => {
-                const url = hostedSiteLink(site);
-                if (url) void Linking.openURL(url).catch(data.openFailed);
-              }}
+      {actions.canReadTables && (
+        <SettingsSection
+          title={gt`Tables`}
+          footer={gt`Every bot on this computer shares these. Ask a bot to make one or change what’s in it.`}
+        >
+          {data.tables?.map((table) => (
+            <Menu
+              key={table.name}
+              title={table.name}
+              accessibilityLabel={table.name}
+              actions={[
+                {
+                  id: "delete",
+                  title: gt`Delete table`,
+                  attributes: {
+                    destructive: true,
+                    disabled:
+                      data.busy ||
+                      !actions.canDelete({ operation: "tables.delete", name: table.name }),
+                  },
+                },
+              ]}
+              onPressAction={() =>
+                void Dialog.confirm({
+                  title: gt`Delete ${{ name: table.name }}?`,
+                  message: gt`All its rows are deleted for every bot. You can’t undo this.`,
+                  confirmText: gt`Delete`,
+                  destructive: true,
+                  onConfirm: () => data.remove({ operation: "tables.delete", name: table.name }),
+                })
+              }
+            >
+              <ListRowLayout
+                icon="square.grid.2x2"
+                label={table.name}
+                description={tableOwner(table.ownerAgentId, agents)}
+                {...(table.rowCount === null
+                  ? {}
+                  : {
+                      detail:
+                        table.rowCount === 1
+                          ? gt`1 row`
+                          : gt`${{ count: table.rowCount.toLocaleString() }} rows`,
+                    })}
+                accessory={more}
+              />
+            </Menu>
+          ))}
+          {!data.tables?.length && (
+            <ListRowLayout
+              label={data.tables ? gt`No tables yet` : (data.missing.tables ?? gt`Loading…`)}
+              disabled
             />
-          ) : (
-            <Text>
-              <T>
-                <Var>{site.hostname}</Var> · Link unavailable for this site
-              </T>
-            </Text>
           )}
-          <Button
-            disabled={
-              data.busy || !actions.canDelete({ operation: "sites.delete", siteId: site.id })
-            }
-            onPress={() => data.setPending({ operation: "sites.delete", siteId: site.id })}
-            label={gt`Delete site ${{ hostname: site.hostname }}`}
-          />
-        </View>
-      ))}
-      {data.error && <Text accessibilityRole="alert">{data.error}</Text>}
-      {data.pending && (
-        <View accessibilityLabel={gt`Confirm deletion`} className="gap-2">
-          <Text>
-            <T>
-              Delete<Var> </Var>
-              <Var>
-                {data.pending.operation === "tables.delete"
-                  ? gt`table “${{ name: data.pending.name }}” and all its rows`
-                  : gt`site “${{
-                      value:
-                        data.sites?.sites.find(
-                          (site) =>
-                            site.id ===
-                            (data.pending?.operation === "sites.delete" ? data.pending.siteId : ""),
-                        )?.hostname ?? data.pending.siteId,
-                    }}”`}
-              </Var>
-              ? This affects every user of this host and cannot be undone here.
-            </T>
-          </Text>
-          <Button
-            tone="danger"
-            disabled={data.busy || !actions.canDelete(data.pending)}
-            onPress={data.confirmDelete}
-            label={gt`Confirm delete`}
-          />
-          <Button disabled={data.busy} onPress={() => data.setPending(null)} label={gt`Cancel`} />
-        </View>
+        </SettingsSection>
       )}
-    </View>
+      {actions.canReadSites && (
+        <SettingsSection
+          title={
+            data.sites
+              ? gt`Websites · ${{ used: String(data.sites.used) }} of ${{ limit: String(data.sites.limit) }}`
+              : gt`Websites`
+          }
+          {...(data.missing.sites
+            ? {}
+            : { footer: gt`Ask a bot to publish a site and it shows up here.` })}
+        >
+          {data.sites?.sites.map((site) => {
+            const url = hostedSiteLink(site);
+            const facts = [
+              url ? null : gt`Offline`,
+              formatAttachmentSize(site.size),
+              site.expiresAt ? gt`Ends ${{ day: dayText(site.expiresAt) }}` : null,
+            ].filter(Boolean);
+            return (
+              <Menu
+                key={site.id}
+                title={site.hostname}
+                accessibilityLabel={site.title || site.hostname}
+                actions={[
+                  { id: "open", title: gt`Open website`, attributes: { disabled: url === null } },
+                  {
+                    id: "delete",
+                    title: gt`Delete website`,
+                    attributes: {
+                      destructive: true,
+                      disabled:
+                        data.busy ||
+                        !actions.canDelete({ operation: "sites.delete", siteId: site.id }),
+                    },
+                  },
+                ]}
+                onPressAction={({ nativeEvent }) => {
+                  if (nativeEvent.event === "open") {
+                    if (url) void Linking.openURL(url).catch(data.openFailed);
+                    return;
+                  }
+                  void Dialog.confirm({
+                    title: gt`Delete ${{ name: site.title || site.hostname }}?`,
+                    message: gt`The website goes offline for everyone. You can’t undo this.`,
+                    confirmText: gt`Delete`,
+                    destructive: true,
+                    onConfirm: () => data.remove({ operation: "sites.delete", siteId: site.id }),
+                  });
+                }}
+              >
+                <ListRowLayout
+                  icon="globe"
+                  label={site.title || site.hostname}
+                  description={`${site.hostname}\n${facts.join(" · ")}`}
+                  accessory={more}
+                />
+              </Menu>
+            );
+          })}
+          {!data.sites?.sites.length && (
+            <ListRowLayout
+              label={data.sites ? gt`No websites yet` : (data.missing.sites ?? gt`Loading…`)}
+              disabled
+            />
+          )}
+        </SettingsSection>
+      )}
+    </>
   );
 }

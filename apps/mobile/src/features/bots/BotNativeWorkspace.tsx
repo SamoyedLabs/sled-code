@@ -17,7 +17,6 @@ import Animated, {
   useAnimatedStyle,
 } from "react-native-reanimated";
 import { SymbolView, type AppSymbolName } from "../../components/ui/AppSymbol";
-import { BotVault } from "../settings/BotVault";
 import {
   type ComponentProps,
   type ReactNode,
@@ -73,31 +72,26 @@ import { useEnvironmentQuery } from "../../state/query";
 import { openbot } from "../../state/openbot";
 import { BotNativeConversation } from "./BotNativeConversation";
 import { useBotMessagePinsCapability } from "./BotPinnedMessages";
-import { channelList } from "@t3tools/client-runtime/openbot/presentation";
+import {
+  channelList,
+  chatPreview,
+  groupAuthorName,
+} from "@t3tools/client-runtime/openbot/presentation";
 import { GroupAvatar } from "./upstream/GroupAvatar";
 import { BotDeletedChats } from "./BotDeletedChats";
 import { BotAvatar } from "./upstream/BotAvatar";
-import {
-  BotCodeButton,
-  BotGlass,
-  BotHeaderRow,
-  BotIconButton,
-  useBotPalette,
-} from "./upstream/BotChrome";
-import { BotFilesWorkspace as BotFiles } from "../settings/BotFiles";
+import { BotGlass, BotHeaderRow, BotIconButton, useBotPalette } from "./upstream/BotChrome";
+import { BotFiles } from "../settings/BotFiles";
 import { BotBrowserWorkspace as BotBrowser } from "../settings/BotBrowser";
 import { ComputerEnvironment } from "../settings/ComputerEnvironment";
 import { DataEnvironment } from "../settings/DataEnvironment";
-import { BotAttention } from "../settings/BotAttention";
-import { BotChannels } from "../settings/BotChannels";
-import { BotChannelExtras } from "../settings/BotChannelExtras";
 import { BotWorkflows } from "../settings/BotWorkflows";
-import { BotEvents } from "./BotEvents";
 import { BotUsageLimitsButton } from "./BotUsageLimits";
-import { BotRoutineFlows } from "./BotRoutineFlows";
 import { recordBotShortcut, updateBotShortcutRoster } from "../shortcuts/botQuickActionsRuntime";
 import { useBotMotion } from "./botFeedback";
-import { T, useGT } from "gt-react-native";
+import { useHeldValue } from "./useHeldValue";
+import { T, msg, useGT, useMessages } from "gt-react-native";
+import { m } from "../../i18n/messages";
 
 export type BotSelection = {
   environmentId: EnvironmentId;
@@ -132,26 +126,15 @@ const COMPUTERS_ICON = "square.3.layers.3d";
 const SEARCH_FIELD_LAYOUT = LinearTransition.duration(340)
   .easing(Easing.bezier(0.32, 0.72, 0, 1))
   .reduceMotion(ReduceMotion.System);
-type Tool =
-  | "Chat"
-  | "Files"
-  | "Browser"
-  | "Computer"
-  | "Data"
-  | "Vault"
-  | "Channels"
-  | "Workflows"
-  | "Attention";
-const toolNames: Tool[] = [
-  "Files",
-  "Browser",
-  "Computer",
-  "Vault",
-  "Data",
-  "Channels",
-  "Workflows",
-  "Attention",
-];
+type Tool = "Chat" | "Files" | "Browser" | "Computer" | "Data" | "Workflows";
+const toolLabels = {
+  Files: m(msg("Files")),
+  Browser: m(msg("Browser")),
+  Computer: m(msg("Computer")),
+  Data: m(msg("Data")),
+  Workflows: m(msg("Workflows")),
+} as const;
+const COMPUTER_TOOLS = ["Computer", "Data", "Workflows"] as const;
 
 export function BotNativeWorkspace({
   openRoster,
@@ -173,6 +156,7 @@ export function BotNativeWorkspace({
   showHiddenChats?: boolean;
 }) {
   const gt = useGT();
+  const messages = useMessages();
   const navigation = useNavigation();
   const insets = useSafeAreaInsets();
   const p = useBotPalette();
@@ -341,7 +325,7 @@ export function BotNativeWorkspace({
     shortcuts.push({ title: gt`Library`, icon: "square.grid.2x2", go: openLibrary });
   if (primary)
     shortcuts.push({
-      title: gt`Server settings`,
+      title: gt`Bot settings`,
       icon: "slider.horizontal.3",
       go: openServerSettings,
     });
@@ -379,7 +363,15 @@ export function BotNativeWorkspace({
       activeId={primary?.environmentId}
       environments={environments}
     >
-      <View style={{ flex: 1, backgroundColor: p.canvas, paddingTop: insets.top }}>
+      <View
+        // The tools draw settings cards, which only stand out on the settings background.
+        className={tool === "Chat" ? undefined : "bg-sheet"}
+        style={{
+          flex: 1,
+          paddingTop: insets.top,
+          ...(tool === "Chat" ? { backgroundColor: p.canvas } : {}),
+        }}
+      >
         <NativeStackScreenOptions options={{ headerShown: false }} />
         {!loading && (!searchOpen || selection || noServers) && (
           <BotHeaderRow>
@@ -394,18 +386,14 @@ export function BotNativeWorkspace({
             )}
             {selection ? (
               <View style={{ flex: 1, minWidth: 0 }}>
-                <Menu
-                  actions={[
-                    { id: "threads", title: gt`Threads` },
-                    { id: "info", title: gt`Bot info` },
-                    { id: "code", title: gt`Return to Code` },
-                  ]}
-                  onPressAction={({ nativeEvent }) => {
-                    if (nativeEvent.event === "code") code();
-                    else if (nativeEvent.event === "threads")
-                      navigation.navigate("BotThreads", selection);
-                    else navigation.navigate("SettingsBotDetail", selection);
-                  }}
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={
+                    tool === "Chat"
+                      ? gt`${{ name: selection.name }}, bot info`
+                      : messages(toolLabels[tool])
+                  }
+                  onPress={() => navigation.navigate("SettingsBotDetail", selection)}
                 >
                   <BotGlass>
                     <View
@@ -427,11 +415,11 @@ export function BotNativeWorkspace({
                         numberOfLines={1}
                         style={{ fontSize: 16, fontWeight: "600", color: p.text, flexShrink: 1 }}
                       >
-                        {tool === "Chat" ? selection.name : tool}
+                        {tool === "Chat" ? selection.name : messages(toolLabels[tool])}
                       </Text>
                     </View>
                   </BotGlass>
-                </Menu>
+                </Pressable>
               </View>
             ) : (
               <>
@@ -467,19 +455,32 @@ export function BotNativeWorkspace({
                 }}
               />
             )}
-            <BotCodeButton onPress={code} />
             <Menu
               actions={
                 selection
                   ? [
                       { id: "threads", title: gt`Threads` },
                       ...(canOpenPins ? [{ id: "pins", title: gt`Pinned messages` }] : []),
-                      ...toolNames.map((name) => ({ id: name, title: name })),
+                      { id: "Files", title: messages(toolLabels.Files) },
+                      { id: "Browser", title: messages(toolLabels.Browser) },
                       { id: "info", title: gt`Bot info` },
                       { id: "voice", title: gt`Voice settings` },
-                      { id: "code", title: gt`Return to Code` },
+                      {
+                        id: "computer-tools",
+                        title: gt`This computer`,
+                        subactions: COMPUTER_TOOLS.map((id) => ({
+                          id,
+                          title: messages(toolLabels[id]),
+                        })),
+                      },
                     ]
                   : [
+                      ...(hostScope
+                        ? [
+                            { id: "routines", title: gt`Routines` },
+                            { id: "usage", title: gt`Usage` },
+                          ]
+                        : []),
                       ...(libraryAvailable ? [{ id: "library", title: gt`Library` }] : []),
                       ...(marketplaceAvailable
                         ? [{ id: "marketplace", title: gt`Marketplace` }]
@@ -490,14 +491,16 @@ export function BotNativeWorkspace({
                         : []),
                       { id: "settings", title: gt`Settings` },
                       { id: "voice", title: gt`Voice settings` },
-                      { id: "code", title: gt`Return to Code` },
+                      { id: "code", title: gt`Back to Code` },
                     ]
               }
               onPressAction={({ nativeEvent }) => {
                 const id = nativeEvent.event;
-                if (id === "code") code();
-                else if (id === "voice") navigation.navigate("SettingsBotVoice");
+                if (id === "voice") navigation.navigate("SettingsBotVoice");
+                else if (id === "code") code();
                 else if (id === "settings") openServerSettings();
+                else if ((id === "routines" || id === "usage") && hostScope)
+                  navigation.navigate("BotWorkspaceUtility", { ...hostScope, page: id });
                 else if (id === "library") openLibrary();
                 else if (id === "marketplace") openMarketplace();
                 else if (id === "deleted") setDeletedOpen(true);
@@ -510,7 +513,7 @@ export function BotNativeWorkspace({
                   navigation.navigate("BotPinnedMessages", selection);
                 else if (id === "info" && selection)
                   navigation.navigate("SettingsBotDetail", selection);
-                else if (toolNames.includes(id as Tool)) setTool(id as Tool);
+                else if (id in toolLabels) setTool(id as Tool);
               }}
             >
               <BotGlass>
@@ -942,9 +945,9 @@ function BotChats({
     const lastMessage = row.type === "group" ? row.group.lastMessage : null;
     const preview =
       row.type === "bot"
-        ? row.bot.preview
+        ? chatPreview(row.bot.preview)
         : lastMessage
-          ? `${lastMessage.authorName}: ${lastMessage.text}`
+          ? `${groupAuthorName(lastMessage.authorName)}: ${chatPreview(lastMessage.text)}`
           : null;
     const unread =
       row.type === "group"
@@ -1096,7 +1099,9 @@ function BotChats({
                 <BotRosterWaitChip wait={wait} />
               ) : date && Number.isFinite(date.getTime()) ? (
                 <Text style={{ ...typeScale.caption, color: p.muted }}>
-                  {date.toLocaleDateString(undefined, { month: "short", day: "numeric" })}
+                  {date.toDateString() === new Date().toDateString()
+                    ? date.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })
+                    : date.toLocaleDateString(undefined, { month: "short", day: "numeric" })}
                 </Text>
               ) : null}
             </View>
@@ -1315,6 +1320,7 @@ function SelectedBot({
   const p = useBotPalette();
   const online = useBotEnvironmentOnline(environmentId);
   const host = useEnvironmentQuery(online ? openbot.status({ environmentId, input: {} }) : null);
+  const lastHost = useHeldValue(host.data);
   if (tool === "Chat" && host.data?.state !== "ready")
     return (
       <BotOfflineHistory
@@ -1324,10 +1330,11 @@ function SelectedBot({
         connecting={host.isPending}
       />
     );
-  if (host.data?.state !== "ready" || host.data.hostId !== hostId)
+  const offline = gt`Can’t reach this bot’s computer. Reconnecting…`;
+  if (lastHost?.state !== "ready" || lastHost.hostId !== hostId)
     return (
       <Text accessibilityRole="alert" style={{ padding: 20, color: p.muted }}>
-        {host.error ?? gt`Reconnect to this bot’s environment to continue.`}
+        {host.error ?? offline}
       </Text>
     );
   return (
@@ -1352,9 +1359,14 @@ function SelectedBot({
       </View>
       {tool !== "Chat" && (
         <ScrollView
-          keyboardShouldPersistTaps="handled"
+          keyboardShouldPersistTaps="always"
           contentContainerStyle={{ gap: 16, padding: 20 }}
         >
+          {!online && (
+            <Text accessibilityLiveRegion="polite" style={{ color: p.muted }}>
+              {offline}
+            </Text>
+          )}
           {tool === "Files" && (
             <BotFiles environmentId={environmentId} hostId={hostId} agentId={agentId} />
           )}
@@ -1364,22 +1376,8 @@ function SelectedBot({
           {tool === "Computer" && (
             <ComputerEnvironment environmentId={environmentId} hostId={hostId} />
           )}
-          {tool === "Vault" && <BotVault environmentId={environmentId} hostId={hostId} />}
           {tool === "Data" && <DataEnvironment environmentId={environmentId} hostId={hostId} />}
-          {tool === "Attention" && <BotAttention environmentId={environmentId} agentId={agentId} />}
-          {tool === "Channels" && (
-            <>
-              <BotChannels environmentId={environmentId} hostId={hostId} />
-              <BotChannelExtras environmentId={environmentId} hostId={hostId} />
-            </>
-          )}
-          {tool === "Workflows" && (
-            <>
-              <BotEvents environmentId={environmentId} hostId={hostId} />
-              <BotRoutineFlows environmentId={environmentId} hostId={hostId} />
-              <BotWorkflows environmentId={environmentId} hostId={hostId} />
-            </>
-          )}
+          {tool === "Workflows" && <BotWorkflows environmentId={environmentId} hostId={hostId} />}
         </ScrollView>
       )}
     </View>

@@ -187,9 +187,12 @@ const make = Effect.fn("BotAttention.make")(function* (sql: SqlClient.Base) {
                     sound: "default",
                     "thread-id": `bot:${proof.notification.target.agentId}`,
                   },
-                  ...proof.notification.target,
-                  deepLink,
-                  eventId: proof.notification.eventId,
+                  // Expo iOS exposes only userInfo.body as notification.content.data for remote pushes.
+                  body: {
+                    ...proof.notification.target,
+                    deepLink,
+                    eventId: proof.notification.eventId,
+                  },
                 },
               },
             });

@@ -8,6 +8,7 @@ import {
   permissionView,
   instructionView,
   promptAnswerRequest,
+  chatPreview,
 } from "./presentation.ts";
 
 it("reads a released conversation while keeping its messages independent of owner ID spelling", () => {
@@ -131,4 +132,11 @@ it("reads released browser owner spelling without hiding tabs or control state",
       ?.ownerAgentId,
   ).toBeNull();
   expect(browserDisplay({ tabs: [{ ...tab, ownerBotId: 42 }], activeTabId: tab.id })).toBeNull();
+});
+
+it("previews a Markdown reply as one plain line without eating literal characters", () => {
+  expect(chatPreview("## Done\n\nI added `clamp` to **sum**.\n\n- [docs](https://a.b/c)")).toBe(
+    "Done I added clamp to sum. docs",
+  );
+  expect(chatPreview("2 * 3 * 4 and snake_case_name")).toBe("2 * 3 * 4 and snake_case_name");
 });

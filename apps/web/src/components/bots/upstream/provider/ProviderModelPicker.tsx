@@ -1,7 +1,7 @@
 /* oxlint-disable shadcn/no-unknown-classes -- Exact scoped OpenBot source selectors. */
 import { Popover } from "@base-ui/react/popover";
 import { Tabs } from "@base-ui/react/tabs";
-import { SourceSwitch } from "./SourceSwitch";
+import { SourceSwitch } from "../settings/SourceSwitch";
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { CheckIcon, ChevronDownIcon, PlusIcon, SlidersHorizontalIcon, ZapIcon } from "lucide-react";
 import { renderClosingPositioner } from "~/components/ui/closing-positioner";
@@ -55,7 +55,7 @@ export interface OpenbotProviderModelPickerProps {
   value: string;
   modelOptions: ClientAgentModelOption[];
   agentStatus: AgentStatus;
-  variant?: "pill" | "field";
+  variant?: "pill" | "field" | "row";
   ariaLabel?: string;
   label?: string;
   icon?: ReactNode;

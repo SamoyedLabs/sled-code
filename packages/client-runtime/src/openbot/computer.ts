@@ -15,24 +15,40 @@ export function computerSetup(value: unknown) {
 export const computerChecks = [
   ["screenRecording", "Screen recording"],
   ["accessibility", "Accessibility"],
-  ["service", "Streaming service"],
-  ["displays", "Displays"],
-  ["guiSession", "Desktop session"],
+  ["service", "Screen sharing"],
+  ["displays", "Screens"],
+  ["guiSession", "Signed in to the desktop"],
 ] as const;
+export function computerCheckLabel(check: OpenbotComputerSetup["service"]) {
+  switch (check) {
+    case "allowed":
+      return mSource(msg("OK"));
+    case "blocked":
+      return mSource(msg("Not allowed"));
+    case "checking":
+      return mSource(msg("Checking…"));
+    case "not-checked":
+      return mSource(msg("Not checked"));
+    case "unavailable":
+      return mSource(msg("Not available"));
+    case "failed":
+      return mSource(msg("Check failed"));
+  }
+}
 export function computerReadiness(
   capabilities: OpenbotComputerCapabilities | null,
   setup: OpenbotComputerSetup | null,
 ) {
-  if (!capabilities) return mSource(msg("Check host capabilities first."));
-  if (!capabilities.ready)
-    return mSource(msg("Remote desktop runtime is unavailable on this host."));
-  if (!setup) return mSource(msg("Check host setup before connecting."));
+  if (!capabilities) return mSource(msg("Check this computer first."));
+  if (!capabilities.ready) return mSource(msg("Screen control is not available on this computer."));
+  if (!setup) return mSource(msg("Check the setup before you connect."));
   if (setup.restartRequired)
-    return mSource(msg("Restart the host application after granting OS permissions."));
+    return mSource(msg("Restart the app on this computer so the new permissions take effect."));
   const blocked = computerChecks.filter(([key]) => setup[key] !== "allowed");
-  if (blocked.length) return blocked.map(([key, label]) => `${label}: ${setup[key]}`).join(". ");
-  if (!capabilities.displays.length) return mSource(msg("No displays are available on this host."));
+  if (blocked.length)
+    return blocked.map(([key, label]) => `${label}: ${computerCheckLabel(setup[key])}`).join(". ");
+  if (!capabilities.displays.length) return mSource(msg("This computer has no screen to show."));
   if (capabilities.activeSessions >= capabilities.maxSessions)
-    return mSource(msg("The host has reached its remote desktop session limit."));
-  return mSource(msg("Host checks passed. Start the computer viewer to connect."));
+    return mSource(msg("Too many people are viewing this computer. Try again later."));
+  return mSource(msg("Ready to view."));
 }

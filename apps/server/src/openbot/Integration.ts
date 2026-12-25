@@ -47,6 +47,13 @@ import * as RuntimeInstallation from "./RuntimeInstallation.ts";
 import * as HostRecovery from "./HostRecovery.ts";
 
 const sameContext = Schema.toEquivalence(OpenbotContextState);
+const isSignedOutHostAccount = Schema.is(
+  Schema.Struct({
+    state: Schema.Struct({
+      status: Schema.Literals(["signed_out", "code_sent", "company_sign_in", "error"]),
+    }),
+  }),
+);
 const decodeWorkflowWebhookRoute = Schema.decodeUnknownEffect(
   Schema.Struct({
     routeId: Schema.NullOr(Schema.String.check(Schema.isMinLength(1), Schema.isMaxLength(512))),
@@ -586,7 +593,7 @@ const make = Effect.fn("OpenbotIntegration.make")(function* (
   );
   const listAgents = withSession(
     (session) => session.listAgents,
-    "Unable to read the Openbot agent roster.",
+    "Your bots couldn’t be loaded. Try again.",
     undefined,
     true,
   );
@@ -600,7 +607,7 @@ const make = Effect.fn("OpenbotIntegration.make")(function* (
         const ready = current.status === "ready" ? current.ready : null;
         if (expectedHost && expectedHost !== ready?.serverId)
           return yield* new IntegrationError({
-            message: "Unable to read the expected Openbot host.",
+            message: "This belongs to a different computer. Reopen your bots.",
             cause: new Error("host-mismatch"),
           });
         if (!ready || connection?.key !== `${ready.serverId}:${ready.fingerprint}:${ready.apiUrl}`)
@@ -650,16 +657,19 @@ const make = Effect.fn("OpenbotIntegration.make")(function* (
             input.operation === "library.files.preview"
               ? libraryPicture(session, input)
               : session.apiRead(input),
-          "Unable to read Openbot data.",
+          "This couldn’t be loaded from the bot’s computer. Try again.",
           expectedHostId,
         );
   const apiReadToHost = (hostId: string, input: OpenbotReadRequest) => apiRead(input, hostId);
   const apiWrite = (input: OpenbotWriteRequest) =>
-    withSession((session) => session.apiWrite(input), "Unable to update Openbot work.");
+    withSession(
+      (session) => session.apiWrite(input),
+      "That change couldn’t be saved on the bot’s computer. Try again.",
+    );
   const apiWriteToHost = (hostId: string, input: OpenbotWriteRequest) =>
     withSession(
       (session) => session.apiWrite(input),
-      "Unable to update the expected Openbot host.",
+      "That change couldn’t be saved on the bot’s computer. Try again.",
       hostId,
     );
   const isBrowserNavigation = (input: OpenbotAdminRequest) =>
@@ -667,17 +677,36 @@ const make = Effect.fn("OpenbotIntegration.make")(function* (
     input.operation === "browser.load" ||
     input.operation === "browser.navigate" ||
     input.operation === "browser.reload";
-  const browserNavigation = Effect.fn("OpenbotIntegration.browserNavigation")(function* (
+  // Signed out, the engine leaves a messaging sign-in unanswered instead of rejecting it.
+  const requireHostAccount = Effect.fn("OpenbotIntegration.requireHostAccount")(function* (
+    session: TeamClient.Session,
+  ) {
+    const account = yield* session
+      .apiRead({ operation: "settings.host-account.status", parameters: {} })
+      .pipe(Effect.orElseSucceed(() => null));
+    if (isSignedOutHostAccount(account))
+      return yield* new IntegrationError({
+        message:
+          "Sign in to OpenBot first. Slack, Discord and Telegram connect through that account.",
+        cause: new Error("host-account-required"),
+      });
+  });
+  const adminOutsideGate = Effect.fn("OpenbotIntegration.adminOutsideGate")(function* (
     input: OpenbotAdminRequest,
+    message: string,
     expectedHostId?: string,
   ) {
-    const message = "Unable to navigate the expected bot browser.";
     const captured = yield* withSession(
       (session) => Effect.succeed({ session, key: connection?.key }),
       message,
       expectedHostId,
     );
-    // Loading may wait on the page; Stop and loading events must still acquire the session gate.
+    if (
+      input.operation === "connector.messaging.connect" ||
+      input.operation === "connector.messaging.reconnect"
+    )
+      yield* requireHostAccount(captured.session);
+    // Another site can take long to answer; other bot requests must still acquire the session gate.
     const result = yield* captured.session
       .apiAdmin(input)
       .pipe(Effect.mapError((cause) => new IntegrationError({ message, cause })));
@@ -691,13 +720,18 @@ const make = Effect.fn("OpenbotIntegration.make")(function* (
             `${current.ready.serverId}:${current.ready.fingerprint}:${current.ready.apiUrl}`
         )
           return yield* new IntegrationError({
-            message: "The bot browser connection changed while navigating.",
+            message: "The connection to the bot’s computer changed. Try again.",
             cause: new Error("session-replaced"),
           });
         return result;
       }),
     );
   });
+  const BROWSER_FAILED = "The bot’s browser couldn’t open that page. Try again.";
+  const signInFailed = (input: OpenbotAdminRequest) =>
+    input.operation === "connector.github.connect"
+      ? "GitHub didn’t answer. Try again."
+      : "That didn’t connect. Check the internet connection on the bot’s computer, then try again.";
   const admin = Effect.fn("Integration.admin")(function* (
     session: TeamClient.Session,
     hostId: string,
@@ -753,19 +787,23 @@ const make = Effect.fn("OpenbotIntegration.make")(function* (
   });
   const apiAdminToHost = (hostId: string, input: OpenbotAdminRequest) =>
     isBrowserNavigation(input)
-      ? browserNavigation(input, hostId)
-      : withSession(
-          (session, identity) => admin(session, identity.hostId, input),
-          "Unable to configure the expected Openbot host.",
-          hostId,
-        );
+      ? adminOutsideGate(input, BROWSER_FAILED, hostId)
+      : TeamClient.isOutsideSignIn(input)
+        ? adminOutsideGate(input, signInFailed(input), hostId)
+        : withSession(
+            (session, identity) => admin(session, identity.hostId, input),
+            "That setting couldn’t be changed on the bot’s computer. Try again.",
+            hostId,
+          );
   const apiAdmin = (input: OpenbotAdminRequest) =>
     isBrowserNavigation(input)
-      ? browserNavigation(input)
-      : withSession(
-          (session, identity) => admin(session, identity.hostId, input),
-          "Unable to configure Openbot.",
-        );
+      ? adminOutsideGate(input, BROWSER_FAILED)
+      : TeamClient.isOutsideSignIn(input)
+        ? adminOutsideGate(input, signInFailed(input))
+        : withSession(
+            (session, identity) => admin(session, identity.hostId, input),
+            "That setting couldn’t be changed on the bot’s computer. Try again.",
+          );
   const switchRuntime = Effect.fn("OpenbotIntegration.switchRuntime")(
     function* (runtime: OpenbotInstalledRuntime) {
       if (!installation || !ownerSecret || environment.T3CODE_OPENBOT_EXECUTABLE?.trim())

@@ -753,7 +753,7 @@ export function settingsAdvanced(
       );
     sections.push({
       id: "notifications",
-      title: mSource(msg("Notifications for the connected host member")),
+      title: mSource(msg("Your notifications")),
       controls,
     });
   }

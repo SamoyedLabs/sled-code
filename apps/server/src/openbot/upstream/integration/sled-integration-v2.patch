@@ -5,13 +5,14 @@
 +export default defineConfig({ test: { environment: "node", include: ["src/main/adoption-fixtures.test.ts"], maxWorkers: 1 } });
 --- a/packages/contracts/package.json
 +++ b/packages/contracts/package.json
-@@ -499,7 +499,11 @@
+@@ -499,7 +499,12 @@
      "./team-protocol/v10-webrtc-adapter": "./src/team-protocol/v10-webrtc-adapter.ts",
      "./watch-protocol": "./src/watch-protocol.ts",
      "./signal-protocol/watch-relay": "./src/signal-protocol/watch-relay.ts",
 -    "./team-protocol/watch-relay-v1": "./src/team-protocol/watch-relay-v1.ts"
 +    "./team-protocol/watch-relay-v1": "./src/team-protocol/watch-relay-v1.ts",
 +    "./team-protocol/sled-channel-coding-v1": "./src/team-protocol/sled-channel-coding-v1.ts",
++    "./team-protocol/host-account-v1": "./src/team-protocol/host-account-v1.ts",
 +    "./team-protocol/agent-review-v1": "./src/team-protocol/agent-review-v1.ts",
 +    "./team-protocol/agent-adoption-v1": "./src/team-protocol/agent-adoption-v1.ts",
 +    "./team-protocol/durable-agent-import-v1": "./src/team-protocol/durable-agent-import-v1.ts"
@@ -152,25 +153,27 @@
 +]);
 --- a/packages/contracts/src/team-protocol/current.ts
 +++ b/packages/contracts/src/team-protocol/current.ts
-@@ -1,4 +1,8 @@
+@@ -1,4 +1,9 @@
  import { FEEDBACK_CHECK_CAPABILITY } from "../feedback";
 +import { SLED_IMPORT_CAPABILITY } from "./durable-agent-import-v1";
 +import { SLED_CHANNEL_CODING_CAPABILITY } from "./sled-channel-coding-v1";
 +import { AGENT_ADOPTION_CAPABILITY } from "./agent-adoption-v1";
 +import { AGENT_REVIEW_CAPABILITY } from "./agent-review-v1";
++import { HOST_ACCOUNT_CAPABILITY } from "./host-account-v1";
  import { BROWSER_SECRET_CAPABILITY } from "../ipc-browser-secret";
  import {
    CHANNEL_DELETE_CAPABILITY,
-@@ -449,6 +453,8 @@
+@@ -449,6 +454,9 @@ export {
    AGENT_PLAN_STEPS_CAPABILITY,
    AGENT_PUBLISH_CAPABILITY,
    AGENT_QUEUE_TASK_CAPABILITY,
 +  AGENT_REVIEW_CAPABILITY,
++  HOST_ACCOUNT_CAPABILITY,
 +  AGENT_ADOPTION_CAPABILITY,
    AGENT_SESSION_SETTINGS_CAPABILITY,
    AGENT_SPEED_CAPABILITY,
    AGENT_TASK_LIMIT_CAPABILITY,
-@@ -760,6 +766,14 @@
+@@ -760,6 +768,15 @@ const TEAM_CAPABILITY_REGISTRY = [
    [TEAM_MP4_ATTACHMENTS_CAPABILITY, V7],
    ["channel-chats-v1", ALL_BOOTSTRAP],
    [CHANNEL_DELETE_CAPABILITY, ALL_BOOTSTRAP],
@@ -181,6 +184,7 @@
 +  ["sled-privileged-responses-v1", V9],
 +  [SLED_CHANNEL_CODING_CAPABILITY, V9],
 +  [AGENT_REVIEW_CAPABILITY, V9],
++  [HOST_ACCOUNT_CAPABILITY, V9],
 +  [AGENT_ADOPTION_CAPABILITY, V9],
    [MCP_SERVERS_CAPABILITY, ALL_BOOTSTRAP],
    [STORAGE_CAPABILITY, ALL_BOOTSTRAP],
@@ -211,9 +215,116 @@
 +  [SLED_IMPORT_ROUTES.apply, { request: pinned(AGENT_IMPORT_ROUTES.apply).request, response: adminRoute(empty, receipt).response }],
 +  [SLED_IMPORT_ROUTES.discard, adminRoute(fields({ token: identifier }), nullable(receipt))],
 +]);
+--- /dev/null
++++ b/packages/contracts/src/team-protocol/host-account-v1.ts
+@@ -0,0 +1,104 @@
++// Closed host-account-v1 bridge: host owners/admins manage the account of this exact host.
++// Account credentials, PKCE verifiers and development codes never cross this boundary.
++import {
++  type AdminDecoder,
++  adminRoute,
++  count,
++  empty,
++  fields,
++  identifier,
++  nullable,
++  type OptionalRouteCodec,
++  oneOf,
++  string,
++} from "./admin-wire";
++import { isDynamicRecord, isString } from "../runtime-values";
++export const HOST_ACCOUNT_CAPABILITY = "host-account-v1";
++export const HOST_ACCOUNT_ROUTES = {
++  status: "/v1/admin/account/status",
++  emailStart: "/v1/admin/account/email/start",
++  emailVerify: "/v1/admin/account/email/verify",
++  retry: "/v1/admin/account/retry",
++  logout: "/v1/admin/account/logout",
++  companyOpen: "/v1/admin/account/company/open",
++  companyComplete: "/v1/admin/account/company/complete",
++  cancel: "/v1/admin/account/cancel",
++} as const;
++const issue = fields(
++  { code: string(128), message: string(4096) },
++  { retryAfterSeconds: count, reference: string(256) },
++);
++const user = fields({
++  id: identifier,
++  email: string(320),
++  name: nullable(string(256)),
++  avatarUrl: nullable(string(2048)),
++});
++const states: Record<string, AdminDecoder> = {
++  loading: fields({ status: oneOf("loading") }),
++  signed_out: fields({ status: oneOf("signed_out") }),
++  signing_in: fields({ status: oneOf("signing_in") }),
++  code_sent: fields(
++    {
++      status: oneOf("code_sent"),
++      challengeId: identifier,
++      email: string(320),
++      expiresAt: count,
++      resendAvailableAt: count,
++    },
++    { issue },
++  ),
++  company_sign_in: fields({ status: oneOf("company_sign_in"), email: string(320) }, { issue }),
++  signed_in: fields({ status: oneOf("signed_in"), user }),
++  error: fields({ status: oneOf("error"), issue }),
++};
++const state: AdminDecoder = (value) => {
++  const decode =
++    isDynamicRecord(value) && isString(value.status) ? new Map(Object.entries(states)).get(value.status) : undefined;
++  if (!decode) throw new Error("Invalid account state.");
++  return decode(value);
++};
++const port: AdminDecoder = (value) => {
++  const n = count(value);
++  if (typeof n !== "number" || n < 1 || n > 65535) throw new Error("Invalid callback port.");
++  return n;
++};
++const authorizeUrl: AdminDecoder = (value) => {
++  const raw = string(8192)(value);
++  if (typeof raw !== "string") throw new Error("Invalid authorization URL.");
++  const url = new URL(raw);
++  if (url.protocol !== "https:" || url.username || url.password) throw new Error("Invalid authorization URL.");
++  return raw;
++};
++const callback = fields({
++  port,
++  path: oneOf("/company-sign-in"),
++  state: string(256),
++});
++const flow = fields({
++  id: identifier,
++  expiresAt: count,
++  authorizeUrl: nullable(authorizeUrl),
++  callback: nullable(callback),
++});
++const view = fields({ state, flow: nullable(flow) });
++export const HOST_ACCOUNT_CODECS: ReadonlyMap<string, OptionalRouteCodec> = new Map([
++  [HOST_ACCOUNT_ROUTES.status, adminRoute(empty, view)],
++  [HOST_ACCOUNT_ROUTES.emailStart, adminRoute(fields({ email: string(320) }), view)],
++  [
++    HOST_ACCOUNT_ROUTES.emailVerify,
++    adminRoute(
++      fields({
++        flowId: identifier,
++        challengeId: identifier,
++        code: string(32),
++      }),
++      view,
++    ),
++  ],
++  [HOST_ACCOUNT_ROUTES.retry, adminRoute(empty, view)],
++  [HOST_ACCOUNT_ROUTES.logout, adminRoute(empty, view)],
++  [HOST_ACCOUNT_ROUTES.companyOpen, adminRoute(fields({ flowId: identifier }), view)],
++  [HOST_ACCOUNT_ROUTES.companyComplete, adminRoute(fields({ flowId: identifier, callbackQuery: string(16384) }), view)],
++  [HOST_ACCOUNT_ROUTES.cancel, adminRoute(fields({ flowId: identifier }), view)],
++]);
 --- a/packages/contracts/src/team-protocol/optional-routes.ts
 +++ b/packages/contracts/src/team-protocol/optional-routes.ts
-@@ -1,3 +1,11 @@
+@@ -1,3 +1,12 @@
 +import {PRIVILEGED_RESPONSE_CODECS} from "./privileged-response-codecs";
 +import {SLED_QUEUE_ATTACHMENTS_CODECS} from "./sled-queue-attachments-v1";
 +import { SLED_FILES_UPLOAD_CODECS } from "./sled-files-upload-v1";
@@ -222,14 +333,16 @@
 +import { SLED_CHANNEL_CODING_CODECS } from "./sled-channel-coding-v1";
 +import { AGENT_ADOPTION_CODECS } from "./agent-adoption-v1";
 +import { AGENT_REVIEW_CODECS } from "./agent-review-v1";
++import { HOST_ACCOUNT_CODECS } from "./host-account-v1";
  import { ACP_REGISTRY_CODECS } from "./acp-registry-v1";
  import type { OptionalRouteCodec } from "./admin-wire";
  import { AGENT_ACCESS_CODECS } from "./agent-access-v1";
-@@ -308,6 +316,14 @@
+@@ -308,6 +317,15 @@ const CODECS: ReadonlyMap<string, OptionalRouteCodec> = new Map([
    ...AGENT_IMPORT_V2_CODECS,
    ...INSTANCE_TRANSFER_CODECS,
    ...AGENT_PUBLISH_CODECS,
 +  ...AGENT_REVIEW_CODECS,
++  ...HOST_ACCOUNT_CODECS,
 +  ...AGENT_ADOPTION_CODECS,
 +  ...SLED_CHANNEL_CODING_CODECS,
 +  ...SLED_IMPORT_CODECS,
@@ -4979,23 +5092,83 @@
        const mine = yield* this.auth
 --- a/src/main/application-services.ts
 +++ b/src/main/application-services.ts
-@@ -1,3 +1,7 @@
-+import {PrivilegedCommitClient} from "./team-api/privileged-commit-client";
-+import {createPrivilegedHosts} from "./team-api/privileged-host-bootstrap";
+@@ -110,6 +110,7 @@ import { AgentThreadStore } from "../backend/agent-threads/agent-thread-store";
+ import { type BrowserAgentChat, BrowserHost } from "../backend/browser-host";
+ import { BrowserProfileStore } from "../backend/browser-profiles/browser-profile-store";
+ import { BrowserProxyStore } from "../backend/browser-profiles/browser-proxy-store";
 +import { ChannelCodingRuntime } from "../backend/channel-coding-runtime";
+ import { agentLaunchPath } from "../backend/cli";
+ import { createConversationSearch } from "../backend/conversation-search";
+ import { type CrmHandle, createCrm } from "../backend/crm/crm";
+@@ -175,6 +176,7 @@ import { centralAuthApiUrl, createCentralAuthManager, safeStorageCipher } from "
+ import { type AcpRegistry, createAcpRegistry } from "./acp-registry";
+ import { AGENT_ACCESS_FILE, AgentAccessStore, otherMembersAgentIds } from "./agent-access-store";
+ import { type AgentAdminSettingsService, createAgentAdminSettings } from "./agent-admin-settings";
 +import { AgentAdoptionService } from "./agent-adoption-service";
- import { execFile } from "node:child_process";
- import { randomBytes } from "node:crypto";
- import { EventEmitter } from "node:events";
-@@ -186,6 +190,7 @@
- import { type AgentFolders, createAgentFolders } from "./agent-folders";
- import { type AgentHostSettingsService, createAgentHostSettings } from "./agent-host-settings";
- import { compactScreenshot, fitImageForAgent } from "./agent-image-fit";
+ import { checkDatabaseIntegrityOffMainThread, spawnAgentDatabaseHost } from "./agent-database-host-process";
+ import {
+   type AgentDefaultsPreferenceStore,
+@@ -314,6 +316,7 @@ import {
+   startDevelopmentRemoteRole,
+ } from "./development-remote-bootstrap";
+ import { DOWNLOAD_URL } from "./download-url";
 +import { DurableAgentImport } from "./durable-agent-import";
- import { AgentImportService } from "./agent-import-service";
- import { AgentInitializationGate } from "./agent-initialization";
- import { type AgentInstructionsFiles, createAgentInstructionsFiles } from "./agent-instructions-files";
-@@ -3721,6 +3726,7 @@
+ import { performDynamicIslandCriticalAction } from "./dynamic-island-actions";
+ import { DynamicIslandFailed, DynamicIslandWindowController, toDynamicIslandFailed } from "./dynamic-island-window";
+ import type { EmailError, EmailService } from "./email/email-operations";
+@@ -337,6 +340,8 @@ import { googleSignIn } from "./google-token-broker";
+ import { hermesRoot } from "./hermes-import-reader";
+ import { HermesImportService } from "./hermes-import-service";
+ import { HermesInstaller } from "./hermes-installer";
++import { HostAccountRegistration } from "./host-account-registration";
++import { HostAccountService } from "./host-account-service";
+ import {
+   HostAgentLimitPreferenceStore,
+   type HostAgentLimitSetting,
+@@ -579,6 +584,8 @@ import { workBlockingStuckSetupRestart } from "./stuck-setup-restart";
+ import { AGENT_CERTIFICATES_FILE, agentCertificateEnvironment } from "./system-certificates";
+ import { createSystemCliTracker } from "./system-cli-tracker";
+ import { mcpSignInSharedWithOthers } from "./team-api/mcp-member-access";
++import { PrivilegedCommitClient } from "./team-api/privileged-commit-client";
++import { createPrivilegedHosts } from "./team-api/privileged-host-bootstrap";
+ import type { TeamApiGeminiLiveVoice } from "./team-api/route-gemini-live-voice";
+ import { LEGACY_TEAM_STORE_FILE, TEAM_STORE_FILE, TeamStore } from "./team-store";
+ import { TeamWebRtcBridge } from "./team-webrtc-bridge";
+@@ -1560,6 +1567,8 @@ export async function createApplicationServices({
+     confirmSessionAtStart: hostedServer !== null && hostedServer !== undefined,
+   });
+   teardown.push(TEARDOWN_ORDER.centralAuth, "the account runtime", () => Effect.runPromise(centralAuth.dispose()));
++  const hostAccount = new HostAccountService(centralAuth, () => language);
++  teardown.push(TEARDOWN_ORDER.centralAuth - 1, "host account sign-in", () => hostAccount.dispose());
+   centralAuth.on("changed", forwardCentralAuth);
+   const humanCheck = new HumanCheckWindow({ parent: () => windows.getMainWindow(), locale: () => language.locale });
+   const centralAuthInitialization = Effect.runSync(Effect.cached(centralAuth.initialize().pipe(toRemoteWorkflowError)));
+@@ -3575,12 +3584,14 @@ export async function createApplicationServices({
+     (line) => process.stdout.write(line),
+     (path) => centralAuth.resolveApiUrl(path),
+   );
++  // Sled runs this host without an OpenBot app that could answer for its account.
++  const parentAccount = localServerChild && !localServerChild.sledEnvironmentId ? localServerMarketplace : null;
+   const { messaging, signalIngress } = await createMessagingServices({
+     workspaceData,
+     teardown,
+     secretCipher,
+     centralAuth,
+-    accountSession: localServerChild ? localServerMarketplace : centralAuth,
++    accountSession: parentAccount ?? centralAuth,
+     service,
+     sidebarLayout,
+     readHostId: () => ingressHostId(),
+@@ -3698,7 +3709,7 @@ export async function createApplicationServices({
+     if (event.type === "agents-changed") storageUsage.invalidate();
+   });
+   approvalAutomation.subscribe(() => service.notifyAgentsChanged());
+-  const marketplaceAuth = localServerChild ? localServerMarketplace : centralAuth;
++  const marketplaceAuth = parentAccount ?? centralAuth;
+   const skills = new SkillMarketplaceService(
+     marketplaceAuth,
+     () => service.listAgents(),
+@@ -3721,6 +3732,7 @@ export async function createApplicationServices({
      },
      marketplaceAuth,
    );
@@ -5003,21 +5176,23 @@
    const teamStore = new TeamStore(join(workspaceData, TEAM_STORE_FILE), join(workspaceData, LEGACY_TEAM_STORE_FILE));
    await runCauseEffect(teamStore.initialize());
    nearHost.serverId = () => teamStore.getIdentity()?.serverId ?? null;
-@@ -4368,6 +4374,13 @@
+@@ -4368,6 +4380,15 @@ export async function createApplicationServices({
    let liveActivityOverSocket: (push: LiveActivityRelayPush) => Effect.Effect<HostLiveActivityResult | null> = () =>
      Effect.succeed(null);
    const geminiLive = geminiLiveHost(service, geminiLiveKeys);
-+  const sharedPrivilegedCommitClient=localServerChild?.privilegedBridge && localServerChild.sledEnvironmentId ? PrivilegedCommitClient.inherited() : undefined;
-+  if(sharedPrivilegedCommitClient){
++  const sharedPrivilegedCommitClient =
++    localServerChild?.privilegedBridge && localServerChild.sledEnvironmentId
++      ? PrivilegedCommitClient.inherited()
++      : undefined;
++  if (sharedPrivilegedCommitClient) {
 +    sharedPrivilegedCommitClient.setOwnership(store.database.privilegedOwnership);
 +    teamStore.setPrivilegedCommitClient(sharedPrivilegedCommitClient);
 +    agentAccess.setPrivilegedCommitClient(sharedPrivilegedCommitClient);
-+
 +  }
    const host = new HostService({
      defaultServerDeleted,
      watchRelay,
-@@ -4392,6 +4405,7 @@
+@@ -4392,6 +4413,7 @@ export async function createApplicationServices({
      browser,
      chat: teamChatStore,
      channels: service.channels,
@@ -5025,27 +5200,186 @@
      mcpServers: service,
      mcpServerOwners,
      mcpAccess,
-@@ -4455,6 +4469,12 @@
+@@ -4455,6 +4477,38 @@ export async function createApplicationServices({
        },
      },
      hostedSites,
-+    ...(sharedPrivilegedCommitClient && localServerChild?.sledEnvironmentId ? {
-+      ...createPrivilegedHosts({secret:localServerChild.ownerSecret,environmentId:localServerChild.sledEnvironmentId,agents:service,client:sharedPrivilegedCommitClient,ownership:store.database.privilegedOwnership,getHostId:()=>teamStore.getIdentity()?.serverId}),
-+    }:{}),
++    ...(sharedPrivilegedCommitClient && localServerChild?.sledEnvironmentId
++      ? {
++          ...createPrivilegedHosts({
++            secret: localServerChild.ownerSecret,
++            environmentId: localServerChild.sledEnvironmentId,
++            agents: service,
++            client: sharedPrivilegedCommitClient,
++            ownership: store.database.privilegedOwnership,
++            getHostId: () => teamStore.getIdentity()?.serverId,
++          }),
++        }
++      : {}),
 +    // Managed Sled hosts require a signed per-app-session principal for durable imports.
-+    ...(localServerChild?.sledEnvironmentId ? { sledFiles: { secret: localServerChild.ownerSecret, environmentId: localServerChild.sledEnvironmentId, mailbox, validate: (identity: Parameters<AgentService["validateOriginalUpload"]>[0]) => service.validateOriginalUpload(identity) } } : {}),
-+    ...(localServerChild ? {sledImport: {service: new DurableAgentImport(agentImport, join(app.getPath("userData"), "sled-agent-import")), secret: localServerChild.ownerSecret}} : {}),
++    ...(localServerChild?.sledEnvironmentId
++      ? {
++          sledFiles: {
++            secret: localServerChild.ownerSecret,
++            environmentId: localServerChild.sledEnvironmentId,
++            mailbox,
++            validate: (identity: Parameters<AgentService["validateOriginalUpload"]>[0]) =>
++              service.validateOriginalUpload(identity),
++          },
++        }
++      : {}),
++    ...(localServerChild
++      ? {
++          sledImport: {
++            service: new DurableAgentImport(agentImport, join(app.getPath("userData"), "sled-agent-import")),
++            secret: localServerChild.ownerSecret,
++          },
++        }
++      : {}),
      agentImport,
      hermesImport: {
        read: () => hermesImport.stage(hermesRoot()),
-@@ -4497,6 +4517,7 @@
+@@ -4497,6 +4551,8 @@ export async function createApplicationServices({
        sharedTables: service,
        marketplaceAgents,
        agentTemplates,
 +      adoption,
++      account: hostAccount,
        providers: {
          service,
          credentials: providerCredentials,
+@@ -5352,6 +5408,42 @@ export async function createApplicationServices({
+         warn: (message, cause) => logger.warn(message, toLogValue(cause)),
+       }),
+     );
++    if (localServerChild.sledEnvironmentId) {
++      const registration = new HostAccountRegistration({
++        account: centralAuth,
++        register: (automatic) =>
++          Effect.suspend(() => {
++            const identity = teamStore.getIdentity();
++            const ownerMembershipId = teamStore.getOwnerMemberId();
++            if (!identity || !ownerMembershipId)
++              return Effect.fail(
++                new RemoteWorkflowError({ cause: new Error(sourceText("error.app.remoteIdentityUnavailable")) }),
++              );
++            return centralAuth
++              .registerRemoteHost({
++                hostId: identity.serverId,
++                name: identity.serverName,
++                ownerMembershipId,
++                devicePublicKey: identity.publicKey,
++                automatic,
++              })
++              .pipe(toRemoteWorkflowError);
++          }),
++        retryAfterMs: (cause) =>
++          isFinalClientError(cause) ? null : (authApiRateLimit(cause)?.retryAfterSeconds ?? 0) * 1_000,
++        changed: () => {
++          signalIngress.reconnect();
++          eventsRuntime.setAccountPrincipal(webhookPrincipal());
++          eventsRuntime.syncRoutes({ all: true });
++        },
++        warn: (message, cause) => logger.warn(message, toLogValue(cause)),
++      });
++      centralAuth.on("changed", () => registration.follow());
++      teardown.push(TEARDOWN_ORDER.centralAuth - 1, "host account registration", () =>
++        Effect.runPromise(registration.dispose()),
++      );
++      registration.follow();
++    }
+     reportLocalServerWorkingAgents({
+       read: () => service.workingAgents(),
+       subscribe: (listener) => service.on("event", listener),
+--- a/src/main/central-auth-manager.ts
++++ b/src/main/central-auth-manager.ts
+@@ -174,6 +174,7 @@ function storedSessionFailure(stage: StoredSessionStage, error: unknown) {
+ }
+ 
+ interface EmailCodeRequest {
++  companyBrowser?: CompanySignInBrowser | undefined;
+   email: string;
+   idempotencyKey: string;
+   pending: Deferred.Deferred<CentralAuthState, CentralAuthOperationError> | null;
+@@ -2142,15 +2143,14 @@ export class CentralAuthManager extends EventEmitter<CentralAuthEvents> {
+   });
+ 
+   readonly requestEmailCode = Effect.fn("CentralAuth.requestEmailCode")(
+-    function* (this: CentralAuthManager, email: string) {
++    function* (this: CentralAuthManager, email: string, companyBrowser?: CompanySignInBrowser) {
+       const normalizedEmail = email.trim().toLowerCase();
+       const existingRequest = this.#emailCodeRequest;
+-      if (existingRequest?.email === normalizedEmail && existingRequest.pending)
+-        return yield* Deferred.await(existingRequest.pending);
+-      const request: EmailCodeRequest =
+-        existingRequest?.email === normalizedEmail
+-          ? existingRequest
+-          : { email: normalizedEmail, idempotencyKey: randomUUID(), pending: null };
++      const reusable = existingRequest?.email === normalizedEmail && existingRequest.companyBrowser === companyBrowser;
++      if (reusable && existingRequest.pending) return yield* Deferred.await(existingRequest.pending);
++      const request: EmailCodeRequest = reusable
++        ? existingRequest
++        : { email: normalizedEmail, idempotencyKey: randomUUID(), pending: null, companyBrowser };
+       this.#emailCodeRequest = request;
+       const pending = Deferred.makeUnsafe<CentralAuthState, CentralAuthOperationError>();
+       request.pending = pending;
+@@ -2204,7 +2204,7 @@ export class CentralAuthManager extends EventEmitter<CentralAuthEvents> {
+           Effect.sync(() => {
+             if (error instanceof AuthApiError && error.code === "company_sign_in_required") {
+               if (this.#emailCodeRequest === request) this.#emailCodeRequest = null;
+-              return this.#startCompanySignIn(request.email);
++              return this.#startCompanySignIn(request.email, request.companyBrowser);
+             }
+             if (isDefinitiveEmailCodeRequestFailure(error) && this.#emailCodeRequest === request) {
+               this.#emailCodeRequest = null;
+@@ -2291,9 +2291,11 @@ export class CentralAuthManager extends EventEmitter<CentralAuthEvents> {
+     return issue?.humanCheckUrl ?? null;
+   }
+ 
+-  openCompanySignIn(): Effect.Effect<CentralAuthState> {
++  openCompanySignIn(companyBrowser?: CompanySignInBrowser): Effect.Effect<CentralAuthState> {
+     return Effect.sync(() =>
+-      this.#state.status === "company_sign_in" ? this.#startCompanySignIn(this.#state.email) : this.getState(),
++      this.#state.status === "company_sign_in"
++        ? this.#startCompanySignIn(this.#state.email, companyBrowser)
++        : this.getState(),
+     );
+   }
+ 
+@@ -2315,9 +2317,9 @@ export class CentralAuthManager extends EventEmitter<CentralAuthEvents> {
+     this.#companySignInTestCancel = null;
+   }
+ 
+-  #startCompanySignIn(email: string): CentralAuthState {
++  #startCompanySignIn(email: string, companyBrowser?: CompanySignInBrowser): CentralAuthState {
+     this.#endCompanySignIn();
+-    const browser = this.#options.companySignInBrowser;
++    const browser = companyBrowser ?? this.#options.companySignInBrowser;
+     if (!browser) {
+       return this.#setState({
+         status: "company_sign_in",
+--- a/src/main/company-sign-in-browser.ts
++++ b/src/main/company-sign-in-browser.ts
+@@ -8,6 +8,8 @@ const COMPANY_SIGN_IN_WAIT_MS = 10 * 60_000;
+ 
+ export interface CompanySignInBrowser {
+   open: (url: string) => Promise<void>;
++  /** A private host relay captures only the listener this source flow owns. */
++  listening?: (returnTo: string, clientState: string) => void;
+   language: () => Pick<LanguageService, "locale" | "translate">;
+ }
+ 
+@@ -55,7 +57,9 @@ export const awaitCompanySignIn = Effect.fn("CompanySignIn.awaitBrowser")(functi
+     }),
+     (listener) => Effect.promise(() => listener.close()),
+   );
+-  const pageUrl = yield* start(`http://127.0.0.1:${server.port}${COMPANY_SIGN_IN_PATH}`, clientState);
++  const returnTo = `http://127.0.0.1:${server.port}${COMPANY_SIGN_IN_PATH}`;
++  browser.listening?.(returnTo, clientState);
++  const pageUrl = yield* start(returnTo, clientState);
+   if (yield* Deferred.isDone(cancel)) return yield* new CompanySignInBrowserError({ code: "cancelled" });
+   yield* Effect.tryPromise({
+     try: () => browser.open(pageUrl),
 --- /dev/null
 +++ b/src/main/durable-agent-import.ts
 @@ -0,0 +1,143 @@
@@ -5190,6 +5524,304 @@
 +      await rm(this.path(owner, ".zip"), { force: true });
 +      return receipt;
 +    });
++  }
++}
+--- /dev/null
++++ b/src/main/host-account-registration.ts
+@@ -0,0 +1,65 @@
++import type { CentralAuthState } from "@openbot/contracts/ipc";
++import { Effect, Fiber } from "effect";
++import type { RemoteWorkflowError } from "./remote-service-effects";
++
++const FIRST_RETRY_MS = 5_000;
++const LAST_RETRY_MS = 5 * 60_000;
++
++interface HostAccountRegistrationOptions {
++  account: { getState(): CentralAuthState };
++  register(automatic: boolean): Effect.Effect<unknown, RemoteWorkflowError>;
++  /** `null` when another try cannot help. */
++  retryAfterMs(cause: unknown): number | null;
++  /** The host has a new credential, or lost the one it had. */
++  changed(): void;
++  warn(message: string, cause: unknown): void;
++}
++
++/**
++ * A host that another app runs has no OpenBot app beside it to register it. Slack, Discord and Telegram
++ * need the credential of a registered host, so the host registers itself with the account it is signed in to.
++ */
++export class HostAccountRegistration {
++  readonly #options: HostAccountRegistrationOptions;
++  #accountId: string | null | undefined;
++  #run: Fiber.Fiber<void> | null = null;
++
++  constructor(options: HostAccountRegistrationOptions) {
++    this.#options = options;
++  }
++
++  dispose(): Effect.Effect<void> {
++    const run = this.#run;
++    this.#run = null;
++    return run ? Fiber.interrupt(run) : Effect.void;
++  }
++
++  follow(): void {
++    const state = this.#options.account.getState();
++    if (state.status !== "signed_in" && state.status !== "signed_out") return;
++    // The session of an earlier run must not bring back a host that was removed from the account.
++    const automatic = this.#accountId === undefined;
++    const accountId = state.status === "signed_in" ? state.user.id : null;
++    if (accountId === this.#accountId) return;
++    this.#accountId = accountId;
++    if (this.#run) Effect.runFork(Fiber.interrupt(this.#run));
++    this.#run = null;
++    if (accountId === null) this.#options.changed();
++    else this.#run = Effect.runFork(this.#register(automatic));
++  }
++
++  #register(automatic: boolean, attempt = 0): Effect.Effect<void> {
++    return this.#options.register(automatic).pipe(
++      Effect.andThen(Effect.sync(() => this.#options.changed())),
++      Effect.catch(({ cause }) => {
++        const retryAfterMs = this.#options.retryAfterMs(cause);
++        if (attempt === 0 || retryAfterMs === null)
++          this.#options.warn("This host was not registered with its OpenBot account.", cause);
++        if (retryAfterMs === null) return Effect.void;
++        return Effect.sleep(Math.max(retryAfterMs, Math.min(FIRST_RETRY_MS * 2 ** attempt, LAST_RETRY_MS))).pipe(
++          Effect.andThen(this.#register(automatic, attempt + 1)),
++        );
++      }),
++    );
++  }
++}
+--- /dev/null
++++ b/src/main/host-account-service.ts
+@@ -0,0 +1,227 @@
++import { randomUUID } from "node:crypto";
++import { normalizeEmailAddress, normalizeOneTimeCode } from "@openbot/contracts/validation";
++import { registerSecretValue } from "@openbot/logging";
++import { runCauseEffect } from "../backend/effect-boundary";
++import type { CentralAuthManager } from "./central-auth-manager";
++import type { CompanySignInBrowser } from "./company-sign-in-browser";
++import { HttpError } from "./team-api/http-error";
++
++type Account = Pick<
++  CentralAuthManager,
++  "getState" | "requestEmailCode" | "verifyEmailCode" | "retry" | "logout" | "openCompanySignIn" | "cancelCompanySignIn"
++>;
++interface Flow {
++  id: string;
++  memberId: string;
++  email: string;
++  expiresAt: number;
++  authorizeUrl: string | null;
++  callback: { port: number; path: string; state: string } | null;
++  completed: boolean;
++  browser: CompanySignInBrowser;
++  timer: ReturnType<typeof setTimeout>;
++}
++const TTL = 10 * 60_000;
++export class HostAccountService {
++  #flow: Flow | null = null;
++  #busy = false;
++  constructor(
++    private readonly account: Account,
++    private readonly language: CompanySignInBrowser["language"],
++    private readonly fetcher: typeof fetch = fetch,
++    private readonly now: () => number = Date.now,
++  ) {}
++  status(memberId: string) {
++    const state = this.account.getState();
++    const flow = this.#flow;
++    const mine = flow && flow.memberId === memberId && flow.expiresAt > this.now();
++    // A different administrator can see that a sign-in is pending, but cannot claim its challenge.
++    const visible =
++      !mine && (state.status === "code_sent" || state.status === "company_sign_in")
++        ? { status: "signing_in" as const }
++        : state;
++    return {
++      state: visible,
++      flow:
++        mine && state.status !== "signed_in"
++          ? {
++              id: flow.id,
++              expiresAt: flow.expiresAt,
++              authorizeUrl: flow.authorizeUrl,
++              callback: flow.callback,
++            }
++          : null,
++    };
++  }
++  async start(memberId: string, email: string) {
++    return this.#change(async () => {
++      const normalized = normalizeEmailAddress(email);
++      if (!normalized) throw new HttpError(400, "Enter a valid email address.");
++      if (this.account.getState().status === "signed_in")
++        throw new HttpError(409, "Sign out before changing this host’s OpenBot account.");
++      if (this.#flow && this.#flow.expiresAt > this.now() && this.#flow.memberId !== memberId)
++        throw new HttpError(409, "Another administrator is signing this host in.");
++      let flow = this.#flow;
++      if (!flow || flow.expiresAt <= this.now() || flow.email !== normalized || flow.memberId !== memberId) {
++        await this.#clear();
++        flow = this.#create(memberId, normalized);
++      }
++      await runCauseEffect(this.account.requestEmailCode(normalized, flow.browser));
++      return this.status(memberId);
++    });
++  }
++  async verify(memberId: string, id: string, challengeId: string, code: string) {
++    return this.#change(async () => {
++      this.#require(memberId, id);
++      const state = this.account.getState();
++      const normalized = normalizeOneTimeCode(code);
++      if (!normalized || state.status !== "code_sent" || state.challengeId !== challengeId)
++        throw new HttpError(400, "Use the current sign-in code for this host.");
++      registerSecretValue(normalized);
++      registerSecretValue(code);
++      await runCauseEffect(this.account.verifyEmailCode(challengeId, normalized));
++      return this.status(memberId);
++    });
++  }
++  async open(memberId: string, id: string) {
++    return this.#change(async () => {
++      const flow = this.#require(memberId, id);
++      flow.authorizeUrl = null;
++      flow.callback = null;
++      flow.completed = false;
++      await runCauseEffect(this.account.openCompanySignIn(flow.browser));
++      return this.status(memberId);
++    });
++  }
++  async complete(memberId: string, id: string, callbackQuery: string) {
++    return this.#change(async () => {
++      const flow = this.#require(memberId, id);
++      const callback = flow.callback;
++      if (flow.completed || !callback) throw new HttpError(409, "This sign-in callback is no longer available.");
++      const query = new URLSearchParams(callbackQuery.replace(/^\?/, ""));
++      const allowed = new Set(["state", "code", "error", "error_description"]);
++      if (
++        [...query.keys()].some((key) => !allowed.has(key) || query.getAll(key).length !== 1) ||
++        query.get("state") !== callback.state ||
++        Boolean(query.get("code")) === Boolean(query.get("error"))
++      )
++        throw new HttpError(400, "The callback does not match this sign-in.");
++      const code = query.get("code");
++      if (code) registerSecretValue(code);
++      flow.completed = true;
++      const url = new URL(`http://127.0.0.1:${callback.port}${callback.path}`);
++      url.search = query.toString();
++      const response = await this.fetcher(url, {
++        method: "GET",
++        redirect: "manual",
++        signal: AbortSignal.timeout(10_000),
++      });
++      if (!response.ok && !query.has("error"))
++        throw new HttpError(
++          409,
++          "The host could not confirm the sign-in callback. Check the account status before retrying.",
++        );
++      await response.body?.cancel();
++      return this.status(memberId);
++    });
++  }
++  async cancel(memberId: string, id: string) {
++    return this.#change(async () => {
++      this.#require(memberId, id);
++      await this.#clear();
++      if (this.account.getState().status !== "signed_in") await runCauseEffect(this.account.logout());
++      return this.status(memberId);
++    });
++  }
++  async retry(memberId: string) {
++    return this.#change(async () => {
++      if (this.#flow && this.#flow.memberId !== memberId && this.#flow.expiresAt > this.now())
++        throw new HttpError(409, "Another administrator is signing this host in.");
++      await runCauseEffect(this.account.retry());
++      return this.status(memberId);
++    });
++  }
++  async logout(memberId: string) {
++    return this.#change(async () => {
++      await this.#clear();
++      await runCauseEffect(this.account.logout());
++      return this.status(memberId);
++    });
++  }
++  async dispose() {
++    await this.#clear();
++  }
++  async #change<T>(action: () => Promise<T>): Promise<T> {
++    if (this.#busy) throw new HttpError(409, "An account operation is already in progress.");
++    this.#busy = true;
++    try {
++      return await action();
++    } finally {
++      this.#busy = false;
++    }
++  }
++  #require(memberId: string, id: string) {
++    const flow = this.#flow;
++    if (!flow || flow.id !== id || flow.memberId !== memberId || flow.expiresAt <= this.now())
++      throw new HttpError(404, "This sign-in is no longer available.");
++    return flow;
++  }
++  async #clear() {
++    const flow = this.#flow;
++    this.#flow = null;
++    if (flow) clearTimeout(flow.timer);
++    await runCauseEffect(this.account.cancelCompanySignIn());
++  }
++  #create(memberId: string, email: string): Flow {
++    const id = randomUUID();
++    const live = (): Flow => {
++      const flow = this.#flow;
++      if (flow?.id !== id || flow.expiresAt <= this.now()) throw new Error("The sign-in ended.");
++      return flow;
++    };
++    const browser: CompanySignInBrowser = {
++      language: this.language,
++      listening: (returnTo, state) => {
++        const flow = live();
++        const url = new URL(returnTo);
++        const port = Number(url.port);
++        if (
++          url.protocol !== "http:" ||
++          url.hostname !== "127.0.0.1" ||
++          url.pathname !== "/company-sign-in" ||
++          url.search ||
++          url.hash ||
++          !Number.isInteger(port) ||
++          port < 1 ||
++          port > 65535
++        )
++          throw new Error("Invalid private sign-in callback.");
++        flow.callback = { port, path: url.pathname, state };
++      },
++      open: async (page) => {
++        const flow = live();
++        const url = new URL(page);
++        if (url.protocol !== "https:" || url.username || url.password || page.length > 8192)
++          throw new Error("The account service returned an unsupported sign-in address.");
++        flow.authorizeUrl = url.href;
++      },
++    };
++    const timer = setTimeout(() => {
++      if (this.#flow?.id === id) void this.#clear().catch(() => {});
++    }, TTL);
++    timer.unref?.();
++    const flow: Flow = {
++      id,
++      memberId,
++      email,
++      expiresAt: this.now() + TTL,
++      authorizeUrl: null,
++      callback: null,
++      completed: false,
++      browser,
++      timer,
++    };
++    this.#flow = flow;
++    return flow;
 +  }
 +}
 --- a/src/main/host-service.ts
@@ -5367,7 +5999,7 @@
 +}
 --- a/src/main/team-api-server.ts
 +++ b/src/main/team-api-server.ts
-@@ -1,3 +1,14 @@
+@@ -1,3 +1,16 @@
 +import {routeBoundPrivilegedResponses} from "./team-api/privileged-response-host";
 +import {requireAdmin,requireAgentLevel} from "./team-api/request-helpers";
 +import {routeSledQueueAttachments} from "./team-api/route-sled-queue-attachments";
@@ -5379,10 +6011,12 @@
 +import { routeAgentAdoption } from "./team-api/route-agent-adoption";
 +import { AGENT_REVIEW_CAPABILITY } from "@openbot/contracts/team-protocol/agent-review-v1";
 +import { routeAgentReview } from "./team-api/route-agent-review";
++import { HOST_ACCOUNT_CAPABILITY } from "@openbot/contracts/team-protocol/host-account-v1";
++import { routeHostAccount } from "./team-api/route-host-account";
  import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
  import { createRequire } from "node:module";
  import { dirname, join } from "node:path";
-@@ -592,6 +603,8 @@
+@@ -592,6 +605,8 @@ import {
  import { agentColorsOf, routeAgentColors, visibleAgentColors } from "./team-api/route-agent-colors";
  import { routeAgentFolders } from "./team-api/route-agent-folders";
  import { routeAgentHidden, visibleSnapshot } from "./team-api/route-agent-hidden";
@@ -5391,7 +6025,7 @@
  import { routeAgentImport } from "./team-api/route-agent-import";
  import { routeAgentInstall } from "./team-api/route-agent-install";
  import { routeAgentInstructions } from "./team-api/route-agent-instructions";
-@@ -1752,6 +1765,7 @@
+@@ -1752,6 +1767,7 @@ export class TeamApiServer {
        if ((await this.#routeDirect(context)) === "handled") return;
        if ((await this.#routeBrowser(context)) === "handled") return;
        if ((await this.#routeFiles(context)) === "handled") return;
@@ -5399,16 +6033,17 @@
        if ((await routeChannels(context, this.#options.channels, this.#options.agents, hidden)) === "handled") return;
        if ((await routeOpenBotMcp(context, this.#options.openbotMcp)) === "handled") return;
        const { mcpServers } = this.#options;
-@@ -1969,6 +1983,8 @@
+@@ -1969,6 +1985,9 @@ export class TeamApiServer {
        if ((await routeSharedTables(context, this.#options.admin)) === "handled") return;
        if ((await routeAgentInstall(context, this.#options.admin, hidden, newAgentHidden)) === "handled") return;
        if ((await routeAgentPublish(context, this.#options.admin, hidden)) === "handled") return;
++      if ((await routeHostAccount(context, this.#options.admin)) === "handled") return;
 +      if ((await routeAgentReview(context, this.#options.admin, hidden)) === "handled") return;
 +      if ((await routeAgentAdoption(context, this.#options.admin, newAgentHidden, hidden)) === "handled") return;
        if ((await routeAcpRegistry(context, this.#options.admin)) === "handled") return;
        if ((await routeCustomAgents(context, this.#options.admin)) === "handled") return;
        if ((await routeProviders(context, this.#options.admin, this.#options.providerAccounts)) === "handled") return;
-@@ -2125,6 +2141,26 @@
+@@ -2125,6 +2144,26 @@ export class TeamApiServer {
        if ((await routeCrm(context, this.#options.crm)) === "handled") return;
        if ((await routeEmail(context, this.#options.email)) === "handled") return;
        if ((await this.#routeEvents(context)) === "handled") return;
@@ -5435,11 +6070,12 @@
        if ((await routeAgentImport(context, this.#options.agentImport, newAgentHidden)) === "handled") return;
        if ((await routeHermesImport(context, this.#options.hermesImport, newAgentHidden)) === "handled") return;
        if ((await routeInstanceTransfer(context, this.#options.instanceTransfer, newAgentHidden)) === "handled") return;
-@@ -3972,6 +4008,14 @@
+@@ -3972,6 +4011,15 @@ export class TeamApiServer {
            return this.#options.channels !== undefined;
          if (capability === "remote-desktop-setup")
            return this.#options.remoteScreen?.checkSetup !== undefined && this.#options.remoteScreen?.test !== undefined;
 +          if (capability === SLED_CHANNEL_CODING_CAPABILITY) return this.#options.channelCoding !== undefined;
++          if (capability === HOST_ACCOUNT_CAPABILITY) return this.#options.admin?.account !== undefined;
 +          if (capability === AGENT_ADOPTION_CAPABILITY) return this.#options.admin?.adoption !== undefined;
 +          if (capability === AGENT_REVIEW_CAPABILITY) return this.#options.admin?.agentTemplates?.get !== undefined && this.#options.admin?.agentTemplates?.publicationStatus !== undefined && this.#options.admin?.marketplaceAgents?.getListing !== undefined;
 +          if (capability === "sled-queue-attachments-v1") return this.#options.sledQueueAttachments?.enabled === true;
@@ -5479,23 +6115,25 @@
  }
 --- a/src/main/team-api/dependencies.ts
 +++ b/src/main/team-api/dependencies.ts
-@@ -1,3 +1,7 @@
+@@ -1,3 +1,8 @@
 +import type {PrivilegedResponseHost} from "./privileged-response-host";
 +import type {QueueAttachmentHost} from "./queue-attachments-host";
 +import type { ChannelCodingRuntime } from "../../backend/channel-coding-runtime";
 +import type { AgentAdoptionService } from "../agent-adoption-service";
++import type { HostAccountService } from "../host-account-service";
  import type {
    AgentEvent,
    AgentModelId,
-@@ -542,6 +546,7 @@
+@@ -542,6 +547,8 @@ interface TeamApiLocalServerList {
  }
  
  export interface TeamApiAdmin {
++  account?: Pick<HostAccountService, "status" | "start" | "verify" | "open" | "complete" | "cancel" | "retry" | "logout">;
 +  adoption?: Pick<AgentAdoptionService, "install" | "status" | "list">;
    acpRegistry?: {
      [Method in "search" | "listInstalled" | "status" | "install" | "cancel" | "uninstall"]: OmitThisParameter<
        AcpRegistry[Method]
-@@ -571,8 +576,8 @@
+@@ -571,8 +578,8 @@ export interface TeamApiAdmin {
      | "localLibrary"
    >;
    sharedTables?: Pick<AgentService, "listTables" | "deleteTable">;
@@ -5506,7 +6144,7 @@
    providers?: TeamApiProviders;
    identity?: TeamApiHostIdentity;
    update?: Pick<
-@@ -805,6 +810,7 @@
+@@ -805,6 +812,7 @@ export interface TeamApiOptions {
    events?: HostEventsApi | undefined;
    channels?: ChannelService | undefined;
    openbotMcp?: TeamApiOpenBotMcp | undefined;
@@ -5514,7 +6152,7 @@
    mcpServers?: TeamApiMcpServers | undefined;
    mcpServerOwners?: TeamApiMcpServerOwners | undefined;
    mcpAccess?: TeamApiMcpAccess | undefined;
-@@ -837,6 +843,10 @@
+@@ -837,6 +845,10 @@ export interface TeamApiOptions {
    hostedSites?: TeamApiHostedSites;
    agentImport?: TeamApiAgentImport;
    hermesImport?: TeamApiHermesImport;
@@ -6489,6 +7127,76 @@
 +  if (operation === "discard") return respond(await answer(() => service.discard(owner, stringField(body, "token")), 409));
 +  if (newAgentHidden()) throw new HttpError(400, "New agent provider is local-only");
 +  return respond(await answer(() => service.apply(owner, body, { id: member.id, name: member.name ?? "Team member" }), 409));
++}
+--- /dev/null
++++ b/src/main/team-api/route-host-account.ts
+@@ -0,0 +1,67 @@
++import { isDynamicRecord } from "@openbot/contracts/runtime-values";
++import {
++  HOST_ACCOUNT_CAPABILITY,
++  HOST_ACCOUNT_CODECS,
++  HOST_ACCOUNT_ROUTES,
++} from "@openbot/contracts/team-protocol/host-account-v1";
++import type { TeamApiAdmin } from "./dependencies";
++import { HttpError } from "./http-error";
++import type { RouteOutcome, TeamApiRequestContext } from "./request-context";
++import { readJson, requireAdmin } from "./request-helpers";
++export async function routeHostAccount(
++  context: TeamApiRequestContext,
++  admin: TeamApiAdmin | undefined,
++): Promise<RouteOutcome> {
++  const { method, url, member, request, json, capabilities } = context;
++  const codec = HOST_ACCOUNT_CODECS.get(url.pathname);
++  if (method !== "POST" || !codec) return "unmatched";
++  requireAdmin(member);
++  const account = admin?.account;
++  if (!account || !capabilities.has(HOST_ACCOUNT_CAPABILITY))
++    throw new HttpError(400, "This host does not expose account settings.");
++  let body: unknown;
++  try {
++    body = codec.request(await readJson(request));
++  } catch {
++    throw new HttpError(400, "Invalid account request.");
++  }
++  if (!isDynamicRecord(body)) throw new HttpError(400, "Invalid account request.");
++  const id = typeof body.flowId === "string" ? body.flowId : "";
++  let result: unknown;
++  try {
++    switch (url.pathname) {
++      case HOST_ACCOUNT_ROUTES.status:
++        result = account.status(member.id);
++        break;
++      case HOST_ACCOUNT_ROUTES.emailStart:
++        result = await account.start(member.id, String(body.email));
++        break;
++      case HOST_ACCOUNT_ROUTES.emailVerify:
++        result = await account.verify(member.id, id, String(body.challengeId), String(body.code));
++        break;
++      case HOST_ACCOUNT_ROUTES.retry:
++        result = await account.retry(member.id);
++        break;
++      case HOST_ACCOUNT_ROUTES.logout:
++        result = await account.logout(member.id);
++        break;
++      case HOST_ACCOUNT_ROUTES.companyOpen:
++        result = await account.open(member.id, id);
++        break;
++      case HOST_ACCOUNT_ROUTES.companyComplete:
++        result = await account.complete(member.id, id, String(body.callbackQuery));
++        break;
++      case HOST_ACCOUNT_ROUTES.cancel:
++        result = await account.cancel(member.id, id);
++        break;
++      default:
++        return "unmatched";
++    }
++    const projected = codec.response(200, result);
++    if (projected === null || typeof projected !== "object") throw new Error("Invalid account reply.");
++    return json(200, projected);
++  } catch (error) {
++    if (error instanceof HttpError) throw error;
++    throw new HttpError(409, "The host account request could not complete. Check its status before retrying.");
++  }
 +}
 --- /dev/null
 +++ b/src/main/team-api/route-sled-bound-import.ts

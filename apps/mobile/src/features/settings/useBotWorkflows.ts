@@ -9,12 +9,13 @@ import {
   workflowRuns,
   workflowRun,
   workflowVersionGraph,
+  workflowAddNode,
   workflowDraft,
   workflowSaveRequest,
   workflowSaveOutcome,
   type WorkflowDraft,
 } from "@t3tools/client-runtime/openbot/presentation";
-import { squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
+import { atomCommandFailureMessage } from "@t3tools/client-runtime/state/runtime";
 import { openbot } from "../../state/openbot";
 import { useEnvironmentQuery } from "../../state/query";
 import { useAtomCommand } from "../../state/use-atom-command";
@@ -120,6 +121,13 @@ export function useBotWorkflows(environmentId: EnvironmentId, hostId: string, ne
     runQuery.refresh();
     versionQuery.refresh();
   };
+  // Only steps that a start step leads to ever run, so a new workflow begins with one.
+  const draftOf = (detail: NonNullable<ReturnType<typeof workflowDetail>>) => {
+    const next = workflowDraft(detail);
+    return next.graph.nodes.length > 0
+      ? next
+      : { ...next, graph: workflowAddNode(next.graph, "trigger", newId()) };
+  };
   const act = async (request: OpenbotWorkflowAdminRequest) => {
     if (lock.current) return;
     lock.current = true;
@@ -127,8 +135,8 @@ export function useBotWorkflows(environmentId: EnvironmentId, hostId: string, ne
     setError(null);
     setNotice(null);
     const result = await admin({ environmentId, input: { hostId, request } }).catch(() => null);
-    if (!result) setError(gt`The workflow request could not complete. Retry the same action.`);
-    else if (result._tag === "Failure") setError(String(squashAtomCommandFailure(result)));
+    if (!result) setError(gt`That didn’t go through. Try again.`);
+    else if (result._tag === "Failure") setError(atomCommandFailureMessage(result));
     else {
       if ("requestId" in request)
         receipts.current.delete(
@@ -146,20 +154,22 @@ export function useBotWorkflows(environmentId: EnvironmentId, hostId: string, ne
           setRunId(null);
           setVersionId(null);
           setBefore(undefined);
-          setDraft(workflowDraft(created));
-        } else setError(gt`The engine returned an unsupported workflow.`);
+          setDraft(draftOf(created));
+        } else setError(gt`The workflow was made but could not be opened.`);
       } else if (request.operation === "workflow.saveGraph" && draft) {
         const outcome = workflowSaveOutcome(draft, result.value);
         if (outcome?.state === "saved") {
           setDraft(null);
-          setNotice(gt`Workflow saved.`);
+          setNotice(gt`Saved.`);
         } else if (outcome?.state === "conflict") {
           setDraft(outcome.draft);
           setError(
-            gt`Another device changed this workflow. Your draft is retained; review the server version before saving.`,
+            gt`Someone else changed this workflow. Your changes are still here, but you can’t save them over the new version.`,
           );
         } else
-          setError(gt`The engine returned an unsupported save result. Reload before saving again.`);
+          setError(
+            gt`Couldn’t tell if that was saved. Close and open the workflow before you save again.`,
+          );
       } else if (request.operation === "workflow.delete") {
         setSelected(null);
         setDraft(null);
@@ -201,6 +211,7 @@ export function useBotWorkflows(environmentId: EnvironmentId, hostId: string, ne
   const selectedDetail = workflowDetail(detailQuery.data);
   const runs = workflowRuns(runsQuery.data);
   return {
+    scope: { environmentId, hostId },
     agents: workflowAgents(agentsQuery.data),
     selected,
     detail: selectedDetail,
@@ -226,12 +237,24 @@ export function useBotWorkflows(environmentId: EnvironmentId, hostId: string, ne
     canRun,
     draft,
     setDraft,
+    edit: () => {
+      if (selectedDetail) setDraft(draftOf(selectedDetail));
+    },
     act,
     start,
     refresh,
     loading: listQuery.isPending || detailQuery.isPending || runsQuery.isPending,
     select: (id: string) => {
       setSelected(id);
+      setVersionId(null);
+      setDraft(null);
+      setRunId(null);
+      setBefore(undefined);
+      setError(null);
+      setNotice(null);
+    },
+    close: () => {
+      setSelected(null);
       setVersionId(null);
       setDraft(null);
       setRunId(null);

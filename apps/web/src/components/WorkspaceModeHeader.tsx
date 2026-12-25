@@ -28,6 +28,8 @@ import { WorkspaceRailUsage } from "./bots/WorkspaceRailUsage";
 
 export const WorkspaceSidebarSizeContext = createContext<{
   width: number;
+  minWidth: number;
+  maxWidth: number;
   resize: (width: number) => void;
   reset: () => void;
 } | null>(null);
@@ -44,7 +46,7 @@ export function WorkspaceSidebarHeader() {
   const bots = useWorkspaceBotsMode();
   const visible = useSidebarVisibility();
   return (
-    <div className="workspace-sidebar-header" hidden={!bots && !visible}>
+    <div className="workspace-sidebar-header" data-bots={bots ? "" : undefined} hidden={!visible}>
       <SidebarChromeHeader isElectron={isElectron} />
       <WorkspaceModeTabs />
     </div>
@@ -148,7 +150,7 @@ export function WorkspaceModeRail() {
             render={
               <button
                 type="button"
-                aria-label="Home"
+                aria-label={gt`Home`}
                 aria-current={
                   !isAppModalPage(location.pathname) &&
                   (bots
@@ -164,7 +166,9 @@ export function WorkspaceModeRail() {
           >
             <HouseIcon className="size-5" strokeWidth={1.75} aria-hidden="true" />
           </TooltipTrigger>
-          <TooltipPopup side="right">Home</TooltipPopup>
+          <TooltipPopup side="right">
+            <T>Home</T>
+          </TooltipPopup>
         </Tooltip>
         {pullRequestsSupported && (
           <Tooltip>
@@ -218,10 +222,10 @@ export function WorkspaceModeRail() {
         )}
         {(
           [
-            ["flows", "Routines", WorkflowIcon],
-            ["workflows", "Workflows", WaypointsIcon],
-            ["tasks", "Tasks", ListChecksIcon],
-            ["schedule", "Schedule", CalendarClockIcon],
+            ["flows", gt`Routines`, WorkflowIcon],
+            ["workflows", gt`Workflows`, WaypointsIcon],
+            ["tasks", gt`Tasks`, ListChecksIcon],
+            ["schedule", gt`Schedule`, CalendarClockIcon],
           ] as const
         ).map(([page, label, Icon]) => (
           <Tooltip key={page}>

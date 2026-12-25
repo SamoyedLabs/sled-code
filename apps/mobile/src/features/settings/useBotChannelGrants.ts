@@ -13,7 +13,7 @@ import {
   workflowAgents,
   channelExtras,
 } from "@t3tools/client-runtime/openbot/presentation";
-import { squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
+import { atomCommandFailureMessage } from "@t3tools/client-runtime/state/runtime";
 import { openbot } from "../../state/openbot";
 import { useEnvironmentQuery } from "../../state/query";
 import { useAtomCommand } from "../../state/use-atom-command";
@@ -58,13 +58,17 @@ export function useBotChannelGrants(props: ChannelGrantsProps) {
       input: { hostId: props.hostId, request: { operation: "agent.list" } },
     }),
   );
-  const choices =
-    kind === "routine"
-      ? (channelExtras(routineQuery.data, "routines") ?? []).map((row) => ({
-          id: `routine:${row.id}`,
-          name: row.name,
-        }))
-      : workflowAgents(agentsQuery.data).map((row) => ({ id: `agent:${row.id}`, name: row.name }));
+  const options = {
+    routine: (channelExtras(routineQuery.data, "routines") ?? []).map((row) => ({
+      id: `routine:${row.id}`,
+      name: row.name,
+    })),
+    agent: workflowAgents(agentsQuery.data).map((row) => ({
+      id: `agent:${row.id}`,
+      name: row.name,
+    })),
+  };
+  const choices = options[kind].filter((choice) => choice.id !== `agent:${props.agentId}`);
   const canManage = useAtomValue(
     openbot.adminToHost.permissionAtom(props.environmentId, {
       hostId: props.hostId,
@@ -82,13 +86,13 @@ export function useBotChannelGrants(props: ChannelGrantsProps) {
         environmentId: props.environmentId,
         input: { hostId: props.hostId, request: { operation: "channel.grants", command } },
       });
-      if (result._tag === "Failure") setError(String(squashAtomCommandFailure(result)));
+      if (result._tag === "Failure") setError(atomCommandFailureMessage(result));
       else {
         setGrants(channelGrantList(result.value));
         if (command.action === "create") approval.current = null;
       }
     } catch {
-      setError(gt`The permission request could not complete. Refresh before approving again.`);
+      setError(gt`That didn’t go through. Try again.`);
     }
     setBusy(false);
     lock.current = false;
@@ -103,6 +107,8 @@ export function useBotChannelGrants(props: ChannelGrantsProps) {
     kind,
     setKind,
     choices,
+    nameOf: (of: "routine" | "agent", id: string) =>
+      options[of].find((choice) => choice.id === id || choice.id === `${of}:${id}`)?.name,
     requester,
     setRequester,
     hours,

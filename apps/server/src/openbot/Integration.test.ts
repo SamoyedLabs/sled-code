@@ -237,7 +237,7 @@ it.effect.each([false, true])(
       expect(closed).toBe(true);
       expect(result).toEqual(
         fail
-          ? "Unable to read the Openbot agent roster."
+          ? "Your bots couldn’t be loaded. Try again."
           : [{ id: "bot", name: "School", provider: "codex" }],
       );
     }),
@@ -575,8 +575,8 @@ it.effect.each(["replacement", "stop", "401"] as const)(
         expect(error._tag).toBe("OpenbotIntegrationError");
         expect(error.message).toBe(
           transition === "401"
-            ? "Unable to navigate the expected bot browser."
-            : "The bot browser connection changed while navigating.",
+            ? "The bot’s browser couldn’t open that page. Try again."
+            : "The connection to the bot’s computer changed. Try again.",
         );
         expect(navigations).toBe(1);
         expect(logins).toBe(transition === "replacement" ? 2 : 1);

@@ -1,3 +1,4 @@
+import { BotCodingPolicy } from "../settings/BotCodingPolicy";
 /* oxlint-disable react/no-unstable-nested-components -- Section content is an invoked render callback, never mounted as a component; the source pane preserves its own page identity. */
 import { useContext, useState } from "react";
 import { RegistryContext, useAtomValue } from "@effect/atom-react";
@@ -13,6 +14,7 @@ import {
 import { squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
 import {
   BookMarked,
+  CodeXml,
   FileText,
   Folder,
   HardDrive,
@@ -59,6 +61,7 @@ export interface SourceAgentSettingsProps {
   onManageProviders?: (() => void) | undefined;
   onOpenSharedTables?: (() => void) | undefined;
   onOpenRoutines?: (() => void) | undefined;
+  onOpenMarketplace?: (() => void) | undefined;
 }
 export function SourceAgentSettings(props: SourceAgentSettingsProps) {
   const connection = Option.getOrNull(usePreparedConnection(props.environmentId));
@@ -83,6 +86,7 @@ function Ready({
   onManageProviders,
   onOpenSharedTables,
   onOpenRoutines,
+  onOpenMarketplace,
   connection,
 }: SourceAgentSettingsProps & { connection: ReturnType<typeof readPreparedConnection> }) {
   const gt = useGT();
@@ -118,7 +122,7 @@ function Ready({
   const capabilities = settingsCapabilities(compatibility.data);
   const fresh = () => {
     if (!connection || readPreparedConnection(environmentId) !== connection)
-      throw new Error("Reconnect the original host session before changing this agent.");
+      throw new Error("Reconnect to this computer before changing the bot.");
   };
   const api: AgentSettingsApi = {
     agentId: agent.id,
@@ -137,7 +141,7 @@ function Ready({
           openbot.adminToHost.permissionAtom(environmentId, { hostId, request: parsed }),
         )
       )
-        throw new Error("You don’t have permission to change this agent.");
+        throw new Error("You don’t have permission to change this bot.");
       const result = await admin({ environmentId, input: { hostId, request: parsed } });
       if (result._tag === "Failure") throw squashAtomCommandFailure(result);
       fresh();
@@ -170,6 +174,7 @@ function Ready({
       return value;
     },
   };
+  const closePage = layout === "page" ? undefined : onClose;
   const sections: AgentSettingsSection[] = [
     {
       id: "instructions",
@@ -177,7 +182,7 @@ function Ready({
       icon: <FileText aria-hidden="true" />,
       group: "Knows",
       fullPage: true,
-      content: (onBack) => <AgentInstructionsPage api={api} onBack={onBack} onClose={onClose} />,
+      content: (onBack) => <AgentInstructionsPage api={api} onBack={onBack} onClose={closePage} />,
     },
     {
       id: "memory",
@@ -193,7 +198,7 @@ function Ready({
           agentId={agent.id}
           agentName={agent.name}
           onBack={onBack}
-          onClose={onClose}
+          onClose={closePage}
         />
       ),
     },
@@ -240,16 +245,23 @@ function Ready({
                   ? { conversation: { id: fileConversation, title: gt`Conversation files` } }
                   : {})}
                 onBack={() => (fileConversation ? setFileConversation(null) : onBack())}
-                onClose={onClose}
+                onClose={closePage}
                 onOpenConversation={setFileConversation}
                 onShowMessage={() => {
-                  throw new Error("Open the agent conversation to locate this message.");
+                  throw new Error("Open the bot conversation to locate this message.");
                 }}
               />
             ),
           },
         ]
       : []),
+    {
+      id: "coding",
+      label: gt`Coding work`,
+      icon: <CodeXml aria-hidden="true" />,
+      group: "Does" as const,
+      content: <BotCodingPolicy environmentId={environmentId} hostId={hostId} agentId={agent.id} />,
+    },
     ...(capabilities.includes("skills-admin-v1")
       ? [
           {
@@ -259,7 +271,12 @@ function Ready({
             group: "Does" as const,
             fullPage: true,
             content: (onBack: () => void) => (
-              <AgentSkillsPage api={api} onBack={onBack} onClose={onClose} />
+              <AgentSkillsPage
+                api={api}
+                onBack={onBack}
+                onClose={closePage}
+                onBrowse={onOpenMarketplace}
+              />
             ),
           },
         ]
@@ -269,6 +286,7 @@ function Ready({
       label: gt`Permissions`,
       icon: <ShieldCheck aria-hidden="true" />,
       group: "Rules",
+      inline: true,
       content: <AgentPermissionsPage api={api} />,
     },
     ...(capabilities.includes("agent-folders-v1")
@@ -284,9 +302,10 @@ function Ready({
       : []),
     {
       id: "advanced",
-      label: gt`Advanced`,
+      label: gt`Behavior`,
       icon: <SlidersHorizontal aria-hidden="true" />,
       group: "Rules",
+      inline: true,
       content: <AgentAdvancedPage api={api} />,
     },
     ...(capabilities.includes("agent-backup-models-v1")
@@ -296,13 +315,7 @@ function Ready({
             label: gt`Backup models`,
             icon: <ArrowLeftRight aria-hidden="true" />,
             group: "Brain" as const,
-            content: (
-              <AgentBackupModelsPage
-                api={api}
-                agentName={agent.name}
-                ownProvider={agent.provider}
-              />
-            ),
+            content: <AgentBackupModelsPage api={api} agentName={agent.name} />,
           },
         ]
       : []),
@@ -357,7 +370,7 @@ function Ready({
           environmentId={environmentId}
           hostId={hostId}
           agentId={agent.id}
-          variant="field"
+          variant="row"
           onManage={onManageProviders}
         />
       }

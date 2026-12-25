@@ -7,6 +7,7 @@ import {
   type OpenbotSettingsRequest,
 } from "@t3tools/contracts/openbot-settings";
 import { mSource, msg } from "gt-i18n";
+import { settingsAdvanced, type SettingControl, type SettingSection } from "./settingsAdvanced.ts";
 export type SettingsActions = {
   readonly can: (request: OpenbotSettingsRequest) => boolean;
   readonly execute: (request: OpenbotSettingsRequest) => Promise<unknown>;
@@ -67,7 +68,7 @@ export const SETTING_FORMS = [
     update: "settings.agent-host-settings.update",
     fields: [
       { key: "computerUse", label: mSource(msg("Computer use")), choices: bool },
-      { key: "allowAutomation", label: mSource(msg("Allow local automation")), choices: bool },
+      { key: "allowAutomation", label: mSource(msg("Local automation")), choices: bool },
       {
         key: "busyMessageMode",
         label: mSource(msg("Messages while busy")),
@@ -85,7 +86,7 @@ export const SETTING_FORMS = [
     agent: true,
     read: "settings.agent-fast-mode.settings",
     update: "settings.agent-fast-mode.update",
-    fields: [{ key: "fastMode", label: mSource(msg("Use provider fast tier")), choices: bool }],
+    fields: [{ key: "fastMode", label: mSource(msg("Faster replies")), choices: bool }],
   },
   {
     id: "agent-task-limit",
@@ -113,7 +114,7 @@ export const SETTING_FORMS = [
     fields: [
       {
         key: "allowNewChat",
-        label: mSource(msg("Allow the agent to begin a fresh chat")),
+        label: mSource(msg("Let this bot start new chats")),
         choices: bool,
       },
     ],
@@ -163,10 +164,10 @@ export const SETTING_FORMS = [
     fields: [
       {
         key: "ttl",
-        label: mSource(msg("Requested cache duration")),
+        label: mSource(msg("Keep prompts cached for")),
         choices: [
-          { label: mSource(msg("Provider default (5 minutes)")), value: "5m" },
-          { label: mSource(msg("One hour")), value: "1h" },
+          { label: mSource(msg("5 minutes")), value: "5m" },
+          { label: mSource(msg("1 hour")), value: "1h" },
         ],
       },
     ],
@@ -211,7 +212,35 @@ export function settingOptions(
     : [];
 }
 
-export { settingsAdvanced, type SettingControl, type SettingSection } from "./settingsAdvanced.ts";
+export { settingsAdvanced, type SettingControl, type SettingSection };
+
+const FIRST_READS = new Set([
+  "read",
+  "refresh",
+  "list",
+  "disk",
+  "models",
+  "catalog",
+  "options",
+  "local-list",
+]);
+/** The control that reads a section's saved values, run when the section opens. */
+export function settingSectionRead(section: SettingSection): SettingControl | undefined {
+  return section.controls.find(
+    (control) => control.request && settingIsRead(control.request) && FIRST_READS.has(control.id),
+  );
+}
+
+/** Splits a section's controls so that buttons in a row can share a line. */
+export function settingControlGroups(controls: readonly SettingControl[]) {
+  const groups: SettingControl[][] = [];
+  for (const control of controls) {
+    const previous = groups.at(-1);
+    if (control.kind === "button" && previous?.[0]?.kind === "button") previous.push(control);
+    else groups.push([control]);
+  }
+  return groups;
+}
 
 export function invalidateSettingGroup(
   values: Readonly<Record<string, Schema.Json>>,

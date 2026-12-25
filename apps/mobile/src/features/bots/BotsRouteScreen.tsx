@@ -1,45 +1,23 @@
+import { BotDetail } from "./BotDetail";
 import { useBotReducedMotion } from "./botFeedback";
 import { OpenBotTypography } from "./upstream/OpenBotTypography";
-import { BotVaultEntry } from "../settings/BotVault";
-import { BotServerStorage } from "../settings/BotServerStorage";
 import {
-  BotHostAgentDefaults,
-  BotBackgroundProcesses,
-  BotHostLearning,
-} from "../settings/BotHostAgentDefaults";
-import { BotHostTimezone } from "../settings/BotHostTimezone";
-import { BotInstanceTransfer } from "../settings/BotInstanceTransfer";
-import { BotImportEnvironment } from "../settings/BotImportEnvironment";
-import { BotRoutineNotification } from "./BotRoutineNotification";
-import { BotSettingsEnvironment } from "../settings/BotSettingsEnvironment";
+  BOT_SETTINGS_PAGES,
+  BotComputerSettings,
+  BotComputerSettingsPage,
+  type BotSettingsPage,
+} from "../settings/BotComputerSettings";
 import { DataEnvironment } from "../settings/DataEnvironment";
-import { BotEvents } from "./BotEvents";
-import { BotRoutineFlows } from "./BotRoutineFlows";
-import { BotConversationPanel } from "../settings/BotConversationPanel";
-import { botHostRecoveryDescription } from "@t3tools/client-runtime/openbot/presentation";
+import { BotRoutineTools } from "./BotRoutineTools";
+import { botHostNotice } from "@t3tools/client-runtime/openbot/presentation";
 import { BotProviderChoice } from "../settings/BotProviderChoice";
-import { BotRuntimeControls } from "../settings/BotRuntimeControls";
-import { OpenbotMaintenance } from "../settings/OpenbotMaintenance";
-import { BotFiles } from "../settings/BotFiles";
 import { ComputerEnvironment } from "../settings/ComputerEnvironment";
-import { BotBrowser } from "../settings/BotBrowser";
-import { BotCodingPolicy } from "../settings/BotCodingPolicy";
 import { BotWorkflows } from "../settings/BotWorkflows";
 import { BotChannels } from "../settings/BotChannels";
-import { BotChannelExtras } from "../settings/BotChannelExtras";
 import { BotProviderSetup } from "../settings/BotProviderSetup";
-import { BotProviderSettings } from "../settings/BotProviderSettings";
 import { BotAttention } from "../settings/BotAttention";
-import { SledToolsConnection } from "../settings/SledToolsConnection";
-import { BotConfiguration } from "../settings/BotConfiguration";
-import * as Dialog from "../../components/ui/Dialog";
 import { useAtomValue } from "@effect/atom-react";
-import {
-  StackActions,
-  useIsFocused,
-  useNavigation,
-  type StaticScreenProps,
-} from "@react-navigation/native";
+import { useIsFocused, useNavigation, type StaticScreenProps } from "@react-navigation/native";
 import { useLayoutEffect, useRef, useState } from "react";
 import { Keyboard, Platform, View, useWindowDimensions } from "react-native";
 import Animated, {
@@ -55,21 +33,16 @@ import { isCommittedRightSwipe } from "./bots-edge-gesture";
 import { useReturnToCode } from "./useReturnToCode";
 import { scheduleOnRN } from "react-native-worklets";
 import { BotNativeWorkspace, type BotSelection } from "./BotNativeWorkspace";
-import * as Crypto from "expo-crypto";
-import type { EnvironmentId, OpenbotAdminRequest, OpenbotWriteRequest } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts";
 import {
-  botViewRequest,
   providerModels,
   providerStatus,
   validProviderChoice,
   botCreateRequest,
   EMPTY_BOT_PROVIDER_CHOICE,
   type BotProviderChoice as ProviderChoice,
-  memoryViews,
-  routineViews,
-  taskViews,
 } from "@t3tools/client-runtime/openbot/presentation";
-import { squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
+import { atomCommandFailureMessage } from "@t3tools/client-runtime/state/runtime";
 import { AppText as Text, AppTextInput } from "../../components/ui/AppText";
 import { Button } from "../../components/ui/Button";
 import { ListRow } from "../../components/ui/ListRow";
@@ -85,42 +58,15 @@ import {
   useSettingsEnvironmentFilter,
   type SettingsTarget,
 } from "../settings/settings-environment-filter";
-import { m } from "../../i18n/messages";
-import { T, Var, msg, useGT } from "gt-react-native";
-
-const botServerSettings = {
-  general: {
-    label: m(msg("General")),
-    icon: "gearshape",
-    description: m(msg("Hosting and connections")),
-  },
-  ai: { label: "AI", icon: "robot", description: m(msg("Providers and Sled tools")) },
-  data: {
-    label: m(msg("Data")),
-    icon: "internaldrive",
-    description: m(msg("Import and transfer agents")),
-  },
-  maintenance: {
-    label: m(msg("Maintenance")),
-    icon: "hammer",
-    description: m(msg("Engine releases and updates")),
-  },
-} as const;
-
-type BotSettingsCategory = keyof typeof botServerSettings;
+import { T, useGT, useMessages } from "gt-react-native";
+import { useHeldValue } from "./useHeldValue";
 
 export function SettingsBotsRouteScreen({
   route,
-}: StaticScreenProps<
-  { environmentId: EnvironmentId; category?: BotSettingsCategory } | undefined
->) {
-  if (!route.params) return <BotsRouteScreen />;
+}: StaticScreenProps<{ environmentId: EnvironmentId; page?: BotSettingsPage } | undefined>) {
   return (
     <OpenBotTypography>
-      <BotsRouteScreen
-        environmentId={route.params.environmentId}
-        category={route.params.category}
-      />
+      <BotSettingsScreen environmentId={route.params?.environmentId} page={route.params?.page} />
     </OpenBotTypography>
   );
 }
@@ -279,7 +225,7 @@ export function BotWorkspaceRouteScreen({
     }
   | undefined
 >) {
-  if (Platform.OS !== "ios") return <BotsRouteScreen workspace />;
+  if (Platform.OS !== "ios") return <BotWorkspaceScreen />;
   const candidate = route.params?.quickAction;
   const quickAction = candidate === "search" ? candidate : undefined;
   return (
@@ -294,112 +240,130 @@ export function BotWorkspaceRouteScreen({
   );
 }
 
-function BotsRouteScreen({
-  workspace = false,
+function useBotTargets(environmentId?: EnvironmentId) {
+  const { selectedTargets, availableTargets } = useSettingsEnvironmentFilter();
+  const scoped = useHeldValue(
+    availableTargets.find((target) => target.environmentId === environmentId) ?? null,
+  );
+  const targets = environmentId ? (scoped ? [scoped] : []) : selectedTargets;
+  return { targets, connected: availableTargets.length > 0 };
+}
+
+function NoBotTargets({ connected, scoped }: { connected: boolean; scoped: boolean }) {
+  const gt = useGT();
+  return (
+    <Text className="text-foreground-muted">
+      {scoped
+        ? gt`Reconnect this computer to manage its bots.`
+        : connected
+          ? gt`No computers match this filter.`
+          : gt`Connect a computer to run bots on it.`}
+    </Text>
+  );
+}
+
+function BotSettingsScreen({
   environmentId,
-  category,
+  page,
 }: {
-  workspace?: boolean;
-  environmentId?: EnvironmentId | undefined;
-  category?: BotSettingsCategory | undefined;
+  environmentId: EnvironmentId | undefined;
+  page: BotSettingsPage | undefined;
 }) {
   const gt = useGT();
+  const messages = useMessages();
   const navigation = useNavigation();
   const environmentMenu = useSettingsEnvironmentMenu();
-  const { selectedTargets, availableTargets } = useSettingsEnvironmentFilter();
-  const targets =
-    environmentId === undefined
-      ? selectedTargets
-      : availableTargets.filter((target) => target.environmentId === environmentId);
-  const categoryLabel =
-    category && Object.hasOwn(botServerSettings, category)
-      ? botServerSettings[category].label
-      : undefined;
-  const scopedHome = environmentId !== undefined && categoryLabel === undefined;
+  const { targets, connected } = useBotTargets(environmentId);
   return (
     <SettingsScreen
-      title={categoryLabel ?? (environmentId ? gt`Server settings` : gt`Bots`)}
+      title={page ? messages(BOT_SETTINGS_PAGES[page]) : gt`Bots`}
       menus={environmentId ? undefined : [environmentMenu]}
     >
       <ScreenScrollView
-        keyboardShouldPersistTaps="handled"
+        keyboardShouldPersistTaps="always"
         contentInsetAdjustmentBehavior="automatic"
-        contentContainerClassName="gap-5 px-5 py-4"
+        contentContainerClassName="gap-6 px-5 py-4"
       >
-        {environmentId === undefined && (
-          <>
-            <Text className="text-foreground-muted">
-              <T>Persistent teammates for ongoing responsibilities, tasks, and coding work.</T>
-            </Text>
-            <Button
-              label={workspace ? gt`Bot hosting and providers` : gt`Open bot workspace`}
-              tone="secondary"
-              onPress={() => navigation.navigate(workspace ? "SettingsBots" : "Bots")}
+        {!environmentId && (
+          <SettingsSection
+            footer={gt`Bots are helpers that remember, follow routines and keep working on their own.`}
+          >
+            <SettingsRow
+              icon="bubble.left.and.bubble.right"
+              label={gt`Open bots`}
+              onPress={() => navigation.navigate("Bots")}
             />
-          </>
-        )}
-        {scopedHome && targets.length > 0 && (
-          <SettingsSection title={targets[0]?.label}>
-            {(Object.keys(botServerSettings) as BotSettingsCategory[]).map((key) => {
-              const item = botServerSettings[key];
-              return (
-                <SettingsRow
-                  key={key}
-                  icon={item.icon}
-                  label={item.label}
-                  value={item.description}
-                  valuePosition="below"
-                  onPress={() =>
-                    navigation.dispatch(
-                      StackActions.push("SettingsBots", { environmentId, category: key }),
-                    )
-                  }
-                />
-              );
-            })}
           </SettingsSection>
         )}
-        {!scopedHome &&
-          targets.map((environment) => (
-            <BotEnvironment
+        {targets.map((environment) =>
+          page ? (
+            <BotComputerSettingsPage
               key={environment.environmentId}
               environment={environment}
-              workspace={workspace}
-              category={category}
+              page={page}
             />
-          ))}
+          ) : (
+            <BotComputerSettings key={environment.environmentId} environment={environment} />
+          ),
+        )}
         {targets.length === 0 && (
-          <Text>
-            {environmentId
-              ? gt`Reconnect this computer to manage its bots.`
-              : availableTargets.length === 0
-                ? gt`Connect an environment to manage its bots.`
-                : gt`No environments match these filters.`}
-          </Text>
+          <NoBotTargets connected={connected} scoped={environmentId !== undefined} />
+        )}
+        {!page && Platform.OS === "ios" && (
+          <SettingsSection title={gt`On this phone`}>
+            <SettingsRow
+              icon="text.bubble"
+              label={gt`Conversations`}
+              target="SettingsBotConversations"
+            />
+            <SettingsRow icon="headphones" label={gt`Voice`} target="SettingsBotVoice" />
+            <SettingsRow icon="paintbrush" label={gt`Animations`} target="SettingsBotMotion" />
+            <SettingsRow icon="bell.badge" label={gt`Haptics`} target="SettingsBotHaptics" />
+          </SettingsSection>
         )}
       </ScreenScrollView>
     </SettingsScreen>
   );
 }
 
-function BotEnvironment({
-  environment,
-  workspace = false,
-  category,
-}: {
-  environment: SettingsTarget;
-  workspace?: boolean;
-  category?: BotSettingsCategory | undefined;
-}) {
+function BotWorkspaceScreen() {
+  const gt = useGT();
+  const navigation = useNavigation();
+  const environmentMenu = useSettingsEnvironmentMenu();
+  const { targets, connected } = useBotTargets();
+  return (
+    <SettingsScreen title={gt`Bots`} menus={[environmentMenu]}>
+      <ScreenScrollView
+        keyboardShouldPersistTaps="always"
+        contentInsetAdjustmentBehavior="automatic"
+        contentContainerClassName="gap-5 px-5 py-4"
+      >
+        {targets.map((environment) => (
+          <BotWorkspaceEnvironment key={environment.environmentId} environment={environment} />
+        ))}
+        {targets.length === 0 && <NoBotTargets connected={connected} scoped={false} />}
+        <SettingsSection>
+          <SettingsRow
+            icon="gearshape"
+            label={gt`Bot settings`}
+            onPress={() => navigation.navigate("SettingsBots")}
+          />
+        </SettingsSection>
+      </ScreenScrollView>
+    </SettingsScreen>
+  );
+}
+
+function BotWorkspaceEnvironment({ environment }: { environment: SettingsTarget }) {
   const gt = useGT();
   const [view, setView] = useState("bots");
   const environmentId = environment.environmentId;
   const navigation = useNavigation();
   const host = useEnvironmentQuery(openbot.status({ environmentId, input: {} }));
+  const state = host.data?.state;
   const agents = useEnvironmentQuery(
-    host.data?.state === "ready" ? openbot.agents({ environmentId, input: {} }) : null,
+    state === "ready" ? openbot.agents({ environmentId, input: {} }) : null,
   );
-  const canManage = useAtomValue(openbot.start.permissionAtom(environmentId));
   const canCreate = useAtomValue(
     openbot.adminToHost.permissionAtom(environmentId, {
       hostId: host.data?.hostId ?? "unavailable",
@@ -413,168 +377,39 @@ function BotEnvironment({
       },
     }),
   );
-  const start = useAtomCommand(openbot.start, { reportFailure: false });
-  const stop = useAtomCommand(openbot.stop, { reportFailure: false });
-  const [error, setError] = useState<string | null>(null);
-  const [engineBusy, setEngineBusy] = useState<"start" | "stop" | null>(null);
-  const engineEpoch = useRef(0);
-  const act = async (operation: "start" | "stop") => {
-    if (engineBusy === "stop" || (operation === "start" && engineBusy !== null)) return;
-    const epoch = ++engineEpoch.current;
-    setEngineBusy(operation);
-    setError(null);
-    const result = await (operation === "start" ? start : stop)({ environmentId, input: {} });
-    if (engineEpoch.current === epoch) {
-      if (result._tag === "Failure") setError(String(squashAtomCommandFailure(result)));
-      setEngineBusy(null);
-    }
-    host.refresh();
-    agents.refresh();
-  };
-  const state = host.data?.state;
-  const showHosting = category === undefined || category === "general";
+  const error = host.error ?? agents.error;
+  const notice = host.data ? botHostNotice(host.data) : null;
   return (
     <SettingsSection title={environment.label}>
       <View className="gap-3 p-4">
-        {showHosting && (
-          <>
-            {!workspace && (
-              <Text className="text-foreground-muted">
-                <T>
-                  This iPhone controls bot hosting on <Var>{environment.label}</Var>. Bots run on
-                  that computer, not on your iPhone. Hosting is optional for each computer and is
-                  separate from persistent remote-desktop streaming.
-                </T>
-              </Text>
-            )}
-            <Text accessibilityLiveRegion="polite">
-              {host.isPending
-                ? gt`Checking bot hosting…`
-                : state === "ready"
-                  ? gt`Bot hosting is running`
-                  : state === "disabled"
-                    ? gt`Bot hosting is not configured on this computer`
-                    : state === "starting"
-                      ? gt`Enabling bot hosting…`
-                      : state === "failed"
-                        ? gt`Bot hosting failed: ${{ value: host.data?.reason ?? "unknown" }}`
-                        : gt`Bot hosting is off`}
-            </Text>
-            {(error || host.error || agents.error) && (
-              <Text accessibilityRole="alert" className="text-danger">
-                {error ?? host.error ?? agents.error}
-              </Text>
-            )}
-            <View className="flex-row flex-wrap gap-2">
-              <Button
-                label={gt`Refresh`}
-                size="compact"
-                disabled={engineBusy !== null}
-                onPress={() => {
-                  host.refresh();
-                  agents.refresh();
-                }}
-              />
-              {!workspace && state && state !== "disabled" && (
-                <Button
-                  label={
-                    engineBusy === "start"
-                      ? gt`Enabling…`
-                      : host.data?.desiredRunning && state !== "ready"
-                        ? gt`Retry bot hosting`
-                        : gt`Enable bot hosting`
-                  }
-                  size="compact"
-                  disabled={
-                    !canManage ||
-                    engineBusy !== null ||
-                    state === "starting" ||
-                    host.data?.recovery?.state === "switching" ||
-                    (state === "ready" && host.data?.desiredRunning !== false)
-                  }
-                  onPress={() => void act("start")}
-                />
-              )}
-              {!workspace && state && (state !== "disabled" || host.data?.desiredRunning) && (
-                <Button
-                  label={engineBusy === "stop" ? gt`Disabling…` : gt`Disable bot hosting`}
-                  size="compact"
-                  disabled={!canManage || engineBusy === "stop"}
-                  onPress={() => void act("stop")}
-                />
-              )}
-            </View>
-            {host.data && (
-              <Text textRole="footnote" className="text-foreground-muted">
-                {botHostRecoveryDescription(host.data)}
-              </Text>
-            )}
-            {!canManage && state !== "disabled" && (
-              <Text textRole="footnote" className="text-foreground-muted">
-                <T>
-                  Settings permission is required to enable or disable bot hosting on<Var> </Var>
-                  <Var>{environment.label}</Var>.
-                </T>
-              </Text>
-            )}
-            {!workspace && (
-              <>
-                <Button
-                  label={gt`Connect to another computer`}
-                  tone="secondary"
-                  onPress={() => navigation.navigate("Connections")}
-                />
-              </>
-            )}
-          </>
-        )}
-        {!workspace && showHosting && state === "ready" && host.data?.hostId && (
-          <BotHostTimezone
-            key={host.data.hostId}
-            environmentId={environmentId}
-            hostId={host.data.hostId}
-          />
-        )}
-        {!workspace && (category === undefined || category === "maintenance") && (
-          <>
-            <BotRuntimeControls environmentId={environmentId} />
-            <OpenbotMaintenance environmentId={environmentId} />
-          </>
-        )}
-        {!workspace &&
-          (category === undefined || category === "data") &&
-          state === "ready" &&
-          host.data?.hostId && (
-            <View key={`${environmentId}:${host.data.hostId}`} className="gap-4">
-              <BotServerStorage
-                environmentId={environmentId}
-                hostId={host.data.hostId}
-                name={environment.label}
-              />
-              <BotBackgroundProcesses environmentId={environmentId} hostId={host.data.hostId} />
-              <BotInstanceTransfer environmentId={environmentId} hostId={host.data.hostId} />
-              <BotVaultEntry environmentId={environmentId} hostId={host.data.hostId} />
-              <BotImportEnvironment
-                environmentId={environmentId}
-                hostId={host.data.hostId}
-                destination={environment.label}
-              />
-            </View>
-          )}
-        {!workspace && (category === undefined || category === "ai") && state === "ready" && (
-          <SledToolsConnection environmentId={environmentId} />
-        )}
-        {(category === "ai" || category === "data") && state !== "ready" && (
-          <Text accessibilityRole={host.error ? "alert" : "status"}>
-            {host.error ??
-              (host.isPending
-                ? gt`Checking bot hosting…`
-                : gt`Enable bot hosting in General to continue.`)}
+        {state !== "ready" && (
+          <Text accessibilityLiveRegion="polite" className="text-foreground-muted">
+            {host.isPending
+              ? gt`Checking…`
+              : state === "starting"
+                ? gt`Turning on…`
+                : (notice ?? gt`Bots on this computer are off. Turn them on in Bot settings.`)}
           </Text>
         )}
-        {workspace && (
+        {error && (
+          <>
+            <Text accessibilityRole="alert" className="text-danger-foreground">
+              {error}
+            </Text>
+            <Button
+              label={gt`Try again`}
+              size="compact"
+              tone="secondary"
+              onPress={() => {
+                host.refresh();
+                agents.refresh();
+              }}
+            />
+          </>
+        )}
+        {state === "ready" && (
           <View className="flex-row flex-wrap gap-2">
-            {["bots", "approvals", "channels", "workflows"].map((value) => (
+            {["bots", "approvals", "channels", "workflows", "computer"].map((value) => (
               <Button
                 key={value}
                 size="compact"
@@ -586,72 +421,46 @@ function BotEnvironment({
                       ? gt`Needs attention`
                       : value === "channels"
                         ? gt`Channels`
-                        : gt`Workflows`
+                        : value === "workflows"
+                          ? gt`Workflows`
+                          : gt`This computer`
                 }
                 onPress={() => setView(value)}
               />
             ))}
           </View>
         )}
-        {workspace && view === "approvals" && state === "ready" && (
+        {view === "approvals" && state === "ready" && (
           <BotAttention environmentId={environmentId} />
         )}
-        {workspace && view === "workflows" && state === "ready" && host.data?.hostId && (
-          <>
-            <BotEvents
-              key={`events:${host.data.hostId}`}
-              environmentId={environmentId}
-              hostId={host.data.hostId}
-            />
-            <BotRoutineFlows
-              key={`flows:${host.data.hostId}`}
-              environmentId={environmentId}
-              hostId={host.data.hostId}
-            />
-          </>
+        {view === "workflows" && state === "ready" && host.data?.hostId && (
+          <BotRoutineTools
+            key={`routines:${host.data.hostId}`}
+            environmentId={environmentId}
+            hostId={host.data.hostId}
+          />
         )}
-        {workspace && view === "workflows" && state === "ready" && host.data?.hostId && (
+        {view === "workflows" && state === "ready" && host.data?.hostId && (
           <BotWorkflows
             key={`workflows:${host.data.hostId}`}
             environmentId={environmentId}
             hostId={host.data.hostId}
           />
         )}
-        {workspace && view === "channels" && state === "ready" && host.data?.hostId && (
+        {view === "computer" && state === "ready" && host.data?.hostId && (
           <>
-            <BotChannels
-              key={`channels:${host.data.hostId}`}
-              environmentId={environmentId}
-              hostId={host.data.hostId}
-            />
-            <BotChannelExtras
-              key={`channel-extras:${host.data.hostId}`}
-              environmentId={environmentId}
-              hostId={host.data.hostId}
-            />
+            <ComputerEnvironment environmentId={environmentId} hostId={host.data.hostId} />
+            <DataEnvironment environmentId={environmentId} hostId={host.data.hostId} />
           </>
         )}
-        {!workspace &&
-          (category === undefined || category === "ai") &&
-          state === "ready" &&
-          host.data?.hostId && (
-            <>
-              <BotHostAgentDefaults environmentId={environmentId} hostId={host.data.hostId} />
-              <BotHostLearning environmentId={environmentId} hostId={host.data.hostId} />
-              <Button
-                label={gt`Provider setup`}
-                tone="secondary"
-                onPress={() => {
-                  if (host.data?.hostId)
-                    navigation.navigate("SettingsBotProviders", {
-                      environmentId,
-                      hostId: host.data.hostId,
-                    });
-                }}
-              />
-            </>
-          )}
-        {workspace && view === "bots" && state === "ready" && (
+        {view === "channels" && state === "ready" && host.data?.hostId && (
+          <BotChannels
+            key={`channels:${host.data.hostId}`}
+            environmentId={environmentId}
+            hostId={host.data.hostId}
+          />
+        )}
+        {view === "bots" && state === "ready" && (
           <>
             <Button
               label={gt`Create bot`}
@@ -753,39 +562,45 @@ export function SettingsBotNewRouteScreen({
     setBusy(true);
     setError(null);
     const result = await admin({ environmentId, input: { hostId: expectedHostId, request } });
-    if (result._tag === "Failure") setError(String(squashAtomCommandFailure(result)));
+    if (result._tag === "Failure") setError(atomCommandFailureMessage(result));
     else navigation.goBack();
     setBusy(false);
   };
+  const loadError = modelsQuery.error ?? statusQuery.error;
+  const moved = host.data !== null && host.data?.hostId !== expectedHostId;
   return (
     <SettingsScreen title={gt`Create bot`}>
       <ScreenScrollView
         keyboardShouldPersistTaps="handled"
         contentInsetAdjustmentBehavior="automatic"
-        contentContainerClassName="gap-4 px-5 py-4"
+        contentContainerClassName="gap-5 px-5 py-4"
       >
-        <Text>
-          <T>Name</T>
-        </Text>
-        <AppTextInput
-          accessibilityLabel={gt`Bot name`}
-          defaultValue=""
-          onChangeText={setName}
-          maxLength={80}
-          className="min-h-12 rounded-xl bg-grouped-card p-3"
-        />
-        <Text>
-          <T>Responsibility and instructions</T>
-        </Text>
-        <AppTextInput
-          accessibilityLabel={gt`Responsibility and instructions`}
-          defaultValue=""
-          onChangeText={setInstructions}
-          maxLength={2000}
-          multiline
-          textAlignVertical="top"
-          className="min-h-32 rounded-xl bg-grouped-card p-3"
-        />
+        <View className="gap-2">
+          <Text textRole="footnote" className="px-2 font-t3-medium text-foreground-muted">
+            <T>Name</T>
+          </Text>
+          <AppTextInput
+            accessibilityLabel={gt`Bot name`}
+            defaultValue=""
+            onChangeText={setName}
+            maxLength={80}
+            className="min-h-12 rounded-xl bg-grouped-card p-3"
+          />
+        </View>
+        <View className="gap-2">
+          <Text textRole="footnote" className="px-2 font-t3-medium text-foreground-muted">
+            <T>What it’s for</T>
+          </Text>
+          <AppTextInput
+            accessibilityLabel={gt`What this bot is for`}
+            defaultValue=""
+            onChangeText={setInstructions}
+            maxLength={2000}
+            multiline
+            textAlignVertical="top"
+            className="min-h-32 rounded-xl bg-grouped-card p-3"
+          />
+        </View>
         <BotProviderChoice
           value={choice}
           onChange={setChoice}
@@ -793,36 +608,34 @@ export function SettingsBotNewRouteScreen({
           providers={providers ?? []}
           disabled={busy || !canAdmin || models === null || providers === null}
         />
-        <Text className="text-foreground-muted">
-          <T>
-            Creating a bot sends its first message using the selected model and the provider's own
-            sign-in. Other accounts can be assigned after creation.
-          </T>
-        </Text>
-        <Button
-          label={gt`Provider setup`}
-          tone="secondary"
-          onPress={() =>
-            navigation.navigate("SettingsBotProviders", { environmentId, hostId: expectedHostId })
-          }
-        />
-        <Button
-          label={gt`Refresh providers`}
-          tone="text"
-          onPress={() => {
-            modelsQuery.refresh();
-            statusQuery.refresh();
-          }}
-        />
-        {(modelsQuery.error || statusQuery.error || host.data?.hostId !== expectedHostId) && (
-          <Text accessibilityRole="alert" className="text-danger">
-            {modelsQuery.error ??
-              statusQuery.error ??
-              gt`The bot engine changed. Reopen this form before creating a bot.`}
-          </Text>
+        <SettingsSection>
+          <ListRow
+            icon="person.crop.circle"
+            label={gt`Models and accounts`}
+            onPress={() =>
+              navigation.navigate("SettingsBotProviders", { environmentId, hostId: expectedHostId })
+            }
+          />
+        </SettingsSection>
+        {(loadError || moved) && (
+          <>
+            <Text accessibilityRole="alert" className="text-danger-foreground">
+              {loadError ?? gt`This computer’s bots restarted. Go back and try again.`}
+            </Text>
+            {loadError && (
+              <Button
+                label={gt`Try again`}
+                tone="secondary"
+                onPress={() => {
+                  modelsQuery.refresh();
+                  statusQuery.refresh();
+                }}
+              />
+            )}
+          </>
         )}
         {error && (
-          <Text accessibilityRole="alert" className="text-danger">
+          <Text accessibilityRole="alert" className="text-danger-foreground">
             {error}
           </Text>
         )}
@@ -840,12 +653,14 @@ export function SettingsBotNewRouteScreen({
           }
           onPress={() => void create()}
         />
+        <Text textRole="footnote" className="px-2 text-foreground-muted">
+          <T>The bot introduces itself right away, using the model you picked.</T>
+        </Text>
       </ScreenScrollView>
     </SettingsScreen>
   );
 }
 
-type BotTab = "conversation" | "task" | "memory" | "routine";
 export function SettingsBotDetailRouteScreen({
   route,
 }: StaticScreenProps<{
@@ -858,633 +673,16 @@ export function SettingsBotDetailRouteScreen({
     <BotDetail key={`${route.params.environmentId}:${route.params.agentId}`} {...route.params} />
   );
 }
-export function BotDetail({
-  environmentId,
-  agentId,
-  name,
-  hostId,
-  initialTaskId,
-  initialRoutineId,
-  initialRoutineRunId,
-}: {
-  environmentId: EnvironmentId;
-  agentId: string;
-  name: string;
-  hostId?: string;
-  initialTaskId?: string;
-  initialRoutineId?: string;
-  initialRoutineRunId?: string;
-}) {
-  const gt = useGT();
-  const pendingMessage = useRef<{ text: string; id: string } | null>(null);
-  const messageIdFor = (value: string) => {
-    if (pendingMessage.current?.text !== value)
-      pendingMessage.current = { text: value, id: Crypto.randomUUID() };
-    return pendingMessage.current.id;
-  };
-  const navigation = useNavigation();
-  const [selectedTask, setSelectedTask] = useState<string | null>(initialTaskId ?? null);
-  const [editingMemory, setEditingMemory] = useState<string | null>(null);
-  const [tab, setTab] = useState<BotTab>(
-    initialTaskId ? "task" : initialRoutineId ? "routine" : "conversation",
-  );
-  const [configurationOpen, setConfigurationOpen] = useState(false);
-  const [text, setText] = useState("");
-  const [inputRevision, setInputRevision] = useState(0);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const query = useEnvironmentQuery(
-    tab === "conversation" || (tab === "task" && selectedTask !== null)
-      ? null
-      : openbot.read({ environmentId, input: botViewRequest(agentId, tab, selectedTask) }),
-  );
-  const host = useEnvironmentQuery(openbot.status({ environmentId, input: {} }));
-  const coding = useEnvironmentQuery(
-    host.data?.hostId
-      ? openbot.codingTasks({ environmentId, input: { hostId: host.data.hostId, agentId } })
-      : null,
-  );
-  const canWrite = useAtomValue(openbot.writeToHost.permissionAtom(environmentId));
-  const canAdmin = useAtomValue(openbot.admin.permissionAtom(environmentId)) && Boolean(hostId);
-  const write = useAtomCommand(openbot.writeToHost, { reportFailure: false });
-  const admin = useAtomCommand(openbot.adminToHost, { reportFailure: false });
-  const send = async (input: OpenbotWriteRequest | OpenbotAdminRequest, privileged = false) => {
-    if (busy || !hostId) return;
-    setBusy(true);
-    setError(null);
-    const result = privileged
-      ? await admin({
-          environmentId,
-          input: { hostId: hostId ?? "unavailable", request: input as OpenbotAdminRequest },
-        })
-      : await write({ environmentId, input: { hostId, request: input as OpenbotWriteRequest } });
-    if (result._tag === "Failure") setError(String(squashAtomCommandFailure(result)));
-    else {
-      pendingMessage.current = null;
-      setEditingMemory(null);
-      setText("");
-      setInputRevision((value) => value + 1);
-      query.refresh();
-    }
-    setBusy(false);
-  };
-  const deleteBot = () =>
-    Dialog.confirm({
-      title: gt`Delete bot?`,
-      message: gt`This deletes the bot and its conversations.`,
-      confirmText: gt`Delete bot`,
-      destructive: true,
-      onConfirm: () => {
-        void (async () => {
-          setBusy(true);
-          setError(null);
-          const result = await admin({
-            environmentId,
-            input: {
-              hostId: hostId ?? "unavailable",
-              request: { operation: "agent.delete", agentId },
-            },
-          });
-          if (result._tag === "Failure") {
-            setError(String(squashAtomCommandFailure(result)));
-            setBusy(false);
-          } else navigation.goBack();
-        })();
-      },
-    });
-  const tasks = tab === "task" && selectedTask === null ? taskViews(query.data) : null;
-  const memories = tab === "memory" ? memoryViews(query.data) : null;
-  const routines = tab === "routine" ? routineViews(query.data) : null;
-  if (host.data?.state !== "ready" || !hostId || host.data.hostId !== hostId) {
-    return (
-      <SettingsScreen title={name}>
-        <View className="gap-3 p-5">
-          <Text accessibilityRole="alert">
-            <T>Reconnect to the original bot engine or select the bot again before continuing.</T>
-          </Text>
-          <Button label={gt`Refresh engine`} onPress={host.refresh} />
-          <Button label={gt`Back to bots`} onPress={() => navigation.goBack()} />
-        </View>
-      </SettingsScreen>
-    );
-  }
-  return (
-    <SettingsScreen title={name}>
-      <ScreenScrollView
-        keyboardShouldPersistTaps="handled"
-        contentInsetAdjustmentBehavior="automatic"
-        contentContainerClassName="gap-4 px-5 py-4"
-      >
-        <BotAttention environmentId={environmentId} agentId={agentId} />
-        <View className="flex-row flex-wrap gap-2">
-          {(["conversation", "task", "memory", "routine"] as const).map((value) => (
-            <Button
-              key={value}
-              label={
-                value === "conversation"
-                  ? gt`Chat`
-                  : value === "task"
-                    ? gt`Tasks`
-                    : value === "memory"
-                      ? gt`Memory`
-                      : gt`Routines`
-              }
-              tone={tab === value ? "primary" : "secondary"}
-              size="compact"
-              onPress={() => {
-                setTab(value);
-                setSelectedTask(null);
-                setEditingMemory(null);
-                setText("");
-                setInputRevision((revision) => revision + 1);
-                setError(null);
-              }}
-            />
-          ))}
-        </View>
-        <Button label={gt`Refresh`} size="compact" onPress={query.refresh} />
-        {(error || query.error) && (
-          <Text accessibilityRole="alert" className="text-danger">
-            {error ?? query.error}
-          </Text>
-        )}
-        {query.isPending && !query.data && (
-          <Text>
-            <T>Loading…</T>
-          </Text>
-        )}
-        {selectedTask && (
-          <Button
-            label={gt`Back to tasks`}
-            size="compact"
-            tone="text"
-            onPress={() => {
-              setSelectedTask(null);
-              setText("");
-              setInputRevision((revision) => revision + 1);
-            }}
-          />
-        )}
-        {tasks?.length === 0 && (
-          <Text className="text-foreground-muted">
-            <T>No tasks yet. Start one below.</T>
-          </Text>
-        )}
-        {memories?.length === 0 && (
-          <Text className="text-foreground-muted">
-            <T>No saved memories. Add something this bot should remember.</T>
-          </Text>
-        )}
-        {routines?.length === 0 && (
-          <Text className="text-foreground-muted">
-            <T>No routines yet. Create one below.</T>
-          </Text>
-        )}
-        {(tab === "conversation" || (tab === "task" && selectedTask !== null)) && (
-          <BotConversationPanel
-            environmentId={environmentId}
-            hostId={hostId}
-            agentId={agentId}
-            taskId={tab === "task" ? selectedTask : null}
-          />
-        )}
-        {tasks?.map((task) => (
-          <View key={task.id} className="gap-2 rounded-xl bg-grouped-card p-3">
-            <Text>{task.title}</Text>
-            <Button
-              label={gt`Open task`}
-              size="compact"
-              onPress={() => {
-                setSelectedTask(task.id);
-                setText("");
-                setInputRevision((revision) => revision + 1);
-              }}
-            />
-            <Text textRole="footnote" className="text-foreground-muted">
-              {task.state}
-              {task.outcome ? ` · ${task.outcome}` : ""}
-            </Text>
-            <View className="flex-row flex-wrap gap-2">
-              <Button
-                label={task.state === "closed" ? gt`Reopen` : gt`Close task`}
-                size="compact"
-                disabled={busy || !canWrite}
-                onPress={() =>
-                  void send({
-                    operation: task.state === "closed" ? "task.reopen" : "task.close",
-                    agentId,
-                    taskId: task.id,
-                  })
-                }
-              />
-              {task.state === "running" && (
-                <Button
-                  label={gt`Stop`}
-                  size="compact"
-                  disabled={busy || !canWrite}
-                  onPress={() => void send({ operation: "task.stop", agentId, taskId: task.id })}
-                />
-              )}
-            </View>
-          </View>
-        ))}
-        {memories?.map((memory) => (
-          <View key={memory.id} className="gap-2 rounded-xl bg-grouped-card p-3">
-            <Text selectable>{memory.text}</Text>
-            <Button
-              label={gt`Edit memory`}
-              size="compact"
-              tone="text"
-              disabled={busy || !canAdmin}
-              onPress={() => {
-                setEditingMemory(memory.id);
-                setText(memory.text);
-                setInputRevision((revision) => revision + 1);
-              }}
-            />
-            <Button
-              label={gt`Delete memory`}
-              size="compact"
-              tone="text"
-              disabled={busy || !canAdmin}
-              onPress={() =>
-                void send({ operation: "memory.delete", agentId, memoryId: memory.id }, true)
-              }
-            />
-          </View>
-        ))}
-        {initialRoutineId && hostId && (
-          <BotRoutineNotification
-            environmentId={environmentId}
-            hostId={hostId}
-            agentId={agentId}
-            routineId={initialRoutineId}
-            {...(initialRoutineRunId === undefined ? {} : { runId: initialRoutineRunId })}
-          />
-        )}
-        {routines?.map((routine) => (
-          <View key={routine.id} className="gap-2 rounded-xl bg-grouped-card p-3">
-            <Text>
-              {routine.name} · {routine.active ? gt`Active` : gt`Paused`}
-            </Text>
-            <Text className="text-foreground-muted">{routine.instruction}</Text>
-            <View className="flex-row flex-wrap gap-2">
-              <Button
-                label={routine.active ? gt`Pause` : gt`Resume`}
-                size="compact"
-                disabled={busy || !canAdmin || !canWrite}
-                onPress={() =>
-                  void send(
-                    {
-                      operation: "routine.update",
-                      agentId,
-                      routineId: routine.id,
-                      input: { active: !routine.active },
-                    },
-                    true,
-                  )
-                }
-              />
-              <Button
-                label={gt`Run now`}
-                size="compact"
-                disabled={busy || !canWrite}
-                onPress={() =>
-                  void send({ operation: "routine.test", agentId, routineId: routine.id })
-                }
-              />
-            </View>
-          </View>
-        ))}
-        {query.data !== null && query.data !== undefined && !tasks && !memories && !routines && (
-          <Text accessibilityRole="alert">
-            <T>
-              This host returned an unsupported format. Update the integration before editing this
-              view.
-            </T>
-          </Text>
-        )}
-        <Button
-          label={
-            configurationOpen
-              ? gt`Hide bot configuration`
-              : gt`Model, instructions and coding destinations`
-          }
-          tone="text"
-          onPress={() => setConfigurationOpen(!configurationOpen)}
-        />
-        {configurationOpen && (
-          <View className="gap-4">
-            {hostId && (
-              <BotSettingsEnvironment
-                key={`${environmentId}:${hostId}:${agentId}`}
-                environmentId={environmentId}
-                hostId={hostId}
-                agentId={agentId}
-              />
-            )}
-            {hostId && (
-              <BotProviderSettings
-                environmentId={environmentId}
-                agentId={agentId}
-                hostId={hostId}
-              />
-            )}
-            {hostId && (
-              <BotConfiguration environmentId={environmentId} agentId={agentId} hostId={hostId} />
-            )}
-            {hostId && (
-              <BotCodingPolicy
-                key={`policy:${hostId}:${agentId}`}
-                environmentId={environmentId}
-                hostId={hostId}
-                agentId={agentId}
-              />
-            )}
-          </View>
-        )}
-        {hostId && (
-          <>
-            <DataEnvironment
-              key={`data:${environmentId}:${hostId}`}
-              environmentId={environmentId}
-              hostId={hostId}
-            />
-            <ComputerEnvironment
-              key={`${environmentId}:${hostId}`}
-              environmentId={environmentId}
-              hostId={hostId}
-            />
-            <BotBrowser
-              key={`${environmentId}:${hostId}:${agentId}`}
-              environmentId={environmentId}
-              agentId={agentId}
-              hostId={hostId}
-            />
-          </>
-        )}
-        {hostId && (
-          <BotFiles
-            key={`${hostId}:${agentId}`}
-            environmentId={environmentId}
-            hostId={hostId}
-            agentId={agentId}
-          />
-        )}
-        <SettingsSection title={gt`Coding work`}>
-          <View className="gap-3 p-3">
-            <Button label={gt`Refresh coding work`} size="compact" onPress={coding.refresh} />
-            {coding.error && (
-              <Text accessibilityRole="alert" className="text-danger">
-                {coding.error}
-              </Text>
-            )}
-            {coding.data?.length === 0 && (
-              <Text className="text-foreground-muted">
-                <T>Coding assignments delegated by this bot will appear here.</T>
-              </Text>
-            )}
-            {coding.data?.map((task) => (
-              <View key={`${task.origin.taskId}:${task.operationId}`} className="gap-2">
-                <Button
-                  label={gt`Open coding thread · ${{ state: task.state }}`}
-                  size="compact"
-                  onPress={() =>
-                    navigation.dispatch(
-                      StackActions.push("Thread", { environmentId, threadId: task.threadId }),
-                    )
-                  }
-                />
-                {task.result && <Text selectable>{task.result}</Text>}
-                {task.delivery?.state === "pending" && (
-                  <Text textRole="footnote" className="text-foreground-muted">
-                    <T>Result delivery to the bot is pending.</T>
-                  </Text>
-                )}
-                {task.delivery?.state === "reconciliation-required" && (
-                  <Text
-                    accessibilityLiveRegion="polite"
-                    textRole="footnote"
-                    className="text-foreground-muted"
-                  >
-                    <T>The bot’s receipt needs review before this result can be sent again.</T>
-                  </Text>
-                )}
-                {task.pendingRequestIds.length > 0 && (
-                  <Text>
-                    <T>This thread needs your input.</T>
-                  </Text>
-                )}
-              </View>
-            ))}
-          </View>
-        </SettingsSection>
-        <Button
-          label={gt`Delete bot`}
-          size="compact"
-          tone="danger"
-          disabled={busy || !canAdmin}
-          onPress={deleteBot}
-        />
-        {tab === "routine" && routines !== null && (
-          <DailyRoutineForm
-            environmentId={environmentId}
-            agentId={agentId}
-            hostId={hostId ?? "unavailable"}
-            onCreated={query.refresh}
-          />
-        )}
-        {tab !== "routine" && (tasks !== null || memories !== null) && (
-          <View className="gap-2">
-            <Text>
-              {tab === "task" ? gt`New task` : editingMemory ? gt`Edit memory` : gt`Remember`}
-            </Text>
-            <AppTextInput
-              key={`${tab}:${inputRevision}`}
-              accessibilityLabel={
-                tab === "task" ? gt`New task` : editingMemory ? gt`Edit memory` : gt`Remember`
-              }
-              defaultValue={text}
-              onChangeText={setText}
-              multiline
-              textAlignVertical="top"
-              maxLength={tab === "memory" ? 500 : 100000}
-              className="min-h-24 rounded-xl bg-grouped-card p-3"
-            />
-            <Button
-              label={
-                tab === "task" ? gt`Start task` : editingMemory ? gt`Save memory` : gt`Add memory`
-              }
-              loading={busy}
-              disabled={!text.trim() || (tab === "memory" ? !canAdmin : !canWrite)}
-              onPress={() => {
-                if (!text.trim()) return;
-                const clientMessageId = messageIdFor(
-                  `${tab}:${selectedTask ?? "main"}:${text.trim()}`,
-                );
-                void send(
-                  tab === "memory"
-                    ? editingMemory
-                      ? {
-                          operation: "memory.update",
-                          agentId,
-                          memoryId: editingMemory,
-                          text: text.trim(),
-                        }
-                      : { operation: "memory.create", agentId, text: text.trim() }
-                    : { operation: "task.start", agentId, text: text.trim(), clientMessageId },
-                  tab === "memory",
-                );
-              }}
-            />
-          </View>
-        )}
-      </ScreenScrollView>
-    </SettingsScreen>
-  );
-}
-
-function DailyRoutineForm({
-  environmentId,
-  agentId,
-  hostId,
-  onCreated,
-}: {
-  environmentId: EnvironmentId;
-  agentId: string;
-  hostId: string;
-  onCreated: () => void;
-}) {
-  const gt = useGT();
-  const canAdmin = useAtomValue(openbot.admin.permissionAtom(environmentId));
-  const canOperate = useAtomValue(openbot.writeToHost.permissionAtom(environmentId));
-  const admin = useAtomCommand(openbot.adminToHost, { reportFailure: false });
-  const [name, setName] = useState("");
-  const [instruction, setInstruction] = useState("");
-  const [time, setTime] = useState("09:00");
-  const [timezone, setTimezone] = useState(() => Intl.DateTimeFormat().resolvedOptions().timeZone);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [revision, setRevision] = useState(0);
-  const validTime = /^([01]\d|2[0-3]):[0-5]\d$/.test(time);
-  const create = async () => {
-    if (busy || !name.trim() || !instruction.trim() || !timezone.trim() || !validTime) return;
-    setBusy(true);
-    setError(null);
-    const result = await admin({
-      environmentId,
-      input: {
-        hostId,
-        request: {
-          operation: "routine.create",
-          agentId,
-          input: {
-            name: name.trim(),
-            instruction: instruction.trim(),
-            active: true,
-            timezone: timezone.trim(),
-            schedule: { kind: "daily", time },
-          },
-        },
-      },
-    });
-    if (result._tag === "Failure") setError(String(squashAtomCommandFailure(result)));
-    else {
-      setName("");
-      setInstruction("");
-      setRevision((value) => value + 1);
-      onCreated();
-    }
-    setBusy(false);
-  };
-  return (
-    <SettingsSection title={gt`Create daily routine`}>
-      <View className="gap-3 p-3">
-        <Text>
-          <T>Name</T>
-        </Text>
-        <AppTextInput
-          key={`name:${revision}`}
-          accessibilityLabel={gt`Routine name`}
-          defaultValue=""
-          onChangeText={setName}
-          maxLength={80}
-          className="min-h-12 rounded-xl bg-sheet p-3"
-        />
-        <Text>
-          <T>Instructions</T>
-        </Text>
-        <AppTextInput
-          key={`instruction:${revision}`}
-          accessibilityLabel={gt`Routine instructions`}
-          defaultValue=""
-          onChangeText={setInstruction}
-          multiline
-          textAlignVertical="top"
-          maxLength={100000}
-          className="min-h-24 rounded-xl bg-sheet p-3"
-        />
-        <Text>
-          <T>Time (24-hour HH:MM)</T>
-        </Text>
-        <AppTextInput
-          accessibilityLabel={gt`Routine time, 24-hour hours and minutes`}
-          defaultValue="09:00"
-          onChangeText={setTime}
-          maxLength={5}
-          keyboardType="numbers-and-punctuation"
-          className="min-h-12 rounded-xl bg-sheet p-3"
-        />
-        {!validTime && (
-          <Text accessibilityRole="alert" className="text-danger">
-            <T>Enter a time such as 09:00 or 17:30.</T>
-          </Text>
-        )}
-        <Text>
-          <T>Time zone</T>
-        </Text>
-        <AppTextInput
-          accessibilityLabel={gt`Routine time zone`}
-          defaultValue={timezone}
-          onChangeText={setTimezone}
-          maxLength={512}
-          autoCapitalize="none"
-          autoCorrect={false}
-          className="min-h-12 rounded-xl bg-sheet p-3"
-        />
-        {error && (
-          <Text accessibilityRole="alert" className="text-danger">
-            {error}
-          </Text>
-        )}
-        <Button
-          label={gt`Create routine`}
-          loading={busy}
-          disabled={
-            !canAdmin ||
-            !canOperate ||
-            !name.trim() ||
-            !instruction.trim() ||
-            !timezone.trim() ||
-            !validTime
-          }
-          onPress={() => void create()}
-        />
-      </View>
-    </SettingsSection>
-  );
-}
-
 export function SettingsBotProvidersRouteScreen({
   route,
 }: StaticScreenProps<{ environmentId: EnvironmentId; hostId: string }>) {
   const gt = useGT();
   return (
-    <SettingsScreen title={gt`Bot providers`}>
+    <SettingsScreen title={gt`Models and accounts`}>
       <ScreenScrollView
-        keyboardShouldPersistTaps="handled"
+        keyboardShouldPersistTaps="always"
         contentInsetAdjustmentBehavior="automatic"
-        contentContainerClassName="gap-4 px-5 py-4"
+        contentContainerClassName="gap-6 px-5 py-4"
       >
         <BotProviderSetup
           key={route.params.hostId}

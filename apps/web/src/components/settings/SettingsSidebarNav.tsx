@@ -10,13 +10,13 @@ import {
 import { flushSync } from "react-dom";
 import {
   CircleAlertIcon,
+  CpuIcon,
   ArchiveIcon,
   ArrowLeftRightIcon,
   BlocksIcon,
-  DownloadIcon,
   HardDriveIcon,
   MonitorIcon,
-  UsersIcon,
+  CircleUserIcon,
   FlaskConicalIcon,
   BotIcon,
   PlugIcon,
@@ -61,6 +61,9 @@ import {
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
+  SidebarMenuSub,
+  SidebarMenuSubButton,
+  SidebarMenuSubItem,
   SidebarInput,
 } from "../ui/sidebar";
 import { scrollToSettingsTarget } from "./settingsLayout";
@@ -108,16 +111,14 @@ const T3ConnectSidebarAvatar = lazy(() =>
 const BOT_SETTINGS_ICONS = {
   general: ServerIcon,
   agents: BotIcon,
-  account: UsersIcon,
-  providers: BotIcon,
+  account: CircleUserIcon,
+  providers: CpuIcon,
   mcp: BlocksIcon,
   vault: KeyRoundIcon,
   "browser-profiles": GlobeIcon,
   desktop: MonitorIcon,
   storage: HardDriveIcon,
-  import: DownloadIcon,
   transfer: ArrowLeftRightIcon,
-  routines: CalendarClockIcon,
 } satisfies Record<(typeof BOT_HOST_SETTINGS)[number]["id"], ComponentType<{ className?: string }>>;
 
 const SETTINGS_SECTION_ICONS: Readonly<
@@ -133,7 +134,7 @@ const SETTINGS_SECTION_ICONS: Readonly<
   "/settings/keybindings": KeyboardIcon,
   "/settings/snap-shot": SnapShotIcon,
   "/settings/bots": BotIcon,
-  "/settings/providers": BotIcon,
+  "/settings/providers": CpuIcon,
   "/settings/tools": PlugIcon,
   "/settings/threads": MessagesSquareIcon,
   "/settings/browser": GlobeIcon,
@@ -163,6 +164,42 @@ function scrollResultIntoView(row: HTMLElement | null) {
 function SettingsSectionIcon({ to }: { to: SettingsPath }) {
   const Icon = SETTINGS_SECTION_ICONS[to];
   return <Icon className="size-4 shrink-0 text-(--sidebar-icon-color)" />;
+}
+
+function BotPagesNav() {
+  const gt = useGT();
+  const navigate = useNavigate();
+  const current = useLocation({ select: (location) => botHostSettingsSection(location.hash) });
+  return (
+    <SidebarMenuSub aria-label={gt`Bot settings pages`} className="mt-1 max-md:hidden">
+      {BOT_HOST_SETTINGS.map((item) => {
+        const Icon = BOT_SETTINGS_ICONS[item.id];
+        return (
+          <SidebarMenuSubItem key={item.id}>
+            <SidebarMenuSubButton
+              render={<button type="button" />}
+              data-settings-section={`bot-host-${item.id}`}
+              aria-current={current === item.id ? "page" : undefined}
+              isActive={current === item.id}
+              className="w-full text-start not-data-[active=true]:text-sidebar-muted-foreground"
+              onClick={() =>
+                void navigate({
+                  to: "/settings/bots",
+                  hash: `bot-host-${item.id}`,
+                  search: true,
+                  replace: true,
+                  hashScrollIntoView: false,
+                })
+              }
+            >
+              <Icon aria-hidden />
+              <span>{item.navLabel}</span>
+            </SidebarMenuSubButton>
+          </SidebarMenuSubItem>
+        );
+      })}
+    </SidebarMenuSub>
+  );
 }
 
 export function SettingsSidebarNav({ pathname }: { pathname: string }) {
@@ -481,50 +518,6 @@ export function SettingsSidebarNav({ pathname }: { pathname: string }) {
                     </SidebarMenuItem>
                   </SidebarMenu>
                 )}
-                {pathname === "/settings/bots" && (
-                  <nav
-                    aria-label={gt`Bot host settings`}
-                    className="space-y-1 border-b border-sidebar-border pb-4 max-md:hidden"
-                  >
-                    <h3
-                      className={cn(
-                        "px-2 pb-1 text-xs font-medium text-sidebar-muted-foreground",
-                        !compactSearchOpen && "max-md:sr-only",
-                      )}
-                    >
-                      <T>Bots</T>
-                    </h3>
-                    <SidebarMenu>
-                      {BOT_HOST_SETTINGS.map((item) => {
-                        const Icon = BOT_SETTINGS_ICONS[item.id];
-                        const active = botHostSettingsSection(currentHash) === item.id;
-                        return (
-                          <SidebarMenuItem key={item.id}>
-                            <SidebarMenuButton
-                              aria-label={item.label}
-                              aria-current={active ? "page" : undefined}
-                              isActive={active}
-                              onClick={() =>
-                                void navigate({
-                                  to: "/settings/bots",
-                                  hash: `bot-host-${item.id}`,
-                                  resetScroll: true,
-                                })
-                              }
-                            >
-                              <Icon aria-hidden />
-                              <span
-                                className={cn("truncate", !compactSearchOpen && "max-md:sr-only")}
-                              >
-                                {item.navLabel}
-                              </span>
-                            </SidebarMenuButton>
-                          </SidebarMenuItem>
-                        );
-                      })}
-                    </SidebarMenu>
-                  </nav>
-                )}
                 <div onKeyDown={handleSettingsSectionKeyDown} className="flex flex-col gap-4">
                   {mcpIssues.map(({ environmentId, label, failures }) => {
                     const count = new Set(
@@ -596,15 +589,15 @@ export function SettingsSidebarNav({ pathname }: { pathname: string }) {
                         <SidebarMenu>
                           {group.paths.map((to) => {
                             const Icon = SETTINGS_SECTION_ICONS[to];
-                            const isActive =
-                              (activePath === to || activePath.startsWith(`${to}/`)) &&
-                              !(to === "/settings/bots" && pathname === "/settings/bots");
+                            const isActive = activePath === to || activePath.startsWith(`${to}/`);
+                            const showsBotPages = to === "/settings/bots" && isActive;
                             return (
                               <SidebarMenuItem key={to}>
                                 <SidebarMenuButton
                                   data-settings-section={to}
-                                  aria-current={isActive ? "page" : undefined}
-                                  isActive={isActive}
+                                  aria-current={isActive && !showsBotPages ? "page" : undefined}
+                                  aria-expanded={to === "/settings/bots" ? isActive : undefined}
+                                  isActive={isActive && !showsBotPages}
                                   onPointerEnter={() => preloadSection(to)}
                                   onFocus={() => preloadSection(to)}
                                   onClick={() => handleSectionClick(to)}
@@ -619,6 +612,7 @@ export function SettingsSidebarNav({ pathname }: { pathname: string }) {
                                     {m(SETTINGS_NAV_LABELS[to])}
                                   </span>
                                 </SidebarMenuButton>
+                                {showsBotPages && <BotPagesNav />}
                               </SidebarMenuItem>
                             );
                           })}

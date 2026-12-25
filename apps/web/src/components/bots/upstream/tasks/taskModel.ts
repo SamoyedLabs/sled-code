@@ -1,3 +1,4 @@
+import { taskStatusLabel } from "@t3tools/client-runtime/openbot/presentation";
 import * as Schema from "effect/Schema";
 import * as Result from "effect/Result";
 import { m } from "../../../../i18n/messages";
@@ -22,16 +23,7 @@ export function taskSnapshot(value: unknown) {
   return Result.isSuccess(result) ? result.success.tasks : null;
 }
 export function taskStatus(task: Task) {
-  if (task.state === "running") return task.progress || m(msg("Working"));
-  if (task.state === "queued") return m(msg("Waiting"));
-  if (task.state === "closed") return m(msg("Archived"));
-  return task.outcome === "completed"
-    ? m(msg("Answered"))
-    : task.outcome === "failed"
-      ? m(msg("Failed"))
-      : task.outcome === "interrupted"
-        ? m(msg("Stopped"))
-        : m(msg("Waiting"));
+  return (task.state === "running" && task.progress) || m(taskStatusLabel(task));
 }
 export function taskSections(
   tasks: readonly Task[],

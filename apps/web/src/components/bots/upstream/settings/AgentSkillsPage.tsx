@@ -12,6 +12,14 @@ import { confirmed } from "../../../settings/BotConnectionControls";
 import { useAgentSettingsValue, type AgentSettingsApi } from "./agent-settings-api";
 import { SettingsReadState } from "./AgentConfigurationPages";
 import { SettingsPanelContent, SettingsPanelHeader } from "./SettingsPanel";
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "../../../ui/empty";
 import { SourceButton } from "./SettingsParts";
 import { SourceSwitch } from "./SourceSwitch";
 import "./agent-skill-preview.css";
@@ -21,10 +29,12 @@ export function AgentSkillsPage({
   api,
   onBack,
   onClose,
+  onBrowse,
 }: {
   api: AgentSettingsApi;
   onBack: () => void;
-  onClose: () => void;
+  onBrowse?: (() => void) | undefined;
+  onClose?: (() => void) | undefined;
 }) {
   const gt = useGT();
   const c = useAgentSettingsValue(
@@ -75,6 +85,7 @@ export function AgentSkillsPage({
     <div className="agent-memories-view">
       <SettingsPanelHeader
         title={detail ? detail.name : gt`Skills`}
+        parent={detail ? gt`Skills` : undefined}
         onBack={() => (detail ? setDetail(null) : onBack())}
         onClose={onClose}
       />
@@ -115,9 +126,26 @@ export function AgentSkillsPage({
             c.value && (
               <div className="agent-memory-list agent-skill-rows">
                 {c.value.length === 0 ? (
-                  <p className="agent-memories-empty">
-                    <T>No skills yet.</T>
-                  </p>
+                  <Empty size="compact">
+                    <EmptyHeader>
+                      <EmptyMedia variant="icon">
+                        <Puzzle aria-hidden />
+                      </EmptyMedia>
+                      <EmptyTitle>
+                        <T>No skills yet</T>
+                      </EmptyTitle>
+                      <EmptyDescription>
+                        <T>A skill teaches this bot how to do one kind of work.</T>
+                      </EmptyDescription>
+                    </EmptyHeader>
+                    {onBrowse && (
+                      <EmptyContent>
+                        <SourceButton onClick={onBrowse}>
+                          <T>Find skills in the Marketplace</T>
+                        </SourceButton>
+                      </EmptyContent>
+                    )}
+                  </Empty>
                 ) : (
                   c.value.map((skill) => (
                     <div

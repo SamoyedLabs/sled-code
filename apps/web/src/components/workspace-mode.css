@@ -13,6 +13,12 @@
 .workspace-sidebar-header > * {
   pointer-events: auto;
 }
+/* On a phone the Bots list replaces the page instead of opening as a sheet over it. */
+@media (max-width: 767px) {
+  .workspace-sidebar-header[data-bots] {
+    width: 100%;
+  }
+}
 .workspace-rail-item[aria-current="page"] {
   background: color-mix(in srgb, var(--foreground) 12%, var(--sidebar));
   color: var(--foreground);

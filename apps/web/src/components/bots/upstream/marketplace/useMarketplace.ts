@@ -128,9 +128,7 @@ export function useMarketplace(
     for (const result of results) {
       if (result.status === "fulfilled") next[result.value.id] = result.value.skills;
       else
-        setSkillError(
-          gt`Some agents’ skills could not be read. Retry before changing their skills.`,
-        );
+        setSkillError(gt`Some bots’ skills could not be read. Retry before changing their skills.`);
     }
     setInstalled(next);
   });

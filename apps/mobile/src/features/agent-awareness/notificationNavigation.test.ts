@@ -51,6 +51,17 @@ describe("extractAgentNotificationDeepLink", () => {
   it("routes bot attention to its exact task and channel without inventing a thread", () => {
     const deepLink = "/bots/env/host/bot/tasks/assignment/channels/channel";
     expect(extractAgentNotificationDeepLink(responseWithData({ deepLink }))).toBe(deepLink);
+    expect(
+      extractAgentNotificationDeepLink({
+        notification: {
+          request: {
+            identifier: "push",
+            content: { data: null },
+            trigger: { payload: { aps: {}, deepLink } },
+          },
+        },
+      }),
+    ).toBe(deepLink);
     const routine = "/bots/env/host/bot/routines/reminder/runs/run";
     expect(extractAgentNotificationDeepLink(responseWithData({ deepLink: routine }))).toBe(routine);
     expect(

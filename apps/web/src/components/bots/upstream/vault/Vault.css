@@ -7,6 +7,10 @@
     min-width: 0;
   }
 
+  .server-settings-empty-row .ui-item-description {
+    white-space: normal;
+  }
+
   .vault-truncate,
   .ui-item-content > .vault-truncate {
     overflow: hidden;
@@ -75,6 +79,16 @@
     align-items: center;
     justify-content: space-between;
     margin-bottom: var(--openbot-space-1);
+  }
+
+  .vault-toolbar > .ui-sliding-tabs {
+    max-width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .vault-toolbar > .ui-sliding-tabs > * {
+    flex-shrink: 0;
   }
 
   .vault-count {

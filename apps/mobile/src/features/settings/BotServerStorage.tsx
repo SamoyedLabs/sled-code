@@ -73,9 +73,7 @@ export function BotServerStorage(scope: Scope) {
   if (!settingsCapabilities(compatibility.data).includes("storage-v1")) return null;
   return (
     <>
-      <SettingsSection title={gt`Storage`}>
-        <ListRow icon="internaldrive" label={gt`Server storage`} onPress={() => setOpen(true)} />
-      </SettingsSection>
+      <ListRow icon="internaldrive" label={gt`Storage`} onPress={() => setOpen(true)} />
       {open && <StorageSheet {...scope} onClose={() => setOpen(false)} />}
     </>
   );

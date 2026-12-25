@@ -54,21 +54,19 @@ export function workflowVersionGraph(value: unknown) {
   return Result.isSuccess(result) ? result.success.graph : null;
 }
 
-export const WORKFLOW_NODE_CHOICES = [
-  "prompt",
-  "agent",
-  "llm",
-  "approval",
-  "condition",
-  "output",
-  "trigger",
-  "asset",
-  "image",
-  "text",
-  "note",
-  "shape",
-] as const;
-type NodeKind = (typeof WORKFLOW_NODE_CHOICES)[number];
+type NodeKind =
+  | "prompt"
+  | "agent"
+  | "llm"
+  | "approval"
+  | "condition"
+  | "output"
+  | "trigger"
+  | "asset"
+  | "image"
+  | "text"
+  | "note"
+  | "shape";
 const ports: Readonly<Record<NodeKind, { in: readonly string[]; out: readonly string[] }>> = {
   trigger: { in: [], out: ["text"] },
   prompt: { in: [], out: ["text"] },
@@ -222,12 +220,38 @@ export function workflowConnect(
   if (from.kind === "condition" ? !edge.branch : edge.branch !== undefined) return null;
   return { ...graph, edges: [...graph.edges, edge] };
 }
+export function workflowKindLabel(kind: string) {
+  const names: Readonly<Record<string, string>> = {
+    prompt: mSource(msg("Prompt")),
+    agent: mSource(msg("Bot")),
+    llm: mSource(msg("Model")),
+    approval: mSource(msg("Approval")),
+    condition: mSource(msg("Condition")),
+    output: mSource(msg("Output")),
+    trigger: mSource(msg("Start")),
+    asset: mSource(msg("File")),
+    image: mSource(msg("Picture")),
+    text: mSource(msg("Text")),
+    note: mSource(msg("Note")),
+    shape: mSource(msg("Shape")),
+  };
+  return names[kind] ?? kind.replace(/^./, (letter) => letter.toUpperCase());
+}
+/** What sets a workflow's start step off. */
+export function workflowStartText(trigger: string) {
+  const names: Readonly<Record<string, string>> = {
+    manual: mSource(msg("You press Run")),
+    schedule: mSource(msg("On a schedule")),
+    webhook: mSource(msg("From an event")),
+    message: mSource(msg("From a message")),
+    github: mSource(msg("From GitHub")),
+  };
+  return names[trigger] ?? trigger;
+}
 export function workflowNodeTitle(graph: OpenbotWorkflowGraph, nodeId: string) {
   const index = graph.nodes.findIndex((node) => node.id === nodeId);
   const node = graph.nodes[index];
-  return node
-    ? `${index + 1}. ${node.kind === "llm" ? "Model" : node.kind === "agent" ? "Bot" : node.kind}`
-    : mSource(msg("Removed step"));
+  return node ? `${index + 1}. ${workflowKindLabel(node.kind)}` : mSource(msg("Removed step"));
 }
 export function workflowRunCanStop(status: string) {
   return ["running", "approval", "stopping"].includes(status);
@@ -249,7 +273,7 @@ export function workflowExecutable(graph: OpenbotWorkflowGraph) {
 export function workflowFieldLabel(field: string) {
   const names: Readonly<Record<string, string>> = {
     agentId: "Bot",
-    task: "Assignment",
+    task: "What to do",
     provider: "Provider",
     model: "Model",
     effort: "Reasoning effort",
@@ -257,9 +281,10 @@ export function workflowFieldLabel(field: string) {
     system: "Instructions",
     question: "Question",
     rule: "Condition",
-    target: "Output destination",
-    trigger: "Trigger",
+    target: "Send to",
+    trigger: "Starts",
     timezone: "Time zone",
+    title: mSource(msg("Title")),
     text: mSource(msg("Text")),
     file: "File",
     connectionId: "Connection",

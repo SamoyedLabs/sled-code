@@ -5,18 +5,20 @@ import * as Schema from "effect/Schema";
 import type { EnvironmentId, OpenbotWorkflowDetail } from "@t3tools/contracts";
 import { Menu } from "@base-ui/react/menu";
 import { Check, ChevronDown } from "lucide-react";
-import { settlePromise, squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
+import { atomCommandFailureMessage, settlePromise } from "@t3tools/client-runtime/state/runtime";
 import { openbot } from "../../../../state/openbot";
 import { useEnvironmentQuery } from "../../../../state/query";
 import { useAtomCommand } from "../../../../state/use-atom-command";
 import { randomUUID } from "../../../../lib/utils";
-import { MenuPopup } from "../OpenbotMenu";
+import { MenuPopup, OpenbotMenuSearch } from "../OpenbotMenu";
 import { BotAvatar } from "../../avatar/BotAvatar";
 import type { useBotWorkflows } from "../../../settings/useBotWorkflows";
 import { decoded, GithubOptions, type WorkflowCatalogs } from "./useWorkflowCatalogs";
 import type { CanvasNode, Graph } from "./workflowCanvasModel";
 import { WorkflowSchedulePicker } from "./WorkflowSchedulePicker";
-import { T, useGT } from "gt-react";
+import { T, msg, useGT } from "gt-react";
+import { m } from "../../../../i18n/messages";
+import { runStatusText } from "@t3tools/client-runtime/openbot/presentation";
 const GithubHistory = Schema.Struct({
   deliveries: Schema.Array(
     Schema.Struct({
@@ -36,12 +38,14 @@ export function WorkflowChoice({
   value,
   choices,
   disabled,
+  placeholder,
   onChange,
 }: {
   label: string;
   value: string;
   choices: readonly Choice[];
   disabled: boolean;
+  placeholder?: string | undefined;
   onChange: (value: string) => void;
 }) {
   const gt = useGT();
@@ -54,18 +58,18 @@ export function WorkflowChoice({
       }}
     >
       <Menu.Trigger className="wfn-row-value wfn-row-choice" disabled={disabled} aria-label={label}>
-        <span>{selected?.label ?? (value || gt`Choose ${{ value: label.toLowerCase() }}`)}</span>
+        <span>{selected?.label ?? placeholder ?? (value || gt`Choose…`)}</span>
         <ChevronDown size={12} />
       </Menu.Trigger>
       <MenuPopup align="end">
         <div data-wfn-portal="">
-          <input
-            className="wfn-picker-search"
-            aria-label={gt`Search ${{ label }}`}
-            value={search}
-            placeholder={gt`Search…`}
-            onChange={(event) => setSearch(event.target.value)}
-          />
+          {choices.length > 8 && (
+            <OpenbotMenuSearch
+              label={gt`Search ${{ label }}`}
+              value={search}
+              onChange={setSearch}
+            />
+          )}
           {choices
             .filter((choice) =>
               `${choice.label} ${choice.detail ?? ""}`.toLowerCase().includes(search.toLowerCase()),
@@ -89,14 +93,62 @@ export function WorkflowChoice({
     </Menu.Root>
   );
 }
+const NAMES: Readonly<Record<string, string>> = {
+  manual: m(msg("You press Run")),
+  schedule: m(msg("On a schedule")),
+  webhook: m(msg("From an event")),
+  github: "GitHub",
+  notify: m(msg("A notification")),
+  channel: m(msg("A connected chat")),
+  "issue.opened": m(msg("Issue opened")),
+  "issue.closed": m(msg("Issue closed")),
+  "issue.labeled": m(msg("Issue labeled")),
+  "pr.opened": m(msg("Pull request opened")),
+  "pr.updated": m(msg("Pull request updated")),
+  "pr.reviewRequested": m(msg("Review requested")),
+  "pr.reviewSubmitted": m(msg("Review submitted")),
+  "pr.checksFailed": m(msg("Checks failed")),
+  "pr.merged": m(msg("Pull request merged")),
+  comment: m(msg("Comment")),
+  mention: m(msg("Mention")),
+  assigned: m(msg("Assigned")),
+  "label.add": m(msg("Add labels")),
+  "label.remove": m(msg("Remove labels")),
+  assign: m(msg("Assign someone")),
+  "review.request": m(msg("Ask for a review")),
+  "review.approve": m(msg("Approve")),
+  "review.changes": m(msg("Request changes")),
+  close: m(msg("Close")),
+  reopen: m(msg("Reopen")),
+  "issue.create": m(msg("Create an issue")),
+  event: m(msg("What started this")),
+  input: m(msg("What the last step names")),
+  list: m(msg("The list below")),
+  agent: m(msg("The last step")),
+  notBot: m(msg("Not from a bot")),
+  firstTime: m(msg("First-time contributor")),
+  title: m(msg("Title contains")),
+  branch: m(msg("Base branch is")),
+  notPlanned: m(msg("Not planned")),
+  sm: m(msg("Small")),
+  lg: m(msg("Medium")),
+  xl: m(msg("Large")),
+  "2xl": m(msg("Medium")),
+  "3xl": m(msg("Large")),
+  display: m(msg("Extra large")),
+  sans: m(msg("Normal")),
+  mono: m(msg("Code")),
+  start: m(msg("Left")),
+  center: m(msg("Center")),
+  end: m(msg("Right")),
+};
+const nameOf = (value: string) =>
+  NAMES[value] ?? value.replace(/[.-]/g, " ").replace(/^./, (letter) => letter.toUpperCase());
 const choices = (values: readonly string[]): Choice[] =>
-  values.map((value) => ({
-    value,
-    label: value
-      .split(/[.-]/)
-      .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
-      .join(" "),
-  }));
+  values.map((value) => ({ value, label: nameOf(value) }));
+const ZONES = ["UTC", ...Intl.supportedValuesOf("timeZone").filter((zone) => zone !== "UTC")].map(
+  (zone) => ({ value: zone, label: zone.replaceAll("_", " ") }),
+);
 const GITHUB_EVENTS = [
   "issue.opened",
   "issue.closed",
@@ -253,14 +305,14 @@ export function WorkflowFields({
         onChange={(event) => set(key, event.target.value)}
       />,
     );
-  const multi = (key: string, name: string, values: readonly string[]) => {
+  const multi = (key: string, name: string, values: readonly string[], named = false) => {
     const chosen = list(node.fields[key]);
     return (
       <fieldset className="wfn-settings-block" disabled={disabled}>
         <legend>{name}</legend>
         {[...new Set([...values, ...chosen])].map((value) => (
           <label key={value} className="wfn-row">
-            <span>{value}</span>
+            <span>{named ? nameOf(value) : value}</span>
             <input
               type="checkbox"
               checked={chosen.includes(value)}
@@ -297,7 +349,7 @@ export function WorkflowFields({
           },
         },
       });
-      if (result._tag === "Failure") setError(String(squashAtomCommandFailure(result)));
+      if (result._tag === "Failure") setError(atomCommandFailureMessage(result));
       else {
         runReceipt.current = null;
         onRunAccepted();
@@ -305,7 +357,7 @@ export function WorkflowFields({
       }
     });
     if (settled._tag === "Failure") {
-      setError(String(squashAtomCommandFailure(settled)));
+      setError(atomCommandFailureMessage(settled));
     }
     pending.current = false;
     setBusy(false);
@@ -325,11 +377,16 @@ export function WorkflowFields({
   const modelPill = (
     <WorkflowChoice
       label={gt`Model`}
-      value={JSON.stringify([field("provider"), field("model")])}
+      value={field("model") ? JSON.stringify([field("provider"), field("model")]) : ""}
+      placeholder={
+        field("model") || (node.kind === "agent" ? gt`Its usual model` : gt`Choose a model`)
+      }
       choices={offeredModels.map((item) => ({
         value: JSON.stringify([item.provider, item.id]),
         label: item.name,
-        detail: item.provider,
+        detail:
+          catalogs.providers.find((provider) => provider.id === item.provider)?.displayName ??
+          item.provider,
       }))}
       disabled={disabled}
       onChange={(value) => {
@@ -357,6 +414,18 @@ export function WorkflowFields({
           : node.kind === "approval"
             ? "question"
             : "text";
+  const hint =
+    node.kind === "agent"
+      ? gt`What should this bot do?`
+      : node.kind === "condition"
+        ? gt`What should be true to go on?`
+        : node.kind === "approval"
+          ? gt`What should it ask you?`
+          : node.kind === "image"
+            ? gt`Describe the picture…`
+            : ["prompt", "llm"].includes(node.kind)
+              ? gt`Write a prompt…`
+              : gt`Write something…`;
   const specialized = node.kind === "trigger" || node.kind === "output";
   const integrationUnavailable = ["discord", "telegram", "slack", "message", "file"].includes(
     target,
@@ -391,14 +460,8 @@ export function WorkflowFields({
             data-font={field("font", "sans")}
             data-text-size={field("size", node.kind === "note" ? "2xl" : "lg")}
             data-bold={node.fields.bold ? "" : undefined}
-            aria-label={primary}
-            placeholder={
-              node.kind === "agent"
-                ? gt`What should this agent do?`
-                : node.kind === "prompt"
-                  ? gt`Write a prompt…`
-                  : primary
-            }
+            aria-label={hint}
+            placeholder={hint}
             value={field(primary)}
             disabled={disabled}
             maxLength={20000}
@@ -415,9 +478,16 @@ export function WorkflowFields({
           />
           {node.kind === "agent" && (
             <div className="wfn-field-foot">
-              <BotAvatar seed={field("agentId", node.id)} size={20} />
+              <BotAvatar
+                seed={
+                  agents.find((agent) => agent.id === field("agentId"))?.avatarSeed ??
+                  field("agentId", node.id)
+                }
+                hue={agents.find((agent) => agent.id === field("agentId"))?.avatarHue ?? null}
+                size={20}
+              />
               <WorkflowChoice
-                label={gt`Agent`}
+                label={gt`Bot`}
                 value={field("agentId")}
                 choices={agents.map((agent) => ({ value: agent.id, label: agent.name }))}
                 disabled={disabled}
@@ -447,8 +517,8 @@ export function WorkflowFields({
         <div className="wfn-field wfn-field-system">
           <textarea
             className="wfn-input"
-            aria-label={gt`System prompt`}
-            placeholder={gt`Optional system prompt…`}
+            aria-label={gt`Instructions`}
+            placeholder={gt`Instructions (optional)…`}
             value={field("system")}
             disabled={disabled}
             maxLength={20000}
@@ -502,7 +572,7 @@ export function WorkflowFields({
         <div className="wfn-settings-body">
           {pick(
             node.kind === "trigger" ? "trigger" : "target",
-            node.kind === "trigger" ? "Trigger" : "Send to",
+            node.kind === "trigger" ? gt`Starts` : gt`Send to`,
             choices([...new Set([...supported, target])]),
             target,
             (value) =>
@@ -527,7 +597,7 @@ export function WorkflowFields({
                 disabled={disabled}
                 onChange={onSchedule}
               />
-              {input("timezone", "Time zone", "America/Chicago")}
+              {pick("timezone", gt`Time zone`, ZONES)}
               {saved?.nextDueAt &&
                 label(
                   "Next run",
@@ -548,7 +618,7 @@ export function WorkflowFields({
               onChanged={onRunAccepted}
             />
           )}
-          {target === "notify" && input("title", "Title", "Workflow completed")}
+          {target === "notify" && input("title", gt`Title`, gt`Workflow finished`)}
           {target === "channel" && (
             <>
               {label(
@@ -584,7 +654,7 @@ export function WorkflowFields({
                 "Repository",
                 [
                   ...(node.kind === "output"
-                    ? [{ value: "trigger", label: gt`From trigger` }]
+                    ? [{ value: "trigger", label: gt`The one that started this` }]
                     : []),
                   ...(catalogs.github?.repositories.map((item) => ({
                     value: item.fullName,
@@ -602,12 +672,17 @@ export function WorkflowFields({
                     field("event") === "issue.labeled" ? "Label added" : "Has label",
                     options?.labels.map((item) => item.name) ?? [],
                   )}
-                  {multi("filters", "Only when", [
-                    "notBot",
-                    "firstTime",
-                    "title",
-                    ...(field("event").startsWith("pr.") ? ["branch"] : []),
-                  ])}
+                  {multi(
+                    "filters",
+                    "Only when",
+                    [
+                      "notBot",
+                      "firstTime",
+                      "title",
+                      ...(field("event").startsWith("pr.") ? ["branch"] : []),
+                    ],
+                    true,
+                  )}
                   {list(node.fields.filters).includes("title") &&
                     input("titleText", "Title contains")}
                   {list(node.fields.filters).includes("branch") && input("branch", "Base branch")}
@@ -624,7 +699,7 @@ export function WorkflowFields({
                     </h4>
                     {history.slice(0, 10).map((item) => (
                       <p key={item.id}>
-                        {item.event} · {item.outcome}
+                        {nameOf(item.event)} · {runStatusText(item.outcome)}
                         {item.reason ? ` · ${item.reason}` : ""}{" "}
                         <time>{new Date(item.receivedAt).toLocaleString()}</time>
                       </p>
@@ -655,7 +730,7 @@ export function WorkflowFields({
                   {!upstream &&
                     (field("repository") === "trigger" || field("item", "event") === "event") && (
                       <p role="status">
-                        <T>Connect a GitHub trigger to use its repository or item.</T>
+                        <T>Start this workflow from GitHub to use its repository or issue.</T>
                       </p>
                     )}
                 </>
@@ -670,7 +745,7 @@ export function WorkflowFields({
           {integrationUnavailable && (
             <>
               <p role="status">
-                <T>These settings are managed on the host computer.</T>
+                <T>This is set up on the bot’s computer.</T>
               </p>
               {Object.entries(node.fields)
                 .filter(([key]) => !["trigger", "target"].includes(key))

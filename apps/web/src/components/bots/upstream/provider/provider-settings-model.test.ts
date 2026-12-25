@@ -83,8 +83,8 @@ it("preserves source web sign-in priority and the manual callback alternative", 
     alternative: "relay",
   });
   expect(providerWebConnectRoute("antigravity", ["sign-in-relay-v1"], false)).toEqual({
-    connect: "use-app",
-    alternative: "relay",
+    connect: "relay",
+    alternative: null,
   });
   expect(providerWebConnectRoute("muse", ["sign-in-relay-v1"], false)).toEqual({
     connect: "relay",

@@ -44,6 +44,10 @@ export function Button(props: ButtonProps) {
         props.size === "compact" ? "min-h-10 px-5" : "min-h-[44px] px-6 android:min-h-[48px]",
         props.fullWidth ? "w-full" : "self-start",
         disabled ? "bg-subtle-strong" : containerClassName,
+        // Across a page it sits on the page's own color, which "secondary" nearly matches.
+        props.fullWidth && (disabled || (props.tone ?? "secondary") === "secondary")
+          ? "bg-grouped-card"
+          : null,
         props.disabled && "opacity-50",
       )}
     >

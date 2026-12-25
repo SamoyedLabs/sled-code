@@ -324,6 +324,11 @@
     min-width: 0;
   }
 
+  .search-field.marketplace-search input {
+    padding-inline: 0;
+    text-overflow: ellipsis;
+  }
+
   .marketplace-load-more {
     justify-self: center;
   }

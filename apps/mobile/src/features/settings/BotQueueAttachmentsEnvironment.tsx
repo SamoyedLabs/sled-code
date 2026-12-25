@@ -320,11 +320,17 @@ export function BotQueueAttachmentsEnvironment({
         />
       ) : (
         <>
-          <Button
-            disabled={!allowed || busy || legacyEditing}
-            onPress={() => void open()}
-            label={gt`Resume file edit`}
-          />
+          {/* A thread's unfinished edit is only known once it is opened, so threads always offer it. */}
+          {(pending ||
+            choices.length > 0 ||
+            c.taskId ||
+            c.queue?.deliveries.some((delivery) => delivery.status === "queued")) && (
+            <Button
+              disabled={!allowed || busy || legacyEditing}
+              onPress={() => void open()}
+              label={gt`Resume file edit`}
+            />
+          )}
           {!pending &&
             choices.map((d) => (
               <Button
@@ -338,12 +344,12 @@ export function BotQueueAttachmentsEnvironment({
             <Button
               disabled={!allowed || busy}
               onPress={() => void release()}
-              label={gt`Release unconfirmed file edit`}
+              label={gt`Cancel file edit`}
             />
           )}
         </>
       )}
-      <Text accessibilityLiveRegion="polite">{notice}</Text>
+      {notice ? <Text accessibilityLiveRegion="polite">{notice}</Text> : null}
     </View>
   );
 }

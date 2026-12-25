@@ -85,7 +85,7 @@ export function DiagramChatPanel({
       <SourceButton
         ref={launcher}
         className="diagram-chat-launcher"
-        aria-label={gt`Ask agent to change this flow`}
+        aria-label={gt`Ask bot to change this flow`}
         aria-expanded={open}
         aria-hidden={open || undefined}
         tabIndex={open ? -1 : 0}
@@ -102,7 +102,7 @@ export function DiagramChatPanel({
         }}
       >
         <SourceAgentAvatar agent={agent} size={24} />
-        <T>Ask agent</T>
+        <T>Ask bot</T>
       </SourceButton>
       <section className="diagram-chat" aria-label={gt`Canvas assistant`} inert={!open}>
         <header
@@ -162,7 +162,7 @@ export function DiagramChatPanel({
           ) : (
             <p className="diagram-chat-empty">
               <T>
-                Ask <Var>{agent.name}</Var> to create a routine or connect the agents in this flow.
+                Ask <Var>{agent.name}</Var> to create a routine or connect the bots in this flow.
               </T>
             </p>
           )}

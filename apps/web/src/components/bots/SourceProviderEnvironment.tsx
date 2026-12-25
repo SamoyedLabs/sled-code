@@ -69,7 +69,7 @@ export function SourceModelPicker({
   hostId: string;
   agentId: string;
   onManage?: (() => void) | undefined;
-  variant?: "pill" | "field";
+  variant?: "pill" | "field" | "row";
   disabled?: boolean;
 }) {
   const gt = useGT();
@@ -181,7 +181,7 @@ export function SourceModelPicker({
         {...(effort ? { reasoningEffort: effort } : {})}
         disabled={disabled || busy || !canChange}
         {...(!canChange
-          ? { disabledReason: gt`This connection cannot change the agent model.` }
+          ? { disabledReason: gt`This connection cannot change the bot’s model.` }
           : {})}
         runtimeStatuses={data.runtimeStatuses}
         customProviders={data.customProviders}

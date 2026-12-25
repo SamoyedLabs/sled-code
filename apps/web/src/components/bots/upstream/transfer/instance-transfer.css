@@ -4,7 +4,6 @@
 
   .instance-transfer {
     display: flex;
-    max-width: 720px;
     flex-direction: column;
     gap: var(--openbot-space-4);
   }
@@ -106,6 +105,7 @@
   .instance-transfer-tile-text {
     color: var(--openbot-text-muted);
     font-size: var(--openbot-text-sm);
+    line-height: 1.45;
     font-weight: var(--openbot-weight-regular);
   }
 

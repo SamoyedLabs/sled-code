@@ -995,6 +995,7 @@
     "./openbot/marketplace": "./src/openbot/marketplace.ts",
     "./openbot/settings": "./src/openbot/settings.ts",
     "./openbot/storage": "./src/openbot/storage.ts",
+    "./openbot/host-account": "./src/openbot/hostAccount.ts",
     "./openbot/channelGrants": "./src/openbot/channelGrants.ts",
     "./openbot/agent-import": "./src/openbot/agentImport.ts",
     "./openbot/incoming-share": {

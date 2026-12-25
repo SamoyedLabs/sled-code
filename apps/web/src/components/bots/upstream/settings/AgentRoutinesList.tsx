@@ -4,7 +4,16 @@ import { useRef, useState, type ReactNode } from "react";
 import { settlePromise, squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
 import { SourceButton } from "./SettingsParts";
 import { SourceSwitch } from "./SourceSwitch";
-import { SettingsPanelContent } from "./SettingsPanel";
+import { SettingsPanelContent, SettingsPanelHeader } from "./SettingsPanel";
+import { Button } from "../../../ui/button";
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "../../../ui/empty";
 import "./agent-settings.css";
 import { T, useGT } from "gt-react";
 export interface AgentRoutineRow {
@@ -21,6 +30,7 @@ export function AgentRoutinesList({
   loading,
   loadError,
   onBack,
+  onClose,
   onCreate,
   onOpen,
   onSetActive,
@@ -30,7 +40,8 @@ export function AgentRoutinesList({
   routines: readonly AgentRoutineRow[];
   loading: boolean;
   loadError?: string | null;
-  onBack: () => void;
+  onBack?: (() => void) | undefined;
+  onClose?: (() => void) | undefined;
   onCreate?: (() => void) | undefined;
   onOpen: (routine: AgentRoutineRow) => void;
   onSetActive?: ((id: string, active: boolean) => Promise<void>) | undefined;
@@ -68,38 +79,20 @@ export function AgentRoutinesList({
   if (editor !== undefined) return editor;
   return (
     <div className="agent-routines-settings">
-      <header className="settings-panel-header agent-routines-header">
-        <SourceButton
-          variant="ghost"
-          className="settings-panel-nav-button"
-          aria-label={gt`Back to settings`}
-          onClick={onBack}
-        >
-          <svg
-            aria-hidden="true"
-            viewBox="0 0 20 20"
-            className="ui-glyph-20 settings-back-icon"
-            fill="none"
-            stroke="currentColor"
-          >
-            <path d="m12.5 4-6 6 6 6" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
-        </SourceButton>
-        <div className="agent-routines-heading">
-          <h2>
-            <T>Routines</T>
-          </h2>
-        </div>
-        <SourceButton
-          variant="ghost"
-          className="settings-panel-nav-button"
-          aria-label={gt`Create Routine`}
-          disabled={!onCreate}
-          onClick={onCreate}
-        >
-          <Plus aria-hidden="true" />
-        </SourceButton>
-      </header>
+      <SettingsPanelHeader
+        title={gt`Routines`}
+        onBack={onBack}
+        backLabel={gt`Back to settings`}
+        onClose={onClose}
+        actions={
+          listed.length > 0 && (
+            <Button size="sm" variant="outline" disabled={!onCreate} onClick={onCreate}>
+              <Plus aria-hidden className="size-4" />
+              <T>New routine</T>
+            </Button>
+          )
+        }
+      />
       <SettingsPanelContent>
         <div className="agent-routines-list-view">
           {loading ? (
@@ -116,9 +109,25 @@ export function AgentRoutinesList({
               )}
             </p>
           ) : listed.length === 0 ? (
-            <p className="agent-routines-empty">
-              <T>No routines yet.</T>
-            </p>
+            <Empty size="compact">
+              <EmptyHeader>
+                <EmptyMedia variant="icon">
+                  <Clock3 aria-hidden />
+                </EmptyMedia>
+                <EmptyTitle>
+                  <T>No routines yet</T>
+                </EmptyTitle>
+                <EmptyDescription>
+                  <T>A routine runs on a schedule or when something happens.</T>
+                </EmptyDescription>
+              </EmptyHeader>
+              <EmptyContent>
+                <Button size="sm" disabled={!onCreate} onClick={onCreate}>
+                  <Plus aria-hidden className="size-4" />
+                  <T>New routine</T>
+                </Button>
+              </EmptyContent>
+            </Empty>
           ) : (
             <div className="agent-routines-list">
               {listed.map((routine) => (

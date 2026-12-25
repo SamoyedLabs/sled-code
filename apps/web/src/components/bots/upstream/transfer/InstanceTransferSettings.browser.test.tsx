@@ -99,7 +99,7 @@ it("downloads the host's materialized export without requiring an upload allocat
       hostId="host"
     />,
   );
-  await screen.getByRole("button", { name: /Export from this server/ }).click();
+  await screen.getByRole("button", { name: /Export from this computer/ }).click();
   await screen.getByRole("button", { name: "Save export file…", exact: true }).click();
   await vi.waitFor(() =>
     expect(fixture.download).toHaveBeenCalledExactlyOnceWith(
@@ -121,7 +121,7 @@ it("recovers the host's original staged review after tab storage is lost without
     />,
   );
   await expect
-    .element(screen.getByRole("button", { name: "Import server settings", exact: true }))
+    .element(screen.getByRole("button", { name: "Import shared settings", exact: true }))
     .toBeVisible();
   expect(fixture.operations).toEqual(["summary", "pending"]);
   expect(

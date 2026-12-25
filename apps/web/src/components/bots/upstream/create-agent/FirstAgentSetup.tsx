@@ -102,7 +102,7 @@ export function FirstAgentSetup(props: {
             if (canSubmit) void props.onSubmit();
           }}
         >
-          <h2 id="first-agent-setup-title" className="marketplace-visually-hidden">
+          <h2 id="first-agent-setup-title" className="sr-only">
             {t(props.first ? "agent.setup.titleFirst" : "agent.setup.titleAdditional")}
           </h2>
           <div
@@ -118,7 +118,7 @@ export function FirstAgentSetup(props: {
             className="first-agent-avatar-fieldset first-agent-color-fieldset"
             disabled={disabled}
           >
-            <legend className="marketplace-visually-hidden">{t("agent.setup.color")}</legend>
+            <legend className="sr-only">{t("agent.setup.color")}</legend>
             <div className="first-agent-color-options">
               <SourceButton
                 variant="ghost"
@@ -153,7 +153,7 @@ export function FirstAgentSetup(props: {
             className="first-agent-avatar-fieldset first-agent-face-fieldset"
             disabled={disabled}
           >
-            <legend className="marketplace-visually-hidden">{t("agent.setup.face")}</legend>
+            <legend className="sr-only">{t("agent.setup.face")}</legend>
             <div className="first-agent-face-options">
               {FIRST_AGENT_AVATAR_SEEDS.map((seed, index) => (
                 <SourceButton
@@ -176,6 +176,7 @@ export function FirstAgentSetup(props: {
               <span className="ui-label">{t("agent.setup.name")}</span>
               <input
                 className="ui-input"
+                data-size="lg"
                 value={value.name}
                 maxLength={80}
                 autoComplete="off"
@@ -242,12 +243,12 @@ export function FirstAgentSetup(props: {
           </div>
           {(props.error || !props.canCreate) && (
             <p className="first-agent-error" role="alert">
-              {props.error ?? gt`You do not have permission to create an agent on this host.`}
+              {props.error ?? gt`You do not have permission to create a bot on this host.`}
             </p>
           )}
           {props.onOpenCreated && (
             <SourceButton disabled={props.busy} onClick={() => void props.onOpenCreated?.()}>
-              <T>Open created agent</T>
+              <T>Open created bot</T>
             </SourceButton>
           )}
           <div className="first-agent-submit-actions">

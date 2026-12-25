@@ -1,12 +1,12 @@
 /* oxlint-disable shadcn/no-unknown-classes -- Original BackupModelsPage selectors are supplied by source CSS. */
 import * as Schema from "effect/Schema";
-import { ArrowLeftRight, ChevronDown, ChevronUp, X } from "lucide-react";
+import { ChevronDown, ChevronUp, X } from "lucide-react";
 import { useSourceProviderData } from "../../SourceProviderEnvironment";
 import { useAgentSettingsValue, type AgentSettingsApi } from "./agent-settings-api";
 import { SettingsReadState } from "./AgentConfigurationPages";
 import { SettingsLinkGroup } from "./SettingsPanel";
 import { SourceSwitch } from "./SourceSwitch";
-import { SourceButton } from "./SettingsParts";
+import { SettingsCard, SettingsRow, SettingsSelect, SourceButton } from "./SettingsParts";
 import { ProviderLogo } from "../provider/ProviderLogo";
 import "./backup-models.css";
 import { T, Var, useGT } from "gt-react";
@@ -27,11 +27,9 @@ const choiceKey = (choice: Choice) =>
 export function AgentBackupModelsPage({
   api,
   agentName,
-  ownProvider,
 }: {
   api: AgentSettingsApi;
   agentName: string;
-  ownProvider: string;
 }) {
   const gt = useGT();
   const data = useSourceProviderData();
@@ -68,6 +66,15 @@ export function AgentBackupModelsPage({
     void save(automatic, next);
   };
   const models = data?.modelOptions ?? [];
+  const available = models.filter(
+    (model) =>
+      !order.some(
+        (choice) =>
+          choice.provider === model.provider &&
+          choice.model === model.id &&
+          !choice.providerAccountId,
+      ),
+  );
   return (
     <div className="backup-models-page">
       <SettingsReadState
@@ -78,33 +85,48 @@ export function AgentBackupModelsPage({
       {c.value && (
         <>
           <p className="ui-text backup-models-intro" data-variant="body-sm" data-tone="secondary">
-            <T>
-              When <Var>{ownProvider}</Var> reaches its usage limit
-              <Var>{automatic ? gt` or fails with a provider error` : ""}</Var> before{" "}
-              <Var>{agentName}</Var> starts to write,<Var> </Var>
-              <Var>
-                {automatic
-                  ? gt`${{ agentName }} switches to the first available model in the order.`
-                  : gt`${{ agentName }} asks you which model to use.`}
-              </Var>
-            </T>
+            {automatic
+              ? gt`When its model hits a usage limit or fails, ${{ agentName }} switches to the first available model below.`
+              : gt`When its model hits a usage limit, ${{ agentName }} asks you which model to use instead.`}
           </p>
-          <SettingsLinkGroup inset className="agent-settings-runtime-rows">
-            <div className="agent-settings-switch-row">
-              <span className="settings-link-label">
-                <span className="settings-link-icon">
-                  <ArrowLeftRight aria-hidden="true" />
-                </span>
-                <T>Ask before switching</T>
-              </span>
+          <SettingsCard>
+            <SettingsRow
+              title={gt`Ask before switching`}
+              description={gt`Turn this off to let ${{ agentName }} switch to the first available model by itself.`}
+            >
               <SourceSwitch
                 label={gt`Ask before switching`}
                 checked={!automatic}
                 disabled={c.busy}
                 onChange={(ask) => void save(!ask, order)}
               />
-            </div>
-          </SettingsLinkGroup>
+            </SettingsRow>
+            <SettingsRow
+              title={gt`Add a backup model`}
+              description={gt`You can add up to ${{ limit: 8 }}. They are tried from top to bottom.`}
+            >
+              <SettingsSelect
+                label={gt`Add a backup model`}
+                value={null}
+                placeholder={gt`Choose a model`}
+                disabled={c.busy || order.length >= 8 || available.length === 0}
+                options={available.map((model) => ({
+                  value: JSON.stringify([model.provider, model.id]),
+                  label: `${model.name} · ${model.provider}`,
+                }))}
+                onChange={(next) => {
+                  const choice = available.find(
+                    (model) => JSON.stringify([model.provider, model.id]) === next,
+                  );
+                  if (choice)
+                    void save(automatic, [
+                      ...order,
+                      { provider: choice.provider, model: choice.id },
+                    ]);
+                }}
+              />
+            </SettingsRow>
+          </SettingsCard>
           <SettingsLinkGroup title={gt`Order`} inset className="agent-settings-runtime-rows">
             {order.length === 0 ? (
               <p className="ui-text backup-models-empty" data-variant="body-sm" data-tone="muted">
@@ -180,41 +202,6 @@ export function AgentBackupModelsPage({
                 })}
               </ol>
             )}
-            <select
-              className="ui-native-select"
-              aria-label={gt`Add backup model`}
-              value=""
-              disabled={c.busy || order.length >= 8 || models.length === 0}
-              onChange={(event) => {
-                const choice = models.find(
-                  (model) => JSON.stringify([model.provider, model.id]) === event.target.value,
-                );
-                if (choice)
-                  void save(automatic, [...order, { provider: choice.provider, model: choice.id }]);
-              }}
-            >
-              <option value="">
-                <T>Add backup model</T>
-              </option>
-              {models
-                .filter(
-                  (model) =>
-                    !order.some(
-                      (choice) =>
-                        choice.provider === model.provider &&
-                        choice.model === model.id &&
-                        !choice.providerAccountId,
-                    ),
-                )
-                .map((model) => (
-                  <option
-                    key={JSON.stringify([model.provider, model.id])}
-                    value={JSON.stringify([model.provider, model.id])}
-                  >
-                    {model.name} · {model.provider}
-                  </option>
-                ))}
-            </select>
           </SettingsLinkGroup>
         </>
       )}

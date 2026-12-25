@@ -266,15 +266,6 @@
     transition-duration: 0s !important;
   }
 }
-@media (max-width: 800px) {
-  .openbot-react .ob-tools-pane {
-    width: 100%;
-    min-width: 0;
-  }
-  .openbot-react .ob-workspace-conversation:has(.ob-tools-pane) > .ob-conversation-main {
-    display: none;
-  }
-}
 
 .openbot-react .sidebar-icon-button > svg,
 .openbot-react .header-panel-toggle > svg {
@@ -342,4 +333,47 @@
 }
 .openbot-react .conversation-panel[data-panel-maximized] > .conversation-header {
   visibility: hidden;
+}
+
+.openbot-react .conversation-panel[data-panel-maximized] > nav.conversation-header {
+  display: none;
+}
+
+/* Without room for a readable chat beside the panel, the panel takes the whole workspace. The
+ * container is the workspace, not the window: the rail and sidebar take their share first. */
+.openbot-react .ob-content {
+  container: bot-content / inline-size;
+}
+.openbot-react .ob-side-panel-close:not([data-maximized]) {
+  display: none;
+}
+@container bot-content (max-width: 719px) {
+  .openbot-react .ob-tools-pane,
+  .openbot-react .side-panel-header {
+    width: 100%;
+    min-width: 0;
+  }
+  .openbot-react .ob-workspace-conversation:has(> .ob-tools-pane) > .ob-conversation-main,
+  .openbot-react .side-panel-header ~ nav.conversation-header,
+  .openbot-react .ob-side-panel-maximize {
+    display: none;
+  }
+  .openbot-react .side-panel-header ~ header.conversation-header {
+    visibility: hidden;
+  }
+  .openbot-react .ob-side-panel-close:not([data-maximized]) {
+    display: grid;
+  }
+}
+/* The shell's sidebar button floats over the start of the first header row. */
+.openbot-react [data-sidebar-hidden] :is(.ob-group-header, .direct-conversation-header) {
+  padding-inline-start: var(--workspace-titlebar-content-left);
+}
+.openbot-react [data-sidebar-hidden][data-panel-maximized] > .side-panel-header {
+  padding-inline-start: var(--workspace-titlebar-content-left);
+}
+@container bot-content (max-width: 719px) {
+  .openbot-react [data-sidebar-hidden] > .side-panel-header {
+    padding-inline-start: var(--workspace-titlebar-content-left);
+  }
 }

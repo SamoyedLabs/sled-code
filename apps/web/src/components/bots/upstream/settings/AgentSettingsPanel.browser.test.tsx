@@ -10,7 +10,6 @@ import "../openbot-side-thread-tabs.css";
 
 it("preserves profile saves and section return navigation in the settings page layout", async () => {
   const update = vi.fn(async () => {});
-  const close = vi.fn();
   await using screen = await render(
     <div className="openbot-react bot-settings-surface">
       <AgentSettingsPanel
@@ -23,7 +22,7 @@ it("preserves profile saves and section return navigation in the settings page l
           avatarSeed: "profile-test",
           avatarHue: 215,
         }}
-        onClose={close}
+        onClose={() => {}}
         onUpdateAgent={update}
         sections={[
           {
@@ -39,9 +38,7 @@ it("preserves profile saves and section return navigation in the settings page l
   await expect
     .element(screen.getByRole("heading", { name: "Bot settings" }))
     .not.toBeInTheDocument();
-  await screen
-    .getByRole("textbox", { name: "Agent name", exact: true })
-    .fill("Research and writing");
+  await screen.getByRole("textbox", { name: "Bot name", exact: true }).fill("Research and writing");
   await screen.getByRole("button", { name: "Permissions", exact: true }).click();
   await vi.waitFor(() =>
     expect(update).toHaveBeenCalledExactlyOnceWith("profile-test", {
@@ -49,16 +46,20 @@ it("preserves profile saves and section return navigation in the settings page l
     }),
   );
   await expect.element(screen.getByRole("button", { name: "Permission control" })).toBeVisible();
-  await screen.getByRole("button", { name: "Back", exact: true }).click();
+  await screen.getByRole("button", { name: "Research bot", exact: true }).click();
   await expect
-    .element(screen.getByRole("textbox", { name: "Agent name", exact: true }))
+    .element(screen.getByRole("textbox", { name: "Bot name", exact: true }))
     .toHaveValue("Research and writing");
   await expect
     .element(screen.getByRole("button", { name: "Permissions", exact: true }))
     .toHaveFocus();
   await userEvent.keyboard("{Enter}");
-  await screen.getByRole("button", { name: "Close settings", exact: true }).click();
-  expect(close).toHaveBeenCalledOnce();
+  await expect
+    .element(screen.getByRole("button", { name: "Research bot", exact: true }))
+    .toBeVisible();
+  await expect
+    .element(screen.getByRole("button", { name: "Close settings", exact: true }))
+    .not.toBeInTheDocument();
   expect(update).toHaveBeenCalledTimes(1);
 });
 

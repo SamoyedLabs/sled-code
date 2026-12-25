@@ -1,88 +1,91 @@
-import type { HostSettingsSection } from "../bots/upstream/settings/HostSettingsPage";
 import { m } from "../../i18n/messages";
 import { msg } from "gt-react";
 
-export type UnifiedBotSettingsSection = HostSettingsSection | "account" | "agents";
 export const BOT_HOST_SETTINGS = [
   {
     id: "general",
+    keywords: "timezone memories openbot engine",
     label: m(msg("Bot hosting")),
     navLabel: m(msg("Hosting")),
     description: m(msg("Choose where your bots run and set their shared defaults.")),
   },
   {
     id: "agents",
-    label: m(msg("Individual bots")),
-    navLabel: m(msg("Bot profiles")),
-    description: m(msg("Manage each bot’s identity, model, knowledge and permissions.")),
-  },
-  {
-    id: "account",
-    label: m(msg("Bot account")),
-    navLabel: m(msg("Account")),
-    description: m(msg("Manage the account connected to this bot host.")),
+    keywords: "permissions memory skills instructions files folders routines avatar backup models",
+    label: m(msg("Your bots")),
+    navLabel: m(msg("Your bots")),
+    description: m(msg("Change what a bot is called, what it knows and what it can do.")),
   },
   {
     id: "providers",
-    label: m(msg("Bot models & accounts")),
-    navLabel: m(msg("Models & accounts")),
-    description: m(msg("Connect model providers and manage the accounts available to your bots.")),
+    keywords: "providers accounts api",
+    label: m(msg("Bot models")),
+    navLabel: m(msg("Models")),
+    description: m(msg("Connect the model providers your bots can use.")),
   },
   {
     id: "mcp",
+    keywords: "servers connectors",
     label: m(msg("Bot tools & MCP")),
     navLabel: m(msg("Tools & MCP")),
     description: m(msg("Connect tools and choose what your bots can access.")),
   },
   {
     id: "vault",
+    keywords: "passwords logins cards api keys",
     label: m(msg("Bot Vault")),
     navLabel: m(msg("Vault")),
     description: m(msg("Manage the private details your bots can use securely.")),
   },
   {
     id: "browser-profiles",
+    keywords: "sign-ins cookies",
     label: m(msg("Bot browser profiles")),
     navLabel: m(msg("Browser profiles")),
     description: m(msg("Keep browser sessions and signed-in accounts separate.")),
   },
   {
     id: "desktop",
+    keywords: "remote desktop screen control",
     label: m(msg("Bot computer access")),
     navLabel: m(msg("Computer access")),
-    description: m(msg("Manage the desktop your bots can see and control.")),
+    description: m(msg("See and control the desktop of the computer that runs your bots.")),
   },
   {
     id: "storage",
+    keywords: "disk space logs",
     label: m(msg("Bot storage")),
     navLabel: m(msg("Storage")),
-    description: m(msg("Review files and disk space on this bot host.")),
-  },
-  {
-    id: "import",
-    label: m(msg("Import bots")),
-    navLabel: m(msg("Import")),
-    description: m(msg("Bring existing bots and their configuration into this host.")),
+    description: m(msg("See how much disk space your bots use.")),
   },
   {
     id: "transfer",
-    label: m(msg("Transfer bots")),
-    navLabel: m(msg("Transfer")),
-    description: m(msg("Review and move bots and host settings between computers.")),
+    keywords: "template share move backup zip",
+    label: m(msg("Import & export bots")),
+    navLabel: m(msg("Import & export")),
+    description: m(msg("Move bots between computers, or add and share them as templates.")),
   },
   {
-    id: "routines",
-    label: m(msg("Bot routines")),
-    navLabel: m(msg("Routines")),
-    description: m(msg("Manage the shared routine schedule for this host.")),
+    id: "account",
+    keywords: "sign in login",
+    label: m(msg("OpenBot account")),
+    navLabel: m(msg("OpenBot account")),
+    description: m(msg("Sign in to OpenBot on the computer that runs your bots.")),
   },
-] as const satisfies readonly {
-  id: UnifiedBotSettingsSection;
-  label: string;
-  navLabel: string;
-  description: string;
-}[];
+] as const;
+export type UnifiedBotSettingsSection = (typeof BOT_HOST_SETTINGS)[number]["id"];
+
+/** Links saved before these pages moved still open the page that took them over. */
+const MOVED_SECTIONS: Readonly<Record<string, UnifiedBotSettingsSection>> = {
+  "bot-host-import": "transfer",
+  "bot-host-routines": "agents",
+};
+
 export function botHostSettingsSection(hash: string): UnifiedBotSettingsSection {
   if (hash.startsWith("bot-agent-")) return "agents";
-  return BOT_HOST_SETTINGS.find((item) => `bot-host-${item.id}` === hash)?.id ?? "general";
+  return (
+    MOVED_SECTIONS[hash] ??
+    BOT_HOST_SETTINGS.find((item) => `bot-host-${item.id}` === hash)?.id ??
+    "general"
+  );
 }

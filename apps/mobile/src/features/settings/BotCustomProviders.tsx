@@ -12,12 +12,13 @@ import {
   type BotCustomAcpDraft,
   type BotCustomSecret,
 } from "@t3tools/client-runtime/openbot/presentation";
-import { squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
+import { atomCommandFailureMessage } from "@t3tools/client-runtime/state/runtime";
 import { openbot } from "../../state/openbot";
 import { useAtomCommand } from "../../state/use-atom-command";
 import * as Dialog from "../../components/ui/Dialog";
 import { AppText as Text, AppTextInput } from "../../components/ui/AppText";
 import { Button } from "../../components/ui/Button";
+import { useLoadOnOpen } from "./BotSheetRow";
 import { T, Var, useGT } from "gt-react-native";
 
 type Draft =
@@ -58,7 +59,7 @@ export function BotCustomProviders({
     for (const request of requests) {
       const result = await admin({ environmentId, input: { hostId, request } });
       if (result._tag === "Failure") {
-        setError(String(squashAtomCommandFailure(result)));
+        setError(atomCommandFailureMessage(result));
         break;
       }
       const endpointAction = request.operation.startsWith("provider.custom.");
@@ -83,6 +84,12 @@ export function BotCustomProviders({
     setBusy(false);
     lock.current = false;
   };
+  const load = () =>
+    void execute([
+      { operation: "provider.custom.list" },
+      { operation: "provider.customAgent.list" },
+    ]);
+  useLoadOnOpen(allowed, load);
   const remove = (kind: "endpoint" | "acp", id: string, name: string) =>
     Dialog.alert(
       gt`Remove ${{ name }}?`,
@@ -124,27 +131,24 @@ export function BotCustomProviders({
   };
   return (
     <View className="gap-3">
-      <Text textRole="headline">
-        <T>Custom providers and ACP agents</T>
-      </Text>
       <Text className="text-foreground-muted">
-        <T>Connect an OpenAI-compatible endpoint, or an ACP command installed on this bot host.</T>
+        <T>
+          Add a model server that works like OpenAI’s, or an agent command (ACP) that is installed
+          on the bot computer.
+        </T>
       </Text>
       <View className="flex-row flex-wrap gap-2">
+        {endpoints === null && !busy && (
+          <Button
+            label={gt`Try again`}
+            tone="secondary"
+            size="compact"
+            disabled={!allowed}
+            onPress={load}
+          />
+        )}
         <Button
-          label={gt`Load custom providers`}
-          tone="secondary"
-          size="compact"
-          disabled={!allowed || busy}
-          onPress={() =>
-            void execute([
-              { operation: "provider.custom.list" },
-              { operation: "provider.customAgent.list" },
-            ])
-          }
-        />
-        <Button
-          label={gt`Add endpoint`}
+          label={gt`Add model server`}
           tone="secondary"
           size="compact"
           disabled={!allowed || busy || draft !== null}
@@ -156,7 +160,7 @@ export function BotCustomProviders({
           }
         />
         <Button
-          label={gt`Add ACP agent`}
+          label={gt`Add agent command`}
           tone="secondary"
           size="compact"
           disabled={!allowed || busy || draft !== null}
@@ -179,13 +183,13 @@ export function BotCustomProviders({
           {notice}
         </Text>
       )}
-      {endpoints?.length === 0 && (
+      {endpoints?.length === 0 && agents?.length === 0 && !draft && (
         <Text className="text-foreground-muted">
-          <T>No custom endpoints saved.</T>
+          <T>Nothing added yet.</T>
         </Text>
       )}
       {endpoints?.map((endpoint) => (
-        <View key={endpoint.id} className="gap-2">
+        <View key={endpoint.id} className="gap-3 rounded-2xl bg-grouped-card p-4">
           <Text>{endpoint.name}</Text>
           <Text selectable className="text-foreground-muted">
             <T>
@@ -195,7 +199,8 @@ export function BotCustomProviders({
             </T>
           </Text>
           <Button
-            label={gt`Remove ${{ name: endpoint.name }}`}
+            label={gt`Remove`}
+            accessibilityLabel={gt`Remove ${{ name: endpoint.name }}`}
             tone="secondary"
             size="compact"
             disabled={!allowed || busy || draft !== null}
@@ -203,29 +208,21 @@ export function BotCustomProviders({
           />
         </View>
       ))}
-      {endpoints && (
+      {endpoints && endpoints.length > 0 && (
         <Text className="text-foreground-muted">
-          <T>
-            This engine supports adding and removing endpoints through Sled. Editing an existing
-            endpoint and choosing its harness require a newer upstream interface.
-          </T>
-        </Text>
-      )}
-      {agents?.length === 0 && (
-        <Text className="text-foreground-muted">
-          <T>No custom ACP agents saved.</T>
+          <T>To change a model server, remove it and add it again.</T>
         </Text>
       )}
       {agents?.map((agent) => (
-        <View key={agent.id} className="gap-2">
+        <View key={agent.id} className="gap-3 rounded-2xl bg-grouped-card p-4">
           <Text>{agent.name}</Text>
           <Text selectable className="text-foreground-muted">
-            {agent.command} ·{" "}
-            {agent.resolvedCommand ? gt`Command found` : gt`Command not found on host`}
+            {agent.command} · {agent.resolvedCommand ? gt`Command found` : gt`Command not found`}
           </Text>
           <View className="flex-row flex-wrap gap-2">
             <Button
-              label={gt`Edit ${{ name: agent.name }}`}
+              label={gt`Edit`}
+              accessibilityLabel={gt`Edit ${{ name: agent.name }}`}
               tone="secondary"
               size="compact"
               disabled={!allowed || busy || draft !== null}
@@ -246,7 +243,8 @@ export function BotCustomProviders({
               }
             />
             <Button
-              label={gt`Remove ${{ name: agent.name }}`}
+              label={gt`Remove`}
+              accessibilityLabel={gt`Remove ${{ name: agent.name }}`}
               tone="secondary"
               size="compact"
               disabled={!allowed || busy || draft !== null}
@@ -259,10 +257,10 @@ export function BotCustomProviders({
         <View className="gap-3">
           <Text>
             {draft.kind === "endpoint"
-              ? gt`New endpoint`
+              ? gt`New model server`
               : draft.editing
-                ? gt`Edit ACP agent`
-                : gt`New ACP agent`}
+                ? gt`Edit agent command`
+                : gt`New agent command`}
           </Text>
           <Field
             label="ID"
@@ -312,15 +310,15 @@ export function BotCustomProviders({
               />
               <Text className="text-foreground-muted">
                 <T>
-                  New endpoints use OpenCode. Install its runtime in Provider setup. Stored keys and
-                  headers are never displayed.
+                  These run through OpenCode, so install OpenCode first. Saved keys and headers are
+                  never shown.
                 </T>
               </Text>
             </>
           ) : (
             <>
               <Field
-                label={gt`Command on host`}
+                label={gt`Command`}
                 value={draft.value.command}
                 maxLength={1024}
                 disabled={busy}
@@ -362,11 +360,7 @@ export function BotCustomProviders({
             </>
           )}
           <View className="flex-row flex-wrap gap-2">
-            <Button
-              label={gt`Save ${{ value: draft.kind === "endpoint" ? "endpoint" : "ACP agent" }}`}
-              disabled={!allowed || busy}
-              onPress={save}
-            />
+            <Button label={gt`Save`} disabled={!allowed || busy} onPress={save} />
             <Button
               label={gt`Cancel`}
               tone="secondary"

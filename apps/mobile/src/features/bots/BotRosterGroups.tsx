@@ -290,7 +290,8 @@ function RosterStatusHeader({ count, waiting = false }: { count: number; waiting
       accessible
       accessibilityRole="header"
       accessibilityLabel={`${title}, ${formattedCount}`}
-      className="flex-row items-center gap-1.5 px-5 pb-1.5 pt-5"
+      className="flex-row items-center gap-1.5 pb-1.5 pt-5"
+      style={{ paddingHorizontal: 20 }}
     >
       <Text style={{ ...typeScale.caption, color: p.muted, fontWeight: "500" }}>{title}</Text>
       <View

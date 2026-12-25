@@ -22,6 +22,10 @@ For a macOS upgrade test, isolate Sled with `T3CODE_HOME` and leave `HOME` uncha
 
 Sled places the engine profile and agent workspace beneath its own state directory at `openbot/profile` and `openbot/agents`. The owner credential is generated once in Sled's server secret store. Keep the profile and that credential together when moving or backing up development state. Do not point the engine at an existing Openbot profile.
 
+## Connect Slack, Discord and Telegram
+
+These go through OpenBot's own relay, so the engine needs an OpenBot account. Sign in under Settings → Bots → OpenBot account (on the phone: Settings → Bots → Tools and connections). There is no OpenBot app beside a Sled-run engine to hold that account, so the bundled patch adds the sign-in and has the engine register itself with the account. An engine started from an unpatched OpenBot app cannot do this. To test without a real account, set `OPENBOT_AUTH_API_URL` to a local stand-in service.
+
 ## Connect bots to Sled
 
 Open Settings → Bots in the connected environment and start its engine. Start and stop require settings write access. Starting saves the opt-in: Sled restores that engine after a server restart and retries unexpected engine exits with bounded backoff. Stop clears the opt-in and cancels pending retries. Removing the executable setting disables it after a Sled restart.

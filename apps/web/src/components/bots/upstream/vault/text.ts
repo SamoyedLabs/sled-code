@@ -4,7 +4,7 @@ import { msg } from "gt-react";
 const messages: Record<string, string | { one: string; other: string }> = {
   "vault.items.title": "Saved items",
   "vault.items.description":
-    "Every agent on this server can use these items. OpenBot types passwords, card numbers and security codes into the page, so agents never see them. Agents read API keys from a private file, not from the chat.",
+    "Every bot on this computer can use these items. OpenBot types passwords, card numbers and security codes into the page, so bots never see them. Bots read API keys from a private file, not from the chat.",
   "vault.newItem": "New item",
   "vault.kind.login": "Login",
   "vault.kind.card": "Card",
@@ -48,7 +48,7 @@ const messages: Record<string, string | { one: string; other: string }> = {
   "vault.revealFailed": "Could not show the saved value.",
   "vault.copyFailed": "Could not copy the value.",
   "vault.deleteTitle": m(msg("Delete {name}?")),
-  "vault.deleteDescription": m(msg("Agents can no longer use it. You cannot undo this.")),
+  "vault.deleteDescription": m(msg("Bots can no longer use it. You cannot undo this.")),
   "vault.field.website": "Website",
   "vault.field.username": "Username or email",
   "vault.field.password": "Password",
@@ -72,7 +72,7 @@ const messages: Record<string, string | { one: string; other: string }> = {
   "vault.field.variableName": "Variable name",
   "vault.variableNameHint": m(
     msg(
-      "The environment variable that a program reads, such as OPENAI_API_KEY. Agents find the key by this name.",
+      "The environment variable that a program reads, such as OPENAI_API_KEY. Bots find the key by this name.",
     ),
   ),
   "vault.field.apiKey": "API key",
@@ -126,7 +126,7 @@ const messages: Record<string, string | { one: string; other: string }> = {
   "vault.link.disconnectTitle": m(msg("Disconnect Link?")),
   "vault.link.disconnectDescription": m(
     msg(
-      "Agents can no longer ask to pay with Link. Your Link account and its cards stay as they are.",
+      "Bots can no longer ask to pay with Link. Your Link account and its cards stay as they are.",
     ),
   ),
   "vault.reset": "Reset Vault",
@@ -136,7 +136,7 @@ const messages: Record<string, string | { one: string; other: string }> = {
   ),
   // Chat card: an agent asks the user to add a Vault item. The agent never sees its secrets.
   "vault.request.private": "Goes to your Vault. {agent} never sees it.",
-  "vault.request.privateUnnamed": "Goes to your Vault. The agent never sees it.",
+  "vault.request.privateUnnamed": "Goes to your Vault. The bot never sees it.",
   "vault.request.addLogin": "Add login",
   "vault.request.addCard": "Add card",
   "vault.request.addContact": "Add address",

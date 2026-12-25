@@ -255,7 +255,13 @@
 .ob-group-panel-header > .ui-sliding-tabs {
   flex: 1;
 }
-.ob-group-side-panel > div:last-child {
+.ob-group-settings-page {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+}
+.ob-group-side-panel > div:last-child:not(.ob-group-settings-page) {
   padding: var(--openbot-space-4);
 }
 .ob-group-activity {

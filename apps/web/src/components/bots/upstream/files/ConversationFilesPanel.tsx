@@ -11,7 +11,7 @@ export interface ConversationFilesPanelProps extends Omit<FileListProps, "label"
   conversationTitle: string;
   chatBytes: number;
   width?: number;
-  onClose: () => void;
+  onClose?: (() => void) | undefined;
   onPreviewFile: FileListProps["onPreview"];
 }
 export function ConversationFilesPanel(props: ConversationFilesPanelProps) {

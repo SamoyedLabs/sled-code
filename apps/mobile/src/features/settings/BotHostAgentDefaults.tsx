@@ -3,9 +3,10 @@ import type { EnvironmentId, OpenbotSettingsAdminRequest } from "@t3tools/contra
 import { settingsCapabilities } from "@t3tools/client-runtime/openbot/settings";
 import * as Schema from "effect/Schema";
 import { useRef, useState, type ComponentProps } from "react";
-import { Pressable, View } from "react-native";
+import { View } from "react-native";
 import { AppText as Text } from "../../components/ui/AppText";
-import { ListRowLayout } from "../../components/ui/ListRowLayout";
+import { ListRow } from "../../components/ui/ListRow";
+import { ListToggleRow } from "../../components/ui/ListToggleRow";
 import { Menu } from "../../components/ui/Menu";
 import { ScreenScrollView } from "../../components/ui/ScreenScrollView";
 import { Sheet } from "../../components/ui/Sheet";
@@ -14,6 +15,7 @@ import { useEnvironmentQuery } from "../../state/query";
 import { useAtomCommand } from "../../state/use-atom-command";
 import { BotAvatar } from "../bots/upstream/BotAvatar";
 import * as Dialog from "../../components/ui/Dialog";
+import { BotMenuRow } from "./BotSheetRow";
 import { SettingsSection } from "./components/SettingsSection";
 import { m } from "../../i18n/messages";
 import { T, msg, useGT } from "gt-react-native";
@@ -186,14 +188,14 @@ export function BotHostAgentDefaults(scope: Scope) {
   const canChange = Boolean(data && write && !busy);
   const label = (key: Setting, choice: Choice) =>
     choice === "default"
-      ? "Follow host default"
+      ? gt`Use the default`
       : key === "busyMessageMode"
         ? choice === "on"
-          ? "Steer current work"
-          : "Queue"
+          ? gt`Read right away`
+          : gt`Wait in line`
         : choice === "on"
-          ? "On"
-          : "Off";
+          ? gt`On`
+          : gt`Off`;
   const defaultOn = (key: Setting) =>
     key === "busyMessageMode" ? data?.busyMessageMode === "steer" : data?.defaults[key] === true;
   const own = (key: Setting, value: null | string | boolean): Choice =>
@@ -206,7 +208,10 @@ export function BotHostAgentDefaults(scope: Scope) {
   const listed = data?.agents.filter(({ agentId }) => known.has(agentId)) ?? [];
   return (
     <>
-      <SettingsSection title={gt`Bot defaults`}>
+      <SettingsSection
+        title={gt`How bots work`}
+        footer={gt`Each bot can use its own choice instead.`}
+      >
         {(query.error || error) && (
           <Text accessibilityRole="alert" className="px-4 py-2 text-destructive">
             {error || query.error}
@@ -224,32 +229,28 @@ export function BotHostAgentDefaults(scope: Scope) {
               return choice === "default" ? defaultOn(key) : choice === "on";
             }).length;
             return (
-              <Pressable key={key} accessibilityRole="button" onPress={() => setSelectedKey(key)}>
-                <ListRowLayout
-                  label={title}
-                  description={label(key, defaultOn(key) ? "on" : "off")}
-                  detail={`${enabled} of ${listed.length}`}
-                />
-              </Pressable>
+              <ListRow
+                key={key}
+                label={title}
+                detail={label(key, defaultOn(key) ? "on" : "off")}
+                description={
+                  listed.length > 0 && enabled !== (defaultOn(key) ? listed.length : 0)
+                    ? key === "busyMessageMode"
+                      ? gt`Read right away by ${{ enabled }} of ${{ total: listed.length }} bots`
+                      : gt`On for ${{ enabled }} of ${{ total: listed.length }} bots`
+                    : undefined
+                }
+                onPress={() => setSelectedKey(key)}
+              />
             );
           })}
         {data && (
-          <AdminMenu
-            actions={[true, false].map((enabled) => ({
-              id: String(enabled),
-              title: enabled ? gt`On` : gt`Off`,
-              state: data.defaults.commitCoAuthor === enabled ? "on" : "off",
-            }))}
-            onPressAction={({ nativeEvent }) =>
-              change({ commitCoAuthor: nativeEvent.event === "true" })
-            }
+          <ListToggleRow
+            label={gt`Credit bots on commits`}
+            value={data.defaults.commitCoAuthor}
             disabled={!canChange}
-          >
-            <ListRowLayout
-              label={gt`Add a bot co-author to commits`}
-              detail={data.defaults.commitCoAuthor ? gt`On` : gt`Off`}
-            />
-          </AdminMenu>
+            onValueChange={(commitCoAuthor) => change({ commitCoAuthor })}
+          />
         )}
       </SettingsSection>
       {selected && data && (
@@ -263,84 +264,65 @@ export function BotHostAgentDefaults(scope: Scope) {
                 {error}
               </Text>
             )}
-            <SettingsSection title={gt`Host default`}>
-              <AdminMenu
+            <SettingsSection title={gt`Default for all bots`}>
+              <BotMenuRow
+                label={selected.title}
                 disabled={!canChange}
-                actions={choices.slice(1).map((choice) => ({
-                  id: choice,
-                  title: label(selected.key, choice),
-                  state: (choice === "on") === defaultOn(selected.key) ? "on" : "off",
-                }))}
-                onPressAction={({ nativeEvent }) => {
-                  const on = nativeEvent.event === "on";
+                value={defaultOn(selected.key) ? "on" : "off"}
+                options={choices
+                  .slice(1)
+                  .map((choice) => ({ id: choice, name: label(selected.key, choice) }))}
+                onChange={(choice) =>
                   change({
                     [selected.key]:
-                      selected.key === "busyMessageMode" ? (on ? "steer" : "queue") : on,
-                  });
-                }}
-              >
-                <ListRowLayout
-                  label={selected.title}
-                  detail={label(selected.key, defaultOn(selected.key) ? "on" : "off")}
-                />
-              </AdminMenu>
+                      selected.key === "busyMessageMode"
+                        ? choice === "on"
+                          ? "steer"
+                          : "queue"
+                        : choice === "on",
+                  })
+                }
+              />
               {selected.key === "quickAcknowledgement" && (
-                <AdminMenu
+                <BotMenuRow
+                  label={gt`Start a plan after`}
                   disabled={!canChange}
-                  actions={[
+                  value={String(data.defaults.planStartAfterMs)}
+                  options={[
                     null,
                     ...withSavedValue(planStartPresets, data.defaults.planStartAfterMs),
-                  ].map((time) => ({
-                    id: String(time),
-                    title: planStartLabel(time),
-                    state: time === data.defaults.planStartAfterMs ? "on" : "off",
-                  }))}
-                  onPressAction={({ nativeEvent }) =>
-                    change({
-                      planStartAfterMs:
-                        nativeEvent.event === "null" ? null : Number(nativeEvent.event),
-                    })
+                  ].map((time) => ({ id: String(time), name: planStartLabel(time) }))}
+                  onChange={(time) =>
+                    change({ planStartAfterMs: time === "null" ? null : Number(time) })
                   }
-                >
-                  <ListRowLayout
-                    label={gt`Start a plan after`}
-                    detail={planStartLabel(data.defaults.planStartAfterMs)}
-                  />
-                </AdminMenu>
+                />
               )}
               {selected.key === "allowAutomation" && (
-                <AdminMenu
+                <BotMenuRow
+                  label={gt`Runs per hour`}
                   disabled={!canChange}
-                  actions={[
+                  value={String(data.defaults.automationRunsPerHour)}
+                  options={[
                     ...withSavedValue(automationLimitPresets, data.defaults.automationRunsPerHour),
                   ]
                     .sort((a, b) => a - b)
-                    .map((count) => ({
-                      id: String(count),
-                      title: String(count),
-                      state: count === data.defaults.automationRunsPerHour ? "on" : "off",
-                    }))}
-                  onPressAction={({ nativeEvent }) =>
-                    change({ automationRunsPerHour: Number(nativeEvent.event) })
-                  }
-                >
-                  <ListRowLayout
-                    label={gt`Runs per hour`}
-                    detail={String(data.defaults.automationRunsPerHour)}
-                  />
-                </AdminMenu>
+                    .map((count) => ({ id: String(count), name: String(count) }))}
+                  onChange={(count) => change({ automationRunsPerHour: Number(count) })}
+                />
               )}
             </SettingsSection>
-            <SettingsSection title={gt`Bot overrides`}>
-              {listed.length > 0 && (
-                <AdminMenu
+            <SettingsSection title={gt`Each bot`}>
+              {listed.length > 1 && (
+                <BotMenuRow
+                  label={gt`Set all`}
                   disabled={!canChange}
-                  actions={choices.map((choice) => ({
+                  value={null}
+                  options={choices.map((choice) => ({
                     id: choice,
-                    title: label(selected.key, choice),
+                    name: label(selected.key, choice),
                   }))}
-                  onPressAction={({ nativeEvent }) => {
-                    const choice = choices.find((candidate) => candidate === nativeEvent.event);
+                  onChange={(id) => {
+                    const choice = choices.find((candidate) => candidate === id);
                     if (choice)
                       setChoice(
                         selected.key,
@@ -348,40 +330,32 @@ export function BotHostAgentDefaults(scope: Scope) {
                         listed.map(({ agentId }) => agentId),
                       );
                   }}
-                >
-                  <ListRowLayout label={gt`Set all`} />
-                </AdminMenu>
+                />
               )}
               {listed.map((entry) => {
                 const agent = known.get(entry.agentId)!;
-                const checked = own(selected.key, entry[selected.key]);
                 return (
-                  <AdminMenu
+                  <BotMenuRow
                     key={entry.agentId}
+                    leading={
+                      <BotAvatar
+                        seed={agent.avatarSeed ?? agent.id}
+                        hue={agent.avatarHue}
+                        size={24}
+                      />
+                    }
+                    label={agent.name}
                     disabled={!canChange}
-                    actions={choices.map((choice) => ({
+                    value={own(selected.key, entry[selected.key])}
+                    options={choices.map((choice) => ({
                       id: choice,
-                      title: label(selected.key, choice),
-                      state: choice === checked ? "on" : "off",
+                      name: label(selected.key, choice),
                     }))}
-                    onPressAction={({ nativeEvent }) => {
-                      const choice = choices.find((candidate) => candidate === nativeEvent.event);
-                      if (choice && choice !== checked)
-                        setChoice(selected.key, choice, [entry.agentId]);
+                    onChange={(id) => {
+                      const choice = choices.find((candidate) => candidate === id);
+                      if (choice) setChoice(selected.key, choice, [entry.agentId]);
                     }}
-                  >
-                    <ListRowLayout
-                      label={agent.name}
-                      detail={label(selected.key, checked)}
-                      accessory={
-                        <BotAvatar
-                          seed={agent.avatarSeed ?? agent.id}
-                          hue={agent.avatarHue}
-                          size={28}
-                        />
-                      }
-                    />
-                  </AdminMenu>
+                  />
                 );
               })}
             </SettingsSection>
@@ -435,11 +409,7 @@ export function BotBackgroundProcesses(scope: Scope) {
   const rows = decoded._tag === "Some" ? decoded.value.processes : null;
   return (
     <>
-      <SettingsSection>
-        <Pressable accessibilityRole="button" onPress={() => setOpen(true)}>
-          <ListRowLayout label={gt`Background programs`} />
-        </Pressable>
-      </SettingsSection>
+      <ListRow icon="terminal" label={gt`Background programs`} onPress={() => setOpen(true)} />
       {open && (
         <Sheet title={gt`Background programs`} onClose={() => setOpen(false)}>
           <ScreenScrollView
@@ -515,16 +485,16 @@ const learningSettings = [
     read: "settings.agent-memory-limit.settings",
     write: "settings.agent-memory-limit.update",
     key: "limit",
-    label: m(msg("Memory capacity")),
-    description: m(msg("How many memories each bot can retain.")),
+    label: m(msg("Memories per bot")),
+    description: m(msg("How many things each bot can remember.")),
   },
   {
     capability: "memory-review-v1",
     read: "settings.memory-review.settings",
     write: "settings.memory-review.update",
     key: "interval",
-    label: m(msg("Background memory review")),
-    description: m(msg("How often a bot reviews what it learned from a chat.")),
+    label: m(msg("Save memories")),
+    description: m(msg("How often a bot looks back at a chat for things to remember.")),
   },
 ] as const;
 const learningChoice = Schema.decodeUnknownOption(
@@ -548,7 +518,7 @@ export function BotHostLearning(scope: Scope) {
   const available = learningSettings.filter(({ capability }) => capabilities.includes(capability));
   if (!available.length) return null;
   return (
-    <SettingsSection title={gt`Learning`}>
+    <SettingsSection title={gt`Memory`}>
       {available.map((setting) => (
         <HostLearningSetting key={setting.key} scope={scope} setting={setting} />
       ))}
@@ -563,6 +533,7 @@ function HostLearningSetting({
   scope: Scope;
   setting: (typeof learningSettings)[number];
 }) {
+  const gt = useGT();
   const { environmentId, hostId } = scope;
   const request = { operation: setting.read, parameters: {} };
   const canRead = useAtomValue(
@@ -585,27 +556,21 @@ function HostLearningSetting({
   const value = data?.[setting.key];
   const values = data && value !== undefined ? withSavedValue(data.choices, value) : [];
   const format = (count: number) =>
-    setting.key === "limit" ? String(count) : count === 0 ? "Off" : `${count} turns`;
+    setting.key === "limit"
+      ? String(count)
+      : count === 0
+        ? gt`Off`
+        : gt`Every ${{ count }} replies`;
   return (
     <>
-      <AdminMenu
-        disabled={!canWrite || !values.length || query.isPending || busy}
-        actions={values.map((count) => ({
-          id: String(count),
-          title: format(count),
-          state: count === value ? "on" : "off",
-        }))}
-        onPressAction={({ nativeEvent }) => {
-          const count = values.find((value) => String(value) === nativeEvent.event);
-          if (count !== undefined && count !== value) void run(write(count), query.refresh);
-        }}
-      >
-        <ListRowLayout
-          label={setting.label}
-          description={setting.description}
-          detail={value === undefined ? undefined : format(value)}
-        />
-      </AdminMenu>
+      <BotMenuRow
+        label={setting.label}
+        description={setting.description}
+        disabled={!canWrite || query.isPending || busy}
+        value={value === undefined ? null : String(value)}
+        options={values.map((count) => ({ id: String(count), name: format(count) }))}
+        onChange={(count) => void run(write(Number(count)), query.refresh)}
+      />
       {(query.error || error) && (
         <Text accessibilityRole="alert" className="px-4 text-destructive">
           {error || query.error}

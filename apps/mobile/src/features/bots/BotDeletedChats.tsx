@@ -1,4 +1,5 @@
 import type { EnvironmentId } from "@t3tools/contracts";
+import { chatPreview } from "@t3tools/client-runtime/openbot/presentation";
 import { randomUUID } from "expo-crypto";
 import { useMemo } from "react";
 import { Pressable, View } from "react-native";
@@ -83,7 +84,7 @@ export function BotDeletedChats({
                       {entry.name}
                     </Text>
                     <Text numberOfLines={1} style={{ color: p.muted, fontSize: 13 }}>
-                      {entry.lastMessage?.text ?? gt`No messages yet`}
+                      {chatPreview(entry.lastMessage?.text) || gt`No messages yet`}
                     </Text>
                   </View>
                 </Pressable>

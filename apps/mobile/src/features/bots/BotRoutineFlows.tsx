@@ -1,350 +1,223 @@
+import type { EnvironmentId } from "@t3tools/contracts";
 import { useState } from "react";
-import type {
-  EnvironmentId,
-  OpenbotRoutineFlowCommand,
-  OpenbotRoutineFlowLink,
-} from "@t3tools/contracts";
-import { routineTriggerDescription } from "@t3tools/client-runtime/openbot/presentation";
-import { useBotRoutineFlows, useBotRoutineDiscovery } from "./useBotRoutines";
-import {
-  RoutineGroup,
-  RoutineText,
-  RoutineHeading,
-  RoutineAction,
-  RoutineDisclosure,
-  RoutineField,
-  RoutineChoice,
-} from "./BotEvents";
-import { T, Var, useGT } from "gt-react-native";
-type Props = { environmentId: EnvironmentId; hostId: string };
+import { Button } from "../../components/ui/Button";
+import * as Dialog from "../../components/ui/Dialog";
+import { ListActionRow } from "../../components/ui/ListActionRow";
+import { ListRow } from "../../components/ui/ListRow";
+import { ListRowLayout } from "../../components/ui/ListRowLayout";
+import { FormField, Muted, Problem } from "../settings/BotFormParts";
+import { BotMenuRow } from "../settings/BotSheetRow";
+import { SettingsSection } from "../settings/components/SettingsSection";
+import { runStatusText } from "@t3tools/client-runtime/openbot/presentation";
+import { useBotRoutineDiscovery, useBotRoutineFlows } from "./useBotRoutines";
+import { T, useGT } from "gt-react-native";
+
+type Host = { environmentId: EnvironmentId; hostId: string };
 type Agent = { id: string; name: string };
-export function BotRoutineFlows(props: Props) {
+type Editing = { linkId: string | null; routineId: string; to: string; instruction: string };
+
+/** Hands one bot's routine answer to another bot. */
+export function BotRoutineFlows({ environmentId, hostId }: Host) {
   const gt = useGT();
+  const { agents, error } = useBotRoutineDiscovery(environmentId, hostId);
+  const [picked, setPicked] = useState<string | null>(null);
+  const agentId = picked ?? agents[0]?.id ?? null;
   return (
-    <RoutineDisclosure label={gt`Inter-agent routine flows`}>
-      <CanvasPicker key={`${props.environmentId}:${props.hostId}`} {...props} />
-    </RoutineDisclosure>
-  );
-}
-function CanvasPicker(props: Props) {
-  const gt = useGT();
-  const discovery = useBotRoutineDiscovery(props.environmentId, props.hostId);
-  const [agentId, setAgentId] = useState("");
-  return (
-    <RoutineGroup>
-      <RoutineText>
-        <T>Choose a bot to view its routines and connect answers to another bot.</T>
-      </RoutineText>
-      <RoutineAction label={gt`Refresh bots`} onClick={discovery.refresh} />
-      {discovery.error && <RoutineText alert>{discovery.error}</RoutineText>}
-      <RoutineChoice
-        label={gt`Canvas bot`}
-        value={agentId}
-        options={discovery.agents.map((agent) => ({ id: agent.id, name: agent.name }))}
-        disabled={false}
-        onChange={setAgentId}
-      />
-      {discovery.agents.length === 0 && (
-        <RoutineText>
-          <T>No visible bots. Create one in the workspace before connecting routine answers.</T>
-        </RoutineText>
+    <>
+      <Muted>
+        <T>When a bot finishes a routine, another bot can carry on with its answer.</T>
+      </Muted>
+      <Problem>{error}</Problem>
+      {agents.length > 0 && (
+        <SettingsSection>
+          <BotMenuRow
+            label={gt`Bot with the routine`}
+            value={agentId}
+            options={agents}
+            onChange={setPicked}
+          />
+        </SettingsSection>
       )}
-      {discovery.agents.some((agent) => agent.id === agentId) && (
-        <FlowPanel
-          key={`${props.hostId}:${agentId}`}
-          {...props}
+      {agentId && (
+        <Flows
+          key={`${hostId}:${agentId}`}
+          environmentId={environmentId}
+          hostId={hostId}
           agentId={agentId}
-          agents={discovery.agents}
+          agents={agents}
         />
       )}
-    </RoutineGroup>
+    </>
   );
 }
-function FlowPanel({
+
+function Flows({
   environmentId,
   hostId,
   agentId,
   agents,
-}: Props & { agentId: string; agents: readonly Agent[] }) {
+}: Host & { agentId: string; agents: readonly Agent[] }) {
   const gt = useGT();
-  const c = useBotRoutineFlows(environmentId, hostId, agentId);
-  const [routineId, setRoutineId] = useState("");
-  const [from, setFrom] = useState(agentId);
-  const [to, setTo] = useState("");
-  const [instruction, setInstruction] = useState("");
-  const [nodeKey, setNodeKey] = useState(`agent:${agentId}`);
-  const [x, setX] = useState("0");
-  const [y, setY] = useState("0");
-  const disabled = c.busy || !c.canWrite;
-  const canvas = c.canvas;
+  const flows = useBotRoutineFlows(environmentId, hostId, agentId);
+  const [editing, setEditing] = useState<Editing | null>(null);
+  const { canvas } = flows;
+  const disabled = flows.busy || !flows.canWrite;
   const agentName = (id: string) =>
-    agents.find((agent) => agent.id === id)?.name || "Unavailable bot";
-  const selected = canvas?.routines.find((flow) => flow.routine.id === routineId);
-  const nodeOptions = [
-    ...agents.map((agent) => ({ id: `agent:${agent.id}`, name: `Bot · ${agent.name}` })),
-    ...(canvas?.routines ?? []).map((flow) => ({
-      id: `routine:${flow.routine.id}`,
-      name: `Routine · ${flow.routine.name || "Untitled routine"}`,
-    })),
-  ];
-  const positionValid =
-    x.trim() !== "" &&
-    y.trim() !== "" &&
-    Number.isFinite(Number(x)) &&
-    Number.isFinite(Number(y)) &&
-    Math.abs(Number(x)) <= 1000000 &&
-    Math.abs(Number(y)) <= 1000000;
-  return (
-    <RoutineGroup>
-      <RoutineHeading>
-        <T>
-          <Var>{agentName(agentId)}</Var> routine flows
-        </T>
-      </RoutineHeading>
-      <RoutineText>
-        <T>
-          Changes require permission to manage every bot in the flow. Cycles and unavailable bots
-          are rejected by the host.
-        </T>
-      </RoutineText>
-      <RoutineAction label={gt`Refresh canvas`} onClick={c.refresh} disabled={c.busy} />
-      {c.error && <RoutineText alert>{c.error}</RoutineText>}
-      {!canvas && (
-        <RoutineText>
-          <T>Canvas unavailable. Check the engine connection and bot visibility.</T>
-        </RoutineText>
-      )}
-      {canvas && (
-        <RoutineGroup>
-          <RoutineText>
-            <T>
-              Placed bots: <Var>{canvas.placedAgentIds.map(agentName).join(", ") || gt`None`}</Var>
-            </T>
-          </RoutineText>
-          {canvas.routines.length === 0 && (
-            <RoutineText>
-              <T>No routines on this canvas. Create a bot-owned event routine first.</T>
-            </RoutineText>
-          )}
-          <RoutineChoice
-            label={gt`Routine`}
-            value={routineId}
-            options={canvas.routines.map((flow) => ({
-              id: flow.routine.id,
-              name: `${flow.routine.name || "Untitled routine"} · ${agentName(flow.routine.agentId)}`,
+    agents.find((agent) => agent.id === id)?.name ?? gt`Unavailable bot`;
+  const routineName = (id: string) =>
+    canvas?.routines.find((flow) => flow.routine.id === id)?.routine.name || gt`Untitled routine`;
+  if (!canvas)
+    return flows.error ? (
+      <>
+        <Problem>{flows.error}</Problem>
+        <Button label={gt`Try again`} fullWidth onPress={flows.refresh} />
+      </>
+    ) : (
+      <Muted>
+        <T>Loading…</T>
+      </Muted>
+    );
+  if (canvas.routines.length === 0)
+    return (
+      <Muted>
+        <T>This bot has no routines yet. Add one first.</T>
+      </Muted>
+    );
+  if (editing) {
+    const from = canvas.routines.find((flow) => flow.routine.id === editing.routineId)?.routine
+      .agentId;
+    const done = (ok: boolean) => {
+      if (ok) setEditing(null);
+    };
+    return (
+      <>
+        <SettingsSection>
+          <BotMenuRow
+            label={gt`After routine`}
+            value={editing.routineId}
+            options={canvas.routines.map(({ routine }) => ({
+              id: routine.id,
+              name: routine.name || gt`Untitled routine`,
             }))}
-            disabled={c.busy}
-            onChange={(id) => {
-              const flow = canvas.routines.find((entry) => entry.routine.id === id);
-              setRoutineId(id);
-              setFrom(flow?.routine.agentId || agentId);
-              setTo("");
-              setInstruction("");
-            }}
+            disabled={disabled || editing.linkId !== null}
+            onChange={(routineId) => setEditing({ ...editing, routineId, to: "" })}
           />
-          <RoutineChoice
-            label={gt`Send answer from`}
-            value={from}
-            options={agents}
-            disabled={c.busy}
-            onChange={setFrom}
-          />
-          <RoutineChoice
-            label={gt`Send answer to`}
-            value={to}
+          <BotMenuRow
+            label={gt`Give the answer to`}
+            value={editing.to || null}
+            {...(editing.to ? {} : { detail: gt`Choose…` })}
             options={agents.filter((agent) => agent.id !== from)}
-            disabled={c.busy}
-            onChange={setTo}
+            disabled={disabled || editing.linkId !== null}
+            onChange={(to) => setEditing({ ...editing, to })}
           />
-          <RoutineField
-            label={gt`Handoff instructions`}
-            value={instruction}
-            onChange={setInstruction}
-            multiline
+        </SettingsSection>
+        <FormField
+          label={gt`What to do with it`}
+          value={editing.instruction}
+          onChangeText={(instruction) => setEditing({ ...editing, instruction })}
+          multiline
+          maxLength={100_000}
+          editable={!disabled}
+        />
+        <Problem>{flows.error}</Problem>
+        <Button
+          tone="primary"
+          fullWidth
+          label={editing.linkId ? gt`Save changes` : gt`Connect`}
+          loading={flows.busy}
+          disabled={disabled || !from || !editing.to}
+          onPress={() => {
+            if (editing.linkId)
+              void flows
+                .act({
+                  operation: "routineFlow.updateLink",
+                  linkId: editing.linkId,
+                  instruction: editing.instruction,
+                })
+                .then(done);
+            else if (from)
+              void flows
+                .act({
+                  operation: "routineFlow.connect",
+                  routineId: editing.routineId,
+                  fromAgentId: from,
+                  toAgentId: editing.to,
+                  instruction: editing.instruction,
+                })
+                .then(done);
+          }}
+        />
+        <Button label={gt`Cancel`} fullWidth onPress={() => setEditing(null)} />
+        {editing.linkId && (
+          <Button
+            label={gt`Disconnect`}
+            tone="danger"
+            fullWidth
             disabled={disabled}
-          />
-          <RoutineAction
-            label={gt`Connect answer handoff`}
-            disabled={
-              disabled ||
-              !selected ||
-              !agents.some((agent) => agent.id === from) ||
-              !agents.some((agent) => agent.id === to) ||
-              from === to
-            }
-            onClick={() =>
-              void c.act({
-                operation: "routineFlow.connect",
-                routineId,
-                fromAgentId: from,
-                toAgentId: to,
-                instruction,
+            onPress={() =>
+              void Dialog.confirm({
+                title: gt`Disconnect these bots?`,
+                message: gt`The answer is no longer passed along. Both bots stay.`,
+                confirmText: gt`Disconnect`,
+                destructive: true,
+                onConfirm: () =>
+                  void flows
+                    .act({ operation: "routineFlow.disconnect", linkId: editing.linkId! })
+                    .then(done),
               })
             }
           />
-          <RoutineHeading>
-            <T>Answer handoffs</T>
-          </RoutineHeading>
-          {canvas.links.length === 0 && (
-            <RoutineText>
-              <T>No answer handoffs connected.</T>
-            </RoutineText>
-          )}
-          {canvas.links.map((link) => (
-            <AnswerLink
-              key={`${link.id}:${link.instruction}`}
-              name={`${agentName(link.fromAgentId)} → ${agentName(link.toAgentId)}`}
-              link={link}
-              disabled={disabled}
-              act={c.act}
+        )}
+      </>
+    );
+  }
+  const steps = canvas.routines.flatMap((flow) => flow.steps).slice(-10);
+  return (
+    <>
+      <Problem>{flows.error}</Problem>
+      <SettingsSection>
+        {canvas.links.map((link) => (
+          <ListRow
+            key={link.id}
+            label={`${agentName(link.fromAgentId)} → ${agentName(link.toAgentId)}`}
+            description={routineName(link.routineId)}
+            disabled={disabled}
+            onPress={() =>
+              setEditing({
+                linkId: link.id,
+                routineId: link.routineId,
+                to: link.toAgentId,
+                instruction: link.instruction,
+              })
+            }
+          />
+        ))}
+        <ListActionRow
+          icon="plus"
+          label={gt`Connect two bots`}
+          disabled={disabled || agents.length < 2}
+          onPress={() =>
+            setEditing({
+              linkId: null,
+              routineId: canvas.routines[0]?.routine.id ?? "",
+              to: "",
+              instruction: "",
+            })
+          }
+        />
+      </SettingsSection>
+      {steps.length > 0 && (
+        <SettingsSection title={gt`Latest answers`}>
+          {steps.map((step) => (
+            <ListRowLayout
+              key={step.id}
+              label={agentName(step.agentId)}
+              description={step.error ?? step.output ?? gt`No answer yet`}
+              detail={runStatusText(step.status)}
             />
           ))}
-          <RoutineHeading>
-            <T>Runs and results</T>
-          </RoutineHeading>
-          {canvas.routines.map((flow) => (
-            <RoutineGroup key={flow.routine.id}>
-              <RoutineText>
-                {flow.routine.name || gt`Untitled routine`} ·{" "}
-                {flow.routine.active ? gt`Active` : gt`Paused`} ·{" "}
-                {routineTriggerDescription(flow.routine.trigger)}
-              </RoutineText>
-              <RoutineText>
-                <T>
-                  Upcoming:{" "}
-                  <Var>{flow.upcomingRuns.slice(0, 5).join(", ") || gt`None scheduled`}</Var>
-                </T>
-              </RoutineText>
-              {flow.recentRuns.length === 0 && (
-                <RoutineText>
-                  <T>No recent runs.</T>
-                </RoutineText>
-              )}
-              {flow.recentRuns.map((run) => (
-                <RoutineGroup key={run.id}>
-                  <RoutineText>
-                    {run.status} · {run.scheduledFor}
-                  </RoutineText>
-                  {run.error && <RoutineText alert>{run.error}</RoutineText>}
-                </RoutineGroup>
-              ))}
-              {flow.steps.map((step) => (
-                <RoutineGroup key={step.id}>
-                  <RoutineText>
-                    {agentName(step.agentId)} · {step.status}
-                  </RoutineText>
-                  <RoutineText>
-                    <T>
-                      Input: <Var>{step.input || gt`No input`}</Var>
-                    </T>
-                  </RoutineText>
-                  <RoutineText>
-                    <T>
-                      Answer: <Var>{step.output ?? gt`Pending`}</Var>
-                    </T>
-                  </RoutineText>
-                  {step.error && <RoutineText alert>{step.error}</RoutineText>}
-                </RoutineGroup>
-              ))}
-            </RoutineGroup>
-          ))}
-          <RoutineDisclosure label={gt`Canvas positions`}>
-            <RoutineGroup>
-              <RoutineChoice
-                label={gt`Position a bot or routine`}
-                value={nodeKey}
-                options={nodeOptions}
-                disabled={c.busy}
-                onChange={(key) => {
-                  setNodeKey(key);
-                  const position = canvas.positions.find((entry) => entry.nodeKey === key);
-                  setX(String(position?.x ?? 0));
-                  setY(String(position?.y ?? 0));
-                }}
-              />
-              <RoutineField
-                label={gt`Horizontal position`}
-                value={x}
-                onChange={setX}
-                disabled={disabled}
-              />
-              <RoutineField
-                label={gt`Vertical position`}
-                value={y}
-                onChange={setY}
-                disabled={disabled}
-              />
-              {!positionValid && (
-                <RoutineText alert>
-                  <T>Use finite coordinates between −1,000,000 and 1,000,000.</T>
-                </RoutineText>
-              )}
-              <RoutineAction
-                label={gt`Save position`}
-                disabled={
-                  disabled || !positionValid || !nodeOptions.some((option) => option.id === nodeKey)
-                }
-                onClick={() =>
-                  void c.act({
-                    operation: "routineFlow.savePosition",
-                    agentId,
-                    nodeKey,
-                    x: Number(x),
-                    y: Number(y),
-                  })
-                }
-              />
-              <RoutineAction
-                label={gt`Remove saved position`}
-                disabled={
-                  disabled || !canvas.positions.some((position) => position.nodeKey === nodeKey)
-                }
-                onClick={() =>
-                  void c.act({ operation: "routineFlow.removePosition", agentId, nodeKey })
-                }
-              />
-            </RoutineGroup>
-          </RoutineDisclosure>
-        </RoutineGroup>
+        </SettingsSection>
       )}
-    </RoutineGroup>
-  );
-}
-function AnswerLink({
-  name,
-  link,
-  disabled,
-  act,
-}: {
-  name: string;
-  link: typeof OpenbotRoutineFlowLink.Type;
-  disabled: boolean;
-  act: (request: OpenbotRoutineFlowCommand) => Promise<void>;
-}) {
-  const gt = useGT();
-  const [text, setText] = useState(link.instruction);
-  return (
-    <RoutineGroup>
-      <RoutineText>{name}</RoutineText>
-      <RoutineField
-        label={gt`Instructions for ${{ name }}`}
-        value={text}
-        onChange={setText}
-        multiline
-        disabled={disabled}
-      />
-      <RoutineAction
-        label={gt`Save handoff from ${{ name }}`}
-        disabled={disabled || text === link.instruction}
-        onClick={() =>
-          void act({ operation: "routineFlow.updateLink", linkId: link.id, instruction: text })
-        }
-      />
-      <RoutineAction
-        label={gt`Disconnect ${{ name }}`}
-        disabled={disabled}
-        onClick={() => void act({ operation: "routineFlow.disconnect", linkId: link.id })}
-      />
-    </RoutineGroup>
+    </>
   );
 }

@@ -54,6 +54,10 @@ export function useBotConnections(execute: BotConnectionExecute) {
     error,
     run,
     setError,
+    clearPage: () => {
+      setError(null);
+      setState({ ...state, page: null });
+    },
     clearSkills: () => setState({ ...state, skills: null }),
     clearFeedback: () => {
       setError(null);

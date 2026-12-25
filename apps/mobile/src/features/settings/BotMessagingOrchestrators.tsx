@@ -45,7 +45,7 @@ export function MessagingOrchestrators({
     if (!needsAgent) return;
     const request = botMessagingOrchestratorRequest(platform, needsAgent.row.workspaceId);
     if (!request) {
-      setError(gt`Refresh this connection before setting up its orchestrator.`);
+      setError(gt`Reopen this page before choosing who answers.`);
       return;
     }
     if (await run([request, { operation: "connector.messaging.overview", platform }]))
@@ -54,22 +54,17 @@ export function MessagingOrchestrators({
   return (
     <View className="gap-2 border-t border-border pt-3">
       <Text className="font-t3-medium">
-        <T>Orchestrator bots</T>
+        <T>Who answers</T>
       </Text>
       <Text className="text-foreground-muted">
         <T>
-          An orchestrator answers connected places on this host. Setup reuses a platform's existing
-          bot, or creates one with the host's default provider and model.
+          One bot answers messages from the places you connect. Sled reuses the bot you already have
+          for this app, or makes one with your default model.
         </T>
       </Text>
-      <Button
-        label={gt`Refresh orchestrators`}
-        disabled={busy || query.isPending}
-        onPress={query.refresh}
-      />
       {query.isPending && (
         <Text accessibilityLiveRegion="polite">
-          <T>Loading orchestrators…</T>
+          <T>Loading…</T>
         </Text>
       )}
       {query.error && (
@@ -77,15 +72,17 @@ export function MessagingOrchestrators({
           {query.error}
         </Text>
       )}
+      {query.error && (
+        <Button label={gt`Try again`} disabled={busy || query.isPending} onPress={query.refresh} />
+      )}
       {assignments.map(({ row, agent }) => (
         <Text key={row.workspaceId}>
-          {row.workspaceName}:{" "}
-          {agent ? `${agent.name} · ${agent.provider} (${agent.id})` : gt`No orchestrator`}
+          {row.workspaceName}: {agent ? agent.name : gt`No bot yet`}
         </Text>
       ))}
       {needsAgent && (
         <Button
-          label={hasAgent ? gt`Use existing orchestrator` : gt`Create orchestrator`}
+          label={hasAgent ? gt`Use the same bot` : gt`Make a bot`}
           disabled={!allowed || busy || query.isPending}
           onPress={() => void setup()}
         />
