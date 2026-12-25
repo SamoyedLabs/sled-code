@@ -27,8 +27,14 @@ A nested tunnel domain requires a certificate covering its machine hostnames.
 
 The setup creates a D1 database and local `.generated/wrangler.json`. Keep the
 generated signing keys safe; replacing them requires re-enrolling the hosts.
-For updates, run `npx wrangler deploy --config .generated/wrangler.json` in this
-directory. Rerunning setup reuses the existing database and signing keys.
+Rerunning setup reuses the existing database and signing keys.
+
+To update, run these in this directory, in this order:
+
+```sh
+npx wrangler d1 migrations apply DB --remote --config .generated/wrangler.json
+npx wrangler deploy --config .generated/wrangler.json
+```
 
 ## Behavior
 
@@ -44,6 +50,11 @@ forwards automation webhooks and can hold them while a host is offline if the
 host enables that preference. The personal inbox retains at most 20 requests per
 environment, 10 MiB total, for 24 hours. A five-minute job retries held requests.
 An offline host can also request delivery immediately when it returns.
+
+Machines can share saved keys, MCP servers and skills through the relay's D1
+database (**Settings → Secrets → Synced machines**). Each machine encrypts them
+first, with a key the relay only ever holds sealed to one machine at a time. If
+every synced machine is lost, what the relay holds cannot be read.
 
 Free-tier usage limits apply to the owner's Cloudflare account, shared with that
 account's other applications. Domains and native app distribution are separate.

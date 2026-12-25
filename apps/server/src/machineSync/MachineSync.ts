@@ -56,7 +56,7 @@ const STATE_STORE = "machine-sync-state";
 const STATE_VERSION = 1;
 const SYNC_INTERVAL = "2 minutes";
 /** Opening Settings syncs again unless it just did. */
-const STATUS_MAX_AGE_MS = 15_000;
+const STATUS_MAX_AGE_MS = 5_000;
 /** A slow sync carries on while Settings shows what is known so far. */
 const STATUS_WAIT = "5 seconds";
 const REQUEST_TIMEOUT = "60 seconds";
@@ -539,6 +539,8 @@ const make = Effect.gen(function* () {
         yield* post("member", { environmentId: target, sealedKey: null, publicKey: null });
       }
       yield* pull(pair.publicKey, NOTHING_NEW);
+      // The next status waits for what this change brings.
+      last = { ...last, at: 0 };
       yield* Effect.forkIn(syncNow, scope);
     },
     Effect.mapError((cause) =>

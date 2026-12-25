@@ -106,7 +106,7 @@ export function MachineSyncSettings({ environmentId }: { readonly environmentId:
         )}
       </SettingsSection>
       <SettingsSection {...setting("synced-machines")}>
-        <p className="px-4 pt-3 text-xs text-muted-foreground">
+        <p className="px-4 py-3 text-xs text-muted-foreground">
           <T>
             Synced machines share saved keys, MCP servers and your personal skills. A machine you
             turn off keeps what it already has.

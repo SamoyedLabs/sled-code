@@ -35,6 +35,25 @@ Credential fields in Settings (provider env vars, source control tokens, usage k
 - T3 Code reads secrets on demand (e.g. when starting a provider). If 1Password is locked, unlock it on the server and click **Refresh** in **Settings → Providers**.
 - Removing a secret provider clears fields referencing it in T3 Code without touching the password manager.
 
+## Save keys for your agents
+
+Under **Settings → Secrets → Saved keys**, save an API key, token or private SSH key once. Any agent on that machine can then use it without asking you.
+
+- When an agent asks for a key that it can use again, its card offers to save the key under a name. Agents that need that key later get it straight away.
+- **Remove** a key to make agents ask again. If a key stops working, an agent can ask you for a new one, which replaces it.
+- An agent that uses a saved key gets it in a private file that it can read. Save only keys you would trust every agent on that machine with.
+
+## Keep your machines in sync
+
+Machines connected through your own [Sled Connect relay](../../infra/sled-connect/README.md) can share saved keys, MCP servers and personal skills. Under **Settings → Secrets → Synced machines**, switch on the machine you're using first, then switch on the others from there.
+
+- A machine you add later gets everything already shared. Changes reach the others within a couple of minutes, or as soon as you open this page.
+- Everything is encrypted before it leaves a machine. Your relay stores it but can't read it.
+- Removing a key, server or skill on one synced machine removes it from all of them. A machine you switch off keeps what it already has, so change any key it shouldn't have.
+- If two machines change the same thing at once, the first change to reach the relay wins. Skills that sync replaces or removes are kept in `replaced-skills` in T3 Code's data folder.
+- Each machine chooses which MCP servers are on. Servers that use a browser sign-in need it once per machine.
+- Personal skills are the folders in `~/.agents/skills`, `~/.claude/skills` and `~/.codex/skills`. Skills over 20 MB stay on their own machine.
+
 ## When an agent asks for a secret
 
 When an agent calls `request_secret`, T3 Code displays a private card in the thread (web, desktop, and mobile) instead of asking you to paste into chat.
