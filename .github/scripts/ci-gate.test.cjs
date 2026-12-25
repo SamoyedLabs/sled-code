@@ -211,6 +211,14 @@ test("only trusted main and allowlisted same-repo PR jobs use fresh local runner
   assert.equal(select("workflow_run", main).ios, "sled-ios-27");
   assert.equal(select("workflow_run", main).mac, "sled-mac-release");
   assert.equal(select("schedule", main, { ...full, mac: false }).mac, "macos-15");
+  for (const [actor, ios] of [
+    ["RaajYedida", "sled-ios-27"],
+    ["stranger", "xcode-27"],
+  ]) {
+    const dispatched = { GITHUB_ACTOR: actor, GITHUB_TRIGGERING_ACTOR: actor };
+    assert.equal(select("workflow_dispatch", main, full, dispatched).ios, ios);
+    assert.equal(select("workflow_dispatch", "refs/heads/other", full, dispatched).ios, "xcode-27");
+  }
 
   // Trusted same-repo PR by allowlisted owner when SLED_LOCAL_PR_READY=true.
   const ownerPr = {
