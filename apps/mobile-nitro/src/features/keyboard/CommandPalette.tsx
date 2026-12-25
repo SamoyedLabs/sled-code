@@ -5,9 +5,13 @@ import {
   type CommandPaletteTab,
   nextPaletteIndex,
 } from "@t3tools/client-runtime/command-palette";
+import { offersLinkedEnvironments } from "@t3tools/client-runtime/link-request";
 import { canShareWithGuest } from "@t3tools/client-runtime/state/guest-share";
 import { threadRuntimeCanArchive } from "@t3tools/client-runtime/state/models";
-import { threadCanChangeProject } from "@t3tools/client-runtime/state/peerLinks";
+import {
+  threadCanChangeProject,
+  threadCanStartHandoff,
+} from "@t3tools/client-runtime/state/peerLinks";
 import { homeProjectGroupOrder } from "@t3tools/client-runtime/state/home-project-scopes";
 import {
   sameProjectGroupOrder,
@@ -75,6 +79,7 @@ import {
 } from "../../navigation/rootNavigation.ts";
 import { environmentPresentations } from "../../state/environments.ts";
 import { beginNewChat, newChatDraftAtom, selectNewChatProject } from "../../state/newChat.ts";
+import { threadHandoffEnvironment } from "../../state/peerLinks.ts";
 import { preferencesAtom, savePreferences } from "../../state/preferences.ts";
 import { appAtomRegistry } from "../../state/registry.ts";
 import { serverEnvironment } from "../../state/server.ts";
@@ -143,6 +148,7 @@ const ACTION_ICONS: Readonly<Record<string, string>> = {
   copyThreadReference: "link",
   shareWithGuest: "person.badge.plus",
   moveWorkspace: "folder",
+  continueElsewhere: "desktopcomputer",
   toggleSidebar: "sidebar.left",
   toggleInspector: "sidebar.right",
 };
@@ -403,6 +409,13 @@ function OpenCommandPaletteContent() {
     (config) => canShareWithGuest(guestSharePermitted, config ?? undefined),
   );
   const canMoveWorkspace = useCanMoveThreadWorkspace(activeThreadRef?.environmentId ?? null);
+  const handoffPermitted = useAtomValue(
+    threadHandoffEnvironment.start.permissionAtom(activeThreadRef?.environmentId ?? null),
+  );
+  const canMoveThreads = useAtomValue(
+    serverEnvironment.configValueAtom(activeThreadRef?.environmentId ?? null),
+    (config) => handoffPermitted && offersLinkedEnvironments(config),
+  );
 
   const contentMatchByKey = useMemo(
     () =>
@@ -641,6 +654,21 @@ function OpenCommandPaletteContent() {
             openTabDetail("Chats", "ThreadWorkspace", { ...activeThreadRef, mode: "project" }),
         });
       }
+      if (
+        canMoveThreads &&
+        activeThread != null &&
+        threadCanStartHandoff(activeThread.handoff) &&
+        threadRuntimeCanArchive(activeThread.runtime)
+      ) {
+        actions.push({
+          key: "continueElsewhere",
+          kind: "action",
+          group: "thread",
+          title: m(msg("Continue on another machine")),
+          searchTerms: ["continue", "move", "hand off", "handoff", "machine", "environment"],
+          run: () => openTabDetail("Chats", "ThreadHandoff", activeThreadRef),
+        });
+      }
     }
 
     const projectItems = openProjects.map((project): CommandPaletteItem => {
@@ -706,6 +734,7 @@ function OpenCommandPaletteContent() {
     activeThread,
     activeThreadRef,
     boringSidebarEnabled,
+    canMoveThreads,
     canMoveWorkspace,
     delegatedUnderParent,
     shareWithGuestAllowed,
