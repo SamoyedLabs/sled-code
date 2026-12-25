@@ -27,6 +27,11 @@ if framework_destination.exists():
     shutil.rmtree(framework_destination)
 framework_destination.parent.mkdir(exist_ok=True)
 shutil.copytree(framework_source, framework_destination, symlinks=True)
+# The helper only runs on the architecture it was just built for.
+framework_binary = framework_destination / 'Versions/A/LiveKitWebRTC'
+architecture = subprocess.check_output(['lipo', '-archs', str(contents / 'MacOS/T3RemoteHost')], text=True).strip()
+if ' ' not in architecture:
+    subprocess.run(['lipo', str(framework_binary), '-thin', architecture, '-output', str(framework_binary)], check=True)
 shutil.copy2(root / '.tools/webrtc/LiveKitWebRTC.xcframework/LICENSE', contents / 'Resources/LiveKitWebRTC-LICENSE.txt')
 for name in ['LiveKitWebRTC-THIRD-PARTY-NOTICES.txt', 'LiveKitWebRTC-PROVENANCE.json']:
     shutil.copy2(t3 / 'apps/mobile/modules/t3-remote-desktop/Vendor' / name, contents / 'Resources' / name)

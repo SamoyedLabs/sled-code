@@ -217,8 +217,17 @@ export declare class T3Platform extends HybridObject {
    */
   setWidgetSnapshot(kind: string, json: string, expiryTimestampsMs: number[]): void;
 
+  /** Writes a file that this app's extensions can read at `path` in the App Group. iOS only. */
+  writeAppGroupFile(path: string, contents: string): Promise<void>;
+
   /** Whether the user has a widget of `kind` on a Home Screen. True when the OS cannot say. */
   hasInstalledWidget(kind: string): Promise<boolean>;
+
+  /**
+   * Whether this build includes the widget extension, which also draws Live Activities. A release
+   * without its provisioning profile ships without it.
+   */
+  hasWidgetExtension(): boolean;
 
   /** Whether iOS ActivityKit Live Activities (or Android notifications) are currently enabled. */
   areLiveActivitiesEnabled(): boolean;

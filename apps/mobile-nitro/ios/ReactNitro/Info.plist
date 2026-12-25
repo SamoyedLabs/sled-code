@@ -31,7 +31,7 @@
 	<key>NSFaceIDUsageDescription</key>
 	<string>Allow $(APP_DISPLAY_NAME) to access your Face ID biometric data.</string>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>Find NitroUI dev servers on your network.</string>
+	<string>Allow $(APP_DISPLAY_NAME) to connect to Sled Code servers on your local network or tailnet.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Allow Sled Code to use your microphone for voice input and video recording.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
@@ -40,6 +40,16 @@
 	<true/>
 	<key>NSSupportsLiveActivitiesFrequentUpdates</key>
 	<true/>
+	<key>NSUserActivityTypes</key>
+	<array>
+		<string>INSendMessageIntent</string>
+	</array>
+	<key>SledUpdateCreatedAt</key>
+	<string>$(SLED_UPDATE_CREATED_AT)</string>
+	<key>SledUpdateRuntime</key>
+	<string>$(SLED_UPDATE_RUNTIME)</string>
+	<key>SledUpdateURL</key>
+	<string>$(SLED_UPDATE_URL)</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

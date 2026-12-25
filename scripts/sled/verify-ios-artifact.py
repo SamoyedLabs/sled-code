@@ -10,16 +10,35 @@ import tempfile
 import zipfile
 
 
+def signature(bundle):
+    entitlements = plistlib.loads(subprocess.check_output(
+        ['codesign', '-d', '--entitlements', ':-', str(bundle)], stderr=subprocess.DEVNULL))
+    profile = plistlib.loads(subprocess.check_output(
+        ['security', 'cms', '-D', '-i', str(bundle / 'embedded.mobileprovision')], stderr=subprocess.DEVNULL))
+    return entitlements, profile
+
+
+def verify_notifications(app, info, entitlements):
+    """A push build without its extension, or whose two halves share no folder, shows no project icons."""
+    extension = app / 'PlugIns/SledNotifications.appex'
+    extension_info = plistlib.loads((extension / 'Info.plist').read_bytes())
+    signed, _ = signature(extension)
+    groups = signed.get('com.apple.security.application-groups')
+    assert signed['application-identifier'] == entitlements['application-identifier'] + '.notifications', 'Wrong notification extension identity'
+    assert groups and groups == entitlements.get('com.apple.security.application-groups'), 'App and notification extension share no App Group'
+    assert groups == [extension_info['T3AppGroup']], 'Notification extension reads another App Group'
+    assert entitlements.get('com.apple.developer.usernotifications.communication') is True, 'Communication notifications not signed'
+    for key in ('CFBundleVersion', 'CFBundleShortVersionString'):
+        assert extension_info[key] == info[key], 'Notification extension version differs from the app'
+
+
 def verify(app, distribution):
     info = plistlib.loads((app / 'Info.plist').read_bytes())
     updates = plistlib.loads((app / 'Expo.plist').read_bytes())
     if updates.get('EXUpdatesRuntimeVersion') == 'file:fingerprint':
         updates['EXUpdatesRuntimeVersion'] = (app / 'EXUpdates.bundle/fingerprint').read_text().strip()
     subprocess.run(['codesign', '--verify', '--deep', '--strict', str(app)], check=True, capture_output=True)
-    entitlements = plistlib.loads(subprocess.check_output(
-        ['codesign', '-d', '--entitlements', ':-', str(app)], stderr=subprocess.DEVNULL))
-    profile = plistlib.loads(subprocess.check_output(
-        ['security', 'cms', '-D', '-i', str(app / 'embedded.mobileprovision')], stderr=subprocess.DEVNULL))
+    entitlements, profile = signature(app)
     assert info['CFBundleIdentifier'] == 'com.samoyedlabs.sled', 'Wrong app identity'
     assert entitlements['application-identifier'] == 'WYW7983W9W.com.samoyedlabs.sled', 'Wrong signing identity'
     assert entitlements['com.apple.developer.team-identifier'] == 'WYW7983W9W', 'Wrong team'
@@ -27,6 +46,8 @@ def verify(app, distribution):
     if distribution:
         assert not entitlements.get('get-task-allow', False), 'Distribution permits debugging'
         assert 'ProvisionedDevices' not in profile and not profile.get('ProvisionsAllDevices'), 'Not an App Store profile'
+    if 'aps-environment' in entitlements:
+        verify_notifications(app, info, entitlements)
     assert updates['EXUpdatesEnabled'] is True, 'OTA disabled'
     assert updates['EXUpdatesURL'] == 'https://u.expo.dev/707658f3-e37c-410c-b0fd-74aadb09e855', 'Wrong OTA destination'
     assert updates['EXUpdatesRequestHeaders']['expo-channel-name'] == 'sled-private', 'Wrong channel'

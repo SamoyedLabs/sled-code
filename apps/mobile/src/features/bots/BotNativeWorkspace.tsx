@@ -25,6 +25,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { useAtomValue } from "@effect/atom-react";
 import { Keyboard, Pressable, ScrollView, TextInput, View, type ViewInstance } from "react-native";
 import { useIsFocused, useNavigation } from "@react-navigation/native";
 import { GestureDetector, usePanGesture } from "react-native-gesture-handler";
@@ -79,6 +80,7 @@ import {
 } from "@t3tools/client-runtime/openbot/presentation";
 import { GroupAvatar } from "./upstream/GroupAvatar";
 import { BotDeletedChats } from "./BotDeletedChats";
+import { deletedBotIdsAtom } from "./deletedBots";
 import { BotAvatar } from "./upstream/BotAvatar";
 import { BotGlass, BotHeaderRow, BotIconButton, useBotPalette } from "./upstream/BotChrome";
 import { BotFiles } from "../settings/BotFiles";
@@ -166,10 +168,11 @@ export function BotNativeWorkspace({
   );
   const retryEnvironment = useAtomCommand(environmentCatalog.retryNow, "environment retry");
   const enableEnvironment = useAtomCommand(environmentCatalog.setEnabled, "enable environment");
-  const [selection, setSelection] = useState(
-    openRoster ? null : (initialSelection ?? lastSelection),
-  );
-  const [tool, setToolState] = useState<Tool>("Chat");
+  const [chosen, setSelection] = useState(openRoster ? null : (initialSelection ?? lastSelection));
+  const deletedBotIds = useAtomValue(deletedBotIdsAtom);
+  const selection = chosen && !deletedBotIds.has(chosen.agentId) ? chosen : null;
+  const [chosenTool, setToolState] = useState<Tool>("Chat");
+  const tool = selection ? chosenTool : "Chat";
   const directChatOpen = selection !== null && tool === "Chat";
   const canOpenPins = useBotMessagePinsCapability(directChatOpen ? selection : null);
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Only the visible direct chat owns its inward Threads swipe.

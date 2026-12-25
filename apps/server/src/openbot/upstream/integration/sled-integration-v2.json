@@ -1,13 +1,14 @@
 {
   "upstreamCommit": "f157072416baf85ad56fedc92facb197c5762df3",
   "version": "0.92.0",
-  "patchSha256": "4163be833207762c474f6a4ecfb599086f87be9d4b8c8001b154699e2aa98689",
+  "patchSha256": "01c9c610c443475834ef847761d0649c205c236d299076d72b906844fa783af3",
   "baseFiles": {
     "adoption-fixtures.config.ts": null,
     "packages/contracts/package.json": "e8c2a3c25fe48bff6eb9b8741440ba5401a0e9be1e5dd469919519af5252143a",
     "packages/contracts/src/ipc-conversations.ts": "986ffe39e6226c2d4e3f8548e9d2f0d797c458ef5cc12986c77f68d6ff468fef",
     "packages/contracts/src/team-protocol/agent-adoption-v1.ts": null,
     "packages/contracts/src/team-protocol/agent-review-v1.ts": null,
+    "packages/contracts/src/team-protocol/capability-limits.ts": "4d7e87a86ba417d07f0f39dada2bf270546ddc892d0182d248f7cfd0f7395f8c",
     "packages/contracts/src/team-protocol/current.ts": "e0a301e6b115035ccb31ffe0af83c09ee15e95645a8bd22bc600b49b64a34911",
     "packages/contracts/src/team-protocol/durable-agent-import-v1.ts": null,
     "packages/contracts/src/team-protocol/host-account-v1.ts": null,
@@ -101,6 +102,7 @@
     "packages/contracts/src/ipc-conversations.ts": "6e24b404165d28c4554a14ed06d4bc144a23666849ea553249ec1000dc2da10f",
     "packages/contracts/src/team-protocol/agent-adoption-v1.ts": "6fdf5b66e9935ee3cc8ce8ea94b8328aafbe2bd3db26879879de1e7e02953c43",
     "packages/contracts/src/team-protocol/agent-review-v1.ts": "c75f71eae218a04be5c8b2edd34d729b861d4e5c5f35bad98c1f464fc0ac17e8",
+    "packages/contracts/src/team-protocol/capability-limits.ts": "d625c431531672e9af02b9e03576f229fc2f5ee2f27de316d35a663be30ddee8",
     "packages/contracts/src/team-protocol/current.ts": "4367a524756809be47f129390d9d457c108447b64abc6c2620ce57fd1fcd28ae",
     "packages/contracts/src/team-protocol/durable-agent-import-v1.ts": "f3b36d21d5f2c41011c7a0a833bfb8d7308f7571df3abf062c88d66ac29939e3",
     "packages/contracts/src/team-protocol/host-account-v1.ts": "9e40dfe3fd7058a5e8c5945cb2e765eb7712a8215efd22877cf488ac34d77460",

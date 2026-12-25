@@ -399,6 +399,11 @@ export const isOutsideSignIn = (input: { readonly operation: string }) =>
   input.operation === "connector.messaging.connect" ||
   input.operation === "connector.messaging.reconnect" ||
   input.operation === "connector.messaging.complete";
+function requestTimeout(input: { readonly operation: string }) {
+  // The first setup check starts the whole screen sharing service before it answers.
+  if (input.operation === "computer.setup") return "45 seconds";
+  return isOutsideSignIn(input) ? "20 seconds" : "10 seconds";
+}
 type ApiRequest =
   | Exclude<OpenbotReadRequest, { operation: "context.read" }>
   | OpenbotWriteRequest
@@ -1709,7 +1714,7 @@ const make = Effect.gen(function* () {
     });
     const timedExecute = (input: ApiRequest) =>
       execute(input).pipe(
-        Effect.timeout(isOutsideSignIn(input) ? "20 seconds" : "10 seconds"),
+        Effect.timeout(requestTimeout(input)),
         Effect.mapError((cause) =>
           isTeamClientError(cause) ? cause : new TeamClientError({ reason: "transport", cause }),
         ),

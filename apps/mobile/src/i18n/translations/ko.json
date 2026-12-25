@@ -2395,6 +2395,12 @@
   "4679260d9418bfce": ["탭 ", ["position"]],
   "f60ebe9531017bac": "설정에 표시",
   "efc1c9bd6297535c": "탭 재설정",
+  "b3160975caf50e0f": ["Couldn't turn on notifications for ", ["environment"]],
+  "c83d333adc1bd1fc": [
+    "On that computer, open Settings → Sharing & access and turn on ",
+    ["product"],
+    " and Publish agent activity."
+  ],
   "5489739014bd2a51": [
     "릴레이가 이 기기에 업데이트를 전달하려면 실시간 활동 업데이트에 ",
     ["product"],
@@ -13495,7 +13501,7 @@
   "6fb9bf7cdb1700d9": "Your Sled Connect relay",
   "d7e2b5fbe95350b7": "Sled Connect relay address",
   "2cfd53a9ca4d1689": "Your Sled user ID:",
-  "7085b8a9cc5b9a32": "Changing relays reconnects this app. Background push notifications are not available yet.",
+  "f8e256bf08065197": "Changing relays reconnects this app.",
   "ec80c18e670f359d": "Checking relay…",
   "d582fc1100a9a01a": "Save and reconnect",
   "305873990baf4738": "사이드바 스레드를 프로젝트 폴더로 묶습니다. 고정된 스레드는 맨 위에, 다시 알림과 정리됨은 폴더 아래에 유지됩니다.",
@@ -14131,6 +14137,7 @@
   "7a34d58dae2f21a6": "해당 기기에서 Sled Code를 시작한 뒤 다시 연결하면 페어링 코드 없이 연결할 수 있습니다.",
   "652e3e4292197762": "스레드에 내 확인이 필요할 때만",
   "c484a6192b725afd": "승인, 질문, 실패만 알립니다. 완료된 턴은 알리지 않습니다.",
+  "ef5d4446b0c2a1f2": ["Turn on for ", ["environment"]],
   "733b1f24386eec96": "알림을 업데이트할 수 없습니다",
   "4c4d9a8e710982ea": [
     "선택은 저장되었지만 이 기기가 ",

@@ -36,6 +36,7 @@ import { installAppIntents } from "./features/intents/intentsRuntime.ts";
 import { GlobalVoiceInputControl } from "./features/voice/GlobalVoiceInputControl.tsx";
 import { UsageAccountScreen } from "./features/usage/UsageAccountScreen.tsx";
 import { UsageScreen } from "./features/usage/UsageScreen.tsx";
+import { installNotificationProjectIcons } from "./features/notifications/notificationProjectIcons.ts";
 import { WidgetSyncCoordinator } from "./widgets/WidgetSyncCoordinator.tsx";
 import { useMessages } from "./i18n/messages.ts";
 import { createSheetSplitNavigator } from "./navigation/createSheetSplitNavigator.tsx";
@@ -177,6 +178,7 @@ export function App() {
     const stopShortcuts = installAppShortcuts(openWhenUnlocked);
     const stopIntents = installAppIntents();
     const stopShares = installIncomingShareRuntime();
+    const stopNotificationIcons = installNotificationProjectIcons();
     const stopSplitSync = subscribeTabSplitLayout(syncComposeTabVisibility);
     const stopAgentRowLayout = installAgentThreadRowLayout();
     const stopMovedThreadDrafts = installMovedThreadDrafts();
@@ -190,6 +192,7 @@ export function App() {
       stopSledServices();
       stopIntents();
       stopShares();
+      stopNotificationIcons();
       stopSplitSync();
     };
   }, []);

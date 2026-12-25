@@ -98,6 +98,10 @@
       "types": "./src/projectFaviconColorScheme.ts",
       "import": "./src/projectFaviconColorScheme.ts"
     },
+    "./notificationIcon": {
+      "types": "./src/notificationIcon.ts",
+      "import": "./src/notificationIcon.ts"
+    },
     "./projectMonogram": {
       "types": "./src/projectMonogram.ts",
       "import": "./src/projectMonogram.ts"
@@ -485,6 +489,10 @@
     "./FeatureFlags": {
       "types": "./src/FeatureFlags.ts",
       "import": "./src/FeatureFlags.ts"
+    },
+    "./openbotEngine": {
+      "types": "./src/openbotEngine.ts",
+      "import": "./src/openbotEngine.ts"
     },
     "./HostProcess": {
       "types": "./src/HostProcess.ts",

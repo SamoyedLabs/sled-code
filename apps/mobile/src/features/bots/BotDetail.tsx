@@ -1,5 +1,5 @@
 import { StackActions, useNavigation } from "@react-navigation/native";
-import { useAtomValue } from "@effect/atom-react";
+import { useAtomSet, useAtomValue } from "@effect/atom-react";
 import {
   botViewRequest,
   memoryViews,
@@ -35,6 +35,7 @@ import { BotSheetRow } from "../settings/BotSheetRow";
 import { SettingsScreen } from "../settings/components/SettingsScreen";
 import { SettingsSection } from "../settings/components/SettingsSection";
 import { BotRoutineList } from "./BotRoutineEditor";
+import { deletedBotIdsAtom } from "./deletedBots";
 
 type Scope = { environmentId: EnvironmentId; hostId: string; agentId: string };
 
@@ -73,6 +74,8 @@ export function BotDetail({
     <SettingsScreen title={name}>
       <ScreenScrollView
         keyboardShouldPersistTaps="always"
+        keyboardDismissMode="interactive"
+        automaticallyAdjustKeyboardInsets
         contentInsetAdjustmentBehavior="automatic"
         contentContainerClassName="gap-6 px-5 py-4"
       >
@@ -131,6 +134,7 @@ export function BotDetail({
 function DeleteBot({ environmentId, hostId, agentId }: Scope) {
   const gt = useGT();
   const navigation = useNavigation();
+  const setDeletedBotIds = useAtomSet(deletedBotIdsAtom);
   const { canAdmin, busy, error, change } = useBotRequests({ environmentId, hostId });
   return (
     <View className="gap-2">
@@ -149,7 +153,9 @@ function DeleteBot({ environmentId, hostId, agentId }: Scope) {
               destructive: true,
               onConfirm: () =>
                 void change({ operation: "agent.delete", agentId }).then((deleted) => {
-                  if (deleted) navigation.goBack();
+                  if (!deleted) return;
+                  setDeletedBotIds((ids) => new Set(ids).add(agentId));
+                  navigation.goBack();
                 }),
             })
           }

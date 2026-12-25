@@ -652,6 +652,14 @@
       "types": "./src/state/threadSearch.ts",
       "default": "./src/state/threadSearch.ts"
     },
+    "./state/agent-activity-publishing": {
+      "types": "./src/state/agentActivityPublishing.ts",
+      "default": "./src/state/agentActivityPublishing.ts"
+    },
+    "./state/notification-project-icons": {
+      "types": "./src/state/notificationProjectIcons.ts",
+      "default": "./src/state/notificationProjectIcons.ts"
+    },
     "./state/thread-alert-kinds": {
       "types": "./src/state/threadAlertKinds.ts",
       "default": "./src/state/threadAlertKinds.ts"

@@ -10,6 +10,7 @@ import {
   type OpenbotContinuityCommand,
   type OpenbotContinuityStatus,
 } from "@t3tools/contracts/openbot-continuity";
+import { agentAlertText } from "@t3tools/shared/agentAwareness";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
@@ -348,6 +349,36 @@ const make = Effect.gen(function* () {
       }),
     )
     .pipe(Effect.mapError(storage));
+  // Read at delivery: a stored copy could go stale, and would change the outbox row's identity.
+  const quoteBot = Effect.fnUntraced(function* (notification: OpenbotNotification) {
+    const { target, phase, eventId } = notification;
+    const agent = (yield* integration.listAgents).find(({ id }) => id === target.agentId);
+    const title = agentAlertText(agent?.name ?? "")?.slice(0, 200);
+    let detail: string | undefined;
+    if (phase === "needs_approval" || phase === "needs_input") {
+      for (const request of (yield* integration.attentionSnapshot).requests) {
+        const requestEventId = yield* encodeAttentionId([
+          target.hostId,
+          request.agentId,
+          request.kind,
+          request.requestId,
+          request.turnId ?? null,
+        ]);
+        if (requestEventId !== eventId) continue;
+        detail = agentAlertText(
+          request.questions?.[0]?.question ??
+            (request.approval?.command ? `Run: ${request.approval.command}` : undefined) ??
+            request.approval?.reason ??
+            (request.browserSecret ? `Sign in to ${request.browserSecret.origin}` : ""),
+        );
+      }
+    }
+    return {
+      ...notification,
+      ...(title === undefined ? {} : { title }),
+      ...(detail === undefined ? {} : { detail }),
+    };
+  });
   const drain = gate.withPermit(
     Effect.gen(function* () {
       const rows =
@@ -387,7 +418,9 @@ const make = Effect.gen(function* () {
         }
         if ((yield* integration.readyHostId) !== notification.target.hostId) continue;
         const result = yield* relay.publishBot({
-          notification,
+          notification: yield* quoteBot(notification).pipe(
+            Effect.orElseSucceed(() => notification),
+          ),
           recipientUserId: recipient!.cloud_user_id,
         });
         yield* sql`UPDATE openbot_attention_outbox SET attempts=attempts+1,state=${result === "delivered" ? "delivered" : result === "recipient-revoked" ? "revoked" : "pending"},last_error=${result === "delivered" ? null : result},delivered_at=${result === "delivered" ? DateTime.formatIso(yield* DateTime.now) : null} WHERE event_id=${row.event_id} AND session_id=${row.session_id}`.pipe(

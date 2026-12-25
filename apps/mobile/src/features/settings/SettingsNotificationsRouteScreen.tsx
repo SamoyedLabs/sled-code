@@ -9,7 +9,7 @@ import {
 } from "@t3tools/contracts";
 import { readEnvironmentScope } from "../../state/session";
 import { appAtomRegistry } from "../../state/atom-registry";
-import { serverEnvironment } from "../../state/server";
+import { agentActivityPublishing, serverEnvironment } from "../../state/server";
 import { ScreenScrollView as ScrollView } from "../../components/ui/ScreenScrollView";
 import { useAuth } from "@clerk/expo";
 import { useAtomSet, useAtomValue } from "@effect/atom-react";
@@ -32,7 +32,10 @@ import {
   settlePromise,
   squashAtomCommandFailure,
 } from "@t3tools/client-runtime/state/runtime";
-import { supportsAgentAwarenessPush } from "../agent-awareness/capabilities";
+import {
+  supportsAgentAwarenessPush,
+  supportsRemoteLiveActivities,
+} from "../agent-awareness/capabilities";
 import {
   openAndroidLiveUpdateSettings,
   supportsAndroidLiveUpdateSettings,
@@ -215,9 +218,10 @@ function ConfiguredSettingsNotificationsRouteScreen() {
   const m = useMessages();
   const preferencesResult = useAtomValue(mobilePreferencesAtom);
   const agentAwarenessPushAvailable = supportsAgentAwarenessPush();
+  const liveActivitiesAvailable = Platform.OS === "android" || supportsRemoteLiveActivities();
   const agentAwarenessPlatform = resolveAgentAwarenessPlatformPresentation(Platform.OS, m);
   const agentAwarenessSubtitle =
-    Platform.OS === "android" && !agentAwarenessPushAvailable
+    agentAwarenessPlatform.supported && !agentAwarenessPushAvailable
       ? gt`Install a newer app build to enable notifications`
       : agentAwarenessPlatform.subtitle;
   const insets = useSafeAreaInsets();
@@ -257,8 +261,30 @@ function ConfiguredSettingsNotificationsRouteScreen() {
     AsyncResult.isSuccess(preferencesResult) &&
     preferencesResult.value.liveActivitiesEnabled !== false;
 
+  const silentHosts = useAtomValue(agentActivityPublishing.silentHostsAtom);
+  const [turningOnHosts, setTurningOnHosts] = useState(false);
+
   const connections = Object.values(savedConnectionsById);
   const environmentCount = connections.length;
+
+  const turnOnHosts = async (hosts: typeof silentHosts) => {
+    setTurningOnHosts(true);
+    const allOn = await agentActivityPublishing.turnOn(
+      appAtomRegistry,
+      hosts.map(({ environmentId }) => environmentId),
+      (environmentId) => canManageConnect(environmentId, AuthRelayWriteScope),
+    );
+    setTurningOnHosts(false);
+    return allOn;
+  };
+
+  const turnOnHost = async (host: (typeof silentHosts)[number]) => {
+    if (await turnOnHosts([host])) return;
+    Dialog.alert(
+      gt`Couldn't turn on notifications for ${{ environment: host.label }}`,
+      gt`On that computer, open Settings → Sharing & access and turn on ${{ product: "Sled Connect" }} and Publish agent activity.`,
+    );
+  };
 
   const requestNotifications = async () => {
     const result = await settleAsyncResult(() =>
@@ -283,6 +309,7 @@ function ConfiguredSettingsNotificationsRouteScreen() {
       return;
     }
     if (result.value.type === "granted") {
+      void turnOnHosts(silentHosts);
       setNotificationStatus("enabled");
       if (!agentAwarenessNotificationsReady()) {
         Dialog.alert(
@@ -332,18 +359,16 @@ function ConfiguredSettingsNotificationsRouteScreen() {
     setSavingOnlyWhenNeeded(false);
   };
 
-  const promptSignIn = () => {
-    Dialog.alert(
-      gt`Sign in to ${{ product: "Sled Connect" }}`,
-      gt`Live Activity updates require ${{ product: "Sled Connect" }} so relay can deliver updates to this device.`,
-      [
-        { text: gt`Cancel`, style: "cancel" },
-        {
-          text: gt`Continue`,
-          onPress: openAccount,
-        },
-      ],
-    );
+  const promptSignIn = (
+    reason = gt`Live Activity updates require ${{ product: "Sled Connect" }} so relay can deliver updates to this device.`,
+  ) => {
+    Dialog.alert(gt`Sign in to ${{ product: "Sled Connect" }}`, reason, [
+      { text: gt`Cancel`, style: "cancel" },
+      {
+        text: gt`Continue`,
+        onPress: openAccount,
+      },
+    ]);
   };
 
   const linkEnvironments = async () => {
@@ -462,7 +487,9 @@ function ConfiguredSettingsNotificationsRouteScreen() {
   const handleDeviceNotificationsChange = (enabled: boolean) => {
     if (enabled) {
       if (!isSignedIn) {
-        promptSignIn();
+        promptSignIn(
+          gt`Notifications require ${{ product: "Sled Connect" }} so the relay can deliver them to this device.`,
+        );
         return;
       }
       void requestNotifications();
@@ -607,32 +634,48 @@ function ConfiguredSettingsNotificationsRouteScreen() {
             value={notificationsOnlyWhenNeeded}
             onValueChange={(value) => void handleOnlyWhenNeededChange(value)}
           />
-          <SettingsSwitchRow
-            disabled={
-              !agentAwarenessPlatform.supported ||
-              !agentAwarenessPushAvailable ||
-              !isLoaded ||
-              liveActivityStatus === "checking" ||
-              liveActivityStatus === "linking"
-            }
-            icon="bolt.circle"
-            label={
-              Platform.OS === "android"
-                ? supportsAndroidLiveUpdateSettings()
-                  ? gt`Agent Live Updates`
-                  : gt`Ongoing Agent Activity`
-                : gt`Live Activity Updates`
-            }
-            subtitle={agentAwarenessSubtitle}
-            value={
-              agentAwarenessPushAvailable &&
-              (liveActivityStatus === "enabled" || liveActivityStatus === "linking") &&
-              deviceRegistered
-            }
-            onValueChange={(enabled) => void handleLiveActivitiesChange(enabled)}
-          />
+          {agentAwarenessPushAvailable &&
+          notificationStatus === "enabled" &&
+          notificationsReady &&
+          !turningOnHosts
+            ? silentHosts.map((host) => (
+                <SettingsRow
+                  key={host.environmentId}
+                  icon="bell.badge"
+                  label={gt`Turn on for ${{ environment: host.label }}`}
+                  onPress={() => void turnOnHost(host)}
+                />
+              ))
+            : null}
+          {liveActivitiesAvailable ? (
+            <SettingsSwitchRow
+              disabled={
+                !agentAwarenessPlatform.supported ||
+                !agentAwarenessPushAvailable ||
+                !isLoaded ||
+                liveActivityStatus === "checking" ||
+                liveActivityStatus === "linking"
+              }
+              icon="bolt.circle"
+              label={
+                Platform.OS === "android"
+                  ? supportsAndroidLiveUpdateSettings()
+                    ? gt`Agent Live Updates`
+                    : gt`Ongoing Agent Activity`
+                  : gt`Live Activity Updates`
+              }
+              subtitle={agentAwarenessSubtitle}
+              value={
+                agentAwarenessPushAvailable &&
+                (liveActivityStatus === "enabled" || liveActivityStatus === "linking") &&
+                deviceRegistered
+              }
+              onValueChange={(enabled) => void handleLiveActivitiesChange(enabled)}
+            />
+          ) : null}
           {/* The switch reads off until this device registers, so it cannot turn a saved preference off. */}
-          {canClearLiveActivitiesPreference &&
+          {liveActivitiesAvailable &&
+          canClearLiveActivitiesPreference &&
           (liveActivityStatus === "signed-out" ||
             (liveActivityStatus === "enabled" && !deviceRegistered)) ? (
             <SettingsRow

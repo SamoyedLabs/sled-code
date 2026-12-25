@@ -347,12 +347,24 @@ final class HybridT3Platform: HybridT3PlatformSpec {
       kind: kind, json: json, expiryTimestampsMs: expiryTimestampsMs)
   }
 
+  func writeAppGroupFile(path: String, contents: String) throws -> any Promise<Void> {
+    return .async { try T3AppGroupStore.writeFile(path: path, contents: contents) }
+  }
+
   func hasInstalledWidget(kind: String) throws -> any Promise<Bool> {
     return .async { await T3AppGroupStore.hasInstalledWidget(kind: kind) }
   }
 
+  func hasWidgetExtension() throws -> Bool {
+    let plugIns = Bundle.main.builtInPlugInsURL
+    return plugIns.map {
+      FileManager.default.fileExists(
+        atPath: $0.appendingPathComponent("ReactNitroWidgets.appex").path)
+    } ?? false
+  }
+
   func areLiveActivitiesEnabled() throws -> Bool {
-    T3LiveActivityManager.shared.areLiveActivitiesEnabled()
+    try hasWidgetExtension() && T3LiveActivityManager.shared.areLiveActivitiesEnabled()
   }
 
   func startAgentLiveActivity(propsJson: String, staleDateMs: Double) throws

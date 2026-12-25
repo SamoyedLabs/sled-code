@@ -2590,6 +2590,12 @@
   "4679260d9418bfce": ["Karta ", ["position"]],
   "f60ebe9531017bac": "W Ustawieniach",
   "efc1c9bd6297535c": "Resetuj karty",
+  "b3160975caf50e0f": ["Couldn't turn on notifications for ", ["environment"]],
+  "c83d333adc1bd1fc": [
+    "On that computer, open Settings → Sharing & access and turn on ",
+    ["product"],
+    " and Publish agent activity."
+  ],
   "5489739014bd2a51": [
     "Aktualizacje Live Activity wymagają ",
     ["product"],
@@ -16694,7 +16700,7 @@
   "6fb9bf7cdb1700d9": "Your Sled Connect relay",
   "d7e2b5fbe95350b7": "Sled Connect relay address",
   "2cfd53a9ca4d1689": "Your Sled user ID:",
-  "7085b8a9cc5b9a32": "Changing relays reconnects this app. Background push notifications are not available yet.",
+  "f8e256bf08065197": "Changing relays reconnects this app.",
   "ec80c18e670f359d": "Checking relay…",
   "d582fc1100a9a01a": "Save and reconnect",
   "305873990baf4738": "Grupuj wątki panelu bocznego w foldery projektów. Przypięte wątki zostają na górze, a Uśpione i Dokończone pod folderami.",
@@ -17609,6 +17615,7 @@
   "7a34d58dae2f21a6": "Uruchom tam Sled Code, a następnie połącz się ponownie, aby połączyć bez kodu parowania.",
   "652e3e4292197762": "Tylko gdy wątek Cię potrzebuje",
   "c484a6192b725afd": "Zatwierdzenia, pytania i niepowodzenia. Zakończone tury nie wysyłają powiadomień.",
+  "ef5d4446b0c2a1f2": ["Turn on for ", ["environment"]],
   "733b1f24386eec96": "Nie udało się zaktualizować powiadomień",
   "4c4d9a8e710982ea": [
     "Twój wybór został zapisany, ale to urządzenie nie mogło połączyć się z ",

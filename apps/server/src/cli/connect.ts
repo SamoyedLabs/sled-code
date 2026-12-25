@@ -871,18 +871,22 @@ const connectPublishCommand = Command.make("publish", {
   ),
 }).pipe(
   Command.withDescription(
-    "Disable legacy activity publishing. Personal relays do not support push notifications or Live Activities yet.",
+    "Send this machine's agent activity to your phone's notifications, or stop with --disable.",
   ),
   Command.withHandler((flags) =>
     !flags.disable
-      ? Console.error(
-          "Background push notifications and remote Live Activities are not available with Sled Connect yet.",
-        ).pipe(
-          Effect.andThen(
-            Effect.sync(() => {
-              process.exitCode = 1;
-            }),
-          ),
+      ? runCloudCommand(
+          flags,
+          Effect.gen(function* () {
+            const secrets = yield* ServerSecretStore.ServerSecretStore;
+            yield* secrets.set(PUBLISH_AGENT_ACTIVITY_SECRET, stringToBytes("true"));
+            yield* Console.log("Publishing agent activity enabled.");
+            if (Option.isNone(yield* secrets.get(CLOUD_LINKED_USER_ID))) {
+              yield* Console.log(
+                "Notifications start once this machine is linked: t3 connect link",
+              );
+            }
+          }),
         )
       : runCloudCommand(
           flags,

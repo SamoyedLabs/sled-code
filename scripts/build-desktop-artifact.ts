@@ -1023,6 +1023,13 @@ export const DESKTOP_FILE_EXCLUSIONS = [
   "!apps/desktop/prod-resources/apple-speech/**/*",
   "!apps/desktop/prod-resources/simslim",
   "!apps/desktop/prod-resources/simslim/**/*",
+  // Shipped beside the ASAR, or only needed while packaging.
+  "!apps/desktop/prod-resources/resource-monitor",
+  "!apps/desktop/prod-resources/resource-monitor/**/*",
+  "!apps/desktop/prod-resources/dmg",
+  "!apps/desktop/prod-resources/dmg/**/*",
+  "!patches",
+  "!patches/**/*",
   "!apps/desktop/prod-resources/openbot",
   "!apps/desktop/prod-resources/openbot/**/*",
   "!apps/desktop/prod-resources/windows-server",
@@ -1067,6 +1074,8 @@ export const WINDOWS_SERVER_ASAR_UNPACK_GLOBS = [
 ] as const;
 // Keep sidecar exclusions aligned with the app; .bin symlinks are unused and unsupported by ASAR extraction.
 export const WINDOWS_SERVER_ASAR_IGNORE_GLOBS = [
+  "patches",
+  "patches/**",
   "**/node_modules/@cursor/sdk-*",
   "**/node_modules/@cursor/sdk-*/**",
   "**/node_modules/@anthropic-ai/claude-agent-sdk-*",
@@ -1092,6 +1101,8 @@ export function resolveWindowsServerAsarIgnoreGlobs(arch: typeof BuildArch.Type)
 
 // Current Windows packaging produces 91 files; retain a bounded loose-file budget.
 export const WINDOWS_PACKAGED_PAYLOAD_FILE_LIMIT = 128;
+// OpenBot reads its plugin catalog and remote desktop page from disk. Budget those separately.
+export const WINDOWS_OPENBOT_FILE_LIMIT = 560;
 export const WINDOWS_SERVER_RESOURCE_SOURCE_DIR = "apps/desktop/prod-resources/windows-server";
 export const WINDOWS_SERVER_EXTRA_RESOURCES = [
   {
@@ -2384,16 +2395,11 @@ export const stageOpenbotBundle = Effect.fn("stageOpenbotBundle")(function* (
     yield* fs.writeFileString(path.join(destination, "runtime-manifest.json"), manifest + "\n");
     return;
   }
-  if (!(yield* fs.exists(path.join(source, "OpenBot.exe"))))
-    return yield* new BundleNotSelfContainedError({
-      exitCode: -1,
-      output: "Bundled OpenBot.exe executable is missing.",
-    });
-  yield* fs.makeDirectory(destination, { recursive: true });
-  const staged = path.join(destination, "OpenBot");
-  yield* fs.copy(source, staged);
+  // Sled Code.exe runs the engine on Windows, so only OpenBot's resources ship.
+  yield* fs.copy(path.join(source, "resources"), destination);
+  yield* fs.remove(path.join(destination, "elevate.exe"), { force: true });
   const copied = NodeCrypto.createHash("sha256")
-    .update(yield* fs.readFile(path.join(staged, relative)))
+    .update(yield* fs.readFile(path.join(destination, "app.asar")))
     .digest("hex");
   if (copied !== expectedAsarSha256)
     return yield* new BundleNotSelfContainedError({
@@ -3134,6 +3140,9 @@ export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
     // binary as Node, and that mode still accepts inspector flags.
     electronFuses: {
       enableNodeCliInspectArguments: false,
+      // OpenBot runs on this same Electron, and its saved browser logins are encrypted. With this
+      // fuse off, Chromium deletes them.
+      ...(bundledOpenbot ? { enableCookieEncryption: true } : {}),
       // Nothing signs an unsigned macOS build after the flip, which voids its ad hoc signature.
       resetAdHocDarwinSignature: platform === "mac" && !signed,
     },
@@ -3258,7 +3267,7 @@ export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
       ...(privateLaunch && !signed
         ? {
             identity: Option.getOrElse(privateSigningIdentity, () => "-").trim(),
-            // Ad-hoc re-signing changes the verified engine's identity and triggers Keychain prompts.
+            // afterPack already signed the engine with its own ad hoc identity.
             ...(bundledOpenbot && Option.isNone(privateSigningIdentity) && !usePrivateIdentity
               ? { signIgnore: ["/Contents/Resources/openbot/OpenBot[.]app(?:/|$)"] }
               : {}),
@@ -3803,8 +3812,8 @@ export const verifyWindowsPackagedRuntime = Effect.fn(
   yield* verifyPackagedBundleIsSelfContained({ asarPath, verbose: input.verbose });
 });
 
-const decodeOpenbotArchiveManifest = Schema.decodeUnknownEffect(
-  Schema.fromJsonString(Schema.Struct({ archive: Schema.Struct({ sha256: Schema.String }) })),
+const decodeOpenbotManifest = Schema.decodeUnknownEffect(
+  Schema.fromJsonString(Schema.Struct({ asarSha256: Schema.String })),
 );
 
 export const validateWindowsPackagedPayload = Effect.fn(
@@ -4010,6 +4019,7 @@ export const validateWindowsPackagedPayload = Effect.fn(
   }
 
   const openbotDir = path.join(resourcesDir, "openbot");
+  let openbotFileCount = 0;
   if (yield* fs.exists(openbotDir)) {
     const invalidOpenbot = (cause: unknown) =>
       new WindowsPackagedPayloadValidationError({
@@ -4017,22 +4027,28 @@ export const validateWindowsPackagedPayload = Effect.fn(
         packagedAppDir,
         cause,
       });
-    const names = [...(yield* fs.readDirectory(openbotDir))].sort();
-    if (names.join() !== "OpenBot.zip,runtime-manifest.json")
-      return yield* invalidOpenbot(new Error(`unexpected files: ${names.join(", ")}`));
+    if (yield* fs.exists(path.join(openbotDir, "OpenBot.exe")))
+      return yield* invalidOpenbot(new Error("OpenBot must share the app's Electron"));
     const manifest = yield* fs
       .readFileString(path.join(openbotDir, "runtime-manifest.json"))
-      .pipe(Effect.flatMap(decodeOpenbotArchiveManifest), Effect.mapError(invalidOpenbot));
+      .pipe(Effect.flatMap(decodeOpenbotManifest), Effect.mapError(invalidOpenbot));
     const hash = NodeCrypto.createHash("sha256");
-    yield* fs.stream(path.join(openbotDir, "OpenBot.zip")).pipe(
+    yield* fs.stream(path.join(openbotDir, "app.asar")).pipe(
       Stream.runForEach((chunk) => Effect.sync(() => hash.update(chunk))),
       Effect.mapError(invalidOpenbot),
     );
-    if (hash.digest("hex") !== manifest.archive.sha256)
-      return yield* invalidOpenbot(new Error("OpenBot archive SHA-256 mismatch"));
+    if (hash.digest("hex") !== manifest.asarSha256)
+      return yield* invalidOpenbot(new Error("OpenBot app.asar SHA-256 mismatch"));
+    openbotFileCount = yield* countPayloadFiles(openbotDir);
+    if (openbotFileCount > WINDOWS_OPENBOT_FILE_LIMIT)
+      return yield* invalidOpenbot(
+        new Error(
+          `OpenBot contains ${openbotFileCount} files; expected at most ${WINDOWS_OPENBOT_FILE_LIMIT}`,
+        ),
+      );
   }
 
-  const fileCount = yield* countPayloadFiles(packagedAppDir);
+  const fileCount = (yield* countPayloadFiles(packagedAppDir)) - openbotFileCount;
   if (fileCount > fileLimit) {
     return yield* new WindowsPackagedPayloadValidationError({
       reason: "file-limit-exceeded",
@@ -4588,7 +4604,10 @@ const buildDesktopArtifactUnlocked = Effect.fn("buildDesktopArtifactUnlocked")(f
     license: "MIT",
     homepage: "https://app.samoyedlabs.com",
     author: "Samoyed Labs",
-    main: "apps/desktop/dist-electron/boot.cjs",
+    main:
+      options.platform === "win"
+        ? "apps/desktop/dist-electron/windowsEntry.mjs"
+        : "apps/desktop/dist-electron/boot.cjs",
     build: yield* createBuildConfig(
       options.platform,
       options.target,

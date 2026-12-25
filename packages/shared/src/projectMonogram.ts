@@ -1,3 +1,4 @@
+import { ProjectIconColor } from "@t3tools/contracts";
 import { countGraphemes } from "unicode-segmenter/grapheme";
 
 // One ideograph or syllable block already reads as a compact mark; two look bulky.
@@ -89,4 +90,15 @@ export function projectMonogram(projectName: string): string {
 // Some letters uppercase to several (ß → SS); keep one per slot so neither initial is lost.
 function upperInitial(glyph: string) {
   return splitGlyphs(glyph.toUpperCase())[0] ?? glyph;
+}
+
+/** A stable hue from the project's name, for a project without a chosen icon. */
+export function projectMonogramColor(projectName: string): ProjectIconColor {
+  // Same mapping as en-US, but Hermes on Android routes the locale-aware call through Java (~5 ms each).
+  const seed = projectName.normalize("NFKC").trim().toLowerCase() || "project";
+  let index = 0;
+  for (const glyph of seed) {
+    index = (index * 31 + (glyph.codePointAt(0) ?? 0)) % ProjectIconColor.literals.length;
+  }
+  return ProjectIconColor.literals[index] ?? "blue";
 }

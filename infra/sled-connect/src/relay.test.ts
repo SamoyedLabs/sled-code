@@ -12,6 +12,7 @@ import {
 } from "jose";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { PersonalRelay } from "./relay.ts";
+import { RelayNotifications } from "./notifications.ts";
 import { RelayStore } from "./store.ts";
 import { RelayHooks } from "./hooks.ts";
 import { type RelayBindings } from "./config.ts";
@@ -20,9 +21,10 @@ import worker from "./worker.ts";
 
 function sqliteD1() {
   const sqlite = new NodeSqlite.DatabaseSync(":memory:");
-  sqlite.exec(
-    NodeFS.readFileSync(new URL("../migrations/0001_connect.sql", import.meta.url), "utf8"),
-  );
+  for (const migration of ["0001_connect.sql", "0002_notifications.sql"])
+    sqlite.exec(
+      NodeFS.readFileSync(new URL(`../migrations/${migration}`, import.meta.url), "utf8"),
+    );
   const prepare = (sql: string) => {
     let bindings: Array<string | number | null | Uint8Array> = [];
     const statement = {
@@ -435,5 +437,142 @@ describe("personal relay authorization and lifecycle", () => {
     );
     expect(originlessList.status).toBe(200);
     expect(originlessList.headers.get("access-control-allow-origin")).toBe("*");
+  });
+});
+
+describe("phone notifications", () => {
+  const thread = {
+    environmentId: "env-test",
+    threadId: "thread-1",
+    projectId: "project-1",
+    projectTitle: "Storefront",
+    threadTitle: "Fix checkout",
+    modelTitle: "Model",
+    headline: "Waiting for input",
+    phase: "waiting_for_input",
+    alertId: "request-1",
+    detail: "Which database? (Postgres / SQLite)",
+    updatedAt: "2026-12-24T12:00:00.000Z",
+    deepLink: "/threads/env-test/thread-1",
+  };
+  const device = {
+    deviceId: "phone",
+    label: "iPhone",
+    platform: "ios",
+    iosMajorVersion: 26,
+    bundleId: "com.example.sled",
+    apsEnvironment: "production",
+    pushToken: "token-1",
+    preferences: {
+      liveActivitiesEnabled: false,
+      notificationsEnabled: true,
+      notifyOnApproval: true,
+      notifyOnInput: true,
+      notifyOnCompletion: false,
+      notifyOnFailure: true,
+    },
+  };
+
+  async function phone(db: D1Database) {
+    const f = await fixture(db);
+    {
+      using _cloudflare = cloudflareFetch(f.jwk);
+      await f.relay.link("user_owner", await f.makeLink());
+    }
+    const { privateKey } = await generateKeyPair("ES256", { extractable: true });
+    Object.assign(f.env, {
+      APNS_KEY: await exportPKCS8(privateKey),
+      APNS_KEY_ID: "ABCDE12345",
+      APNS_TEAM_ID: "TEAM123456",
+    });
+    const notifications = new RelayNotifications(f.relay);
+    await notifications.register("user_owner", device);
+    const environment = await f.relay.store.environment("env-test", "user_owner");
+    const publish = async (state: object | null) => {
+      const now = Math.floor(workerNow() / 1000);
+      const proof = await new SignJWT({
+        iss: "t3-env:env-test",
+        aud: f.env.RELAY_URL,
+        sub: "env-test",
+        jti: workerUuid(),
+        iat: now,
+        exp: now + 120,
+        environmentId: "env-test",
+        threadId: "thread-1",
+        state,
+      })
+        .setProtectedHeader({ alg: "EdDSA", typ: "t3-env-activity+jwt" })
+        .sign(f.environment.privateKey);
+      return notifications.publishThread(environment, "thread-1", { proof, state });
+    };
+    return { publish, notifications };
+  }
+  const apple = (respond = () => new Response(null, { status: 200 })) =>
+    vi.spyOn(globalThis, "fetch").mockImplementation(async () => respond());
+  const payload = (call: Parameters<typeof fetch>) => JSON.parse(String(call[1]?.body));
+
+  it("sends the agent's question once, then the next one from the same thread", async () => {
+    using sql = sqliteD1();
+    const { publish } = await phone(sql.db);
+    using sent = apple();
+    await publish(thread);
+    await publish({ ...thread, threadTitle: "Renamed", updatedAt: "2026-12-24T12:05:00.000Z" });
+    expect(sent).toHaveBeenCalledTimes(1);
+    const [url, init] = sent.mock.calls[0]!;
+    expect(url).toBe("https://api.push.apple.com/3/device/token-1");
+    expect(new Headers(init?.headers).get("apns-topic")).toBe("com.example.sled");
+    expect(payload(sent.mock.calls[0]!)).toMatchObject({
+      aps: {
+        alert: {
+          title: "Fix checkout",
+          body: "Which database? (Postgres / SQLite)",
+        },
+        "interruption-level": "time-sensitive",
+        "mutable-content": 1,
+      },
+      body: {
+        deepLink: "/threads/env-test/thread-1",
+        projectId: "project-1",
+        status: "input",
+        icon: { text: "ST" },
+      },
+    });
+
+    await publish({ ...thread, alertId: "request-2", detail: "Ship it?" });
+    expect(payload(sent.mock.calls[1]!).aps.alert.body).toBe("Ship it?");
+    const collapse = sent.mock.calls.map(([, sentInit]) =>
+      new Headers(sentInit?.headers).get("apns-collapse-id"),
+    );
+    expect(collapse[1]).toBe(collapse[0]);
+  });
+
+  it("keeps finished turns quiet when the phone only wants to be needed", async () => {
+    using sql = sqliteD1();
+    const { publish, notifications } = await phone(sql.db);
+    using sent = apple();
+    await publish({ ...thread, phase: "completed", alertId: "run-1" });
+    await publish({ ...thread, phase: "running", alertId: undefined });
+    await publish(null);
+    expect(sent).not.toHaveBeenCalled();
+    await publish({ ...thread, phase: "failed", alertId: "run-2" });
+    expect(sent).toHaveBeenCalledTimes(1);
+
+    await notifications.unregister("user_owner", "phone");
+    await publish({ ...thread, alertId: "request-3" });
+    expect(sent).toHaveBeenCalledTimes(1);
+  });
+
+  it("lets the host retry when Apple is down, and forgets a dead phone token", async () => {
+    using sql = sqliteD1();
+    const { publish } = await phone(sql.db);
+    let reply = () => new Response(null, { status: 503 });
+    using sent = apple(() => reply());
+    await expect(publish(thread)).rejects.toMatchObject({ status: 503 });
+    reply = () => Response.json({ reason: "Unregistered" }, { status: 410 });
+    await expect(publish(thread)).resolves.toMatchObject({
+      deliveries: [{ ok: false, apnsReason: "Unregistered" }],
+    });
+    await publish({ ...thread, alertId: "request-2" });
+    expect(sent).toHaveBeenCalledTimes(2);
   });
 });

@@ -21,6 +21,7 @@ import {
   useIsSplitExpanded,
   useSplitRole,
 } from "../../navigation/splitView.ts";
+import { t3Platform } from "../../platform/native.ts";
 import type { SettingsRoutes } from "../../routes.ts";
 import { cloudAccountAtom, cloudAccountLoadedAtom } from "../../state/cloud.ts";
 import { environmentCatalog } from "../../state/environments.ts";
@@ -482,13 +483,17 @@ function settingsSections(input: {
           ],
           open: openPage("ScheduledTasks"),
         },
-        {
-          id: "home-widgets",
-          icon: "square.grid.2x2",
-          title: m(msg("Home Screen widgets")),
-          terms: [msg({ context: "settings search keyword" })`widget`],
-          open: openPage("HomeWidgets"),
-        },
+        ...(t3Platform().hasWidgetExtension()
+          ? [
+              {
+                id: "home-widgets",
+                icon: "square.grid.2x2",
+                title: m(msg("Home Screen widgets")),
+                terms: [msg({ context: "settings search keyword" })`widget`],
+                open: openPage("HomeWidgets"),
+              },
+            ]
+          : []),
       ],
     },
     {

@@ -220,16 +220,21 @@ if args.action == 'archive':
                'CURRENT_PROJECT_VERSION=' + args.build_number,
                *package_cache_flags, *compiler_cache_flags]
     if args.manual_signing:
-        # Profile overrides belong on the app target; applying them to Pods breaks resource bundles.
-        subprocess.run(['ruby', '-rxcodeproj', '-e',
-                        'p = Xcodeproj::Project.open(ARGV[0]); changed = false; '
-                        'p.targets.select { |t| t.product_type == "com.apple.product-type.application" }.each { |t| '
-                        't.build_configurations.each { |c| { '
-                        '"CODE_SIGN_STYLE" => "Manual", "CODE_SIGN_IDENTITY" => ARGV[1], '
-                        '"PROVISIONING_PROFILE_SPECIFIER" => ARGV[2] }.each { |k,v| '
+        # Profile overrides belong on the app's own targets; applying them to Pods breaks resource bundles.
+        subprocess.run(['ruby', '-rjson', '-rxcodeproj', '-e',
+                        'p = Xcodeproj::Project.open(ARGV[0]); changed = false; extensions = JSON.parse(ARGV[3]); '
+                        'p.targets.each { |t| t.build_configurations.each { |c| '
+                        'profile = case t.product_type '
+                        'when "com.apple.product-type.application" then ARGV[2] '
+                        'when "com.apple.product-type.app-extension" then '
+                        'extensions.fetch(c.build_settings["PRODUCT_BUNDLE_IDENTIFIER"]) end; '
+                        'next unless profile; '
+                        '{ "CODE_SIGN_STYLE" => "Manual", "CODE_SIGN_IDENTITY" => ARGV[1], '
+                        '"PROVISIONING_PROFILE_SPECIFIER" => profile }.each { |k,v| '
                         'if c.build_settings[k] != v; c.build_settings[k] = v; changed = true; end } } }; '
                         'p.save if changed',
-                        str(projects[0]), signing['certificateSha1'], signing['profileUuid']],
+                        str(projects[0]), signing['certificateSha1'], signing['profileUuid'],
+                        json.dumps(signing.get('extensionProfiles', {}))],
                        cwd=mobile, env=env, check=True)
         command = [part for part in command if part not in ('CODE_SIGN_STYLE=Automatic', '-allowProvisioningUpdates')]
     if args.unsigned:
@@ -250,7 +255,8 @@ else:
                       'manageAppVersionAndBuildNumber': False, 'testFlightInternalTestingOnly': True}
     if signing:
         export_options.update(signingStyle='manual', signingCertificate=signing['certificateSha1'],
-                              provisioningProfiles={args.bundle_id: signing['profileUuid']})
+                              provisioningProfiles={args.bundle_id: signing['profileUuid'],
+                                                    **signing.get('extensionProfiles', {})})
     with options.open('wb') as stream:
         plistlib.dump(export_options, stream)
     command = ['xcodebuild', '-exportArchive', '-archivePath', str(archive),

@@ -26,6 +26,9 @@ final class AppDelegate: NitroUIAppDelegate {
     registerDevLoader()
     T3AppEvents.shared.install()
     T3IntentsBridge.install()
+    Self.updatedBundle = { SledUpdates.bundleForLaunch() }
+    Self.updatedBundleFailed = { SledUpdates.reject() }
+    SledUpdates.start()
     // apps/mobile's GLASS_HEADER_OPTIONS: transparent bar with no hairline shadow and 18 pt heavy title.
     let barAppearance = UINavigationBarAppearance()
     if #available(iOS 26.0, *) {

@@ -40,7 +40,7 @@ import * as Option from "effect/Option";
 
 import * as ServerSecretStore from "../auth/ServerSecretStore.ts";
 import * as ServerConfig from "../config.ts";
-import * as BundledRuntime from "./BundledRuntime.ts";
+import { removeRetiredBundle } from "./RetiredBundle.ts";
 import * as ManagedHost from "./ManagedHost.ts";
 import * as TeamClient from "./TeamClient.ts";
 import * as RuntimeInstallation from "./RuntimeInstallation.ts";
@@ -1099,14 +1099,11 @@ export const layer = Layer.unwrap(
       Effect.orElseSucceed(() => null),
     );
     const config = yield* ServerConfig.ServerConfig;
-    const archivePath = environment.T3CODE_BUNDLED_OPENBOT_ARCHIVE?.trim();
-    const bundledArchive = archivePath
-      ? yield* BundledRuntime.describe(archivePath, config.stateDir).pipe(
-          Effect.tapError((error) => Effect.logWarning(error.message, { cause: error.cause })),
-          Effect.orElseSucceed(() => undefined),
-        )
-      : undefined;
-    const bundled = bundledArchive?.executablePath ?? environment.T3CODE_BUNDLED_OPENBOT_EXECUTABLE;
+    yield* Effect.forkScoped(removeRetiredBundle(config.stateDir));
+    const bundled = environment.T3CODE_BUNDLED_OPENBOT_EXECUTABLE;
+    // On Windows the app's own executable also runs the bundled engine.
+    const sharesExecutable =
+      bundled !== undefined && bundled === (yield* HostProcess.ExecutablePath);
     const executable = resolveRuntimeExecutable({
       override,
       installed: selected?.executablePath,
@@ -1119,7 +1116,7 @@ export const layer = Layer.unwrap(
       ...(executable.executablePath === undefined
         ? {}
         : { executablePath: executable.executablePath }),
-      ...(bundledArchive ? { bundledArchive } : {}),
+      ...(sharesExecutable ? { sharedExecutablePath: bundled } : {}),
       allowExecutableSwitch: executable.allowExecutableSwitch,
       userDataDirectory: path.join(config.stateDir, "openbot", "profile"),
       agentRoot: path.join(config.stateDir, "openbot", "agents"),

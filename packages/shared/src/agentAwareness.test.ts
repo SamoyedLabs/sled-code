@@ -3,13 +3,19 @@ import { describe, expect, it } from "@effect/vitest";
 import type {
   EnvironmentId,
   OrchestrationV2ThreadShell,
+  OrchestrationV2TurnItem,
   Project,
+  ProjectId,
   ThreadId,
 } from "@t3tools/contracts";
 import { ProviderInstanceId, RuntimeRequestId } from "@t3tools/contracts";
 import * as DateTime from "effect/DateTime";
 
-import { projectThreadAwarenessV2, subagentUserWait } from "./agentAwareness.ts";
+import {
+  describeAgentAlertItem,
+  projectThreadAwarenessV2,
+  subagentUserWait,
+} from "./agentAwareness.ts";
 
 const NOW = "2026-05-22T12:00:00.000Z";
 
@@ -35,6 +41,7 @@ describe("projectThreadAwarenessV2", () => {
     > = {},
   ) => ({
     id: "thread-2" as ThreadId,
+    projectId: "project-2" as ProjectId,
     lineage: {
       rootThreadId: "thread-2" as ThreadId,
       parentThreadId: null,
@@ -281,5 +288,35 @@ describe("projectThreadAwarenessV2", () => {
         }),
       }),
     ).toMatchObject({ phase: "running", headline: "Agent is working" });
+  });
+});
+
+describe("describeAgentAlertItem", () => {
+  it.each([
+    [
+      {
+        type: "user_input_request",
+        questions: [
+          {
+            question: "Which **database**?",
+            options: [{ label: "Postgres" }, { label: "SQLite" }],
+          },
+          { question: "Which region?", options: [] },
+        ],
+      },
+      "Which database? (Postgres / SQLite) +1 more",
+    ],
+    [
+      { type: "approval_request", requestKind: "command", prompt: "rm -rf dist" },
+      "Run: rm -rf dist",
+    ],
+    [
+      { type: "assistant_message", text: "## Done\n\nSee [the PR](https://example.test/1).\n" },
+      "Done See the PR.",
+    ],
+    [{ type: "assistant_message", text: "  \n" }, undefined],
+  ])("quotes %j", (item, expected) => {
+    // Only the fields each kind is quoted from.
+    expect(describeAgentAlertItem(item as unknown as OrchestrationV2TurnItem)).toBe(expected);
   });
 });

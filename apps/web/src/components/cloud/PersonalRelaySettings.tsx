@@ -78,9 +78,6 @@ export function PersonalRelaySettings() {
       <Button size="sm" disabled={pending || !address.trim()} onClick={() => void save()}>
         {pending ? gt`Checking relay…` : gt`Save and reconnect`}
       </Button>
-      <p className="text-xs text-muted-foreground">
-        {gt`Background push notifications are not available with personal relays yet.`}
-      </p>
     </section>
   );
 }

@@ -111,7 +111,7 @@ function EmptyMobileClients() {
           <T>No mobile clients</T>
         </EmptyTitle>
         <EmptyDescription>
-          {gt`Background push notifications and remote Live Activity updates are not available with Sled Connect yet.`}
+          {gt`Turn on Device Notifications in Settings → Notifications on your phone to see it here.`}
         </EmptyDescription>
       </EmptyHeader>
     </Empty>

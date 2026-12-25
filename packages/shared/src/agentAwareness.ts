@@ -3,7 +3,9 @@ import {
   type EnvironmentId,
   isProviderNativeSubagentThread,
   type OrchestrationV2ThreadShell,
+  type OrchestrationV2TurnItem,
   type Project,
+  type ProjectId,
   type ThreadId,
 } from "@t3tools/contracts";
 import * as DateTime from "effect/DateTime";
@@ -70,27 +72,41 @@ export function subagentUserWait(
   ) {
     return { id: request.id, waitsForInput: request.kind === "user_input" };
   }
+  const task = userActionTaskWait(thread);
+  return task === null ? null : { id: task.id, waitsForInput: true };
+}
+
+/** The background task a thread waits on the user to act for, and what the agent called it. */
+export function userActionTaskWait(
+  thread: Pick<OrchestrationV2ThreadShell, "pendingBackgroundTasks">,
+): { readonly id: string; readonly description: string | undefined } | null {
   // The newest mark wins, ties by task id, so roster order never changes the wait. The mark time
   // is in the id so a re-mark alerts again; undated marks keep their older id.
-  let task: { readonly taskId: string; readonly at: string } | null = null;
+  let task: {
+    readonly taskId: string;
+    readonly at: string;
+    readonly description: string | undefined;
+  } | null = null;
   for (const candidate of thread.pendingBackgroundTasks ?? []) {
     if (candidate.needsUserAction !== true) continue;
     const at = candidate.needsUserActionAt ?? "";
     if (task === null || at > task.at || (at === task.at && candidate.taskId > task.taskId)) {
-      task = { taskId: candidate.taskId, at };
+      task = { taskId: candidate.taskId, at, description: candidate.description };
     }
   }
   if (task === null) return null;
   return {
     id: task.at === "" ? `background:${task.taskId}` : `background:${task.taskId}@${task.at}`,
-    waitsForInput: true,
+    description: task.description,
   };
 }
 
 export interface AgentAwarenessState {
   readonly environmentId: EnvironmentId;
   readonly threadId: ThreadId;
+  readonly projectId?: ProjectId;
   readonly projectTitle: string;
+  readonly projectIcon?: Project["projectIcon"];
   readonly threadTitle: string;
   readonly phase: AgentAwarenessPhase;
   readonly headline: string;
@@ -109,7 +125,7 @@ function buildAgentAwarenessDeepLink(input: {
 
 export interface ProjectThreadAwarenessV2Input {
   readonly environmentId: EnvironmentId;
-  readonly project: Pick<Project, "title">;
+  readonly project: Pick<Project, "title" | "projectIcon">;
   readonly thread: Pick<
     OrchestrationV2ThreadShell,
     | "activityRunStatus"
@@ -122,6 +138,7 @@ export interface ProjectThreadAwarenessV2Input {
     | "modelSelection"
     | "pendingBackgroundTasks"
     | "pendingRuntimeRequest"
+    | "projectId"
     | "settledOverride"
     | "status"
     | "title"
@@ -172,7 +189,9 @@ export function projectThreadAwarenessV2(
   return {
     environmentId,
     threadId: thread.id,
+    projectId: thread.projectId,
     projectTitle: project.title,
+    ...(project.projectIcon ? { projectIcon: project.projectIcon } : {}),
     threadTitle: thread.title,
     phase,
     headline: headlineForPhase(phase),
@@ -247,6 +266,66 @@ function headlineForPhase(phase: AgentAwarenessPhase): string {
       return "Agent failed";
     case "stale":
       return "Update delayed";
+  }
+}
+
+const AGENT_ALERT_TEXT_MAX_LENGTH = 300;
+
+/** Markdown as one plain line, since notifications show markup and line breaks literally. */
+export function agentAlertText(markdown: string): string | undefined {
+  const text = markdown
+    .replace(/^\s*(?:```|~~~).*$/gm, " ")
+    .replace(/!?\[([^\]]*)\]\([^)]*\)/g, "$1")
+    .replace(/^\s*(?:#{1,6}|>|[-*+])\s+/gm, "")
+    .replace(/(\*\*|__|`)/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (text.length === 0) return undefined;
+  if (text.length <= AGENT_ALERT_TEXT_MAX_LENGTH) return text;
+  return `${text.slice(0, AGENT_ALERT_TEXT_MAX_LENGTH - 1).trimEnd()}…`;
+}
+
+const APPROVAL_LABELS = {
+  command: "Run",
+  "file-read": "Read",
+  "file-change": "Edit",
+  "mcp-elicitation": "Allow",
+  permission: "Allow",
+} as const;
+
+/** What a notification says about the turn item an agent is waiting on or ended with. */
+export function describeAgentAlertItem(item: OrchestrationV2TurnItem): string | undefined {
+  switch (item.type) {
+    case "user_input_request": {
+      const [first, ...rest] = item.questions;
+      if (first === undefined) return undefined;
+      const choices = first.options.map((option) => option.label).join(" / ");
+      return agentAlertText(
+        [
+          first.question,
+          ...(choices === "" ? [] : [`(${choices})`]),
+          ...(rest.length === 0 ? [] : [`+${rest.length} more`]),
+        ].join(" "),
+      );
+    }
+    case "approval_request": {
+      const subject = agentAlertText(item.prompt ?? item.reason ?? item.appName ?? "");
+      return subject === undefined ? undefined : `${APPROVAL_LABELS[item.requestKind]}: ${subject}`;
+    }
+    case "secret_request":
+      return agentAlertText([item.label, item.reason].filter(Boolean).join(": "));
+    case "link_request":
+      return agentAlertText(item.reason);
+    case "assistant_message":
+      return agentAlertText(item.text);
+    case "proposed_plan": {
+      const plan = agentAlertText(item.markdown);
+      return plan === undefined ? undefined : `Plan to review: ${plan}`;
+    }
+    case "error":
+      return agentAlertText(item.failure.message);
+    default:
+      return undefined;
   }
 }
 

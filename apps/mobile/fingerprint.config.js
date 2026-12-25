@@ -22,5 +22,10 @@ module.exports = {
       filePath: "../../native/apple-speech/AppleSpeechEngine.swift",
       reasons: ["appleSpeech"],
     },
+    {
+      type: "dir",
+      filePath: "../../native/notification-service",
+      reasons: ["notificationProjectIcons"],
+    },
   ],
 };

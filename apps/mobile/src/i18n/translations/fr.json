@@ -2484,6 +2484,12 @@
   "4679260d9418bfce": ["Onglet ", ["position"]],
   "f60ebe9531017bac": "Dans les Paramètres",
   "efc1c9bd6297535c": "Réinitialiser les onglets",
+  "b3160975caf50e0f": ["Couldn't turn on notifications for ", ["environment"]],
+  "c83d333adc1bd1fc": [
+    "On that computer, open Settings → Sharing & access and turn on ",
+    ["product"],
+    " and Publish agent activity."
+  ],
   "5489739014bd2a51": [
     "Les mises à jour des Live Activities nécessitent ",
     ["product"],
@@ -14340,7 +14346,7 @@
   "6fb9bf7cdb1700d9": "Your Sled Connect relay",
   "d7e2b5fbe95350b7": "Sled Connect relay address",
   "2cfd53a9ca4d1689": "Your Sled user ID:",
-  "7085b8a9cc5b9a32": "Changing relays reconnects this app. Background push notifications are not available yet.",
+  "f8e256bf08065197": "Changing relays reconnects this app.",
   "ec80c18e670f359d": "Checking relay…",
   "d582fc1100a9a01a": "Save and reconnect",
   "305873990baf4738": "Regroupe les fils de la barre latérale dans des dossiers de projet. Les fils épinglés restent en haut, les fils reportés et clos restent sous les dossiers.",
@@ -15020,6 +15026,7 @@
   "7a34d58dae2f21a6": "Lancez Sled Code dessus, puis reconnectez-vous pour associer sans code d’appairage.",
   "652e3e4292197762": "Seulement quand un fil a besoin de vous",
   "c484a6192b725afd": "Approbations, questions et échecs. Les tours terminés restent silencieux.",
+  "ef5d4446b0c2a1f2": ["Turn on for ", ["environment"]],
   "733b1f24386eec96": "Impossible de mettre à jour les notifications",
   "4c4d9a8e710982ea": [
     "Votre choix est enregistré, mais cet appareil n’a pas pu joindre ",
