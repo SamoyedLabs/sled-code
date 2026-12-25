@@ -26,6 +26,8 @@ The existing private TestFlight identity is com.samoyedlabs.sled, app record 682
 
 Desktop release builds explicitly target SamoyedLabs/sled-code as the update repository. The current private distribution script still uses local Apple Development signing; public macOS distribution needs Developer ID signing and notarization. Creating a public source repository does not make the private app publicly signed.
 
+macOS keeps the app's permissions across updates only while its bundle ID, signing certificate name, and executable UUIDs stay the same. Changing any of them, including a move to Developer ID signing, can make every Mac ask for Screen Recording, Accessibility, and Local Network access again.
+
 Mobile OTA defaults off. Enabling it requires an explicitly configured Sled Expo project and owner; upstream's project is rejected. The existing working Google sign-in still relies on T3's hosted authentication configuration and callback. Moving to Sled-owned authentication requires a separate tested migration. Relay and authentication settings are supplied through environment variables or ignored public-configuration files; a fresh clone does not inherit the current machine's service access.
 
 Preserve known-good artifacts for rollback. Database migrations may require restoration of a backup as well as the old application binary. Never test migrations against the live T3 home or replace an installed application during development.

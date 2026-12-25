@@ -58,9 +58,10 @@ Deployment and Clerk configuration live in the [Connect setup runbook](../operat
   record intent while stopped, and logout revokes cloud credentials without uninstalling the
   background service.
 - Normal CLI shutdown releases its paid tunnel while keeping the hostname reservation and allocation
-  record (so the environment shows offline rather than unauthorized). Client-installed links and
-  update handoffs retain the tunnel across shutdown so updates do not pay DNS/routing propagation
-  delay.
+  record (so the environment shows offline rather than unauthorized). The desktop app, client-installed
+  links, and update handoffs retain the tunnel across shutdown so a restart does not pay DNS/routing
+  propagation delay: macOS quits and reopens the app after each permission change. The Sled relay has
+  no idle reclamation, so a retained tunnel lasts until the host unlinks; each host only ever has one.
 - Every allocation mutation bumps its `generation`. Unlink commits authorization revocation before
   external teardown, and release/reclamation lock on the claimed generation so delayed cleanup never
   deletes a tunnel reused by a concurrent restart or relink

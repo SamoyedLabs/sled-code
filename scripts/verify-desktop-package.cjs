@@ -4,6 +4,7 @@ const path = require("node:path");
 const cp = require("node:child_process");
 const crypto = require("node:crypto");
 const assert = require("node:assert/strict");
+const { verifyAppUuids } = require("./macos-app-uuid.cjs");
 const root = path.resolve(__dirname, "..");
 const archive = path.resolve(process.argv[2] || "");
 assert(process.argv[2] && fs.statSync(archive).isFile(), "Pass a desktop ZIP path");
@@ -78,6 +79,14 @@ try {
       { encoding: "utf8" },
     )
     .trim();
+  const appIdentifier = cp
+    .execFileSync(
+      "/usr/libexec/PlistBuddy",
+      ["-c", "Print :CFBundleIdentifier", path.join(app, "Contents/Info.plist")],
+      { encoding: "utf8" },
+    )
+    .trim();
+  verifyAppUuids(app, appIdentifier);
   const openbotApp = path.join(app, "Contents/Resources/openbot/OpenBot.app");
   const openbotPresent = fs.existsSync(openbotApp);
   if (openbotPresent) {
@@ -104,13 +113,7 @@ try {
   }
   const result = {
     appVersion: version,
-    appIdentifier: cp
-      .execFileSync(
-        "/usr/libexec/PlistBuddy",
-        ["-c", "Print :CFBundleIdentifier", path.join(app, "Contents/Info.plist")],
-        { encoding: "utf8" },
-      )
-      .trim(),
+    appIdentifier,
     helperSignatureValid: true,
     outerAppSignatureValid: outerTeamSigned,
     openbotPresent,
