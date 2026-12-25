@@ -8,6 +8,7 @@ import {
   SecretRequestError,
   type OrchestrationV2TurnItem,
   type ProjectId,
+  type SavedKeyName,
   type SecretReference,
   type SecretRequestAnswerInput,
   type ThreadId,
@@ -28,8 +29,10 @@ import * as Schema from "effect/Schema";
 import * as Semaphore from "effect/Semaphore";
 
 import * as ServerSecretStore from "../auth/ServerSecretStore.ts";
+import * as SavedKeys from "../machineSync/SavedKeys.ts";
 import * as Metrics from "../observability/Metrics.ts";
 import * as ThreadManagementService from "../orchestration-v2/ThreadManagementService.ts";
+import { privateKeyText } from "./privateKeyText.ts";
 
 const SECRET_REF_PREFIX = "secret-ref:";
 const storeName = (ref: SecretRef) => `secret-request-${ref.slice(SECRET_REF_PREFIX.length)}`;
@@ -94,6 +97,18 @@ export class SecretRequests extends Context.Service<
       { readonly file: string } | { readonly files: { readonly [name: string]: string } },
       SecretRequestError
     >;
+    /** Hands out a key the user saved, as a card's answer would be. None when no key has that name. */
+    readonly useSavedKey: (input: {
+      readonly threadId: ThreadId;
+      readonly projectId: ProjectId;
+      readonly requestNamespace: string;
+      readonly requestKey: string;
+      readonly name: SavedKeyName;
+      readonly delivery: "secretRef" | "file";
+    }) => Effect.Effect<
+      Option.Option<{ readonly file: string } | { readonly secretRef: SecretRef }>,
+      SecretRequestError
+    >;
     /** Writes a secret the user pasted in chat, or one read through `reference`, to an owner-only file and returns its path. */
     readonly savePasted: (
       input: {
@@ -112,6 +127,7 @@ const make = Effect.gen(function* () {
   const path = yield* Path.Path;
   const threadManagement = yield* ThreadManagementService.ThreadManagementService;
   const resolver = yield* SecretResolver.SecretResolver;
+  const savedKeys = yield* SavedKeys.SavedKeys;
   // Beside the store's own files so the same owner-only directory and cleanup rules apply.
   const filesDir = store.directory === undefined ? undefined : path.join(store.directory, "files");
 
@@ -211,7 +227,7 @@ const make = Effect.gen(function* () {
           Effect.gen(function* () {
             const encoded = yield* encodeStored({
               projectId: records.thread.projectId,
-              value,
+              value: privateKeyText(value),
               savedAt,
             }).pipe(Effect.orDie);
             yield* store
@@ -228,6 +244,17 @@ const make = Effect.gen(function* () {
         );
         yield* Effect.forEach(omittedFields, removeField);
       }).pipe(Effect.onError(() => removeAnswered(input.threadId, item)));
+    }
+    if (
+      item.savedAs !== undefined &&
+      input.answer.type === "save" &&
+      "secret" in input.answer &&
+      input.answer.remember === true
+    ) {
+      yield* savedKeys.set({ name: item.savedAs, value: input.answer.secret }).pipe(
+        Effect.mapError((cause) => new SecretRequestError({ reason: "store_failed", cause })),
+        Effect.tapError(() => removeAnswered(input.threadId, item)),
+      );
     }
     const secretStatus = values === undefined ? "declined" : "saved";
     yield* threadManagement
@@ -246,6 +273,7 @@ const make = Effect.gen(function* () {
         ...(item.fields === undefined ? {} : { fields: item.fields }),
         ...(item.passkey === undefined ? {} : { passkey: item.passkey }),
         ...(item.login === undefined ? {} : { login: item.login }),
+        ...(item.savedAs === undefined ? {} : { savedAs: item.savedAs }),
         secretStatus,
       })
       .pipe(
@@ -419,7 +447,9 @@ const make = Effect.gen(function* () {
     );
     const file = path.join(filesDir, ref.slice(SECRET_REF_PREFIX.length));
     // Read outside the lock: a locked provider can wait on an unlock prompt.
-    const value = "reference" in input ? yield* readReference(input.reference) : input.value;
+    const value = privateKeyText(
+      "reference" in input ? yield* readReference(input.reference) : input.value,
+    );
     // A retry with the same clientRequestId gets the file the first call wrote, unchanged, so a
     // command already holding that path never reads another value.
     return yield* Effect.gen(function* () {
@@ -427,6 +457,40 @@ const make = Effect.gen(function* () {
       yield* writeSecretFile(filesDir, file, value);
       return file;
     }).pipe(consumeLock.withPermits(1));
+  });
+
+  const useSavedKey: SecretRequests["Service"]["useSavedKey"] = Effect.fn(
+    "SecretRequests.useSavedKey",
+  )(function* (input) {
+    const keys = yield* savedKeys.all.pipe(
+      Effect.mapError((cause) => new SecretRequestError({ reason: "read_failed", cause })),
+    );
+    // Agents do not reliably repeat a name's capitals.
+    const wanted = input.name.toLowerCase();
+    const value =
+      keys[input.name] ?? Object.entries(keys).find(([name]) => name.toLowerCase() === wanted)?.[1];
+    if (value === undefined) return Option.none();
+    if (input.delivery === "file") {
+      const file = yield* savePasted({
+        ...input,
+        requestKey: `saved\u0000${input.requestKey}`,
+        value,
+      });
+      return Option.some({ file });
+    }
+    const secretRef = yield* refFor(
+      input.threadId,
+      `saved\u0000${input.requestNamespace}\u0000${input.requestKey}`,
+    );
+    const encoded = yield* encodeStored({
+      projectId: input.projectId,
+      value,
+      savedAt: yield* Clock.currentTimeMillis,
+    }).pipe(Effect.orDie);
+    yield* store
+      .set(storeName(secretRef), new TextEncoder().encode(encoded))
+      .pipe(Effect.mapError((cause) => new SecretRequestError({ reason: "store_failed", cause })));
+    return Option.some({ secretRef });
   });
 
   const sweepExpired = Effect.gen(function* () {
@@ -475,7 +539,7 @@ const make = Effect.gen(function* () {
     Effect.forkScoped,
   );
 
-  return SecretRequests.of({ answer, savedRef, consume, saveToFile, savePasted });
+  return SecretRequests.of({ answer, savedRef, consume, saveToFile, savePasted, useSavedKey });
 });
 
-export const layer = Layer.effect(SecretRequests, make);
+export const layer = Layer.effect(SecretRequests, make).pipe(Layer.provide(SavedKeys.layer));

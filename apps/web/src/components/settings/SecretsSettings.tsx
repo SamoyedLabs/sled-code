@@ -17,6 +17,7 @@ import {
   AlertDialogTitle,
 } from "../ui/alert-dialog";
 import { Button } from "../ui/button";
+import { MachineSyncSettings } from "./MachineSyncSettings";
 import { SecretProviderDialog } from "./SecretProviderDialog";
 import { classifySecretProvider, SECRET_PROVIDER_NAMES } from "./SecretProviderDialog.logic";
 import { secretProviderUses } from "./SecretsSettings.logic";
@@ -61,6 +62,12 @@ export function SecretsSettingsPanel() {
           </p>
         </SettingsSection>
       )}
+      {connected && environment.serverConfig?.environment.capabilities.machineSync === true ? (
+        <MachineSyncSettings
+          key={`sync-${environment.environmentId}`}
+          environmentId={environment.environmentId}
+        />
+      ) : null}
     </SettingsPageContainer>
   );
 }

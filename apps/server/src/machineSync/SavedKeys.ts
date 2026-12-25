@@ -11,17 +11,12 @@ import * as Semaphore from "effect/Semaphore";
 import * as Stream from "effect/Stream";
 
 import * as ServerSecretStore from "../auth/ServerSecretStore.ts";
+import { privateKeyText } from "../secrets/privateKeyText.ts";
 
 const STORE_NAME = "saved-keys";
 const Keys = Schema.fromJsonString(Schema.Record(SavedKeyName, Schema.String));
 const encodeKeys = Schema.encodeEffect(Keys);
 const decodeKeys = Schema.decodeUnknownEffect(Keys);
-
-/** OpenSSH refuses a private key whose last line has no line break, which pasting often drops. */
-const normalized = (value: string) =>
-  value.trimStart().startsWith("-----BEGIN ")
-    ? `${value.replaceAll("\r\n", "\n").trim()}\n`
-    : value.trim();
 
 export class SavedKeys extends Context.Service<
   SavedKeys,
@@ -63,7 +58,7 @@ const make = Effect.gen(function* () {
   return SavedKeys.of({
     all,
     set: Effect.fn("SavedKeys.set")(({ name, value }) =>
-      update((keys) => keys.set(name, normalized(value))),
+      update((keys) => keys.set(name, privateKeyText(value.trim()))),
     ),
     remove: Effect.fn("SavedKeys.remove")((name) => update((keys) => keys.delete(name))),
     changes: Stream.fromPubSub(changed),

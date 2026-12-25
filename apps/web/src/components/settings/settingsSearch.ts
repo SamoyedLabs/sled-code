@@ -1763,6 +1763,20 @@ const SETTINGS_SEARCH_ITEMS = [
     secretProvidersOnly: true,
   },
   {
+    id: "saved-keys",
+    title: msg("Saved keys"),
+    to: "/settings/secrets",
+    searchTerms: [msg("api key token ssh private key password credentials agents")],
+    secretProvidersOnly: true,
+  },
+  {
+    id: "synced-machines",
+    title: msg("Synced machines"),
+    to: "/settings/secrets",
+    searchTerms: [msg("sync skills mcp servers keys share computers devices")],
+    secretProvidersOnly: true,
+  },
+  {
     id: "archive",
     title: msg("Archived threads"),
     to: "/settings/archived",

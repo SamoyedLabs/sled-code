@@ -19,6 +19,7 @@ import {
   secretRequestPrivacyLabel,
   secretRequestPrivacyNote,
   secretRequestReference,
+  secretRequestRememberLabel,
   configuredSecretSources,
   type SecretRequestItem,
   type SecretRequestReply,
@@ -213,6 +214,7 @@ function PendingSecretRequest(props: {
   const [sourceId, setSourceId] = useState<SecretProviderId | null>(null);
   const source = sources.find((candidate) => candidate.id === sourceId) ?? null;
   const [reference, setReference] = useState("");
+  const [remember, setRemember] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // A tap can land while the alert or an answer is still open; this guard is synchronous.
@@ -220,6 +222,8 @@ function PendingSecretRequest(props: {
   const privacyLabel = secretRequestPrivacyLabel(item, m);
   const privacyNote = secretRequestPrivacyNote(item, m);
   const link = secretRequestLink(item);
+  // A password manager already keeps what a reference reads.
+  const rememberLabel = source === null ? secretRequestRememberLabel(item, m) : null;
 
   const send = async (reply: SecretRequestReply) => {
     const input = secretRequestAnswerInput(item, reply);
@@ -261,7 +265,7 @@ function PendingSecretRequest(props: {
       });
       if (!confirmed) return;
       consume();
-      await send({ type: "save", values: { [input.key]: value } });
+      await send({ type: "save", values: { [input.key]: value }, remember });
     });
     return true;
   });
@@ -297,6 +301,7 @@ function PendingSecretRequest(props: {
       await send({
         type: "save",
         values: Object.fromEntries(inputs.map((input, index) => [input.key, typed[index] ?? ""])),
+        remember,
       });
     });
   const saveReference = () =>
@@ -363,6 +368,14 @@ function PendingSecretRequest(props: {
             setError(null);
           }}
         />
+      )}
+      {rememberLabel === null ? null : (
+        <View layout={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+          <Text fontSize={14} color={theme.muted} numberOfLines={0} layout={{ flex: 1 }}>
+            {rememberLabel}
+          </Text>
+          <Switch value={remember} disabled={submitting} onChange={setRemember} />
+        </View>
       )}
       <RequestError message={error} />
       {signIn ? (

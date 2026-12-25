@@ -19,7 +19,12 @@ export const SecretRequestAnswerInput = Schema.Struct({
   threadId: ThreadId,
   turnItemId: TurnItemId,
   answer: Schema.Union([
-    Schema.Struct({ type: Schema.Literal("save"), secret: TrimmedNonEmptyString }),
+    Schema.Struct({
+      type: Schema.Literal("save"),
+      secret: TrimmedNonEmptyString,
+      /** Also keep it under the card's `savedAs`, so agents need not ask again. */
+      remember: Schema.optionalKey(Schema.Boolean),
+    }),
     /** A request with `fields`: one value per field name; an optional field left empty is omitted. */
     Schema.Struct({
       type: Schema.Literal("save"),

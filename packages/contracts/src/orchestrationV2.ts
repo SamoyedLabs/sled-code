@@ -66,6 +66,7 @@ import {
   OrchestrationGetTurnDiffInput,
   OrchestrationGetTurnDiffResult,
 } from "./checkpointDiff.ts";
+import { SavedKeyName } from "./machineSync.ts";
 import { ModelSelection } from "./modelSelection.ts";
 import { ThreadIssueKey, ThreadIssueLink, ThreadIssueLinkSource } from "./issue.ts";
 import {
@@ -2116,6 +2117,8 @@ const OrchestrationV2SecretRequestFields = {
   fields: Schema.optional(Schema.Array(OrchestrationV2SecretRequestField)),
   passkey: Schema.optional(OrchestrationV2SecretRequestSignIn),
   login: Schema.optional(OrchestrationV2SecretRequestSignIn),
+  /** The saved key the answer may also be kept as, for every agent on the synced machines. */
+  savedAs: Schema.optional(SavedKeyName),
   secretStatus: OrchestrationV2SecretRequestStatus,
 } as const;
 
@@ -4383,6 +4386,7 @@ const OrchestrationV2InternalCommand = Schema.Union([
     fields: Schema.optional(Schema.Array(OrchestrationV2SecretRequestField)),
     passkey: Schema.optional(OrchestrationV2SecretRequestSignIn),
     login: Schema.optional(OrchestrationV2SecretRequestSignIn),
+    savedAs: Schema.optional(SavedKeyName),
     secretStatus: OrchestrationV2SecretRequestStatus,
   }),
   /** Internal so no client can mark a report sent without it being stored and sent. */

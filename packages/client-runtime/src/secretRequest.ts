@@ -68,6 +68,16 @@ export const secretRequestPrivacyNote = (
           : resolve(
               msg("Kept out of chat, in private files this agent's commands can read for 24 hours"),
             );
+
+/** The choice to keep the answer for next time, or null when the agent did not name one. */
+export const secretRequestRememberLabel = (
+  item: Pick<SecretRequestItem, "savedAs">,
+  resolve: M = mSource,
+) =>
+  item.savedAs === undefined
+    ? null
+    : resolve(msg`Save as ${{ name: item.savedAs }} so agents don’t ask again`);
+
 const SECRET_REQUEST_DEFAULT_PLACEHOLDER = msg("Paste the secret");
 
 export interface SecretRequestInput {
@@ -330,7 +340,12 @@ export const secretRequestValue = (values: Readonly<Record<string, string>>, key
 
 export type SecretRequestReply =
   /** Keyed by `SecretRequestInput.key`. */
-  | { readonly type: "save"; readonly values: Readonly<Record<string, string>> }
+  | {
+      readonly type: "save";
+      readonly values: Readonly<Record<string, string>>;
+      /** Also keeps it as the card's `savedAs`. */
+      readonly remember?: boolean;
+    }
   /** Single-value cards only: the server reads it through `source`. */
   | { readonly type: "reference"; readonly source: SecretRequestSource; readonly reference: string }
   | { readonly type: "decline" }
@@ -341,7 +356,7 @@ export type SecretRequestReply =
 export function secretRequestAnswerInput(
   item: Pick<
     SecretRequestItem,
-    "id" | "threadId" | "label" | "placeholder" | "fields" | "passkey" | "login"
+    "id" | "threadId" | "label" | "placeholder" | "fields" | "passkey" | "login" | "savedAs"
   >,
   answer: SecretRequestReply,
 ): SecretRequestAnswerInput | null {
@@ -367,7 +382,14 @@ export function secretRequestAnswerInput(
   }
   if (entries.length === 0) return null;
   if (item.fields === undefined) {
-    return { ...base, answer: { type: "save", secret: entries[0]?.[1] ?? "" } };
+    return {
+      ...base,
+      answer: {
+        type: "save",
+        secret: entries[0]?.[1] ?? "",
+        ...(item.savedAs !== undefined && answer.remember === true ? { remember: true } : {}),
+      },
+    };
   }
 
   return { ...base, answer: { type: "save", values: Object.fromEntries(entries) } };

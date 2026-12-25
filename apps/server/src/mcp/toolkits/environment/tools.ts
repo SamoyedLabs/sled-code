@@ -17,6 +17,7 @@ import { Tool, Toolkit } from "effect/ai";
 import * as ServerEnvironment from "../../../environment/ServerEnvironment.ts";
 import * as McpSignIn from "../../../mcpApps/McpSignIn.ts";
 import * as HostResources from "../../../resourceTelemetry/HostResources.ts";
+import * as SavedKeys from "../../../machineSync/SavedKeys.ts";
 import * as ThreadCommandExecutor from "../../../orchestration-v2/ThreadCommandExecutor.ts";
 import * as ThreadManagementService from "../../../orchestration-v2/ThreadManagementService.ts";
 import * as Project from "../../../project/ProjectService.ts";
@@ -47,6 +48,7 @@ const shared = {
     ThreadCommandExecutor.ThreadCommandExecutor,
     HostResources.HostResources,
     McpSignIn.McpSignIn,
+    SavedKeys.SavedKeys,
   ],
 };
 const Machine = Schema.Struct({
@@ -78,6 +80,9 @@ const EnvironmentReadTool = Tool.make("t3_environment_read", {
     preferences: Schema.Struct(PreferenceFields),
     /** Absent from older servers. */
     machine: Schema.optionalKey(Machine),
+    savedKeys: Schema.optionalKey(Schema.Array(Schema.String)).annotate({
+      description: "Keys the user saved for agents. Get one with `request_secret` and `savedAs`.",
+    }),
   }),
 })
   .annotate(Tool.Readonly, true)

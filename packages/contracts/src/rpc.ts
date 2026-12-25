@@ -595,6 +595,13 @@ import {
   HomeWidgetListResult,
 } from "./homeWidget.ts";
 import {
+  MachineSyncError,
+  MachineSyncSetMachineInput,
+  MachineSyncStatus,
+  SavedKeyRemoveInput,
+  SavedKeySetInput,
+} from "./machineSync.ts";
+import {
   SecretRequestAnswerInput,
   SecretRequestError,
   SecretStorePastedInput,
@@ -776,6 +783,10 @@ export const WS_METHODS = {
   serverUpdateSettings: "server.updateSettings",
   serverDiscoverSourceControl: "server.discoverSourceControl",
   serverCheckSecretSource: "server.checkSecretSource",
+  machineSyncStatus: "machineSync.status",
+  machineSyncSetMachine: "machineSync.setMachine",
+  savedKeysSet: "savedKeys.set",
+  savedKeysRemove: "savedKeys.remove",
   serverSearchAcpRegistry: "server.searchAcpRegistry",
   serverPrepareAcpRegistryAgent: "server.prepareAcpRegistryAgent",
   serverUninstallAcpRegistryManagedBinary: "server.uninstallAcpRegistryManagedBinary",
@@ -1368,6 +1379,27 @@ const WsServerCheckSecretSourceRpc = Rpc.make(WS_METHODS.serverCheckSecretSource
   payload: Schema.Struct({ source: SecretReference }),
   success: SecretSourceCheckResult,
   error: EnvironmentAuthorizationError,
+});
+
+const WsMachineSyncStatusRpc = Rpc.make(WS_METHODS.machineSyncStatus, {
+  payload: Schema.Struct({}),
+  success: MachineSyncStatus,
+  error: Schema.Union([MachineSyncError, EnvironmentAuthorizationError]),
+});
+
+const WsMachineSyncSetMachineRpc = Rpc.make(WS_METHODS.machineSyncSetMachine, {
+  payload: MachineSyncSetMachineInput,
+  error: Schema.Union([MachineSyncError, EnvironmentAuthorizationError]),
+});
+
+const WsSavedKeysSetRpc = Rpc.make(WS_METHODS.savedKeysSet, {
+  payload: SavedKeySetInput,
+  error: Schema.Union([MachineSyncError, EnvironmentAuthorizationError]),
+});
+
+const WsSavedKeysRemoveRpc = Rpc.make(WS_METHODS.savedKeysRemove, {
+  payload: SavedKeyRemoveInput,
+  error: Schema.Union([MachineSyncError, EnvironmentAuthorizationError]),
 });
 
 const WsServerSearchAcpRegistryRpc = Rpc.make(WS_METHODS.serverSearchAcpRegistry, {
@@ -3323,6 +3355,10 @@ export const WsRpcGroup = RpcGroup.make(
   WsPeerLinksPairLinkRpc,
   WsServerDiscoverSourceControlRpc,
   WsServerCheckSecretSourceRpc,
+  WsMachineSyncStatusRpc,
+  WsMachineSyncSetMachineRpc,
+  WsSavedKeysSetRpc,
+  WsSavedKeysRemoveRpc,
   WsServerSearchAcpRegistryRpc,
   WsServerPrepareAcpRegistryAgentRpc,
   WsServerUninstallAcpRegistryManagedBinaryRpc,

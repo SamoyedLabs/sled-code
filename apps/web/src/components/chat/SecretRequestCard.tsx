@@ -9,6 +9,7 @@ import {
   secretRequestPrivacyNote,
   secretRequestReasonParts,
   secretRequestReference,
+  secretRequestRememberLabel,
   configuredSecretSources,
   secretRequestValue,
   type SecretRequestInput,
@@ -48,6 +49,7 @@ import { serverEnvironment } from "../../state/server";
 import { useEnvironmentScope } from "../../state/session";
 import { useAtomCommand } from "../../state/use-atom-command";
 import { Button } from "../ui/button";
+import { Checkbox } from "../ui/checkbox";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "../ui/input-group";
 import { Popover, PopoverPopup, PopoverTrigger } from "../ui/popover";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
@@ -171,6 +173,7 @@ function PendingSecretRequestForm(props: {
   const source = sources.find((candidate) => candidate.id === sourceId) ?? null;
   const [values, setValues] = useState<Readonly<Record<string, string>>>({});
   const [reference, setReference] = useState("");
+  const [remember, setRemember] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // Enter and click can both submit before a render.
@@ -244,7 +247,7 @@ function PendingSecretRequestForm(props: {
     if (signIn) {
       void send({ type: "approve" });
     } else if (source === null) {
-      void send({ type: "save", values });
+      void send({ type: "save", values, remember });
     } else if (secretRequestReference(source, reference) === undefined) {
       setError(source.invalidReferenceMessage);
     } else {
@@ -252,6 +255,8 @@ function PendingSecretRequestForm(props: {
     }
   };
 
+  // A password manager already keeps what a reference reads.
+  const rememberLabel = source === null ? secretRequestRememberLabel(item, messages) : null;
   const reason = secretRequestReasonParts(item);
   const privacyNote = secretRequestPrivacyNote(item, messages);
   const prefix = !multiple && VARIABLE_NAME.test(item.label) ? item.label : null;
@@ -284,7 +289,7 @@ function PendingSecretRequestForm(props: {
       onClick={(event) => {
         if (!(event.target instanceof Element) || !event.currentTarget.contains(event.target))
           return;
-        if (event.target.closest("input, button, a")) return;
+        if (event.target.closest("input, button, label, a")) return;
         const ownerDocument = event.currentTarget.ownerDocument;
         if (ownerDocument.defaultView?.getSelection()?.isCollapsed === false) return;
         const empty = inputs.findIndex((input) => !secretRequestValue(values, input.key).trim());
@@ -404,6 +409,12 @@ function PendingSecretRequestForm(props: {
             </Button>
           </div>
         </div>
+        {rememberLabel !== null ? (
+          <label className="flex min-w-0 items-center gap-2 px-1 text-xs text-muted-foreground">
+            <Checkbox checked={remember} disabled={submitting} onCheckedChange={setRemember} />
+            <span className="min-w-0 wrap-anywhere">{rememberLabel}</span>
+          </label>
+        ) : null}
         {error !== null ? (
           <p id={errorId} role="alert" className="px-1 text-xs text-destructive">
             {error}

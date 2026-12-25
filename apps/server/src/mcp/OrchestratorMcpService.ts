@@ -3185,6 +3185,12 @@ const make = Effect.gen(function* () {
           '`fields` values are saved as files. Leave out `value` and `delivery: "secretRef"`.',
         );
       }
+      if (input.savedAs !== undefined && (input.fields ?? input.value) !== undefined) {
+        return yield* failure(
+          "invalid_request",
+          "`savedAs` keeps one value the user types. Leave out `fields` and `value`.",
+        );
+      }
       const delivery = input.fields === undefined ? input.delivery : "file";
       // A secret the user already pasted needs no card: it goes straight to a file.
       if (input.value !== undefined) {
@@ -3206,6 +3212,23 @@ const make = Effect.gen(function* () {
         yield* Metrics.increment(Metrics.secretRequestsTotal, { status: "saved_pasted" });
         return { status: "saved" as const, file };
       }
+      if (input.savedAs !== undefined && input.askAgain !== true) {
+        const saved = yield* secretRequests
+          .useSavedKey({
+            threadId,
+            projectId: parent.thread.projectId,
+            requestNamespace: scope.requestNamespace,
+            requestKey: yield* requestKey(input.clientRequestId),
+            name: input.savedAs,
+            delivery: input.delivery ?? "secretRef",
+          })
+          .pipe(Effect.mapError((error) => failure("orchestration_error", error.message)));
+        if (Option.isSome(saved)) {
+          yield* Effect.annotateCurrentSpan({ "secret_request.status": "saved_key" });
+          yield* Metrics.increment(Metrics.secretRequestsTotal, { status: "saved_key" });
+          return { status: "saved" as const, ...saved.value };
+        }
+      }
       const { status, turnItemId } = yield* askInSecretCard(
         scope,
         { threadId, runId: run.id, nodeId: run.rootNodeId },
@@ -3217,6 +3240,7 @@ const make = Effect.gen(function* () {
           ...(input.placeholder === undefined ? {} : { placeholder: input.placeholder }),
           ...(delivery === "file" ? { delivery: "file" as const } : {}),
           ...(input.fields === undefined ? {} : { fields: input.fields }),
+          ...(input.savedAs === undefined ? {} : { savedAs: input.savedAs }),
         },
       );
       if (status !== "saved") return { status, note: SECRET_REQUEST_UNSAVED_NOTE[status] };

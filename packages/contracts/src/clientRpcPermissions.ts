@@ -85,6 +85,10 @@ export const CLIENT_GUARDED_RPC_SCOPES = {
   [WS_METHODS.serverReclaimDatabaseSpace]: AuthEnvironmentMaintainScope,
   [WS_METHODS.serverCheckOtlpEndpoint]: AuthSettingsWriteScope,
   [WS_METHODS.serverCheckSecretSource]: AuthSettingsWriteScope,
+  // Agents use saved keys and synced MCP servers and skills without asking, as they do settings.
+  [WS_METHODS.machineSyncSetMachine]: AuthSettingsWriteScope,
+  [WS_METHODS.savedKeysSet]: AuthSettingsWriteScope,
+  [WS_METHODS.savedKeysRemove]: AuthSettingsWriteScope,
   // The agent's commands can read the stored key, as they can read what a sent message names.
   [WS_METHODS.secretsStorePasted]: AuthOrchestrationOperateScope,
   // Listing models spends the stored API key, so only those who can choose a model may.

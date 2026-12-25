@@ -156,6 +156,10 @@
       "types": "./src/secretRequest.ts",
       "default": "./src/secretRequest.ts"
     },
+    "./machine-sync": {
+      "types": "./src/machineSync.ts",
+      "default": "./src/machineSync.ts"
+    },
     "./feedback-request": {
       "types": "./src/feedbackRequest.ts",
       "default": "./src/feedbackRequest.ts"
