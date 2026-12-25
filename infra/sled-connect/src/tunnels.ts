@@ -38,6 +38,9 @@ export function endpoint(row: EnvironmentRow) {
   };
 }
 
+/** Connected apps get an address of their own next to the machine's: a browser keeps them apart. */
+export const appsHostname = (row: EnvironmentRow) => row.hostname.replace(/^sled-/u, "apps-");
+
 export class Tunnels {
   readonly env: RelayBindings;
   readonly store: RelayStore;
@@ -91,20 +94,59 @@ export class Tunnels {
       .prepare("UPDATE environments SET tunnel_id=? WHERE id=?")
       .bind(tunnelId, row.id)
       .run();
-    const host = origin.localHttpHost === "::1" ? "[::1]" : origin.localHttpHost;
-    await this.api(`${base}/${tunnelId}/configurations`, "PUT", {
-      config: {
-        ingress: [
-          { hostname: row.hostname, service: `http://${host}:${origin.localHttpPort}` },
-          { service: "http_status:404" },
-        ],
+    await this.configure(row, tunnelId, origin, row.apps_port);
+    const dnsId = await this.pointDns(row.hostname, tunnelId);
+    if (row.apps_port !== null) {
+      const appsDnsId = await this.pointDns(appsHostname(row), tunnelId);
+      await this.store.db
+        .prepare("UPDATE environments SET apps_dns_id=? WHERE id=?")
+        .bind(appsDnsId, row.id)
+        .run();
+    }
+    await this.store.db
+      .prepare("UPDATE environments SET dns_id=?,origin_json=? WHERE id=?")
+      .bind(dnsId, JSON.stringify(origin), row.id)
+      .run();
+    const connectorToken = await this.api<string>(`${base}/${tunnelId}/token`);
+    return {
+      endpoint: endpoint(row),
+      runtime: {
+        providerKind: "cloudflare_tunnel" as const,
+        connectorToken,
+        tunnelId,
+        tunnelName: row.tunnel_name,
       },
-    });
-    const dnsBase = `/zones/${this.env.CLOUDFLARE_ZONE_ID}/dns_records`;
-    const records = await this.api<DnsRecord[]>(
-      `${dnsBase}?name=${encodeURIComponent(row.hostname)}`,
+    };
+  }
+
+  private async configure(
+    row: EnvironmentRow,
+    tunnelId: string,
+    origin: RelayManagedEndpointOrigin,
+    appsPort: number | null,
+  ): Promise<void> {
+    const host = origin.localHttpHost === "::1" ? "[::1]" : origin.localHttpHost;
+    await this.api(
+      `/accounts/${this.env.CLOUDFLARE_ACCOUNT_ID}/cfd_tunnel/${tunnelId}/configurations`,
+      "PUT",
+      {
+        config: {
+          ingress: [
+            { hostname: row.hostname, service: `http://${host}:${origin.localHttpPort}` },
+            ...(appsPort === null
+              ? []
+              : [{ hostname: appsHostname(row), service: `http://127.0.0.1:${appsPort}` }]),
+            { service: "http_status:404" },
+          ],
+        },
+      },
     );
-    const existing = records.find((item) => item.name === row.hostname);
+  }
+
+  private async pointDns(hostname: string, tunnelId: string): Promise<string> {
+    const dnsBase = `/zones/${this.env.CLOUDFLARE_ZONE_ID}/dns_records`;
+    const records = await this.api<DnsRecord[]>(`${dnsBase}?name=${encodeURIComponent(hostname)}`);
+    const existing = records.find((item) => item.name === hostname);
     const content = `${tunnelId}.cfargotunnel.com`;
     if (
       existing &&
@@ -117,26 +159,32 @@ export class Tunnels {
       existing ? "PUT" : "POST",
       {
         type: "CNAME",
-        name: row.hostname,
+        name: hostname,
         content,
         proxied: true,
         ttl: 1,
       },
     );
+    return record.id;
+  }
+
+  /** Puts connected apps on this machine's tunnel, or takes them off it. */
+  async setApps(row: EnvironmentRow, port: number | null): Promise<string | null> {
+    if (row.tunnel_id === null) throw new RelayError(409, "tunnel_not_ready");
+    const origin: RelayManagedEndpointOrigin = JSON.parse(row.origin_json);
+    await this.configure(row, row.tunnel_id, origin, port);
+    const dnsId = port === null ? null : await this.pointDns(appsHostname(row), row.tunnel_id);
+    if (port === null) await this.removeDns(row.apps_dns_id);
     await this.store.db
-      .prepare("UPDATE environments SET dns_id=?,origin_json=? WHERE id=?")
-      .bind(record.id, JSON.stringify(origin), row.id)
+      .prepare("UPDATE environments SET apps_port=?,apps_dns_id=? WHERE id=?")
+      .bind(port, dnsId, row.id)
       .run();
-    const connectorToken = await this.api<string>(`${base}/${tunnelId}/token`);
-    return {
-      endpoint: endpoint(row),
-      runtime: {
-        providerKind: "cloudflare_tunnel" as const,
-        connectorToken,
-        tunnelId,
-        tunnelName: row.tunnel_name,
-      },
-    };
+    return port === null ? null : `https://${appsHostname(row)}`;
+  }
+
+  private async removeDns(id: string | null): Promise<void> {
+    if (id !== null)
+      await this.deleteIfPresent(`/zones/${this.env.CLOUDFLARE_ZONE_ID}/dns_records/${id}`);
   }
 
   private async deleteIfPresent(path: string): Promise<void> {
@@ -158,14 +206,16 @@ export class Tunnels {
       await this.deleteIfPresent(`${base}/${tunnel.id}/connections`);
       await this.deleteIfPresent(`${base}/${tunnel.id}`);
     }
-    if (removeDns && row.dns_id) {
-      await this.deleteIfPresent(`/zones/${this.env.CLOUDFLARE_ZONE_ID}/dns_records/${row.dns_id}`);
-    }
     await this.store.db
-      .prepare(
-        "UPDATE environments SET tunnel_id=NULL,dns_id=CASE WHEN ? THEN NULL ELSE dns_id END WHERE id=?",
-      )
-      .bind(removeDns ? 1 : 0, row.id)
+      .prepare("UPDATE environments SET tunnel_id=NULL WHERE id=?")
+      .bind(row.id)
+      .run();
+    if (!removeDns) return;
+    await this.removeDns(row.dns_id);
+    await this.removeDns(row.apps_dns_id);
+    await this.store.db
+      .prepare("UPDATE environments SET dns_id=NULL,apps_dns_id=NULL,apps_port=NULL WHERE id=?")
+      .bind(row.id)
       .run();
   }
 }

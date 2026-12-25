@@ -602,6 +602,12 @@ import {
   SavedKeySetInput,
 } from "./machineSync.ts";
 import {
+  ConnectedAppsError,
+  ConnectedAppsOpenResult,
+  ConnectedAppsSetEnabledInput,
+  ConnectedAppsStatus,
+} from "./connectedApps.ts";
+import {
   SecretRequestAnswerInput,
   SecretRequestError,
   SecretStorePastedInput,
@@ -785,6 +791,9 @@ export const WS_METHODS = {
   serverCheckSecretSource: "server.checkSecretSource",
   machineSyncStatus: "machineSync.status",
   machineSyncSetMachine: "machineSync.setMachine",
+  connectedAppsStatus: "connectedApps.status",
+  connectedAppsSetEnabled: "connectedApps.setEnabled",
+  connectedAppsOpen: "connectedApps.open",
   savedKeysSet: "savedKeys.set",
   savedKeysRemove: "savedKeys.remove",
   serverSearchAcpRegistry: "server.searchAcpRegistry",
@@ -1390,6 +1399,23 @@ const WsMachineSyncStatusRpc = Rpc.make(WS_METHODS.machineSyncStatus, {
 const WsMachineSyncSetMachineRpc = Rpc.make(WS_METHODS.machineSyncSetMachine, {
   payload: MachineSyncSetMachineInput,
   error: Schema.Union([MachineSyncError, EnvironmentAuthorizationError]),
+});
+
+const WsConnectedAppsStatusRpc = Rpc.make(WS_METHODS.connectedAppsStatus, {
+  payload: Schema.Struct({}),
+  success: ConnectedAppsStatus,
+  error: Schema.Union([ConnectedAppsError, EnvironmentAuthorizationError]),
+});
+
+const WsConnectedAppsSetEnabledRpc = Rpc.make(WS_METHODS.connectedAppsSetEnabled, {
+  payload: ConnectedAppsSetEnabledInput,
+  error: Schema.Union([ConnectedAppsError, EnvironmentAuthorizationError]),
+});
+
+const WsConnectedAppsOpenRpc = Rpc.make(WS_METHODS.connectedAppsOpen, {
+  payload: Schema.Struct({}),
+  success: ConnectedAppsOpenResult,
+  error: Schema.Union([ConnectedAppsError, EnvironmentAuthorizationError]),
 });
 
 const WsSavedKeysSetRpc = Rpc.make(WS_METHODS.savedKeysSet, {
@@ -3357,6 +3383,9 @@ export const WsRpcGroup = RpcGroup.make(
   WsServerCheckSecretSourceRpc,
   WsMachineSyncStatusRpc,
   WsMachineSyncSetMachineRpc,
+  WsConnectedAppsStatusRpc,
+  WsConnectedAppsSetEnabledRpc,
+  WsConnectedAppsOpenRpc,
   WsSavedKeysSetRpc,
   WsSavedKeysRemoveRpc,
   WsServerSearchAcpRegistryRpc,

@@ -73,6 +73,9 @@ async function dispatch(
   const sync = path.match(/^\/v1\/environments\/([^/]+)\/sync\/(pull|push|member)$/u);
   if (sync?.[1] && sync[2] && request.method === "POST")
     return json(await new RelaySync(relay).handle(request, decodeURIComponent(sync[1]), sync[2]));
+  const apps = path.match(/^\/v1\/environments\/([^/]+)\/apps$/u);
+  if (apps?.[1] && request.method === "POST")
+    return json(await relay.setApps(request, decodeURIComponent(apps[1])));
   const connection = path.match(/^\/v1\/environments\/([^/]+)\/(connect|status)$/u);
   if (connection?.[1] && request.method === "POST")
     return json(

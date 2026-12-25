@@ -1763,6 +1763,13 @@ const SETTINGS_SEARCH_ITEMS = [
     secretProvidersOnly: true,
   },
   {
+    id: "connected-apps",
+    title: msg("Connected apps"),
+    to: "/settings/secrets",
+    searchTerms: [msg("gmail linear notion slack google integrations accounts sign in executor")],
+    secretProvidersOnly: true,
+  },
+  {
     id: "saved-keys",
     title: msg("Saved keys"),
     to: "/settings/secrets",

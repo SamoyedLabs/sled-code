@@ -13,6 +13,7 @@ import {
   RelayEnvironmentMintResponse,
   RelayEnvironmentMintResponseProofPayload,
 } from "@t3tools/contracts/relay";
+import { RelayConnectedAppsRequest } from "@t3tools/contracts/connectedApps";
 import { RelayError, secureOrigin, type RelayBindings } from "./config.ts";
 import { bearer, hash, RelaySecurity } from "./security.ts";
 import { type EnvironmentRow, RelayStore } from "./store.ts";
@@ -47,6 +48,8 @@ const decodeRelayManagedEndpointRecoveryRegistrationRequest = Schema.decodeUnkno
 const decodeRelayManagedEndpointRecoveryRequest = Schema.decodeUnknownSync(
   RelayManagedEndpointRecoveryRequest,
 );
+
+const decodeRelayConnectedAppsRequest = Schema.decodeUnknownSync(RelayConnectedAppsRequest);
 
 export class PersonalRelay {
   readonly store: RelayStore;
@@ -424,6 +427,17 @@ export class PersonalRelay {
     if (!row.credential_hash || (await hash(bearer(request))) !== row.credential_hash)
       throw new RelayError(401, "invalid_environment_credential");
     return row;
+  }
+
+  async setApps(request: Request, id: string) {
+    await this.environmentAuthorization(request, id);
+    const { port } = decodeRelayConnectedAppsRequest(await request.json());
+    return this.store.withLease(id, async () => ({
+      url: await this.tunnels.setApps(
+        await this.store.environment(id, this.env.OWNER_USER_ID),
+        port,
+      ),
+    }));
   }
 
   async remove(userId: string, id: string, releaseOnly: boolean) {

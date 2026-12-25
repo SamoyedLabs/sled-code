@@ -156,6 +156,10 @@
       "types": "./src/secretRequest.ts",
       "default": "./src/secretRequest.ts"
     },
+    "./connected-apps": {
+      "types": "./src/connectedApps.ts",
+      "default": "./src/connectedApps.ts"
+    },
     "./machine-sync": {
       "types": "./src/machineSync.ts",
       "default": "./src/machineSync.ts"

@@ -31,6 +31,7 @@ import { environmentSession, useEnvironmentScope, readEnvironmentScope } from ".
 import { useAtomCommand } from "../../state/use-atom-command";
 import { useRemoteConnections } from "../../state/use-remote-environment-registry";
 import { ConnectionEnvironmentRow } from "../connection/ConnectionEnvironmentRow";
+import { ConnectedAppsSection } from "./ConnectedAppsSection";
 import { EnvironmentRoutesSection } from "./EnvironmentRoutesSection";
 import { MachineSyncSections } from "./MachineSyncSections";
 import { OutdatedServerUpdateSection } from "./OutdatedServerUpdateSection";
@@ -252,6 +253,9 @@ function EnvironmentDetail({ environmentId }: { readonly environmentId: Environm
                 navigation.navigate("SettingsEnvironmentNew", { routeFor: environmentId })
               }
             />
+            {connected && capabilities?.connectedApps === true && !outdated ? (
+              <ConnectedAppsSection environmentId={environmentId} />
+            ) : null}
             {connected && capabilities?.machineSync === true && !outdated ? (
               <MachineSyncSections environmentId={environmentId} />
             ) : null}

@@ -56,5 +56,10 @@ database (**Settings → Secrets → Synced machines**). Each machine encrypts t
 first, with a key the relay only ever holds sealed to one machine at a time. If
 every synced machine is lost, what the relay holds cannot be read.
 
+A machine that runs connected apps gets a second address, `apps-<id>` next to its
+`sled-<id>`, on the same tunnel. The relay adds and removes that DNS record and
+tunnel route when connected apps are switched on or off. Executor, not the relay,
+checks who may use it.
+
 Free-tier usage limits apply to the owner's Cloudflare account, shared with that
 account's other applications. Domains and native app distribution are separate.

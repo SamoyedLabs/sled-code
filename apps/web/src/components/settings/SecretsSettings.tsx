@@ -17,6 +17,7 @@ import {
   AlertDialogTitle,
 } from "../ui/alert-dialog";
 import { Button } from "../ui/button";
+import { ConnectedAppsSettings } from "./ConnectedAppsSettings";
 import { MachineSyncSettings } from "./MachineSyncSettings";
 import { SecretProviderDialog } from "./SecretProviderDialog";
 import { classifySecretProvider, SECRET_PROVIDER_NAMES } from "./SecretProviderDialog.logic";
@@ -62,6 +63,12 @@ export function SecretsSettingsPanel() {
           </p>
         </SettingsSection>
       )}
+      {connected && environment.serverConfig?.environment.capabilities.connectedApps === true ? (
+        <ConnectedAppsSettings
+          key={`apps-${environment.environmentId}`}
+          environmentId={environment.environmentId}
+        />
+      ) : null}
       {connected && environment.serverConfig?.environment.capabilities.machineSync === true ? (
         <MachineSyncSettings
           key={`sync-${environment.environmentId}`}
