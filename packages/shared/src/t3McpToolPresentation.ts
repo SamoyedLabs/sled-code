@@ -247,6 +247,11 @@ const T3_MCP_TOOL_DEFINITIONS = {
     "schedule-delete",
   ),
   request_secret: tool(["Ask for", "Asking for", "Asked for", "a secret"], "secret-request"),
+  sign_in_with_passkey: tool(
+    ["Sign in", "Signing in", "Asked to sign in", "with a passkey"],
+    "browser",
+    "browser",
+  ),
   create_threads: tool(["Create", "Creating", "Created", "Sled threads"], "thread-create"),
   t3_thread_start: tool(["Start", "Starting", "Started", "a Sled thread"], "thread-create"),
   t3_thread_list: tool(["List", "Listing", "Listed", "Sled threads"], "thread-list"),

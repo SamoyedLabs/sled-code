@@ -3536,6 +3536,7 @@
   "9ce481a7fc9fd402": "Démarrer un autre shell pour ce fil",
   "22aa380db6f12f31": "Enregistrer de façon sécurisée",
   "3dc0cbed875782b8": "Valeur",
+  "047d0b76d3f93cf8": "Approuver la connexion",
   "334d39ccc4da3883": "Saisir les valeurs de façon sécurisée",
   "60bdf5a1798475b3": "Saisir de façon sécurisée",
   "11635de46626cc0f": "Refuser",
@@ -5002,14 +5003,18 @@
     ["number"],
     " a besoin d’un chemin sous body, headers ou query, et d’une valeur."
   ],
+  "d5dcdd6ba11b9e7b": "Une connexion",
   "56bee13ecd65205d": "Stocké de façon sécurisée, jamais montré à l’agent",
   "ae5217891f33d8de": "Accès agent 24 h",
   "e2e8254c030c566c": "Masqué pour l’agent",
+  "5e3bdafeb4c7d2a8": "Place votre clé d’accès enregistrée dans l’onglet de navigateur de l’agent pendant une minute, sur ce site uniquement. L’agent reste connecté jusqu’à ce que le site le déconnecte.",
   "8e204ff0a93b163a": "Hors de la discussion, dans un fichier privé que les commandes de cet agent peuvent lire pendant 24 heures",
   "a378af4be3c2c500": "Hors de la discussion, dans des fichiers privés que les commandes de cet agent peuvent lire pendant 24 heures",
   "a5d0450a81e31cfa": "Collez le secret",
   "5b9acf8a434c232e": "Enregistré de façon sécurisée et gardé privé",
+  "b18e3e588eda37c4": "Approuvé",
   "383ec0d25615ca90": ["Utilisez une référence 1Password comme ", ["example"], "."],
+  "2b59e04c5b03bc44": ["Utilisez une référence Bitwarden comme ", ["example"], "."],
   "6e0ac92f285866e9": ["Indisponible sur ce serveur : ", ["hint"]],
   "a033a865a7861bfe": ["Authentifié en tant que ", ["account"], " · ", ["detail"]],
   "c0012a8eed24d513": ["Authentifié en tant que ", ["account"]],
@@ -9119,6 +9124,20 @@
         "inProgress": "Demande d’un secret",
         "other": "Demande d’un secret",
         "stopped": "Arrêt de la demande d’un secret"
+      }
+    ]
+  ],
+  "53a97a34f0f17689": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Connexion avec une clé d’accès demandée",
+        "declined": "Refus de se connecter avec une clé d’accès",
+        "failed": "Impossible de se connecter avec une clé d’accès",
+        "inProgress": "Demande de connexion avec une clé d’accès",
+        "other": "Demande de connexion avec une clé d’accès",
+        "stopped": "Arrêt de la connexion avec une clé d’accès"
       }
     ]
   ],

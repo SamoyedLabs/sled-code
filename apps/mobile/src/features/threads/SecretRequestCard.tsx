@@ -108,7 +108,8 @@ function PendingSecretRequestForm(props: {
     reportDefect: false,
   });
   const inputs = secretRequestInputs(item, m);
-  const multiple = item.fields !== undefined;
+  const passkey = item.passkey !== undefined;
+  const multiple = item.fields !== undefined || passkey;
   const configAtom = serverEnvironment.configValueAtom(props.environmentId);
   const supportsReferences = useAtomValue(
     configAtom,
@@ -189,9 +190,10 @@ function PendingSecretRequestForm(props: {
     }
   };
   const canSave =
-    source === null
+    passkey ||
+    (source === null
       ? secretRequestAnswerInput(item, { type: "save", values }) !== null
-      : reference.trim().length > 0;
+      : reference.trim().length > 0);
   const link = secretRequestLink(item);
 
   return (
@@ -313,11 +315,11 @@ function PendingSecretRequestForm(props: {
         </Text>
       ) : null}
       <Button
-        label={gt`Save securely`}
+        label={passkey ? gt`Approve sign-in` : gt`Save securely`}
         tone="primary"
         fullWidth
         disabled={submitting || !canSave}
-        onPress={() => save(values)}
+        onPress={() => (passkey ? void send({ type: "approve" }) : save(values))}
       />
       <View className="flex-row items-center justify-between gap-2">
         <Pressable

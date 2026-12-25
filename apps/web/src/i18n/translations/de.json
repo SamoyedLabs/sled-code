@@ -484,14 +484,18 @@
     ["number"],
     " braucht einen Pfad unter body, headers oder query und einen Wert."
   ],
+  "d5dcdd6ba11b9e7b": "Eine Anmeldung",
   "56bee13ecd65205d": "Sicher gespeichert, dem Agenten nie angezeigt",
   "ae5217891f33d8de": "24 Std. Agentenzugriff",
   "e2e8254c030c566c": "Vor Agent verborgen",
+  "5e3bdafeb4c7d2a8": "Legt deinen gespeicherten Passkey für eine Minute in den Browser-Tab des Agenten, nur für diese Website. Der Agent bleibt angemeldet, bis die Website ihn abmeldet.",
   "8e204ff0a93b163a": "Nicht im Chat, sondern in einer privaten Datei, die die Befehle dieses Agenten 24 Stunden lang lesen können",
   "a378af4be3c2c500": "Nicht im Chat, sondern in privaten Dateien, die die Befehle dieses Agenten 24 Stunden lang lesen können",
   "a5d0450a81e31cfa": "Geheimnis einfügen",
   "5b9acf8a434c232e": "Sicher gespeichert und privat gehalten",
+  "b18e3e588eda37c4": "Genehmigt",
   "383ec0d25615ca90": ["Verwende eine 1Password-Referenz wie ", ["example"], "."],
+  "2b59e04c5b03bc44": ["Verwende eine Bitwarden-Referenz wie ", ["example"], "."],
   "6e0ac92f285866e9": ["Auf diesem Server nicht verfügbar: ", ["hint"]],
   "a033a865a7861bfe": ["Authentifiziert als ", ["account"], " · ", ["detail"]],
   "c0012a8eed24d513": ["Authentifiziert als ", ["account"]],
@@ -4549,6 +4553,20 @@
         "inProgress": "Fragt nach einem Geheimnis",
         "other": "Fragt nach einem Geheimnis",
         "stopped": "Fragen nach einem Geheimnis abgebrochen"
+      }
+    ]
+  ],
+  "53a97a34f0f17689": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Anmeldung mit einem Passkey angefragt",
+        "declined": "Anmeldung mit einem Passkey abgelehnt",
+        "failed": "Anmeldung mit einem Passkey fehlgeschlagen",
+        "inProgress": "Fragt Anmeldung mit einem Passkey an",
+        "other": "Fragt Anmeldung mit einem Passkey an",
+        "stopped": "Anmeldung mit einem Passkey abgebrochen"
       }
     ]
   ],
@@ -10638,6 +10656,7 @@
   "c9d325a10a1fc560": "Aktualisiere den T3-Code-Server dieser Umgebung, um Pull Requests zu durchsuchen.",
   "9d4dd7d1d3c2c1bf": "Issues nicht verfügbar",
   "c9036646186708d6": "Aktualisiere den T3-Code-Server dieser Umgebung, um Issues zu durchsuchen.",
+  "5c9e62d6604e4007": "Anmeldung genehmigen",
   "d11234c744676a1e": [["label"], " anzeigen"],
   "fe7cbb7c366db384": "Der vollständige Schlüssel erscheint im Entwurf und nach dem Senden im Chatverlauf.",
   "993dcd04611f9571": "Sicher speichern",
@@ -19334,11 +19353,21 @@
   "defe064067aaf23a": "Gespeichertes Geheimnis, gib einen neuen Wert ein, um es zu ersetzen",
   "baae238d32303934": "Nicht festgelegt",
   "7b421fa00833aeca": "Gib einen Namen ein.",
+  "ade730bc5ff31eda": "Gib den Bitwarden-Ordner ein.",
   "ee817488b5716bc0": "Gib das 1Password-Konto ein.",
   "75302d75e5939d6a": "Ein Geheimnisanbieter mit diesem Namen existiert bereits.",
   "96f46fc6fb6f61f4": [["label"], " bearbeiten"],
-  "a6163bffd6001d73": "1Password-Anbieter hinzufügen",
+  "7a7f558757613071": "Anbieter für Geheimnisse hinzufügen",
+  "4cd4d0ce28d16b15": "Passwortmanager",
   "bb3d45845cb2f870": "Persönlich",
+  "82bd80ccdd93a17b": [
+    "Einstellungen und Geheimnisanfragen auf ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " können Werte daraus lesen, und Agenten können darum bitten, sich mit den Passkeys daraus anzumelden. Verwende ein eigenes Konto für deine Agenten, nicht dein persönliches."
+  ],
   "bfea440b9c1f4c9d": "Änderungen speichern",
   "1ac0cce9348a620f": [
     "This host does not expose ",
@@ -19357,6 +19386,7 @@
     " können Werte daraus per Name lesen. Die Werte werden beim Start eines Anbieters mit der op-CLI auf diesem Server gelesen."
   ],
   "daf8daec701f0863": "Konto",
+  "44da2ea1ac825dab": "Der Ordner auf diesem Server, in dem die bw-CLI angemeldet ist, mit dem Master-Passwort des Tresors in einer Datei namens password.",
   "c3d6c8494c7d4b8f": "Das Konto-Kürzel, die Anmeldeadresse ohne https:// oder die ID, die op account list anzeigt.",
   "455cb08bf8dff9c6": "Wert",
   "d80eb0fbe8db13df": ["Quelle für ", ["label"]],
@@ -19371,7 +19401,7 @@
   "7b4a7b001b62dc5e": [["label"], " prüfen"],
   "5207923ffaa3ba45": ["Spracheingabe · ", ["provider"]],
   "f4c41486b4a774b1": "Keine Geheimnisanbieter konfiguriert.",
-  "64f4418aeb64d5dc": "Füge ein 1Password-Konto hinzu und wähle es dann als Quelle einer Anbietervariable.",
+  "719cf16d7d2b9f0a": "Füge 1Password oder Bitwarden hinzu und wähle es dann als Quelle einer Anbietervariable. Agenten können auch darum bitten, sich mit in Bitwarden gespeicherten Passkeys anzumelden.",
   "89f807b5e63060fe": "Kontosichtbarkeit umschalten",
   "c65abbd37077ac5b": ["Nicht unterstützter Anbieter (", ["kind"], ")"],
   "7cef074bd92029b4": [
@@ -21913,9 +21943,9 @@
   "71d313d6073a3f20": "automatisch rechner umgebung ressourcen cpu speicher kapazität präferenz gewichtung gemeinsame projekte",
   "27c0cd860622936f": "Pull-Request-Freigabe",
   "f820aa6f07a35735": "Geheimnisanbieter",
-  "59dec694d3e79544": "1password tresor zugangsdaten api-schlüssel",
+  "63f4af61b1ecf2e3": "1password bitwarden passkey tresor zugangsdaten api-schlüssel",
   "1530004d22f67c92": "Geheimnisanbieter hinzufügen",
-  "f1d6eafab620f7a8": "neu 1password tresor op cli konto",
+  "86bb4a82569d6dfe": "neu 1password bitwarden tresor op bw cli konto",
   "3ef2f40a87c9dfca": "Archivierte Threads",
   "bdf0ae3b21ae39bf": "wiederherstellen wieder öffnen gelöscht verlauf projekte",
   "848e3a957d60d93d": "Gib dem Host eine Bezeichnung.",

@@ -3645,6 +3645,7 @@
   "9ce481a7fc9fd402": "Uruchom kolejną powłokę dla tego wątku",
   "22aa380db6f12f31": "Zapisz bezpiecznie",
   "3dc0cbed875782b8": "Wartość",
+  "047d0b76d3f93cf8": "Zatwierdź logowanie",
   "334d39ccc4da3883": "Enter values securely",
   "60bdf5a1798475b3": "Enter securely",
   "11635de46626cc0f": "Odrzuć",
@@ -5131,14 +5132,18 @@
     ["number"],
     " wymaga ścieżki pod body, headers lub query oraz wartości."
   ],
+  "d5dcdd6ba11b9e7b": "Jedno logowanie",
   "56bee13ecd65205d": "Przechowywane bezpiecznie, nigdy niewidoczne dla agenta",
   "ae5217891f33d8de": "Dostęp agenta 24 h",
   "e2e8254c030c566c": "Ukryte przed agentem",
+  "5e3bdafeb4c7d2a8": "Umieszcza zapisany klucz dostępu w karcie przeglądarki agenta na minutę, tylko w tej witrynie. Agent pozostaje zalogowany, dopóki witryna go nie wyloguje.",
   "8e204ff0a93b163a": "Poza czatem, w prywatnym pliku, który polecenia tego agenta mogą odczytać przez 24 godziny",
   "a378af4be3c2c500": "Poza czatem, w prywatnych plikach, które polecenia tego agenta mogą odczytać przez 24 godziny",
   "a5d0450a81e31cfa": "Wklej sekret",
   "5b9acf8a434c232e": "Zapisane bezpiecznie i prywatne",
+  "b18e3e588eda37c4": "Zatwierdzono",
   "383ec0d25615ca90": ["Użyj odnośnika 1Password, np. ", ["example"], "."],
+  "2b59e04c5b03bc44": ["Użyj odwołania Bitwarden, na przykład ", ["example"], "."],
   "6e0ac92f285866e9": ["Niedostępne na tym serwerze: ", ["hint"]],
   "a033a865a7861bfe": ["Uwierzytelniono jako ", ["account"], " · ", ["detail"]],
   "c0012a8eed24d513": ["Uwierzytelniono jako ", ["account"]],
@@ -9856,6 +9861,20 @@
         "inProgress": "Prośba o sekret",
         "other": "Prośba o sekret",
         "stopped": "Zatrzymano prośbę o sekret"
+      }
+    ]
+  ],
+  "53a97a34f0f17689": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Poproszono o zalogowanie się kluczem dostępu",
+        "declined": "Odrzucono logowanie kluczem dostępu",
+        "failed": "Nie udało się zalogować kluczem dostępu",
+        "inProgress": "Prośba o zalogowanie się kluczem dostępu",
+        "other": "Prośba o zalogowanie się kluczem dostępu",
+        "stopped": "Zatrzymano logowanie kluczem dostępu"
       }
     ]
   ],

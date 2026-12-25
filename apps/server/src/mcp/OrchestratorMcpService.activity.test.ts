@@ -39,6 +39,7 @@ import * as ScheduledTaskService from "../scheduledTasks/ScheduledTaskService.ts
 import type * as McpInvocationContext from "./McpInvocationContext.ts";
 import { idleThreadProjection, liveThreadShell } from "./McpToolAccess.testkit.ts";
 import * as OrchestratorMcpService from "./OrchestratorMcpService.ts";
+import * as PasskeySignIn from "../secrets/PasskeySignIn.ts";
 
 const encodeThreadRead = Schema.encodeEffect(OrchestratorMcpThreadReadResult);
 const environmentId = EnvironmentId.make("environment-mcp-orchestrator-detail");
@@ -1378,6 +1379,77 @@ it.layer(layerBase)("OrchestratorMcpService activity", (it) => {
           },
         ]);
       }),
+  );
+
+  it.effect("signInWithPasskey loads the passkey into the tab only after the user approves", () =>
+    Effect.gen(function* () {
+      const found = {
+        site: "app.acme.test",
+        passkey: {
+          rpId: "acme.test",
+          account: "qa@acme.test",
+          credentialId: "credential",
+          privateKey: "private-key",
+          userHandle: undefined,
+          discoverable: true,
+          counter: 0,
+        },
+      };
+      const results = yield* Effect.forEach(["saved", "declined"] as const, (outcome) => {
+        const dispatched: Array<OrchestrationV2ServerCommand> = [];
+        const loaded: Array<string> = [];
+        const shell = makeShell({ threadId: parentThreadId, title: "Parent" });
+        const layer = layerService({
+          getThreadRecords: () =>
+            Effect.sync(() => {
+              const card = dispatched.find((command) => command.type === "secret_request.record");
+              return makeProjection(shell, {
+                runs: [
+                  makeRun({ id: activeRunId, ordinal: 1, status: "running", rootNodeId: taskId }),
+                ],
+                turnItems:
+                  card === undefined
+                    ? []
+                    : [
+                        makeSecretRequestItem({
+                          id: card.turnItemId,
+                          threadId: parentThreadId,
+                          runId: activeRunId,
+                          secretStatus: outcome,
+                        }),
+                      ],
+              });
+            }),
+          getThreadShell: () => Effect.succeed(shell),
+          dispatch: (command) =>
+            Effect.sync(() => {
+              dispatched.push(command);
+              return emptyDispatchResult;
+            }),
+        }).pipe(
+          Layer.provide(
+            Layer.succeed(PasskeySignIn.PasskeySignIn, {
+              find: () => Effect.succeed(found),
+              load: ({ session, passkey }) =>
+                Effect.sync(() => {
+                  loaded.push(`${session}:${passkey.credentialId}`);
+                }),
+            }),
+          ),
+        );
+        return Effect.gen(function* () {
+          const service = yield* OrchestratorMcpService.OrchestratorMcpService;
+          const result = yield* service.signInWithPasskey(makeScope(), { session: "work" });
+          return { status: result.status, loaded, thread: JSON.stringify([dispatched, result]) };
+        }).pipe(Effect.provide(layer));
+      });
+
+      expect(results.map(({ status, loaded }) => ({ status, loaded }))).toEqual([
+        { status: "ready", loaded: ["work:credential"] },
+        { status: "declined", loaded: [] },
+      ]);
+      for (const { thread } of results) expect(thread).not.toContain("private-key");
+    }),
   );
 
   it.effect("requestSecret cancels its card when a steering restart supersedes the request", () =>

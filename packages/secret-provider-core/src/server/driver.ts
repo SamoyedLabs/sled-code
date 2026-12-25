@@ -13,6 +13,18 @@ export type SecretProviderDriverServices =
   | FileSystem.FileSystem
   | SecureRandom.SecureRandom;
 
+/** A passkey as a virtual authenticator takes it: standard base64, the key in PKCS#8. */
+export interface StoredPasskey {
+  readonly rpId: string;
+  readonly account: string;
+  readonly credentialId: string;
+  readonly privateKey: string;
+  readonly userHandle: string | undefined;
+  readonly discoverable: boolean;
+  /** Uses so far. Password managers that sync keep it at 0. */
+  readonly counter: number;
+}
+
 export interface SecretProviderDriver {
   readonly kind: SecretProviderKind;
   readonly definition: SecretProviderDefinition;
@@ -24,6 +36,10 @@ export interface SecretProviderDriver {
     config: unknown,
     references: ReadonlyArray<string>,
   ) => Effect.Effect<ReadonlyArray<string | undefined>, never, SecretProviderDriverServices>;
+  /** Every passkey it holds, or `undefined` when it could not be read. Absent for kinds that keep passkeys to themselves. */
+  readonly passkeys?: (
+    config: unknown,
+  ) => Effect.Effect<ReadonlyArray<StoredPasskey> | undefined, never, SecretProviderDriverServices>;
 }
 
 export const defineSecretProviderDriver = <Config>(driver: {
@@ -33,8 +49,12 @@ export const defineSecretProviderDriver = <Config>(driver: {
     config: Config,
     references: ReadonlyArray<string>,
   ) => Effect.Effect<ReadonlyArray<string | undefined>, never, SecretProviderDriverServices>;
+  readonly passkeys?: (
+    config: Config,
+  ) => Effect.Effect<ReadonlyArray<StoredPasskey> | undefined, never, SecretProviderDriverServices>;
 }): SecretProviderDriver => {
   const isConfig = Schema.is(driver.definition.configSchema);
+  const { passkeys } = driver;
   return {
     kind: driver.kind,
     definition: driver.definition,
@@ -42,5 +62,10 @@ export const defineSecretProviderDriver = <Config>(driver: {
       isConfig(config)
         ? driver.read(config, references)
         : Effect.succeed(references.map(() => undefined)),
+    ...(passkeys === undefined
+      ? {}
+      : {
+          passkeys: (config: unknown) => (isConfig(config) ? passkeys(config) : Effect.undefined),
+        }),
   };
 };

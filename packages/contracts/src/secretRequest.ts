@@ -26,6 +26,8 @@ export const SecretRequestAnswerInput = Schema.Struct({
       values: Schema.Record(Schema.String, TrimmedNonEmptyString),
     }),
     Schema.Struct({ type: Schema.Literal("decline") }),
+    /** A request with `passkey`, which takes no value. */
+    Schema.Struct({ type: Schema.Literal("approve") }),
     /** Read once through a configured secret provider; only servers advertising `secretRequestReferences` accept it. */
     Schema.Struct({ type: Schema.Literal("reference"), reference: SecretReference }),
   ]),

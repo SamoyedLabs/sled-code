@@ -2097,6 +2097,15 @@ export const OrchestrationV2SecretRequestField = Schema.Struct({
 });
 export type OrchestrationV2SecretRequestField = typeof OrchestrationV2SecretRequestField.Type;
 
+/**
+ * A card that asks to approve one passkey sign-in and takes no value. Both come from the browser
+ * and the password manager, never from the agent.
+ */
+export const OrchestrationV2SecretRequestPasskey = Schema.Struct({
+  site: TrimmedNonEmptyString,
+  account: TrimmedNonEmptyString,
+});
+
 const OrchestrationV2SecretRequestFields = {
   type: Schema.Literal("secret_request"),
   label: TrimmedNonEmptyString,
@@ -2105,6 +2114,7 @@ const OrchestrationV2SecretRequestFields = {
   placeholder: Schema.optional(Schema.String),
   delivery: Schema.optional(OrchestrationV2SecretRequestDelivery),
   fields: Schema.optional(Schema.Array(OrchestrationV2SecretRequestField)),
+  passkey: Schema.optional(OrchestrationV2SecretRequestPasskey),
   secretStatus: OrchestrationV2SecretRequestStatus,
 } as const;
 
@@ -4370,6 +4380,7 @@ const OrchestrationV2InternalCommand = Schema.Union([
     placeholder: Schema.optional(Schema.String),
     delivery: Schema.optional(OrchestrationV2SecretRequestDelivery),
     fields: Schema.optional(Schema.Array(OrchestrationV2SecretRequestField)),
+    passkey: Schema.optional(OrchestrationV2SecretRequestPasskey),
     secretStatus: OrchestrationV2SecretRequestStatus,
   }),
   /** Internal so no client can mark a report sent without it being stored and sent. */

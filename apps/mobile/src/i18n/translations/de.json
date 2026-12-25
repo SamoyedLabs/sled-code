@@ -3494,6 +3494,7 @@
   "9ce481a7fc9fd402": "Weitere Shell für diesen Thread starten",
   "22aa380db6f12f31": "Sicher speichern",
   "3dc0cbed875782b8": "Wert",
+  "047d0b76d3f93cf8": "Anmeldung genehmigen",
   "334d39ccc4da3883": "Werte sicher eingeben",
   "60bdf5a1798475b3": "Sicher eingeben",
   "11635de46626cc0f": "Ablehnen",
@@ -4961,14 +4962,18 @@
     ["number"],
     " braucht einen Pfad unter body, headers oder query und einen Wert."
   ],
+  "d5dcdd6ba11b9e7b": "Eine Anmeldung",
   "56bee13ecd65205d": "Sicher gespeichert, dem Agenten nie angezeigt",
   "ae5217891f33d8de": "24 Std. Agentenzugriff",
   "e2e8254c030c566c": "Vor Agent verborgen",
+  "5e3bdafeb4c7d2a8": "Legt deinen gespeicherten Passkey für eine Minute in den Browser-Tab des Agenten, nur für diese Website. Der Agent bleibt angemeldet, bis die Website ihn abmeldet.",
   "8e204ff0a93b163a": "Nicht im Chat, sondern in einer privaten Datei, die die Befehle dieses Agenten 24 Stunden lang lesen können",
   "a378af4be3c2c500": "Nicht im Chat, sondern in privaten Dateien, die die Befehle dieses Agenten 24 Stunden lang lesen können",
   "a5d0450a81e31cfa": "Geheimnis einfügen",
   "5b9acf8a434c232e": "Sicher gespeichert und privat gehalten",
+  "b18e3e588eda37c4": "Genehmigt",
   "383ec0d25615ca90": ["Verwende eine 1Password-Referenz wie ", ["example"], "."],
+  "2b59e04c5b03bc44": ["Verwende eine Bitwarden-Referenz wie ", ["example"], "."],
   "6e0ac92f285866e9": ["Auf diesem Server nicht verfügbar: ", ["hint"]],
   "a033a865a7861bfe": ["Authentifiziert als ", ["account"], " · ", ["detail"]],
   "c0012a8eed24d513": ["Authentifiziert als ", ["account"]],
@@ -9110,6 +9115,20 @@
         "inProgress": "Fragt nach einem Geheimnis",
         "other": "Fragt nach einem Geheimnis",
         "stopped": "Fragen nach einem Geheimnis abgebrochen"
+      }
+    ]
+  ],
+  "53a97a34f0f17689": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Anmeldung mit einem Passkey angefragt",
+        "declined": "Anmeldung mit einem Passkey abgelehnt",
+        "failed": "Anmeldung mit einem Passkey fehlgeschlagen",
+        "inProgress": "Fragt Anmeldung mit einem Passkey an",
+        "other": "Fragt Anmeldung mit einem Passkey an",
+        "stopped": "Anmeldung mit einem Passkey abgebrochen"
       }
     ]
   ],

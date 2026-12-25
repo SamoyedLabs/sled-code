@@ -34,6 +34,7 @@ import {
   CheckIcon,
   EyeIcon,
   EyeOffIcon,
+  FingerprintIcon,
   KeyRoundIcon,
   LockIcon,
   MinusIcon,
@@ -159,7 +160,9 @@ function PendingSecretRequestForm(props: {
     reportFailure: false,
     reportDefect: false,
   });
-  const multiple = item.fields !== undefined;
+  const passkey = item.passkey !== undefined;
+  // A card without exactly one value has no input for its title to label.
+  const multiple = item.fields !== undefined || passkey;
   // A reference answers one value, so a card with fields is always typed.
   const configuredSources = useSecretRequestSources(props.environmentId);
   const sources = multiple ? NO_SOURCES : configuredSources;
@@ -175,9 +178,10 @@ function PendingSecretRequestForm(props: {
   const inputId = (index: number) => `${formId}-${index}`;
   const describedBy = error !== null ? `${privacyId} ${errorId}` : privacyId;
   const canSave =
-    source === null
+    passkey ||
+    (source === null
       ? secretRequestAnswerInput(item, { type: "save", values }) !== null
-      : reference.trim().length > 0;
+      : reference.trim().length > 0);
 
   const formRef = useRef<HTMLFormElement>(null);
   const fill = useEffectEvent((value: string) => {
@@ -236,7 +240,9 @@ function PendingSecretRequestForm(props: {
 
   const onSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (source === null) {
+    if (passkey) {
+      void send({ type: "approve" });
+    } else if (source === null) {
       void send({ type: "save", values });
     } else if (secretRequestReference(source, reference) === undefined) {
       setError(source.invalidReferenceMessage);
@@ -285,7 +291,11 @@ function PendingSecretRequestForm(props: {
       }}
     >
       <div className="flex min-h-9 min-w-0 items-center gap-2 px-2.5 py-1.5">
-        <KeyRoundIcon aria-hidden className="size-4 shrink-0 text-warning" />
+        {passkey ? (
+          <FingerprintIcon aria-hidden className="size-4 shrink-0 text-warning" />
+        ) : (
+          <KeyRoundIcon aria-hidden className="size-4 shrink-0 text-warning" />
+        )}
         {multiple ? (
           <p className="flex-1 truncate text-sm font-medium text-foreground">{item.label}</p>
         ) : (
@@ -334,7 +344,9 @@ function PendingSecretRequestForm(props: {
             {reason.after}
           </p>
         ) : null}
-        {multiple ? <div className="flex min-w-0 flex-col gap-2">{inputs.map(field)}</div> : null}
+        {inputs.length > 0 && multiple ? (
+          <div className="flex min-w-0 flex-col gap-2">{inputs.map(field)}</div>
+        ) : null}
         <div className="flex min-w-0 flex-wrap items-center gap-1.5">
           {sources.length > 0 ? (
             <SecretSourceSelect
@@ -379,7 +391,7 @@ function PendingSecretRequestForm(props: {
           {/* One group, so a narrow pane wraps both buttons together. */}
           <div className="ms-auto flex max-w-full flex-wrap items-center justify-end gap-1">
             <Button type="submit" disabled={submitting || !canSave}>
-              <T>Save securely</T>
+              {passkey ? <T>Approve sign-in</T> : <T>Save securely</T>}
             </Button>
             <Button
               type="button"

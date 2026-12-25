@@ -3517,6 +3517,7 @@
   "9ce481a7fc9fd402": "Iniciar outro shell para esta thread",
   "22aa380db6f12f31": "Salvar com segurança",
   "3dc0cbed875782b8": "Valor",
+  "047d0b76d3f93cf8": "Aprovar login",
   "334d39ccc4da3883": "Inserir valores com segurança",
   "60bdf5a1798475b3": "Inserir com segurança",
   "11635de46626cc0f": "Recusar",
@@ -4973,14 +4974,18 @@
     ["number"],
     " precisa de um caminho em body, headers ou query e de um valor."
   ],
+  "d5dcdd6ba11b9e7b": "Um login",
   "56bee13ecd65205d": "Armazenado com segurança, nunca mostrado ao agente",
   "ae5217891f33d8de": "Acesso do agente 24 h",
   "e2e8254c030c566c": "Oculto para o agente",
+  "5e3bdafeb4c7d2a8": "Coloca sua chave de acesso salva na aba do navegador do agente por um minuto, somente neste site. O agente continua conectado até o site encerrar a sessão.",
   "8e204ff0a93b163a": "Fora do chat, em um arquivo privado que os comandos deste agente podem ler por 24 horas",
   "a378af4be3c2c500": "Fora do chat, em arquivos privados que os comandos deste agente podem ler por 24 horas",
   "a5d0450a81e31cfa": "Cole o segredo",
   "5b9acf8a434c232e": "Salvo com segurança e mantido privado",
+  "b18e3e588eda37c4": "Aprovado",
   "383ec0d25615ca90": ["Use uma referência do 1Password como ", ["example"], "."],
+  "2b59e04c5b03bc44": ["Use uma referência do Bitwarden como ", ["example"], "."],
   "6e0ac92f285866e9": ["Indisponível neste servidor: ", ["hint"]],
   "a033a865a7861bfe": ["Autenticado como ", ["account"], " · ", ["detail"]],
   "c0012a8eed24d513": ["Autenticado como ", ["account"]],
@@ -9072,6 +9077,20 @@
         "inProgress": "Pedindo um segredo",
         "other": "Pedindo um segredo",
         "stopped": "Parou de pedir um segredo"
+      }
+    ]
+  ],
+  "53a97a34f0f17689": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Pediu para entrar com uma chave de acesso",
+        "declined": "Recusou-se a entrar com uma chave de acesso",
+        "failed": "Falha ao entrar com uma chave de acesso",
+        "inProgress": "Pedindo para entrar com uma chave de acesso",
+        "other": "Pedindo para entrar com uma chave de acesso",
+        "stopped": "Parou de entrar com uma chave de acesso"
       }
     ]
   ],

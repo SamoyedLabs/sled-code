@@ -3458,6 +3458,7 @@
   "9ce481a7fc9fd402": "Start another shell for this thread",
   "22aa380db6f12f31": "Save securely",
   "3dc0cbed875782b8": "Value",
+  "047d0b76d3f93cf8": "Approve sign-in",
   "334d39ccc4da3883": "Enter values securely",
   "60bdf5a1798475b3": "Enter securely",
   "11635de46626cc0f": "Decline",
@@ -4879,14 +4880,18 @@
     ["number"],
     " needs a path under body, headers or query, and a value."
   ],
+  "d5dcdd6ba11b9e7b": "One sign-in",
   "56bee13ecd65205d": "Stored securely, never shown to the agent",
   "ae5217891f33d8de": "Agent access for 24h",
   "e2e8254c030c566c": "Hidden from agent",
+  "5e3bdafeb4c7d2a8": "Puts your saved passkey in the agent's browser tab for one minute, on this site only. The agent stays signed in until the site signs it out.",
   "8e204ff0a93b163a": "Kept out of chat, in a private file this agent's commands can read for 24 hours",
   "a378af4be3c2c500": "Kept out of chat, in private files this agent's commands can read for 24 hours",
   "a5d0450a81e31cfa": "Paste the secret",
   "5b9acf8a434c232e": "Saved securely and kept private",
+  "b18e3e588eda37c4": "Approved",
   "383ec0d25615ca90": ["Use a 1Password reference like ", ["example"], "."],
+  "2b59e04c5b03bc44": ["Use a Bitwarden reference like ", ["example"], "."],
   "6e0ac92f285866e9": ["Not available on this server: ", ["hint"]],
   "a033a865a7861bfe": ["Authenticated as ", ["account"], " · ", ["detail"]],
   "c0012a8eed24d513": ["Authenticated as ", ["account"]],
@@ -8903,6 +8908,20 @@
         "inProgress": "Asking for a secret",
         "other": "Asking for a secret",
         "stopped": "Stopped asking for a secret"
+      }
+    ]
+  ],
+  "53a97a34f0f17689": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Asked to sign in with a passkey",
+        "declined": "Declined to sign in with a passkey",
+        "failed": "Failed to sign in with a passkey",
+        "inProgress": "Asking to sign in with a passkey",
+        "other": "Asking to sign in with a passkey",
+        "stopped": "Stopped signing in with a passkey"
       }
     ]
   ],

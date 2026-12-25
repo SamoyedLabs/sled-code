@@ -191,7 +191,8 @@ function PendingSecretRequest(props: {
   const m = useMessages();
   const { item } = props;
   const inputs = secretRequestInputs(item, m);
-  const multiple = item.fields !== undefined;
+  const passkey = item.passkey !== undefined;
+  const multiple = item.fields !== undefined || passkey;
   const configAtom = serverEnvironment.configValueAtom(props.environmentId);
   const supportsReferences = useAtomValue(
     configAtom,
@@ -363,7 +364,15 @@ function PendingSecretRequest(props: {
         />
       )}
       <RequestError message={error} />
-      {source === null ? (
+      {passkey ? (
+        <Button
+          label={m(msg("Approve sign-in"))}
+          tone="primary"
+          fullWidth
+          disabled={submitting}
+          onPress={() => void guarded(() => send({ type: "approve" }))}
+        />
+      ) : source === null ? (
         <Button
           label={multiple ? m(msg("Enter values securely")) : m(msg("Enter securely"))}
           icon="lock"

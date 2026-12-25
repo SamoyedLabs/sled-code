@@ -3519,6 +3519,7 @@
   "9ce481a7fc9fd402": "Iniciar otro shell para este hilo",
   "22aa380db6f12f31": "Guardar de forma segura",
   "3dc0cbed875782b8": "Valor",
+  "047d0b76d3f93cf8": "Aprobar inicio de sesión",
   "334d39ccc4da3883": "Introducir valores de forma segura",
   "60bdf5a1798475b3": "Introducir de forma segura",
   "11635de46626cc0f": "Rechazar",
@@ -4979,14 +4980,18 @@
     ["number"],
     " necesita una ruta dentro de body, headers o query, y un valor."
   ],
+  "d5dcdd6ba11b9e7b": "Un inicio de sesión",
   "56bee13ecd65205d": "Guardado de forma segura, nunca se muestra al agente",
   "ae5217891f33d8de": "Acceso del agente 24 h",
   "e2e8254c030c566c": "Oculto para el agente",
+  "5e3bdafeb4c7d2a8": "Pone tu clave de acceso guardada en la pestaña del navegador del agente durante un minuto, solo en este sitio. El agente sigue con la sesión iniciada hasta que el sitio la cierre.",
   "8e204ff0a93b163a": "Fuera del chat, en un archivo privado que los comandos de este agente pueden leer durante 24 horas",
   "a378af4be3c2c500": "Fuera del chat, en archivos privados que los comandos de este agente pueden leer durante 24 horas",
   "a5d0450a81e31cfa": "Pega el secreto",
   "5b9acf8a434c232e": "Guardado de forma segura y privada",
+  "b18e3e588eda37c4": "Aprobado",
   "383ec0d25615ca90": ["Usa una referencia de 1Password como ", ["example"], "."],
+  "2b59e04c5b03bc44": ["Usa una referencia de Bitwarden como ", ["example"], "."],
   "6e0ac92f285866e9": ["No disponible en este servidor: ", ["hint"]],
   "a033a865a7861bfe": ["Autenticado como ", ["account"], " · ", ["detail"]],
   "c0012a8eed24d513": ["Autenticado como ", ["account"]],
@@ -9076,6 +9081,20 @@
         "inProgress": "Pidiendo un secreto",
         "other": "Pidiendo un secreto",
         "stopped": "Se dejó de pedir un secreto"
+      }
+    ]
+  ],
+  "53a97a34f0f17689": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Pidió iniciar sesión con una clave de acceso",
+        "declined": "Se rechazó iniciar sesión con una clave de acceso",
+        "failed": "No se pudo iniciar sesión con una clave de acceso",
+        "inProgress": "Pidiendo iniciar sesión con una clave de acceso",
+        "other": "Pidiendo iniciar sesión con una clave de acceso",
+        "stopped": "Se dejó de iniciar sesión con una clave de acceso"
       }
     ]
   ],

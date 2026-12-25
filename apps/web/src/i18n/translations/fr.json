@@ -484,14 +484,18 @@
     ["number"],
     " a besoin d’un chemin sous body, headers ou query, et d’une valeur."
   ],
+  "d5dcdd6ba11b9e7b": "Une connexion",
   "56bee13ecd65205d": "Stocké de façon sécurisée, jamais montré à l’agent",
   "ae5217891f33d8de": "Accès agent 24 h",
   "e2e8254c030c566c": "Masqué pour l’agent",
+  "5e3bdafeb4c7d2a8": "Place votre clé d’accès enregistrée dans l’onglet de navigateur de l’agent pendant une minute, sur ce site uniquement. L’agent reste connecté jusqu’à ce que le site le déconnecte.",
   "8e204ff0a93b163a": "Hors de la discussion, dans un fichier privé que les commandes de cet agent peuvent lire pendant 24 heures",
   "a378af4be3c2c500": "Hors de la discussion, dans des fichiers privés que les commandes de cet agent peuvent lire pendant 24 heures",
   "a5d0450a81e31cfa": "Collez le secret",
   "5b9acf8a434c232e": "Enregistré de façon sécurisée et gardé privé",
+  "b18e3e588eda37c4": "Approuvé",
   "383ec0d25615ca90": ["Utilisez une référence 1Password comme ", ["example"], "."],
+  "2b59e04c5b03bc44": ["Utilisez une référence Bitwarden comme ", ["example"], "."],
   "6e0ac92f285866e9": ["Indisponible sur ce serveur : ", ["hint"]],
   "a033a865a7861bfe": ["Authentifié en tant que ", ["account"], " · ", ["detail"]],
   "c0012a8eed24d513": ["Authentifié en tant que ", ["account"]],
@@ -4517,6 +4521,20 @@
         "inProgress": "Demande d’un secret",
         "other": "Demande d’un secret",
         "stopped": "Arrêt de la demande d’un secret"
+      }
+    ]
+  ],
+  "53a97a34f0f17689": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Connexion avec une clé d’accès demandée",
+        "declined": "Refus de se connecter avec une clé d’accès",
+        "failed": "Impossible de se connecter avec une clé d’accès",
+        "inProgress": "Demande de connexion avec une clé d’accès",
+        "other": "Demande de connexion avec une clé d’accès",
+        "stopped": "Arrêt de la connexion avec une clé d’accès"
       }
     ]
   ],
@@ -10607,6 +10625,7 @@
   "c9d325a10a1fc560": "Mettez à jour le serveur Sled Code de cet environnement pour parcourir les pull requests.",
   "9d4dd7d1d3c2c1bf": "Tickets indisponibles",
   "c9036646186708d6": "Mettez à jour le serveur T3 Code de cet environnement pour parcourir les tickets.",
+  "5c9e62d6604e4007": "Approuver la connexion",
   "d11234c744676a1e": ["Afficher ", ["label"]],
   "fe7cbb7c366db384": "La clé complète apparaîtra dans le brouillon puis dans l’historique du chat si vous l’envoyez.",
   "993dcd04611f9571": "Enregistrer de façon sécurisée",
@@ -19371,11 +19390,21 @@
   "defe064067aaf23a": "Secret enregistré, saisissez une nouvelle valeur pour le remplacer",
   "baae238d32303934": "Non défini",
   "7b421fa00833aeca": "Saisissez un nom.",
+  "ade730bc5ff31eda": "Saisissez le dossier Bitwarden.",
   "ee817488b5716bc0": "Saisissez le compte 1Password.",
   "75302d75e5939d6a": "Un fournisseur de secrets porte déjà ce nom.",
   "96f46fc6fb6f61f4": ["Modifier ", ["label"]],
-  "a6163bffd6001d73": "Ajouter un fournisseur 1Password",
+  "7a7f558757613071": "Ajouter un fournisseur de secrets",
+  "4cd4d0ce28d16b15": "Gestionnaire de mots de passe",
   "bb3d45845cb2f870": "Personnel",
+  "82bd80ccdd93a17b": [
+    "Les réglages et les demandes de secrets sur ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " peuvent y lire des valeurs, et les agents peuvent demander à se connecter avec ses clés d’accès. Utilisez un compte créé pour vos agents, pas le vôtre."
+  ],
   "bfea440b9c1f4c9d": "Enregistrer les modifications",
   "1ac0cce9348a620f": [
     "This host does not expose ",
@@ -19394,6 +19423,7 @@
     " peuvent y lire des valeurs par nom. Les valeurs sont lues avec la CLI op sur ce serveur au démarrage d’un fournisseur."
   ],
   "daf8daec701f0863": "Compte",
+  "44da2ea1ac825dab": "Le dossier de ce serveur où la CLI bw est connectée, avec le mot de passe principal du coffre dans un fichier nommé password.",
   "c3d6c8494c7d4b8f": "Le raccourci du compte, l’adresse de connexion sans https://, ou l’ID affiché par op account list.",
   "455cb08bf8dff9c6": "Valeur",
   "d80eb0fbe8db13df": ["Source de ", ["label"]],
@@ -19408,7 +19438,7 @@
   "7b4a7b001b62dc5e": ["Vérifier ", ["label"]],
   "5207923ffaa3ba45": ["Voix · ", ["provider"]],
   "f4c41486b4a774b1": "Aucun fournisseur de secrets configuré.",
-  "64f4418aeb64d5dc": "Ajoutez un compte 1Password, puis choisissez-le comme source d’une variable de fournisseur.",
+  "719cf16d7d2b9f0a": "Ajoutez 1Password ou Bitwarden, puis choisissez-le comme source d’une variable de fournisseur. Les agents peuvent aussi demander à se connecter avec des clés d’accès enregistrées dans Bitwarden.",
   "89f807b5e63060fe": "Afficher ou masquer le compte",
   "c65abbd37077ac5b": ["Fournisseur non pris en charge (", ["kind"], ")"],
   "7cef074bd92029b4": [
@@ -21958,9 +21988,9 @@
   "71d313d6073a3f20": "automatique machine environnement ressources cpu mémoire capacité préférence poids projets partagés",
   "27c0cd860622936f": "Partage des pull requests",
   "f820aa6f07a35735": "Fournisseurs de secrets",
-  "59dec694d3e79544": "1password coffre identifiants clé d’api",
+  "63f4af61b1ecf2e3": "1password bitwarden clé d’accès passkey coffre identifiants clé d’api",
   "1530004d22f67c92": "Ajouter un fournisseur de secrets",
-  "f1d6eafab620f7a8": "nouveau coffre 1password op cli compte",
+  "86bb4a82569d6dfe": "nouveau coffre 1password bitwarden op bw cli compte",
   "3ef2f40a87c9dfca": "Fils archivés",
   "bdf0ae3b21ae39bf": "restaurer rouvrir supprimés historique projets",
   "848e3a957d60d93d": "Donnez un libellé à l’hôte.",

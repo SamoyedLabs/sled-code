@@ -479,14 +479,18 @@
     ["number"],
     " necesita una ruta dentro de body, headers o query, y un valor."
   ],
+  "d5dcdd6ba11b9e7b": "Un inicio de sesión",
   "56bee13ecd65205d": "Guardado de forma segura, nunca se muestra al agente",
   "ae5217891f33d8de": "Acceso del agente 24 h",
   "e2e8254c030c566c": "Oculto para el agente",
+  "5e3bdafeb4c7d2a8": "Pone tu clave de acceso guardada en la pestaña del navegador del agente durante un minuto, solo en este sitio. El agente sigue con la sesión iniciada hasta que el sitio la cierre.",
   "8e204ff0a93b163a": "Fuera del chat, en un archivo privado que los comandos de este agente pueden leer durante 24 horas",
   "a378af4be3c2c500": "Fuera del chat, en archivos privados que los comandos de este agente pueden leer durante 24 horas",
   "a5d0450a81e31cfa": "Pega el secreto",
   "5b9acf8a434c232e": "Guardado de forma segura y privada",
+  "b18e3e588eda37c4": "Aprobado",
   "383ec0d25615ca90": ["Usa una referencia de 1Password como ", ["example"], "."],
+  "2b59e04c5b03bc44": ["Usa una referencia de Bitwarden como ", ["example"], "."],
   "6e0ac92f285866e9": ["No disponible en este servidor: ", ["hint"]],
   "a033a865a7861bfe": ["Autenticado como ", ["account"], " · ", ["detail"]],
   "c0012a8eed24d513": ["Autenticado como ", ["account"]],
@@ -4492,6 +4496,20 @@
         "inProgress": "Pidiendo un secreto",
         "other": "Pidiendo un secreto",
         "stopped": "Se dejó de pedir un secreto"
+      }
+    ]
+  ],
+  "53a97a34f0f17689": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Pidió iniciar sesión con una clave de acceso",
+        "declined": "Se rechazó iniciar sesión con una clave de acceso",
+        "failed": "No se pudo iniciar sesión con una clave de acceso",
+        "inProgress": "Pidiendo iniciar sesión con una clave de acceso",
+        "other": "Pidiendo iniciar sesión con una clave de acceso",
+        "stopped": "Se dejó de iniciar sesión con una clave de acceso"
       }
     ]
   ],
@@ -10534,6 +10552,7 @@
   "c9d325a10a1fc560": "Actualiza el servidor de Sled Code de este entorno para explorar pull requests.",
   "9d4dd7d1d3c2c1bf": "Issues no disponibles",
   "c9036646186708d6": "Actualiza el servidor de T3 Code de este entorno para explorar issues.",
+  "5c9e62d6604e4007": "Aprobar inicio de sesión",
   "d11234c744676a1e": ["Mostrar ", ["label"]],
   "fe7cbb7c366db384": "La clave completa aparecerá en el borrador y, si lo envías, en el historial del chat.",
   "993dcd04611f9571": "Guardar de forma segura",
@@ -19275,11 +19294,21 @@
   "defe064067aaf23a": "Secreto guardado; introduce un valor nuevo para reemplazarlo",
   "baae238d32303934": "Sin definir",
   "7b421fa00833aeca": "Introduce un nombre.",
+  "ade730bc5ff31eda": "Introduce la carpeta de Bitwarden.",
   "ee817488b5716bc0": "Introduce la cuenta de 1Password.",
   "75302d75e5939d6a": "Ya existe un proveedor de secretos con este nombre.",
   "96f46fc6fb6f61f4": ["Editar ", ["label"]],
-  "a6163bffd6001d73": "Añadir un proveedor de 1Password",
+  "7a7f558757613071": "Añadir un proveedor de secretos",
+  "4cd4d0ce28d16b15": "Gestor de contraseñas",
   "bb3d45845cb2f870": "Personal",
+  "82bd80ccdd93a17b": [
+    "Los ajustes y las solicitudes de secretos en ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " pueden leer valores de él, y los agentes pueden pedir iniciar sesión con sus claves de acceso. Usa una cuenta creada para tus agentes, no la tuya."
+  ],
   "bfea440b9c1f4c9d": "Guardar cambios",
   "1ac0cce9348a620f": [
     "This host does not expose ",
@@ -19298,6 +19327,7 @@
     " pueden leer valores de él por nombre. Los valores se leen con la CLI op en ese servidor cuando se inicia un proveedor."
   ],
   "daf8daec701f0863": "Cuenta",
+  "44da2ea1ac825dab": "La carpeta de ese servidor donde la CLI bw tiene la sesión iniciada, con la contraseña maestra de la bóveda en un archivo llamado password.",
   "c3d6c8494c7d4b8f": "La abreviatura de la cuenta, la dirección de inicio de sesión sin https:// o el ID que muestra op account list.",
   "455cb08bf8dff9c6": "Valor",
   "d80eb0fbe8db13df": ["Origen de ", ["label"]],
@@ -19312,7 +19342,7 @@
   "7b4a7b001b62dc5e": ["Comprobar ", ["label"]],
   "5207923ffaa3ba45": ["Voz · ", ["provider"]],
   "f4c41486b4a774b1": "No hay proveedores de secretos configurados.",
-  "64f4418aeb64d5dc": "Añade una cuenta de 1Password y elígela como origen de una variable de proveedor.",
+  "719cf16d7d2b9f0a": "Añade 1Password o Bitwarden y elígelo como origen de una variable de proveedor. Los agentes también pueden pedir iniciar sesión con claves de acceso guardadas en Bitwarden.",
   "89f807b5e63060fe": "Alternar visibilidad de la cuenta",
   "c65abbd37077ac5b": ["Proveedor no compatible (", ["kind"], ")"],
   "7cef074bd92029b4": [
@@ -21832,9 +21862,9 @@
   "71d313d6073a3f20": "automático máquina entorno recursos cpu memoria capacidad preferencia peso proyectos compartidos",
   "27c0cd860622936f": "Compartir pull requests",
   "f820aa6f07a35735": "Proveedores de secretos",
-  "59dec694d3e79544": "1password bóveda credenciales clave de api",
+  "63f4af61b1ecf2e3": "1password bitwarden clave de acceso passkey bóveda credenciales clave de api",
   "1530004d22f67c92": "Añadir proveedor de secretos",
-  "f1d6eafab620f7a8": "nueva bóveda de 1password op cli cuenta",
+  "86bb4a82569d6dfe": "nueva bóveda de 1password bitwarden op bw cli cuenta",
   "3ef2f40a87c9dfca": "Hilos archivados",
   "bdf0ae3b21ae39bf": "restaurar reabrir historial eliminado proyectos",
   "848e3a957d60d93d": "Ponle una etiqueta al host.",

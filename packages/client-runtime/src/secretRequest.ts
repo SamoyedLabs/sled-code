@@ -4,6 +4,7 @@ import {
   secretRequestPageUrl,
   type OrchestrationV2TurnItem,
   type SecretProviderId,
+  type SecretProviderKind,
   type SecretRequestAnswerInput,
   type ServerSettings,
 } from "@t3tools/contracts";
@@ -24,27 +25,35 @@ export type SecretRequestItem = Extract<
 >;
 
 export const secretRequestPrivacyLabel = (
-  item: Pick<SecretRequestItem, "delivery">,
+  item: Pick<SecretRequestItem, "delivery" | "passkey">,
   resolve: M = mSource,
 ) =>
-  item.delivery === "file"
-    ? resolve(msg("Agent access for 24h"))
-    : resolve(msg("Hidden from agent"));
+  item.passkey !== undefined
+    ? resolve(msg("One sign-in"))
+    : item.delivery === "file"
+      ? resolve(msg("Agent access for 24h"))
+      : resolve(msg("Hidden from agent"));
 
 /** A `file` request lets the agent's commands read the value, so its card must not promise more. */
 export const secretRequestPrivacyNote = (
-  item: Pick<SecretRequestItem, "delivery" | "fields">,
+  item: Pick<SecretRequestItem, "delivery" | "fields" | "passkey">,
   resolve: M = mSource,
 ) =>
-  item.delivery !== "file"
-    ? resolve(msg("Stored securely, never shown to the agent"))
-    : item.fields === undefined
-      ? resolve(
-          msg("Kept out of chat, in a private file this agent's commands can read for 24 hours"),
-        )
-      : resolve(
-          msg("Kept out of chat, in private files this agent's commands can read for 24 hours"),
-        );
+  item.passkey !== undefined
+    ? resolve(
+        msg(
+          "Puts your saved passkey in the agent's browser tab for one minute, on this site only. The agent stays signed in until the site signs it out.",
+        ),
+      )
+    : item.delivery !== "file"
+      ? resolve(msg("Stored securely, never shown to the agent"))
+      : item.fields === undefined
+        ? resolve(
+            msg("Kept out of chat, in a private file this agent's commands can read for 24 hours"),
+          )
+        : resolve(
+            msg("Kept out of chat, in private files this agent's commands can read for 24 hours"),
+          );
 const SECRET_REQUEST_DEFAULT_PLACEHOLDER = msg("Paste the secret");
 
 export interface SecretRequestInput {
@@ -59,9 +68,10 @@ export interface SecretRequestInput {
 }
 
 export function secretRequestInputs(
-  item: Pick<SecretRequestItem, "label" | "placeholder" | "fields">,
+  item: Pick<SecretRequestItem, "label" | "placeholder" | "fields" | "passkey">,
   resolve: M = mSource,
 ): ReadonlyArray<SecretRequestInput> {
+  if (item.passkey !== undefined) return [];
   if (item.fields === undefined) {
     return [
       {
@@ -194,7 +204,7 @@ const PENDING_DISPLAY: SecretRequestDisplay = { kind: "pending" };
  * thread (a fork) can only be answered where it was asked.
  */
 export function secretRequestDisplay(
-  item: Pick<SecretRequestItem, "secretStatus">,
+  item: Pick<SecretRequestItem, "secretStatus" | "passkey">,
   visibility: "local" | "inherited" | "synthetic",
   resolve: M = mSource,
 ): SecretRequestDisplay {
@@ -210,7 +220,10 @@ export function secretRequestDisplay(
       return {
         kind: "answered",
         outcome: "saved",
-        label: resolve(msg("Saved securely and kept private")),
+        label:
+          item.passkey === undefined
+            ? resolve(msg("Saved securely and kept private"))
+            : resolve(msg("Approved")),
       };
     case "declined":
       return { kind: "answered", outcome: "declined", label: resolve(msg("Declined")) };
@@ -222,6 +235,7 @@ export function secretRequestDisplay(
 /** A configured secret provider a pending card can read its answer from. */
 export interface SecretRequestSource {
   readonly id: SecretProviderId;
+  readonly kind: SecretProviderKind;
   readonly label: string;
   readonly isReference: (reference: string) => boolean;
   readonly referencePlaceholder: string;
@@ -233,6 +247,10 @@ const INVALID_REFERENCE_MESSAGES: ReadonlyMap<string, string | Msg> = new Map([
   [
     "Use a 1Password reference like op://vault/item/field.",
     msg`Use a 1Password reference like ${{ example: "op://vault/item/field" }}.`,
+  ],
+  [
+    "Use a Bitwarden reference like bw://item/password.",
+    msg`Use a Bitwarden reference like ${{ example: "bw://item/password" }}.`,
   ],
 ]);
 
@@ -267,6 +285,7 @@ export function configuredSecretSources(
     return [
       {
         id,
+        kind: definition.kind,
         label: provider.label,
         isReference: definition.isReference,
         referencePlaceholder: definition.referencePlaceholder,
@@ -301,15 +320,22 @@ export type SecretRequestReply =
   | { readonly type: "save"; readonly values: Readonly<Record<string, string>> }
   /** Single-value cards only: the server reads it through `source`. */
   | { readonly type: "reference"; readonly source: SecretRequestSource; readonly reference: string }
-  | { readonly type: "decline" };
+  | { readonly type: "decline" }
+  /** Passkey cards only. */
+  | { readonly type: "approve" };
 
 /** Null until every required input (and at least one) has a value, or while a reference is not `source`'s syntax. */
 export function secretRequestAnswerInput(
-  item: Pick<SecretRequestItem, "id" | "threadId" | "label" | "placeholder" | "fields">,
+  item: Pick<SecretRequestItem, "id" | "threadId" | "label" | "placeholder" | "fields" | "passkey">,
   answer: SecretRequestReply,
 ): SecretRequestAnswerInput | null {
   const base = { threadId: item.threadId, turnItemId: item.id };
   if (answer.type === "decline") return { ...base, answer: { type: "decline" } };
+  if (answer.type === "approve" || item.passkey !== undefined) {
+    return answer.type === "approve" && item.passkey !== undefined
+      ? { ...base, answer: { type: "approve" } }
+      : null;
+  }
   if (answer.type === "reference") {
     const reference =
       item.fields === undefined

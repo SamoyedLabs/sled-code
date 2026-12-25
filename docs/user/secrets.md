@@ -1,8 +1,6 @@
 # Secrets
 
-Keep credentials in 1Password instead of storing raw values in T3 Code, and let agents request one-off secrets in a private card instead of chat history.
-
-> Note: **Settings → Secrets** is in preview and may not appear in every build. In-thread secret request cards from agents work everywhere.
+Keep credentials in 1Password or Bitwarden instead of storing raw values in T3 Code, and let agents request one-off secrets in a private card instead of chat history.
 
 ## Connect 1Password
 
@@ -11,20 +9,46 @@ Install and sign in to the [1Password CLI](https://developer.1password.com/docs/
 1. Open **Settings → Secrets → Add provider** (configured per environment).
 2. Enter a name and the 1Password account shorthand, sign-in address (without `https://`), or ID from `op account list`.
 
+## Connect Bitwarden
+
+Works with bitwarden.com and self-hosted Bitwarden-compatible servers. Make a **separate account for your agents**, not your own: an agent that can run commands on the server can read everything in it.
+
+1. On the T3 Code server machine, install the [Bitwarden CLI](https://bitwarden.com/help/cli/) (`bw`) and log in to the agents' account in a folder of its own:
+
+   ```sh
+   mkdir -m 700 -p ~/.config/agent-vault
+   export BITWARDENCLI_APPDATA_DIR=~/.config/agent-vault
+   bw config server https://vault.example.com # self-hosted only
+   bw login
+   ```
+
+2. Save the account's master password in a file named `password` in that folder, readable only by you (`chmod 600`). T3 Code unlocks the vault with it.
+3. Open **Settings → Secrets → Add provider**, choose **Bitwarden** and enter the folder.
+
+References look like `bw://item/field`, where `field` is `password`, `username`, `private key` for an SSH key, or the name of a custom field.
+
 ## Use secret references
 
-Credential fields in Settings (provider env vars, source control tokens, usage keys, device host tokens) include a source picker: choose **Value** for a literal value or select your 1Password provider and paste a reference like `op://vault/item/field`.
+Credential fields in Settings (provider env vars, source control tokens, usage keys, device host tokens) include a source picker: choose **Value** for a literal value or select your provider and paste a reference like `op://vault/item/field`.
 
 - Click the check button to verify a reference immediately.
 - T3 Code reads secrets on demand (e.g. when starting a provider). If 1Password is locked, unlock it on the server and click **Refresh** in **Settings → Providers**.
-- Removing a secret provider clears fields referencing it in T3 Code without touching 1Password.
+- Removing a secret provider clears fields referencing it in T3 Code without touching the password manager.
 
 ## When an agent asks for a secret
 
 When an agent calls `request_secret`, T3 Code displays a private card in the thread (web, desktop, and mobile) instead of asking you to paste into chat.
 
-- Enter a value (or pick a 1Password reference if configured and permitted) and click **Save securely**, or **Decline**.
+- Enter a value (or pick a reference to your password manager if configured and permitted) and click **Save securely**, or **Decline**.
 - Values never appear in conversation history. For T3 tools, the secret is passed directly without exposing it to the agent; for shell commands, the card tells you that the value is written to a private temporary file readable by the agent's commands for ~24 hours.
+
+## When an agent signs in with a passkey
+
+Agents that browse in Ardia can sign in to a site with a passkey saved in Bitwarden. The agent asks, and a card in the thread names the site and account. You can approve from any device, and nobody has to touch the server's screen.
+
+- **Approve sign-in** puts the passkey in the agent's tab for one minute, on that site only. The agent stays signed in after that, until the site signs it out.
+- The conversation shows the site and account, never the passkey.
+- Passkeys that count their uses are refused, because using them here could lock you out elsewhere. Passkeys made in Bitwarden don't count uses.
 
 ## When you paste API keys
 
