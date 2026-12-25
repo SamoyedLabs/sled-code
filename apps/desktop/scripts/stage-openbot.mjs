@@ -613,6 +613,20 @@ try {
   log("Installing patched OpenBot build dependencies with bun...");
   run(bun, ["install", "--frozen-lockfile"], { cwd: sourceDir, env: buildEnv, timeout: 900_000 });
 
+  // Past this limit the engine answers no compatibility read, so bot chats and settings never load.
+  if (target.slim)
+    run(
+      bun,
+      [
+        "-e",
+        `import { TEAM_CURRENT_CAPABILITIES as all } from "./packages/contracts/src/team-protocol/current.ts";
+import { teamProtocolCapabilityLimit } from "./packages/contracts/src/team-protocol/capability-limits.ts";
+const limit = teamProtocolCapabilityLimit(9);
+if (all.length > limit) throw new Error(\`OpenBot has \${all.length} capabilities, over its limit of \${limit}. Raise it in capability-limits.ts.\`);`,
+      ],
+      { cwd: sourceDir, env: buildEnv },
+    );
+
   log("Building patched OpenBot out/ with electron-vite...");
   const electronVite = ["node_modules/electron-vite/bin/electron-vite.js", "build"];
   if (target.slim) {
