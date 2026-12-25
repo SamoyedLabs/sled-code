@@ -10,4 +10,8 @@ android/**/build/
 android/**/.cxx/
 src/features/browser/previewStream.generated.ts
 src/features/devices/deviceStream.generated.ts
+src/shared-screens/host/mermaidPage.generated.ts
 android/app/google-services.json
+
+# Xcode writes its package pins here on every build
+ios/ReactNitro.xcodeproj/project.xcworkspace/

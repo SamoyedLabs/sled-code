@@ -129,6 +129,23 @@ export const NITRO_LICENSES: ReadonlyArray<LicenseEntry> = [
     noticeText: mitNotice("Copyright (c) Mitchell Hashimoto"),
   },
   {
+    key: "webrtc",
+    name: "WebRTC (LiveKit build)",
+    version: "150.7871.04",
+    license: "BSD-3-Clause",
+    source: "https://github.com/livekit/webrtc-xcframework",
+    noticeText: [
+      "BSD 3-Clause License",
+      "",
+      "Copyright (c) 2011, The WebRTC project authors. All rights reserved.",
+      "",
+      "Redistribution and use in source and binary forms, with or without modification, are permitted provided that the following conditions are met:",
+      "1. Redistributions of source code must retain the above copyright notice, this list of conditions and the following disclaimer.",
+      "2. Redistributions in binary form must reproduce the above copyright notice, this list of conditions and the following disclaimer in the documentation and/or other materials provided with the distribution.",
+      "3. Neither the name of Google nor the names of its contributors may be used to endorse or promote products derived from this software without specific prior written permission.",
+    ].join("\n"),
+  },
+  {
     key: "gt-i18n",
     name: "gt-i18n",
     version: "12.x",

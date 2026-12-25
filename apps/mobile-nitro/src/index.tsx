@@ -8,8 +8,9 @@ import {
   useLayoutEffect,
   useSyncExternalStore,
 } from "react";
-import { registerApp, ScrollView, ScrollViewContent, Text } from "nitro-ui-renderer";
+import { Application, registerApp, ScrollView, ScrollViewContent, Text } from "nitro-ui-renderer";
 
+import { t3Platform } from "./platform/native.ts";
 import {
   markPerf,
   markStartupPhase,
@@ -19,6 +20,9 @@ import {
 
 // Pool simulators do not stream app logs back, so startup failures render on screen.
 function FailureScreen(props: { readonly error: unknown }) {
+  useEffect(() => {
+    if (t3Platform().dropFailedUpdate()) Application.reloadRuntime();
+  }, []);
   const error = props.error;
   const text =
     error instanceof Error
@@ -29,7 +33,7 @@ function FailureScreen(props: { readonly error: unknown }) {
       <ScrollViewContent layout={{ padding: 20, paddingTop: 80, gap: 12 }}>
         <Text fontWeight="bold" color={0xd70015ff}>
           {/* oxlint-disable-next-line t3code/no-untranslated-copy -- renders before the app and its catalogs load */}
-          T3 Nitro failed to start
+          Sled Code couldn't start
         </Text>
         <Text fontSize={12} color={0x1c1c1eff}>
           {text}

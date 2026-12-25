@@ -11,7 +11,7 @@ private struct SharePayloadRecord: Codable, Sendable {
 }
 
 final class ShareViewController: UIViewController {
-  private static let appGroupId = "group.com.t3tools.nitrotrial"
+  private static let appGroupId = "group.com.samoyedlabs.sled"
   private static let payloadsKey = "t3.incomingShare.payloads"
   private var started = false
 
@@ -73,23 +73,20 @@ final class ShareViewController: UIViewController {
   private func openHostApp() {
     let rawScheme = (Bundle.main.object(forInfoDictionaryKey: "APP_URL_SCHEME") as? String)?
       .trimmingCharacters(in: .whitespacesAndNewlines)
-    let scheme = (rawScheme?.isEmpty == false) ? rawScheme! : "t3nitro"
+    let scheme = (rawScheme?.isEmpty == false) ? rawScheme! : "sled"
     guard let url = URL(string: "\(scheme)://incoming-share") else { return }
 
     // Extension-safe host app launch via responder chain selector lookup (APPLICATION_EXTENSION_API_ONLY = YES).
+    // UIScene answers the same selector but takes a UIScene.OpenExternalURLOptions, so a dictionary crashes it.
     let openSelector = NSSelectorFromString("openURL:options:completionHandler:")
-    let legacySelector = NSSelectorFromString("openURL:")
     var responder: UIResponder? = self
     while let current = responder {
-      if current.responds(to: openSelector),
+      if current is UIApplication,
         let method = class_getMethodImplementation(type(of: current), openSelector)
       {
         typealias OpenFn = @convention(c) (AnyObject, Selector, NSURL, NSDictionary, AnyObject?) -> Void
         let fn = unsafeBitCast(method, to: OpenFn.self)
         fn(current, openSelector, url as NSURL, NSDictionary(), nil)
-        return
-      } else if current.responds(to: legacySelector) {
-        _ = current.perform(legacySelector, with: url)
         return
       }
       responder = current.next

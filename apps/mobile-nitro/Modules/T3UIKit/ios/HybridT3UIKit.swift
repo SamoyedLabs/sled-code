@@ -77,7 +77,7 @@ final class HybridT3UIKit: HybridT3UIKitSpec {
 
   func setComposeFabShown(shown: Bool) throws {}
 
-  // The navigation chrome is Android's. iOS takes only the text input colors from the config:
+  // The navigation chrome is Android's. iOS takes only the accent and text input colors:
   // Nitro UI's TextInput has no color props, and a search field's caret is the system tint.
   // The RN app tints search with its navigation tint, so that caret has its own color.
   func setAndroidNavigationStyle(style: String) throws {
@@ -89,10 +89,15 @@ final class HybridT3UIKit: HybridT3UIKitSpec {
     else { return }
     let searchCursor = color("searchCursor") ?? cursor
     let prominentAction = color("prominentAction")
+    let primary = color("actionBg")
+    let primaryForeground = color("actionFg")
     DispatchQueue.main.async {
       TextInputTheme.colors = TextInputColors(text: text, placeholder: placeholder, cursor: cursor)
       SearchFieldTint.color = searchCursor
       SheetController.confirmTint = prominentAction
+      if let primary, let primaryForeground {
+        ComposeTab.setPrimaryColors(primary, foreground: primaryForeground)
+      }
     }
   }
 
@@ -154,6 +159,15 @@ final class HybridT3UIKit: HybridT3UIKitSpec {
 
   func alert(title: String, message: String, buttons: [AlertButton]) throws -> any Promise<Double> {
     return .async { @MainActor in
+      // UIKit drops an alert presented while a picker or sheet is still on its way out.
+      if let leaving = topViewController(), leaving.isBeingDismissed,
+        let transition = leaving.transitionCoordinator
+      {
+        await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+          let waits = transition.animate(alongsideTransition: nil) { _ in continuation.resume() }
+          if !waits { continuation.resume() }
+        }
+      }
       guard let presenter = topViewController() else { return -1 }
       return await withCheckedContinuation { (continuation: CheckedContinuation<Double, Never>) in
         let alert = UIAlertController(
@@ -1068,11 +1082,20 @@ final class ComposeTab: UIView, UITabBarDelegate {
     applyPlacement()
   }
 
-  /// T3 Code's primary accent (#1b4ed8 light / #346bf1 dark), matching apps/mobile's tab bar tint.
-  static let primaryTintColor = UIColor { traits in
+  /// The default theme's primary, until JavaScript sends the chosen theme's.
+  private(set) static var primaryTintColor = UIColor { traits in
     traits.userInterfaceStyle == .dark
       ? UIColor(red: 0x34 / 255.0, green: 0x6b / 255.0, blue: 0xf1 / 255.0, alpha: 1)
       : UIColor(red: 0x1b / 255.0, green: 0x4e / 255.0, blue: 0xd8 / 255.0, alpha: 1)
+  }
+
+  private(set) static var primaryForegroundColor = UIColor.white
+
+  static func setPrimaryColors(_ color: UIColor, foreground: UIColor) {
+    primaryTintColor = color
+    primaryForegroundColor = foreground
+    current?.tabBar.tintColor = color
+    current?.controller?.tabBar.tintColor = color
   }
 
   private func configureCompose() {
@@ -1392,6 +1415,7 @@ final class ComposeTab: UIView, UITabBarDelegate {
       let name = index < selectedSystemImages.count ? selectedSystemImages[index] : ""
       child.tabBarItem.selectedImage = name.isEmpty ? nil : UIImage(systemName: name)
     }
+    controller.tabBar.tintColor = primaryTintColor
     if let existing = current, existing.controller === controller, existing.title == title {
       existing.selectedSystemImages = selectedSystemImages
       existing.rebuildItems()

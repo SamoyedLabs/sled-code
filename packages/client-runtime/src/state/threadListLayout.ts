@@ -1213,7 +1213,7 @@ export function buildThreadListItems(input: {
     // server's order. Each row keeps its shelf's look.
     const { projectTitleByKey, environmentLabelById } = input;
     const { titleMatches, contentMatches } = searchThreadList(
-      filterSearchableThreads(partition.searchableThreads),
+      filterSearchableThreads(partition.searchableThreads, input.delegatedUnderParent ?? new Set()),
       input.searchQuery,
       input.matchedThreadKeys,
       Date.parse(now),

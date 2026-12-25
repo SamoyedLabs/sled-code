@@ -1,6 +1,9 @@
 import { promptLinkSearchFromQuery } from "../features/prompt-links/prompt-link-model.ts";
 import type { SourceControlProviderKind } from "@t3tools/contracts";
 
+import { parseBotNotificationDeepLink } from "@t3tools/shared/agentAwareness";
+
+import type { BotsRoute } from "../features/bots/botsLayer.ts";
 import type { ServerSettingsPage, SettingsRoutes } from "../routes.ts";
 
 /**
@@ -82,6 +85,7 @@ export type AppLink =
       readonly issueKey: string;
       readonly host?: string;
     }
+  | { readonly kind: "bots"; readonly route: BotsRoute }
   | { readonly kind: "settings"; readonly screen: SettingsLinkScreen };
 
 export type SettingsLinkScreen =
@@ -110,6 +114,9 @@ export type SettingsLinkScreen =
         | "ScheduledTaskThread"
         | "Project"
         | "LicenseDetail"
+        | "SettingsBotNew"
+        | "SettingsBotDetail"
+        | "SettingsBotProviders"
         | "OverflowChats"
         | "OverflowPullRequests"
         | "OverflowIssues"
@@ -117,9 +124,10 @@ export type SettingsLinkScreen =
       >;
     };
 
-/** Custom schemes (`t3nitro`, `t3nitro-dev`, `t3code`, `t3code-dev`, `t3code-preview`) and hosted universal links. */
-const APP_SCHEME = /^(?:t3nitro(?:-dev)?|t3code(?:-dev|-preview)?):\/*/i;
-const HOSTED_UNIVERSAL_LINK = /^https:\/\/app\.t3\.codes(?:\/|$|\?|#)/i;
+/** Sled's and T3 Code's custom schemes, and their hosted universal links. */
+const APP_SCHEME =
+  /^(?:sled(?:-dev|-preview|-nitro-dev)?|t3nitro(?:-dev)?|t3code(?:-dev|-preview)?):\/*/i;
+const HOSTED_ORIGIN = /^https:\/\/app\.(?:samoyedlabs\.com|t3\.codes)(?=\/|$|\?|#)\/?/i;
 const IGNORED_LIFECYCLE_LINK =
   /:\/\/(?:expo-development-client|expo-sharing|incoming-share)(?:\/|$|\?|#)/i;
 
@@ -155,6 +163,13 @@ const SETTINGS_PAGES: Readonly<Record<string, SettingsLinkScreen>> = {
   legal: { name: "Legal" },
   labs: { name: "Labs" },
   archive: { name: "Archive" },
+  bots: { name: "SettingsBots" },
+  "bot-voice": { name: "SettingsBotVoice" },
+  "bot-conversations": { name: "SettingsBotConversations" },
+  "bot-quick-actions": { name: "SettingsBotQuickActions" },
+  "bot-animations": { name: "SettingsBotMotion" },
+  "bot-haptics": { name: "SettingsBotHaptics" },
+  "app-lock": { name: "SettingsAppLock" },
 };
 
 function decode(segment: string | undefined): string | null {
@@ -181,8 +196,17 @@ function withHost<A extends object>(link: A, host: string | null): A & { readonl
   return host ? { ...link, host } : link;
 }
 
+/** A bot, or what a notification about one of its tasks, routines or channels names. */
+function botRoute(path: string): BotsRoute | null {
+  const target = parseBotNotificationDeepLink(`/${path}`);
+  if (target === null) return null;
+  const { kind: _kind, ...params } = target;
+  const wholeBot = !target.taskId && !target.channelId && !target.routineId;
+  return { name: wholeBot ? "BotNotification" : "BotTargetNotification", params };
+}
+
 /**
- * The screen `href` opens: a `t3nitro://`, `t3code://`, or `https://app.t3.codes/...` URL, or an
+ * The screen `href` opens: a `sled://`, `t3code://`, or `https://app.samoyedlabs.com/...` URL, or an
  * app path such as a notification's `/threads/<environmentId>/<threadId>`. `null` for unsupported URLs.
  */
 export function parseAppLink(href: string): AppLink | null {
@@ -193,8 +217,8 @@ export function parseAppLink(href: string): AppLink | null {
   let rest: string;
   if (APP_SCHEME.test(trimmed)) {
     rest = trimmed.replace(APP_SCHEME, "");
-  } else if (HOSTED_UNIVERSAL_LINK.test(trimmed)) {
-    rest = trimmed.replace(/^https:\/\/app\.t3\.codes\/?/i, "");
+  } else if (HOSTED_ORIGIN.test(trimmed)) {
+    rest = trimmed.replace(HOSTED_ORIGIN, "");
   } else if (trimmed.startsWith("/") && !trimmed.startsWith("//")) {
     rest = trimmed.slice(1);
   } else {
@@ -312,6 +336,25 @@ export function parseAppLink(href: string): AppLink | null {
         { kind: "issue" as const, environmentId, projectId, tracker, scope, issueKey },
         host,
       );
+    }
+    case "bots": {
+      if (segments.length === 1) {
+        return {
+          kind: "bots",
+          route:
+            query.get("quickAction") === "search"
+              ? { name: "Bots", params: { quickAction: "search" } }
+              : { name: "Bots" },
+        };
+      }
+      const route = botRoute(path);
+      return route && { kind: "bots", route };
+    }
+    case "bot-schedule": {
+      const environmentId = decode(segments[1]);
+      const hostId = decode(segments[2]);
+      if (!environmentId || !hostId || segments.length !== 3) return null;
+      return { kind: "bots", route: { name: "BotSchedule", params: { environmentId, hostId } } };
     }
     case "connect-onboarding":
       return segments.length === 1

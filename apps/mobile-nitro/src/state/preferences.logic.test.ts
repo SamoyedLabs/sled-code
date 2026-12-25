@@ -43,6 +43,25 @@ describe("decodePreferences", () => {
     });
   });
 
+  it("reads what apps/mobile saved", () => {
+    expect(
+      decodePreferences(
+        JSON.stringify({
+          themeMode: "dark",
+          themeId: "grove",
+          darkThemeId: "ocean",
+          baseFontSize: 18,
+        }),
+      ),
+    ).toMatchObject({
+      theme: "dark",
+      lightThemeId: "grove",
+      darkThemeId: "ocean",
+      baseFontSize: 18,
+    });
+    expect(decodePreferences(JSON.stringify({ themeMode: "system" })).theme).toBe("auto");
+  });
+
   it("round-trips what it writes", () => {
     const preferences = {
       language: "de",

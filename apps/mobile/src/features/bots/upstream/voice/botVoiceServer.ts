@@ -261,7 +261,7 @@ export async function transcribeBotVoiceServerPcm(
   }
   const recording = new File(Paths.cache, `sled-bot-voice-${randomUUID()}.wav`);
   try {
-    recording.write(encodeVoiceServerWav(pcm, 16000));
+    await recording.write(encodeVoiceServerWav(pcm, 16000));
     return await transcribe(recording.uri, signal);
   } finally {
     try {

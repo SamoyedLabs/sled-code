@@ -180,7 +180,7 @@ final class VoicePillView: UIVisualEffectView {
 
     var stopConfig = UIButton.Configuration.filled()
     stopConfig.baseBackgroundColor = ComposeTab.primaryTintColor
-    stopConfig.baseForegroundColor = .white
+    stopConfig.baseForegroundColor = ComposeTab.primaryForegroundColor
     stopConfig.image = UIImage(
       systemName: "checkmark",
       withConfiguration: UIImage.SymbolConfiguration(pointSize: 11, weight: .semibold))

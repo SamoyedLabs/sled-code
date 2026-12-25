@@ -15,6 +15,9 @@ wsl=0
 # One job per GitHub runner; a Mac has the cores to run every part in a single job.
 mobile='[{"runner":"ubuntu-24.04","part":"unit 1/2","tests":"--project unit --shard=1/2","compiler":""},{"runner":"ubuntu-24.04","part":"unit 2/2","tests":"--project unit --shard=2/2","compiler":""},{"runner":"ubuntu-24.04","part":"react 1/3","tests":"--project react --shard=1/3","compiler":"1/3"},{"runner":"ubuntu-24.04","part":"react 2/3","tests":"--project react --shard=2/3","compiler":"2/3"},{"runner":"ubuntu-24.04","part":"react 3/3","tests":"--project react --shard=3/3","compiler":"3/3"}]'
 web_unit='[{"runner":"ubuntu-24.04","shard":"1/2"},{"runner":"ubuntu-24.04","shard":"2/2"}]'
+# The server tests are split into 16 shards of one busy core each. A Mac runs eight at once in
+# about the time a hosted runner needs for one.
+server_macs=0
 
 ALLOWED_PR_ACTORS="RaajYedida"
 
@@ -81,6 +84,13 @@ if [[ "$GITHUB_REPOSITORY" == SamoyedLabs/sled-code ]] &&
       test_runner=sled-mac-release
     fi
     mac_idle=$(jq -r '.mac_idle | if type == "number" then floor else 0 end' <<< "$CAPACITY")
+    if available mac && [[ "${RUN_TEST_SERVER:-true}" != false ]]; then
+      # The package tests queue for a Mac either way, so they keep one of the idle ones.
+      server_macs=$mac_idle
+      if [[ "${RUN_TEST:-true}" != false ]]; then server_macs=$((mac_idle - 1)); fi
+      server_macs=$((server_macs > 2 ? 2 : server_macs < 0 ? 0 : server_macs))
+      mac_idle=$((mac_idle - server_macs))
+    fi
     if available mac && (( mac_idle >= 1 )); then
       mobile='[{"runner":"sled-mac-release","part":"all","tests":"--project unit --project react","compiler":"1/3 2/3 3/3"}]'
     fi
@@ -114,10 +124,18 @@ if [[ "$GITHUB_REPOSITORY" == SamoyedLabs/sled-code ]] &&
   fi
 fi
 
-sengi_max=0
-if [[ "$server" == sengi-* ]]; then
-  sengi_max=$((wsl + 8))
-fi
+# Free WSL runners and up to eight Sengi runners take what the Macs leave, one shard each.
+sengi=0
+if [[ "$server" == sengi-* ]]; then sengi=8; fi
+server_tests=$(jq -cn --argjson macs "$server_macs" --argjson wsl "$wsl" --argjson sengi "$sengi" --arg sengi_label "$server" '
+  ([range($macs) | {runner: "sled-mac-release", shards: [range(. * 8 + 1; . * 8 + 9)]}]
+    + [range($macs * 8 + 1; 17) | {
+        runner: ((. - $macs * 8) as $n
+          | if $n <= $wsl then "sled-wsl-server" elif $n <= $wsl + $sengi then $sengi_label else "ubuntu-24.04" end),
+        shards: [.]
+      }])
+  | map({runner, part: (if (.shards | length) > 1 then "\(.shards[0])-\(.shards[-1])" else "\(.shards[0])" end),
+         shards: (.shards | map(tostring) | join(" "))})')
 
 {
   echo "mac=$mac"
@@ -130,7 +148,5 @@ fi
   echo "test=$test_runner"
   echo "mobile=$mobile"
   echo "web_unit=$web_unit"
-  echo "server=$server"
-  echo "wsl=$wsl"
-  echo "sengi_max=$sengi_max"
+  echo "server=$server_tests"
 } | tee -a "$GITHUB_OUTPUT"

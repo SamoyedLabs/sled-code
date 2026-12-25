@@ -37,6 +37,11 @@ final class HybridModalScreen: HybridModalScreenSpec {
     }
   }
 
+  /// Set while content must not be lost: neither a swipe nor the close button closes the sheet.
+  var dismissDisabled = false {
+    didSet { container.setDismissDisabled(dismissDisabled) }
+  }
+
   private var needsSheetUpdate = false
 
   override init() throws {
@@ -119,7 +124,8 @@ private final class ModalScreenController: UIViewController, UIAdaptivePresentat
 
   /// Presents over the window's top controller once no transition is running there.
   func presentWhenIdle() {
-    guard wantsPresented, presentingViewController == nil else { return }
+    guard wantsPresented, presentingViewController == nil, coverWindow == nil else { return }
+    if presentation == "cover" { return showCover() }
     guard let presenter = Self.topViewController() else { return }
     if let coordinator = presenter.transitionCoordinator {
       coordinator.animate(alongsideTransition: nil) { [weak self] _ in
@@ -130,16 +136,37 @@ private final class ModalScreenController: UIViewController, UIAdaptivePresentat
     switch presentation {
     case "fullScreenModal": modalPresentationStyle = .fullScreen
     case "pageSheet": modalPresentationStyle = .pageSheet
+    case "overlay":
+      // The content draws its own way in over the screens below, which stay in the hierarchy.
+      modalPresentationStyle = .overFullScreen
+      view.backgroundColor = .clear
+      view.accessibilityViewIsModal = true
     default: modalPresentationStyle = .formSheet
     }
     presentationController?.delegate = self
     updateSheet()
     installCloseButton()
-    presenter.present(self, animated: true)
+    presenter.present(self, animated: isAnimated)
+  }
+
+  private var isAnimated: Bool { presentation != "overlay" }
+  private var coverWindow: UIWindow?
+
+  /// A window of its own, up at once: presenting would wait for transitions and leave the screens
+  /// already presented above it uncovered.
+  private func showCover() {
+    let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+    guard let scene = scenes.first(where: { $0.keyWindow != nil }) ?? scenes.first else { return }
+    let window = UIWindow(windowScene: scene)
+    window.windowLevel = .alert + 1
+    window.accessibilityViewIsModal = true
+    window.rootViewController = self
+    window.makeKeyAndVisible()
+    coverWindow = window
   }
 
   func updateSheet() {
-    guard modalPresentationStyle != .fullScreen, let sheet = sheetPresentationController else { return }
+    guard [.formSheet, .pageSheet].contains(modalPresentationStyle), let sheet = sheetPresentationController else { return }
     let detents = detentFractions.map { fraction -> UISheetPresentationController.Detent in
       if fraction >= 1 { return .large() }
       return .custom(identifier: UISheetPresentationController.Detent.Identifier("t3.\(fraction)")) {
@@ -154,7 +181,7 @@ private final class ModalScreenController: UIViewController, UIAdaptivePresentat
   /// unless it set its own leading item. Inspector sheets (`inspectorSheet`) supply their own
   /// trailing close button via NavigationBar, matching apps/mobile's WorkspaceInspectorSheet.
   func installCloseButton() {
-    guard presentation != "inspectorSheet" else { return }
+    guard !["inspectorSheet", "overlay", "cover"].contains(presentation) else { return }
     guard let navigation = Self.firstNavigationController(in: content) else { return }
     if let coordinator = navigation.transitionCoordinator {
       coordinator.animate(alongsideTransition: nil) { [weak self] _ in
@@ -172,6 +199,7 @@ private final class ModalScreenController: UIViewController, UIAdaptivePresentat
         primaryAction: UIAction { [weak self] _ in self?.onDismiss?.callAndForget(()) })
       close.accessibilityLabel = "Close"
       close.sharesBackground = false
+      close.isEnabled = !isModalInPresentation
       root.navigationItem.leftBarButtonItem = close
       // apps/mobile's form sheets default to standard centered titles unless they host search.
       if root.navigationItem.searchController == nil {
@@ -185,6 +213,11 @@ private final class ModalScreenController: UIViewController, UIAdaptivePresentat
   }
 
   private weak var closeButtonRoot: UIViewController?
+
+  func setDismissDisabled(_ disabled: Bool) {
+    isModalInPresentation = disabled
+    closeButtonRoot?.navigationItem.leftBarButtonItem?.isEnabled = !disabled
+  }
 
   /// UIKit drives the sheet from its content scroll view: pulling a list scrolled to its top
   /// lowers the sheet a detent. A custom container doesn't forward it, so this finds the visible
@@ -202,7 +235,7 @@ private final class ModalScreenController: UIViewController, UIAdaptivePresentat
   /// they span the rail instead of insetting their content beside it. Full-screen modals keep it.
   @available(iOS 27.1, *)
   override var preferredVerticalBarBehavior: UIVerticalBarBehavior {
-    modalPresentationStyle == .fullScreen ? .automatic : .disabled
+    [.fullScreen, .overFullScreen].contains(modalPresentationStyle) ? .automatic : .disabled
   }
 
   @available(iOS 27.1, *)
@@ -213,6 +246,12 @@ private final class ModalScreenController: UIViewController, UIAdaptivePresentat
   func dismissShowingSnapshot() {
     let wasRequested = wantsPresented
     wantsPresented = false
+    if let window = coverWindow {
+      coverWindow = nil
+      window.isHidden = true
+      window.rootViewController = nil
+      return
+    }
     guard wasRequested, let presenting = presentingViewController, !isBeingDismissed else { return }
     if let snapshot = view.snapshotView(afterScreenUpdates: false) {
       snapshot.frame = view.bounds
@@ -226,14 +265,14 @@ private final class ModalScreenController: UIViewController, UIAdaptivePresentat
       }
       return
     }
-    presenting.dismiss(animated: true)
+    presenting.dismiss(animated: isAnimated)
   }
 
   private func finishDismissal() {
     guard let presenting = presentingViewController, !isBeingDismissed,
       !presenting.isBeingDismissed
     else { return }
-    presenting.dismiss(animated: true)
+    presenting.dismiss(animated: isAnimated)
   }
 
   func presentationControllerDidDismiss(_ presentationController: UIPresentationController) {

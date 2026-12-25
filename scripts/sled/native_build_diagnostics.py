@@ -9,7 +9,7 @@ def publish_progress(progress, progress_file, environment):
     progress_file.parent.mkdir(parents=True, exist_ok=True)
     progress_file.write_text(json.dumps(progress, indent=2) + '\n')
     tag = environment.get('SLED_MOBILE_PROGRESS_TAG', '')
-    if not re.fullmatch(r'sled-mobile-[0-9a-f]{40}', tag):
+    if not re.fullmatch(r'sled-(?:mobile|nitro)-[0-9a-f]{40}', tag):
         return
     try:
         result = subprocess.run(['gh', 'release', 'upload', tag, str(progress_file),

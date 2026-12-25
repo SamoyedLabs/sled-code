@@ -41,7 +41,7 @@ describe("scheduledTaskDestinationRows", () => {
     ];
 
     expect(
-      scheduledTaskDestinationRows(threads, {
+      scheduledTaskDestinationRows(threads, new Set(), {
         environmentId: envA,
         projectId: projectA,
         current: { id: boundId, title: "Release notes draft" },
@@ -55,7 +55,7 @@ describe("scheduledTaskDestinationRows", () => {
     ]);
 
     expect(
-      scheduledTaskDestinationRows(threads, {
+      scheduledTaskDestinationRows(threads, new Set(), {
         environmentId: envA,
         projectId: projectA,
         current: { id: boundId, title: "Release notes draft" },

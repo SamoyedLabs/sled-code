@@ -309,6 +309,7 @@ export function NotificationsScreen() {
   const liveActivityDescription = isAndroid
     ? m(msg("Show running agents and pending approvals in an ongoing notification"))
     : m(msg("Show running agents and pending approvals on the Lock Screen and Dynamic Island"));
+  const [hasWidgetExtension] = useState(() => t3Platform().hasWidgetExtension());
   const liveActivityChecked =
     !accountLoaded || !preferencesLoaded
       ? null
@@ -345,15 +346,18 @@ export function NotificationsScreen() {
               />
             ))
           : null}
-        <ToggleRow
-          title={liveActivityTitle}
-          description={liveActivityDescription}
-          value={liveActivityChecked}
-          disabled={!accountLoaded || !preferencesLoaded || liveActivityUpdating}
-          onChange={(value) => void onLiveActivitiesChange(value)}
-        />
+        {hasWidgetExtension ? (
+          <ToggleRow
+            title={liveActivityTitle}
+            description={liveActivityDescription}
+            value={liveActivityChecked}
+            disabled={!accountLoaded || !preferencesLoaded || liveActivityUpdating}
+            onChange={(value) => void onLiveActivitiesChange(value)}
+          />
+        ) : null}
         {/* The switch reads off until this device registers, so it cannot turn a saved preference off. */}
-        {(!isSignedIn || !deviceRegistered) &&
+        {hasWidgetExtension &&
+        (!isSignedIn || !deviceRegistered) &&
         accountLoaded &&
         preferencesLoaded &&
         preferences.liveActivitiesEnabled ? (

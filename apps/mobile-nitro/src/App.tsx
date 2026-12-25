@@ -20,6 +20,8 @@ import pierrePullRequestFillIcon from "./ui/icons/pierre/pull-request-fill.svg";
 import pierrePullRequestIcon from "./ui/icons/pierre/pull-request.svg";
 import squircleDotFillIcon from "./ui/icons/pierre/squircle-dot-fill.svg";
 import squircleDotIcon from "./ui/icons/pierre/squircle-dot.svg";
+import { SledServices } from "./features/bots/SledServices.tsx";
+import { installSledServices, openWhenUnlocked } from "./features/bots/installSledServices.ts";
 import { ConnectDeviceApprovalCoordinator } from "./features/connection/ConnectDeviceApprovalCoordinator.tsx";
 import { WelcomeCoordinator } from "./features/connection/WelcomeCoordinator.tsx";
 import { HomeScreen } from "./features/home/HomeScreen.tsx";
@@ -165,14 +167,15 @@ const ROUTE_FOR_TAB: Readonly<Record<NavigationTab, keyof TabRoutes>> = {
 export function App() {
   // Restore unsent threads once navigation mounts.
   useEffect(() => {
-    installAppLinks();
+    installAppLinks(openWhenUnlocked);
     void restoreUnsentNewChats();
     // iOS can suspend the app before a debounced draft save runs.
     const stopDraftFlush = onAppStateChange((state) => {
       if (state === "active") void restoreUnsentNewChats();
       else void flushComposerDrafts();
     });
-    const stopShortcuts = installAppShortcuts();
+    const stopSledServices = installSledServices();
+    const stopShortcuts = installAppShortcuts(openWhenUnlocked);
     const stopIntents = installAppIntents();
     const stopShares = installIncomingShareRuntime();
     const stopNotificationIcons = installNotificationProjectIcons();
@@ -186,6 +189,7 @@ export function App() {
       stopDraftFlush();
       stopAgentRowLayout();
       stopShortcuts();
+      stopSledServices();
       stopIntents();
       stopShares();
       stopNotificationIcons();
@@ -195,25 +199,27 @@ export function App() {
 
   return (
     <RegistryContext.Provider value={appAtomRegistry}>
-      <ConnectDeviceApprovalCoordinator />
-      <WidgetSyncCoordinator />
-      <NavigationContainer
-        ref={attachRootNavigation}
-        onReady={flushRootNavigation}
-        // Compact stacks hide the tab bar over pushed screens; expanded split views keep it beside
-        // the sidebar (hiding on iOS only when the user collapses the sidebar into detail-only).
-        onStateChange={() => {
-          syncComposeTabVisibility();
-          recordRootNavigationState();
-        }}
-      >
-        <RootStack.Navigator initialRouteName="Tabs">
-          <RootStack.Screen name="Tabs" component={TabsScreen} options={{ headerShown: false }} />
-        </RootStack.Navigator>
-      </NavigationContainer>
-      <WelcomeCoordinator />
-      <GlobalVoiceInputControl />
-      <HardwareKeyboardCommandProvider />
+      <SledServices>
+        <ConnectDeviceApprovalCoordinator />
+        <WidgetSyncCoordinator />
+        <NavigationContainer
+          ref={attachRootNavigation}
+          onReady={flushRootNavigation}
+          // Compact stacks hide the tab bar over pushed screens; expanded split views keep it beside
+          // the sidebar (hiding on iOS only when the user collapses the sidebar into detail-only).
+          onStateChange={() => {
+            syncComposeTabVisibility();
+            recordRootNavigationState();
+          }}
+        >
+          <RootStack.Navigator initialRouteName="Tabs">
+            <RootStack.Screen name="Tabs" component={TabsScreen} options={{ headerShown: false }} />
+          </RootStack.Navigator>
+        </NavigationContainer>
+        <WelcomeCoordinator />
+        <GlobalVoiceInputControl />
+        <HardwareKeyboardCommandProvider />
+      </SledServices>
     </RegistryContext.Provider>
   );
 }
@@ -284,7 +290,7 @@ function TabsScreen() {
 
   return (
     <>
-      {Platform.OS === "android" ? <NativeChromeSync /> : null}
+      <NativeChromeSync />
       <Tabs.Navigator key={visibleTabsKey} initialRouteName={initialRouteName}>
         {visibleTabs.map((tab) => {
           switch (tab) {

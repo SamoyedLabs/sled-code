@@ -8,11 +8,23 @@ Hermes renderer with UIKit/AndroidX hosts. React Native is not involved. The app
 Scope: pair by link or sign in to T3 Connect; a cross-environment thread list; a thread view with
 markdown, collapsed work and a keyboard-following, growing composer with dictation and a model picker;
 send a message; pull requests and issues across environments, with merge, approve, state actions and
-comments; usage (cost, tokens and limits); agent notifications through T3 Connect; `t3nitro://` links
-(`t3nitro-dev://` for Debug) to the RN app's paths that have a screen here; and the RN app's Settings
+comments; usage (cost, tokens and limits); agent notifications through T3 Connect; `sled://` links
+(`sled-nitro-dev://` for Debug) to the RN app's paths that have a screen here; and the RN app's Settings
 list, minus pages that need native work (keyboard, language). Layout follows `apps/mobile`, and the
-colors come from its generated theme. App preferences (theme, follow-up, project grouping) live in `preferences.json` in the
-cache directory, since the RN app keeps them outside client-runtime too.
+colors come from its generated theme. App preferences (theme, follow-up, project grouping) live in `preferences.json` under
+`Library/Application Support/t3code`, since the RN app keeps them outside client-runtime too.
+
+Release builds use the RN app's bundle id, `com.samoyedlabs.sled`, so they install over it as an
+update. `T3Platform/ios/T3ExpoUpgrade.swift` imports that app's preferences, key-value storage, drafts
+and unsent messages (as drafts, without attachments) on the first launch. Keychain items need no
+import: both apps file them the way `expo-secure-store` does, so keep that format. The old files stay
+in place, so reinstalling the RN app over this one still works.
+
+Releases, updates between TestFlight builds and the extensions' provisioning profiles are described in
+[sled-maintenance.md](../../docs/operations/sled-maintenance.md#releasing-the-nitro-iphone-app). An
+update (`T3Platform/ios/SledUpdates.swift`) runs only on the framework it was bundled with, so
+`scripts/ios-update.ts` has to produce the same bytes as the project's "Bundle JavaScript" phase; CI
+compares them whenever it compiles the app.
 
 Native modules in `Modules/`:
 
@@ -20,8 +32,7 @@ Native modules in `Modules/`:
   delegate's opened URLs, APNs token and notification taps (`ios/T3AppEvents.swift`, held until
   JavaScript listens so a cold-start link or tap still lands). The relay uses the bundle id this app
   registers as the APNs topic, so pushes need the Push Notifications capability on the
-  `com.t3tools.nitrotrial` App IDs and a relay APNs key from the same team. Universal links are not
-  set up, since they need the `app.t3.codes` association file.
+  `com.samoyedlabs.sled` App IDs and a relay APNs key from the same team.
   `src/connection/cache.ts` keeps client-runtime's shell, thread and server-config records as files
   under `Library/Caches` (the RN app keeps them in SQLite), so a thread opened after a relaunch
   paints from its cached snapshot during the push. Android stubs the files as empty.
@@ -82,7 +93,7 @@ whose native inputs match. Install it instead of building:
 vp run mobile:install ios [simulator-udid] --app nitro
 # Or: vp run mobile:install android [emulator-or-phone-serial] --app nitro
 vp run start   # in apps/mobile-nitro
-xcrun simctl launch <udid> com.t3tools.nitrotrial.dev -NitroUIDevServerURL http://localhost:8081
+xcrun simctl launch <udid> com.samoyedlabs.sled.nitro.dev -NitroUIDevServerURL http://localhost:8081
 ```
 
 It works like `apps/mobile`'s `mobile:install` (see that README for the cache, `--session`,
@@ -129,6 +140,27 @@ Release builds compile part of the JavaScript into the binary, so they are not s
 Debug builds load JS from `nitro-ui start`. `NITRO_DEV_SERVER_URL` sets its port. To point a
 simulator at it, launch with `-NitroUIDevServerURL http://<host>:<port>`. The error overlay is
 the only place JS errors show up, so it is the way to debug a device that does not stream logs.
+
+## Screens shared with `apps/mobile`
+
+Sled's own screens (Bots and its settings, App Lock, sharing to a bot) are not ported. Nitro bundles
+`apps/mobile`'s source for them and stands in for React Native underneath, so a fix there reaches both
+clients. Nitro code imports them as `mobile:<path under apps/mobile/src>`, typed in
+`src/shared-screens/mobile.d.ts`.
+
+`bundler/sharedMobileScreens.ts` resolves what those files import:
+
+- A native package (`react-native`, `react-native-reanimated`, an Expo module) must have a stand-in
+  in `src/shared-screens/host/<package>`; without one the bundle fails. When a shared screen starts
+  using a new package, add its stand-in rather than forking the screen. Other packages resolve to
+  this app's copy.
+- A relative import uses the file at the mirrored path under `src/shared-screens/app/`, if there is
+  one, and `apps/mobile`'s own file otherwise. Keep overlays for what Nitro owns differently
+  (navigation, connection state, sheets), not for restyling a screen.
+
+Traps when changing a shared screen: Nitro's layout has no `alignContent`, one-sided borders only draw
+as straight lines, and Hermes under Nitro lacks most web globals (`host/globals.ts` adds the ones these
+screens need). Logic shared by both clients still belongs in `packages/client-runtime`.
 
 ## Runtime traps
 

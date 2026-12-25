@@ -1,5 +1,4 @@
 import {
-  isListedThreadLineage,
   type EnvironmentId,
   type EnvironmentMachineKind,
   type ScopedThreadRef,
@@ -9,6 +8,7 @@ import { foldSearchQuery, rankSearchItems, scoreThreadSearch } from "@t3tools/sh
 import { fileBasename } from "@t3tools/shared/path";
 
 import type { EnvironmentProject, EnvironmentThreadShell } from "./state/models.ts";
+import { isShownUnderParent } from "./state/threadShell.ts";
 import type { ThreadOpenLedger, ThreadSearchShell } from "./state/threadSearch.ts";
 import { mSource, msg } from "gt-i18n";
 import type { M } from "gt-i18n";
@@ -52,7 +52,7 @@ export function matchComposerProjectItems(input: {
 
 export type ComposerThreadCandidate = ThreadSearchShell &
   Pick<EnvironmentThreadShell, "archivedAt" | "lineage"> &
-  Partial<Pick<EnvironmentThreadShell, "delegatedFrom" | "handoff">>;
+  Partial<Pick<EnvironmentThreadShell, "handoff">>;
 
 export interface ComposerThreadItem {
   readonly id: string;
@@ -64,7 +64,7 @@ export interface ComposerThreadItem {
 
 /**
  * Threads to reference from the composer, matched and ranked like the command
- * palette, without subagent threads or other threads' side chats. The agent reads threads
+ * palette, without threads shown under another or other threads' side chats. The agent reads threads
  * on its own server and on the machines it links to, so candidates stay within those, and a
  * linked machine's threads say which machine they are on.
  */
@@ -72,6 +72,8 @@ export function matchComposerThreadItems(
   input: {
     shells: ReadonlyArray<ComposerThreadCandidate>;
     environmentId: EnvironmentId;
+    /** Tasks delegated from another machine that show under their parent, by thread key. */
+    delegatedUnderParent: ReadonlySet<string>;
     /** The machines the composer's environment links to, by name. */
     linkedEnvironments: ReadonlyMap<EnvironmentId, string>;
     excludeThreadId: ThreadId | null;
@@ -98,8 +100,12 @@ export function matchComposerThreadItems(
       !(shell.environmentId === input.environmentId && shell.id === input.excludeThreadId) &&
       shell.archivedAt === null &&
       shell.handoff?.state !== "departed" &&
-      shell.delegatedFrom == null &&
-      (isListedThreadLineage(shell.lineage) || isOwnSideChat(shell)),
+      (!isShownUnderParent(
+        { environmentId: shell.environmentId, threadId: shell.id },
+        shell.lineage,
+        input.delegatedUnderParent,
+      ) ||
+        isOwnSideChat(shell)),
   );
   return rankSearchItems(candidates, (shell, options) =>
     scoreThreadSearch(query, input.threadOpens.subject(shell, null), input.now, {

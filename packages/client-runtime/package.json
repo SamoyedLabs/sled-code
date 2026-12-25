@@ -68,6 +68,10 @@
       "types": "./src/savedViews.ts",
       "default": "./src/savedViews.ts"
     },
+    "./command-palette": {
+      "types": "./src/commandPalette.ts",
+      "default": "./src/commandPalette.ts"
+    },
     "./composerThreadItems": {
       "types": "./src/composerThreadItems.ts",
       "default": "./src/composerThreadItems.ts"
@@ -379,6 +383,14 @@
     "./state/models": {
       "types": "./src/state/models.ts",
       "default": "./src/state/models.ts"
+    },
+    "./state/new-project-machines": {
+      "types": "./src/state/newProjectMachines.ts",
+      "default": "./src/state/newProjectMachines.ts"
+    },
+    "./state/new-thread-project": {
+      "types": "./src/state/newThreadProject.ts",
+      "default": "./src/state/newThreadProject.ts"
     },
     "./state/orchestration": {
       "types": "./src/state/orchestration.ts",

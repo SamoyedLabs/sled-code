@@ -24,6 +24,8 @@ export declare class T3MarkdownView extends View {
   literalMath: boolean;
   /** A line break inside a paragraph stays a line break, as typed (a user's own message). */
   preserveSoftBreaks: boolean;
+  /** False leaves long presses to the views around it, such as a chat bubble's actions. */
+  selectable: boolean;
   /**
    * Long-press menus of this document's links as JSON (`[{ url, items: [{ id, label, icon?,
    * disabled? }] }]`, `icon` an SF Symbol). A link without one gets Open, Copy and Share.

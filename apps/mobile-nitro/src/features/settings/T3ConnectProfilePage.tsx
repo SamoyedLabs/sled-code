@@ -38,6 +38,7 @@ import { ScrollPage } from "../../ui/ScrollPage.tsx";
 import { useAppearanceTypography } from "../../ui/fonts.ts";
 import { useTheme } from "../../ui/theme.ts";
 import { requestConnectOnboarding } from "./connectOnboarding.ts";
+import { PersonalRelaySettings } from "./PersonalRelaySettings.tsx";
 import { chooseOption, confirmAlert, showAlert } from "../../ui/uikit.ts";
 
 const linkedAtFormatter = new Intl.DateTimeFormat(undefined, { dateStyle: "medium" });
@@ -395,6 +396,7 @@ Trace ID: ${{ traceId }}`)
         },
       }}
     >
+      <PersonalRelaySettings key="personal-relay" />
       {sheetOpen ? <HostRequestRows key="host-requests" /> : null}
       <View key="header">
         <Text

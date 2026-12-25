@@ -223,6 +223,17 @@ export declare class T3Platform extends HybridObject {
   /** Whether the user has a widget of `kind` on a Home Screen. True when the OS cannot say. */
   hasInstalledWidget(kind: string): Promise<boolean>;
 
+  /**
+   * Whether this build includes the widget extension, which also draws Live Activities. A release
+   * without its provisioning profile ships without it.
+   */
+  hasWidgetExtension(): boolean;
+  /**
+   * Drops the downloaded update this launch runs, if it only just started; the next runtime uses
+   * the app's own bytecode. False when there is none to blame.
+   */
+  dropFailedUpdate(): boolean;
+
   /** Whether iOS ActivityKit Live Activities (or Android notifications) are currently enabled. */
   areLiveActivitiesEnabled(): boolean;
 

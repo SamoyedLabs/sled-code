@@ -6,6 +6,7 @@ import {
   type MobileThemeAppearance,
 } from "@t3tools/shared/mobileTheme";
 import { mixThemePreviewBase } from "@t3tools/shared/themePreview";
+import { BotChatAppearanceSection } from "mobile:features/settings/appearance/sections/BotChatAppearanceSection";
 import { msg, type Msg } from "gt-i18n";
 import { useEffect, useState } from "react";
 import { Platform } from "nitro-ui-core";
@@ -745,6 +746,8 @@ export function AppearanceScreen() {
               />
             ) : null}
           </GroupedSection>
+
+          {Platform.OS === "ios" ? <BotChatAppearanceSection key="bot-chat" /> : null}
 
           <GroupedSection key="usage-limits">
             <ToggleRow

@@ -83,7 +83,8 @@ export function useBotRecognition() {
   return useSyncExternalStore(subscribe, getSelected, getSelected);
 }
 function directoryOf(model: Model) {
-  return speechNative ? new Directory(speechNative.modelRoot(), model.directory) : null;
+  const root = speechNative?.modelRoot?.();
+  return root ? new Directory(root, model.directory) : null;
 }
 const loaderOf = (id: ModelId) =>
   id === "qwen3-asr" ? speechNative?.loadQwenRecognizer : speechNative?.loadRecognizer;

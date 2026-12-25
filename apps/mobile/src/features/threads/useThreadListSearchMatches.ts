@@ -16,6 +16,7 @@ import { foldSearchQuery, rankMessageMatches } from "@t3tools/shared/paletteSear
 import { useMemo, useState } from "react";
 
 import { scopedProjectKey } from "../../lib/scopedEntities";
+import { useDelegatedUnderParent } from "../../state/entities";
 import { useThreadSearch } from "../../state/queries";
 
 const NO_MATCHES: ReadonlyMap<string, EnvironmentThreadSearchMatch> = new Map();
@@ -67,10 +68,11 @@ export function useThreadListSearchMatches(input: {
       : { projectIdsByEnvironment: groupProjectIdsByEnvironment(input.projectRefs) }),
     ...(environmentLabels === undefined ? {} : { environmentLabels }),
   });
+  const delegatedUnderParent = useDelegatedUnderParent();
   const rankedKeys = useMemo(() => {
     if (search.matches.length === 0) return [];
     const subjectByKey = new Map(
-      filterSearchableThreads(input.threads).map((thread) => [
+      filterSearchableThreads(input.threads, delegatedUnderParent).map((thread) => [
         threadSearchMatchKey({ environmentId: thread.environmentId, threadId: thread.id }),
         threadSearchSubject(
           thread,
@@ -86,7 +88,15 @@ export function useThreadListSearchMatches(input: {
       now,
       { picks: false },
     ).map(threadSearchMatchKey);
-  }, [environmentLabelById, input.threads, now, projectTitleByKey, search.matches, search.query]);
+  }, [
+    delegatedUnderParent,
+    environmentLabelById,
+    input.threads,
+    now,
+    projectTitleByKey,
+    search.matches,
+    search.query,
+  ]);
   // A list shows every match, so nothing is cut; late ones go below once settled.
   const order = nextShownOrder(shownOrder, search.query, rankedKeys, Number.POSITIVE_INFINITY, {
     locked: search.isSettled,

@@ -288,6 +288,7 @@ export function ScheduledTaskThreadScreen() {
   const navigation = useNavigation();
   const session = useAtomValue(scheduledTaskEditorAtom);
   const shells = useAtomValue(destinationThreadShellsAtom);
+  const delegatedUnderParent = useAtomValue(environmentThreadShells.delegatedUnderParentAtom);
   const [query, setQuery] = useState("");
 
   const environmentId = session?.environmentId ?? null;
@@ -305,7 +306,7 @@ export function ScheduledTaskThreadScreen() {
 
   if (session === null) return <MissingDraft />;
 
-  const rows = scheduledTaskDestinationRows(shells, {
+  const rows = scheduledTaskDestinationRows(shells, delegatedUnderParent, {
     environmentId,
     projectId,
     current: threadId === null ? null : { id: threadId, title: currentLabel },

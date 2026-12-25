@@ -1,10 +1,18 @@
 import { PROVIDER_SEND_TURN_MAX_ATTACHMENTS } from "@t3tools/contracts";
 import type { IncomingSharePayload } from "app-t3platform";
 
+export interface SharedFile {
+  readonly uri: string;
+  readonly name: string;
+  readonly mimeType: string;
+}
+
 export interface ParsedIncomingShare {
   readonly fingerprint: string;
   readonly text: string;
   readonly fileURLs: ReadonlyArray<string>;
+  /** `fileURLs` with what the sharing app said about each. */
+  readonly files: ReadonlyArray<SharedFile>;
   readonly allFileURIs: ReadonlyArray<string>;
 }
 
@@ -39,7 +47,7 @@ export function parseIncomingSharePayloads(
 ): ParsedIncomingShare | null {
   if (payloads.length === 0) return null;
   const text = sharedTextFromPayloads(payloads);
-  const allFileURIs: string[] = [];
+  const allFiles: SharedFile[] = [];
   for (const payload of payloads) {
     if (
       payload.shareType === "image" ||
@@ -48,15 +56,19 @@ export function parseIncomingSharePayloads(
       payload.shareType === "file"
     ) {
       const uri = payload.value.trim();
-      if (uri) allFileURIs.push(uri);
+      if (!uri) continue;
+      const name = payload.originalName || uri.slice(uri.lastIndexOf("/") + 1);
+      allFiles.push({ uri, name, mimeType: payload.mimeType || "application/octet-stream" });
     }
   }
-  if (!text && allFileURIs.length === 0) return null;
+  if (!text && allFiles.length === 0) return null;
+  const files = allFiles.slice(0, PROVIDER_SEND_TURN_MAX_ATTACHMENTS + 1);
   return {
     fingerprint: incomingShareFingerprint(payloads),
     text,
-    fileURLs: allFileURIs.slice(0, PROVIDER_SEND_TURN_MAX_ATTACHMENTS + 1),
-    allFileURIs,
+    fileURLs: files.map((file) => file.uri),
+    files,
+    allFileURIs: allFiles.map((file) => file.uri),
   };
 }
 

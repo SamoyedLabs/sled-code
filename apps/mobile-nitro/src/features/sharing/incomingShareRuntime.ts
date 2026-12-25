@@ -1,6 +1,8 @@
 import type { EnvironmentId, ScopedThreadRef } from "@t3tools/contracts";
 import { msg } from "gt-i18n";
 
+import { addBotShare } from "mobile:features/sharing/IncomingShareProvider";
+
 import { m } from "../../i18n/messages.ts";
 import {
   activeNavigationRouteAtom,
@@ -15,6 +17,7 @@ import { beginNewChat, newChatDraftAtom, newChatSent, updateNewChat } from "../.
 import { appAtomRegistry } from "../../state/registry.ts";
 import { environmentProjects } from "../../state/threads.ts";
 import { chooseOption, showAlert } from "../../ui/uikit.ts";
+import { botsLayerAtom, closeBots, openBots } from "../bots/botsLayer.ts";
 import { queueComposerDraft } from "../thread/Composer.tsx";
 import { globalVoiceSession } from "../voice/voiceSession.ts";
 import {
@@ -71,18 +74,34 @@ async function cleanupShareFiles(uris: ReadonlyArray<string>): Promise<void> {
 
 async function presentShare(share: ParsedIncomingShare): Promise<boolean> {
   const activeRoute = appAtomRegistry.get(activeNavigationRouteAtom);
-  // If an existing thread is currently open on screen, let the user pick current thread vs new chat.
-  if (activeRoute.name === "Thread" && activeRoute.threadRef !== null) {
-    const choice = await chooseOption(m(msg("Add shared content")), [
-      { title: m(msg("Current thread")), selected: false },
-      { title: m(msg("New chat")), selected: false },
-    ]);
-    if (choice === 0) {
-      await applyShareToTarget(share, activeRoute.threadRef);
-      return true;
-    }
-    if (choice < 0) return false;
+  // apps/mobile asks too: a share can go to a chat or to a bot.
+  const threadRef = activeRoute.name === "Thread" ? activeRoute.threadRef : null;
+  const targets = [
+    ...(threadRef === null ? [] : ["thread" as const]),
+    "new-chat" as const,
+    "bot" as const,
+  ];
+  const titles = {
+    thread: m(msg("Current thread")),
+    "new-chat": m(msg("New chat")),
+    bot: m(msg("Bot conversation")),
+  };
+  const choice = await chooseOption(
+    m(msg("Add shared content")),
+    targets.map((target) => ({ title: titles[target], selected: false })),
+  );
+  const target = targets[choice];
+  if (target === undefined) return false;
+  if (target === "thread" && threadRef !== null) {
+    await applyShareToTarget(share, threadRef);
+    return true;
   }
+  if (target === "bot") {
+    await addBotShare(share);
+    if (appAtomRegistry.get(botsLayerAtom) === null) openBots();
+    return true;
+  }
+  closeBots();
 
   const sending = activeRoute.name === "NewChat" ? appAtomRegistry.get(newChatDraftAtom) : null;
   // A share that arrives mid-send goes to the next draft, not the thread being sent.

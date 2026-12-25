@@ -1,0 +1,35 @@
+name: Set up the Nitro iPhone app
+description: Select the release Xcode, install the app's packages and prepare its native sources.
+runs:
+  using: composite
+  steps:
+    - uses: ./.github/actions/setup-ios-toolchain
+    # The bundle includes screens from apps/mobile, which need that app's packages to compile.
+    - uses: ./.github/actions/setup-ci-deps
+      with:
+        install-args: --filter @t3tools/mobile-nitro... --filter @t3tools/mobile...
+        restore-full-store: "false"
+
+    # Nitro UI's tools run on Bun. Our Macs keep their own, which setup-bun would replace.
+    - name: Look for Bun
+      id: bun
+      shell: bash
+      run: if bun --version; then echo "present=true" >> "$GITHUB_OUTPUT"; fi
+    - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+      if: steps.bun.outputs.present != 'true'
+
+    - name: Reuse downloads and compiler results on self-hosted Macs
+      if: runner.environment == 'self-hosted'
+      shell: bash
+      run: |
+        echo "SLED_IOS_CACHE_ROOT=$HOME/Library/Caches/Sled/ci-ios" >> "$GITHUB_ENV"
+        mkdir -p .tools/webrtc "$HOME/Library/Caches/Sled/webrtc"
+        cp -c "$HOME/Library/Caches/Sled/webrtc/"*.zip .tools/webrtc/ 2>/dev/null || true
+
+    - name: Prepare native sources
+      shell: bash
+      run: |
+        vp run --filter @t3tools/mobile-nitro prepare:native
+        if [[ "$RUNNER_ENVIRONMENT" == self-hosted ]]; then
+          cp -c .tools/webrtc/*.zip "$HOME/Library/Caches/Sled/webrtc/" 2>/dev/null || true
+        fi

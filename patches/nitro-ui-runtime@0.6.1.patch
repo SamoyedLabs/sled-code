@@ -1,3 +1,33 @@
+diff --git a/Sources/NitroUIRuntime/NitroUIAppDelegate.swift b/Sources/NitroUIRuntime/NitroUIAppDelegate.swift
+index 93dd01444ef176ffbdeccef984cd0594f00c96e4..3f0795928f579297971069eb8e07b9db2b76a435 100644
+--- a/Sources/NitroUIRuntime/NitroUIAppDelegate.swift
++++ b/Sources/NitroUIRuntime/NitroUIAppDelegate.swift
+@@ -4,6 +4,9 @@ public import UIKit
+ /// Runs the app's JavaScript and reloads it in a new runtime.
+ open class NitroUIAppDelegate: UIResponder, UIApplicationDelegate, @MainActor RuntimeReloadableAppDelegate {
+   public static var devLoader: (any DevLoader)?
++  /// Newer bytecode to run instead of the app's own, built for the same native framework.
++  public static var updatedBundle: (() -> URL?)?
++  public static var updatedBundleFailed: (() -> Void)?
+   private lazy var runtime = JSRuntime()
+ 
+   open func application(
+@@ -62,6 +65,15 @@ open class NitroUIAppDelegate: UIResponder, UIApplicationDelegate, @MainActor Ru
+     #else
+     let file = "main.hbc"
+     #endif
++    if let update = Self.updatedBundle?() {
++      do {
++        _ = try runtime.runJavaScript(fromFileURL: update, sourceURL: update)
++        return
++      } catch {
++        Self.updatedBundleFailed?()
++        runtime = JSRuntime()
++      }
++    }
+     let url = Bundle.main.bundleURL.appendingPathComponent(file)
+     do {
+       _ = try runtime.runJavaScript(fromFileURL: url, sourceURL: url)
 diff --git a/android/CMakeLists.txt b/android/CMakeLists.txt
 index 963b4a76571eed790f8312a0fdc2c435c09ad7dc..9ee7f0b925f816b53308963cd41d994e0b55712b 100644
 --- a/android/CMakeLists.txt

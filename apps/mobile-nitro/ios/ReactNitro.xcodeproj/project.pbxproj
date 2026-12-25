@@ -429,12 +429,12 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = ReactNitro/ReactNitro.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				DEVELOPMENT_TEAM = ARK85ZXQ4Z;
+				DEVELOPMENT_TEAM = WYW7983W9W;
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
-				APP_DISPLAY_NAME = "T3Nitro Dev";
-				APP_URL_SCHEME = "t3nitro-dev";
-				PRODUCT_BUNDLE_IDENTIFIER = com.t3tools.nitrotrial.dev;
-				MARKETING_VERSION = 1.0.0;
+				APP_DISPLAY_NAME = "Sled Nitro Dev";
+				APP_URL_SCHEME = "sled-nitro-dev";
+				PRODUCT_BUNDLE_IDENTIFIER = com.samoyedlabs.sled.nitro.dev;
+				MARKETING_VERSION = 2.6.2;
 				CURRENT_PROJECT_VERSION = 47;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = "ReactNitro/Info.plist";
@@ -465,12 +465,12 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = ReactNitro/ReactNitro.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				DEVELOPMENT_TEAM = ARK85ZXQ4Z;
+				DEVELOPMENT_TEAM = WYW7983W9W;
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
-				APP_DISPLAY_NAME = T3Nitro;
-				APP_URL_SCHEME = t3nitro;
-				PRODUCT_BUNDLE_IDENTIFIER = com.t3tools.nitrotrial;
-				MARKETING_VERSION = 1.0.0;
+				APP_DISPLAY_NAME = Sled;
+				APP_URL_SCHEME = sled;
+				PRODUCT_BUNDLE_IDENTIFIER = com.samoyedlabs.sled;
+				MARKETING_VERSION = 2.6.2;
 				CURRENT_PROJECT_VERSION = 47;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = "ReactNitro/Info.plist";
@@ -498,12 +498,12 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				APPLICATION_EXTENSION_API_ONLY = YES;
-				APP_DISPLAY_NAME = "T3Nitro Dev Widgets";
-				APP_URL_SCHEME = "t3nitro-dev";
+				APP_DISPLAY_NAME = "Sled Nitro Dev Widgets";
+				APP_URL_SCHEME = "sled-nitro-dev";
 				CODE_SIGN_ENTITLEMENTS = ReactNitroWidgets/ReactNitroWidgets.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 47;
-				DEVELOPMENT_TEAM = ARK85ZXQ4Z;
+				DEVELOPMENT_TEAM = WYW7983W9W;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = ReactNitroWidgets/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
@@ -512,8 +512,8 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 1.0.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.t3tools.nitrotrial.dev.widget;
+				MARKETING_VERSION = 2.6.2;
+				PRODUCT_BUNDLE_IDENTIFIER = com.samoyedlabs.sled.nitro.dev.widgets;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
 				SWIFT_EMIT_LOC_STRINGS = YES;
@@ -526,12 +526,12 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				APPLICATION_EXTENSION_API_ONLY = YES;
-				APP_DISPLAY_NAME = "T3Nitro Widgets";
-				APP_URL_SCHEME = t3nitro;
+				APP_DISPLAY_NAME = "Sled Widgets";
+				APP_URL_SCHEME = sled;
 				CODE_SIGN_ENTITLEMENTS = ReactNitroWidgets/ReactNitroWidgets.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 47;
-				DEVELOPMENT_TEAM = ARK85ZXQ4Z;
+				DEVELOPMENT_TEAM = WYW7983W9W;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = ReactNitroWidgets/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
@@ -540,8 +540,8 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 1.0.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.t3tools.nitrotrial.widget;
+				MARKETING_VERSION = 2.6.2;
+				PRODUCT_BUNDLE_IDENTIFIER = com.samoyedlabs.sled.widgets;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
 				SWIFT_EMIT_LOC_STRINGS = YES;
@@ -554,12 +554,12 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				APPLICATION_EXTENSION_API_ONLY = YES;
-				APP_DISPLAY_NAME = "T3Nitro Dev";
-				APP_URL_SCHEME = "t3nitro-dev";
+				APP_DISPLAY_NAME = "Sled Nitro Dev";
+				APP_URL_SCHEME = "sled-nitro-dev";
 				CODE_SIGN_ENTITLEMENTS = ReactNitroShare/ReactNitroShare.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 47;
-				DEVELOPMENT_TEAM = ARK85ZXQ4Z;
+				DEVELOPMENT_TEAM = WYW7983W9W;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = ReactNitroShare/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
@@ -568,8 +568,8 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 1.0.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.t3tools.nitrotrial.dev.share;
+				MARKETING_VERSION = 2.6.2;
+				PRODUCT_BUNDLE_IDENTIFIER = com.samoyedlabs.sled.nitro.dev.sharing;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
 				SWIFT_EMIT_LOC_STRINGS = YES;
@@ -582,11 +582,11 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				APPLICATION_EXTENSION_API_ONLY = YES;
-				APP_DISPLAY_NAME = "T3Nitro Dev";
+				APP_DISPLAY_NAME = "Sled Nitro Dev";
 				CODE_SIGN_ENTITLEMENTS = ReactNitroNotifications/NotificationService.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 47;
-				DEVELOPMENT_TEAM = ARK85ZXQ4Z;
+				DEVELOPMENT_TEAM = WYW7983W9W;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = ReactNitroNotifications/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
@@ -595,13 +595,13 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 1.0.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.t3tools.nitrotrial.dev.notifications;
+				MARKETING_VERSION = 2.6.2;
+				PRODUCT_BUNDLE_IDENTIFIER = com.samoyedlabs.sled.nitro.dev.notifications;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_VERSION = 6.0;
-				T3_APP_GROUP = group.com.t3tools.nitrotrial;
+				T3_APP_GROUP = group.com.samoyedlabs.sled;
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Debug;
@@ -610,12 +610,12 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				APPLICATION_EXTENSION_API_ONLY = YES;
-				APP_DISPLAY_NAME = T3Nitro;
-				APP_URL_SCHEME = t3nitro;
+				APP_DISPLAY_NAME = Sled;
+				APP_URL_SCHEME = sled;
 				CODE_SIGN_ENTITLEMENTS = ReactNitroShare/ReactNitroShare.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 47;
-				DEVELOPMENT_TEAM = ARK85ZXQ4Z;
+				DEVELOPMENT_TEAM = WYW7983W9W;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = ReactNitroShare/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
@@ -624,8 +624,8 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 1.0.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.t3tools.nitrotrial.share;
+				MARKETING_VERSION = 2.6.2;
+				PRODUCT_BUNDLE_IDENTIFIER = com.samoyedlabs.sled.sharing;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
 				SWIFT_EMIT_LOC_STRINGS = YES;
@@ -638,11 +638,11 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				APPLICATION_EXTENSION_API_ONLY = YES;
-				APP_DISPLAY_NAME = T3Nitro;
+				APP_DISPLAY_NAME = Sled;
 				CODE_SIGN_ENTITLEMENTS = ReactNitroNotifications/NotificationService.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 47;
-				DEVELOPMENT_TEAM = ARK85ZXQ4Z;
+				DEVELOPMENT_TEAM = WYW7983W9W;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = ReactNitroNotifications/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
@@ -651,13 +651,13 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 1.0.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.t3tools.nitrotrial.notifications;
+				MARKETING_VERSION = 2.6.2;
+				PRODUCT_BUNDLE_IDENTIFIER = com.samoyedlabs.sled.notifications;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_VERSION = 6.0;
-				T3_APP_GROUP = group.com.t3tools.nitrotrial;
+				T3_APP_GROUP = group.com.samoyedlabs.sled;
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Release;
