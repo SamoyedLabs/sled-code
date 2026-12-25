@@ -3,6 +3,7 @@ import {
   secretRequestDisplay,
   secretRequestFailureMessage,
   secretRequestInputs,
+  secretRequestIsSignIn,
   secretRequestLink,
   secretRequestPrivacyLabel,
   secretRequestPrivacyNote,
@@ -108,8 +109,8 @@ function PendingSecretRequestForm(props: {
     reportDefect: false,
   });
   const inputs = secretRequestInputs(item, m);
-  const passkey = item.passkey !== undefined;
-  const multiple = item.fields !== undefined || passkey;
+  const signIn = secretRequestIsSignIn(item);
+  const multiple = item.fields !== undefined || signIn;
   const configAtom = serverEnvironment.configValueAtom(props.environmentId);
   const supportsReferences = useAtomValue(
     configAtom,
@@ -190,7 +191,7 @@ function PendingSecretRequestForm(props: {
     }
   };
   const canSave =
-    passkey ||
+    signIn ||
     (source === null
       ? secretRequestAnswerInput(item, { type: "save", values }) !== null
       : reference.trim().length > 0);
@@ -315,11 +316,11 @@ function PendingSecretRequestForm(props: {
         </Text>
       ) : null}
       <Button
-        label={passkey ? gt`Approve sign-in` : gt`Save securely`}
+        label={signIn ? gt`Approve sign-in` : gt`Save securely`}
         tone="primary"
         fullWidth
         disabled={submitting || !canSave}
-        onPress={() => (passkey ? void send({ type: "approve" }) : save(values))}
+        onPress={() => (signIn ? void send({ type: "approve" }) : save(values))}
       />
       <View className="flex-row items-center justify-between gap-2">
         <Pressable

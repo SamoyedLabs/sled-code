@@ -5133,10 +5133,12 @@
     " wymaga ścieżki pod body, headers lub query oraz wartości."
   ],
   "d5dcdd6ba11b9e7b": "Jedno logowanie",
+  "444afb86aeccc6e2": "10 minut",
   "56bee13ecd65205d": "Przechowywane bezpiecznie, nigdy niewidoczne dla agenta",
   "ae5217891f33d8de": "Dostęp agenta 24 h",
   "e2e8254c030c566c": "Ukryte przed agentem",
   "5e3bdafeb4c7d2a8": "Umieszcza zapisany klucz dostępu w karcie przeglądarki agenta na minutę, tylko w tej witrynie. Agent pozostaje zalogowany, dopóki witryna go nie wyloguje.",
+  "be4a15a0b10b08d1": "Pozwala agentowi wypełniać te dane logowania w tej witrynie przez 10 minut, bez pokazywania ich na czacie. Agent pozostaje zalogowany, dopóki witryna go nie wyloguje.",
   "8e204ff0a93b163a": "Poza czatem, w prywatnym pliku, który polecenia tego agenta mogą odczytać przez 24 godziny",
   "a378af4be3c2c500": "Poza czatem, w prywatnych plikach, które polecenia tego agenta mogą odczytać przez 24 godziny",
   "a5d0450a81e31cfa": "Wklej sekret",
@@ -9875,6 +9877,20 @@
         "inProgress": "Prośba o zalogowanie się kluczem dostępu",
         "other": "Prośba o zalogowanie się kluczem dostępu",
         "stopped": "Zatrzymano logowanie kluczem dostępu"
+      }
+    ]
+  ],
+  "147d841467e75ceb": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Wypełniono zapisane dane logowania",
+        "declined": "Odrzucono wypełnienie zapisanych danych logowania",
+        "failed": "Nie udało się wypełnić zapisanych danych logowania",
+        "inProgress": "Wypełnianie zapisanych danych logowania",
+        "other": "Wypełnianie zapisanych danych logowania",
+        "stopped": "Zatrzymano wypełnianie zapisanych danych logowania"
       }
     ]
   ],

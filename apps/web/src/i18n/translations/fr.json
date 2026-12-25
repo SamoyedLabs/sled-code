@@ -485,10 +485,12 @@
     " a besoin d’un chemin sous body, headers ou query, et d’une valeur."
   ],
   "d5dcdd6ba11b9e7b": "Une connexion",
+  "444afb86aeccc6e2": "10 minutes",
   "56bee13ecd65205d": "Stocké de façon sécurisée, jamais montré à l’agent",
   "ae5217891f33d8de": "Accès agent 24 h",
   "e2e8254c030c566c": "Masqué pour l’agent",
   "5e3bdafeb4c7d2a8": "Place votre clé d’accès enregistrée dans l’onglet de navigateur de l’agent pendant une minute, sur ce site uniquement. L’agent reste connecté jusqu’à ce que le site le déconnecte.",
+  "be4a15a0b10b08d1": "Permet à l'agent de remplir cet identifiant sur ce site pendant 10 minutes, sans l'afficher dans le chat. L'agent reste connecté jusqu'à ce que le site le déconnecte.",
   "8e204ff0a93b163a": "Hors de la discussion, dans un fichier privé que les commandes de cet agent peuvent lire pendant 24 heures",
   "a378af4be3c2c500": "Hors de la discussion, dans des fichiers privés que les commandes de cet agent peuvent lire pendant 24 heures",
   "a5d0450a81e31cfa": "Collez le secret",
@@ -4535,6 +4537,20 @@
         "inProgress": "Demande de connexion avec une clé d’accès",
         "other": "Demande de connexion avec une clé d’accès",
         "stopped": "Arrêt de la connexion avec une clé d’accès"
+      }
+    ]
+  ],
+  "147d841467e75ceb": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Identifiant enregistré rempli",
+        "declined": "Remplissage d'un identifiant enregistré refusé",
+        "failed": "Échec du remplissage d'un identifiant enregistré",
+        "inProgress": "Remplissage d'un identifiant enregistré",
+        "other": "Remplissage d'un identifiant enregistré",
+        "stopped": "Remplissage d'un identifiant enregistré arrêté"
       }
     ]
   ],

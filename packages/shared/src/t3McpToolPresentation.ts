@@ -252,6 +252,11 @@ const T3_MCP_TOOL_DEFINITIONS = {
     "browser",
     "browser",
   ),
+  fill_saved_login: tool(
+    ["Fill in", "Filling in", "Filled in", "a saved login"],
+    "browser",
+    "browser",
+  ),
   create_threads: tool(["Create", "Creating", "Created", "Sled threads"], "thread-create"),
   t3_thread_start: tool(["Start", "Starting", "Started", "a Sled thread"], "thread-create"),
   t3_thread_list: tool(["List", "Listing", "Listed", "Sled threads"], "thread-list"),

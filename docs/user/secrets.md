@@ -50,6 +50,14 @@ Agents that browse in Ardia can sign in to a site with a passkey saved in Bitwar
 - The conversation shows the site and account, never the passkey.
 - Passkeys that count their uses are refused, because using them here could lock you out elsewhere. Passkeys made in Bitwarden don't count uses.
 
+## When an agent signs in with a password
+
+Agents that browse in Ardia can fill in usernames, passwords and two-step codes saved in Bitwarden. A card in the thread names the site and account, and you approve once for all three.
+
+- **Approve sign-in** lets that thread fill in that login for 10 minutes. The agent stays signed in after that, until the site signs it out.
+- A login only works on the website saved with it and that website's subdomains. If an agent says there is no login for a site, add the site's address to the login in Bitwarden.
+- Values don't appear in the conversation. An agent controls its own tab, though, so it could read back what was filled in. Keep only accounts you would trust an agent with in this vault.
+
 ## When you paste API keys
 
 On web and desktop, paste one key per line, on its own or as `NAME=value`. Recognized keys appear as chips. Other lines stay in the draft, so check them before sending. Detection covers common key formats, including OpenRouter, Anthropic, OpenAI and GitHub. It can miss unfamiliar formats and keys embedded in prose. Public variables such as `VITE_*` are skipped. Older servers paste everything as text.

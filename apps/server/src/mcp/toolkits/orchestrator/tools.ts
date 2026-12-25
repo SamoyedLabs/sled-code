@@ -18,6 +18,8 @@ import {
   OrchestratorMcpEnvironmentTarget,
   OrchestratorMcpRequestSecretInput,
   OrchestratorMcpRequestSecretResult,
+  OrchestratorMcpFillSavedLoginInput,
+  OrchestratorMcpFillSavedLoginResult,
   OrchestratorMcpSignInWithPasskeyInput,
   OrchestratorMcpSignInWithPasskeyResult,
   OrchestratorMcpFailure,
@@ -244,6 +246,20 @@ const SignInWithPasskeyTool = Tool.make("sign_in_with_passkey", {
   .annotate(Tool.OpenWorld, true)
   .annotate(McpSchema.EnabledWhen, McpInvocationContext.hiddenFromOutsideClients);
 
+const FillSavedLoginTool = Tool.make("fill_saved_login", {
+  description:
+    "Type the user's saved username, password or two-step code into the field focused in your Ardia session. Click the field first. The user approves each site once; you never see the values. Try this before asking the user for a website login.",
+  parameters: OrchestratorMcpFillSavedLoginInput,
+  success: OrchestratorMcpFillSavedLoginResult,
+  failure: OrchestratorMcpFailure,
+  failureMode: "return",
+  dependencies,
+})
+  .annotate(Tool.Title, "Fill a saved login")
+  .annotate(Tool.Destructive, true)
+  .annotate(Tool.OpenWorld, true)
+  .annotate(McpSchema.EnabledWhen, McpInvocationContext.hiddenFromOutsideClients);
+
 const CreateThreadsTool = Tool.make("create_threads", {
   description:
     "Create new top-level threads in this checkout. Not delegation. One thread or its own worktree: `t3_thread_launch`. Project, branch, and worktree inherit.",
@@ -424,6 +440,7 @@ export const OrchestratorToolkit = Toolkit.make(
   DeleteScheduledTaskTool,
   RequestSecretTool,
   SignInWithPasskeyTool,
+  FillSavedLoginTool,
   CreateThreadsTool,
   ThreadListTool,
   ThreadReadTool,

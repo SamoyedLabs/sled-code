@@ -4934,10 +4934,12 @@
     " behöver en sökväg under body, headers eller query och ett värde."
   ],
   "d5dcdd6ba11b9e7b": "En inloggning",
+  "444afb86aeccc6e2": "10 minuter",
   "56bee13ecd65205d": "Lagras säkert, visas aldrig för agenten",
   "ae5217891f33d8de": "Agentåtkomst i 24 h",
   "e2e8254c030c566c": "Dolt för agenten",
   "5e3bdafeb4c7d2a8": "Lägger din sparade nyckel i agentens webbläsarflik i en minut, bara på den här webbplatsen. Agenten förblir inloggad tills webbplatsen loggar ut den.",
+  "be4a15a0b10b08d1": "Låter agenten fylla i den här inloggningen på den här webbplatsen i 10 minuter, utan att visa den i chatten. Agenten förblir inloggad tills webbplatsen loggar ut den.",
   "8e204ff0a93b163a": "Hålls utanför chatten, i en privat fil som den här agentens kommandon kan läsa i 24 timmar",
   "a378af4be3c2c500": "Hålls utanför chatten, i privata filer som den här agentens kommandon kan läsa i 24 timmar",
   "a5d0450a81e31cfa": "Klistra in hemligheten",
@@ -9020,6 +9022,20 @@
         "inProgress": "Ber om att logga in med en nyckel",
         "other": "Ber om att logga in med en nyckel",
         "stopped": "Slutade logga in med en nyckel"
+      }
+    ]
+  ],
+  "147d841467e75ceb": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Fyllde i en sparad inloggning",
+        "declined": "Nekade att fylla i en sparad inloggning",
+        "failed": "Kunde inte fylla i en sparad inloggning",
+        "inProgress": "Fyller i en sparad inloggning",
+        "other": "Fyller i en sparad inloggning",
+        "stopped": "Slutade fylla i en sparad inloggning"
       }
     ]
   ],

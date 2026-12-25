@@ -24,19 +24,25 @@ export type SecretRequestItem = Extract<
   { readonly type: "secret_request" }
 >;
 
+/** A card that approves a sign-in with a saved passkey or login, and takes no value. */
+export const secretRequestIsSignIn = (item: Pick<SecretRequestItem, "passkey" | "login">) =>
+  item.passkey !== undefined || item.login !== undefined;
+
 export const secretRequestPrivacyLabel = (
-  item: Pick<SecretRequestItem, "delivery" | "passkey">,
+  item: Pick<SecretRequestItem, "delivery" | "passkey" | "login">,
   resolve: M = mSource,
 ) =>
   item.passkey !== undefined
     ? resolve(msg("One sign-in"))
-    : item.delivery === "file"
-      ? resolve(msg("Agent access for 24h"))
-      : resolve(msg("Hidden from agent"));
+    : item.login !== undefined
+      ? resolve(msg("10 minutes"))
+      : item.delivery === "file"
+        ? resolve(msg("Agent access for 24h"))
+        : resolve(msg("Hidden from agent"));
 
 /** A `file` request lets the agent's commands read the value, so its card must not promise more. */
 export const secretRequestPrivacyNote = (
-  item: Pick<SecretRequestItem, "delivery" | "fields" | "passkey">,
+  item: Pick<SecretRequestItem, "delivery" | "fields" | "passkey" | "login">,
   resolve: M = mSource,
 ) =>
   item.passkey !== undefined
@@ -45,15 +51,23 @@ export const secretRequestPrivacyNote = (
           "Puts your saved passkey in the agent's browser tab for one minute, on this site only. The agent stays signed in until the site signs it out.",
         ),
       )
-    : item.delivery !== "file"
-      ? resolve(msg("Stored securely, never shown to the agent"))
-      : item.fields === undefined
-        ? resolve(
-            msg("Kept out of chat, in a private file this agent's commands can read for 24 hours"),
-          )
-        : resolve(
-            msg("Kept out of chat, in private files this agent's commands can read for 24 hours"),
-          );
+    : item.login !== undefined
+      ? resolve(
+          msg(
+            "Lets the agent fill in this login on this site for 10 minutes, without showing it in chat. The agent stays signed in until the site signs it out.",
+          ),
+        )
+      : item.delivery !== "file"
+        ? resolve(msg("Stored securely, never shown to the agent"))
+        : item.fields === undefined
+          ? resolve(
+              msg(
+                "Kept out of chat, in a private file this agent's commands can read for 24 hours",
+              ),
+            )
+          : resolve(
+              msg("Kept out of chat, in private files this agent's commands can read for 24 hours"),
+            );
 const SECRET_REQUEST_DEFAULT_PLACEHOLDER = msg("Paste the secret");
 
 export interface SecretRequestInput {
@@ -68,10 +82,10 @@ export interface SecretRequestInput {
 }
 
 export function secretRequestInputs(
-  item: Pick<SecretRequestItem, "label" | "placeholder" | "fields" | "passkey">,
+  item: Pick<SecretRequestItem, "label" | "placeholder" | "fields" | "passkey" | "login">,
   resolve: M = mSource,
 ): ReadonlyArray<SecretRequestInput> {
-  if (item.passkey !== undefined) return [];
+  if (secretRequestIsSignIn(item)) return [];
   if (item.fields === undefined) {
     return [
       {
@@ -204,7 +218,7 @@ const PENDING_DISPLAY: SecretRequestDisplay = { kind: "pending" };
  * thread (a fork) can only be answered where it was asked.
  */
 export function secretRequestDisplay(
-  item: Pick<SecretRequestItem, "secretStatus" | "passkey">,
+  item: Pick<SecretRequestItem, "secretStatus" | "passkey" | "login">,
   visibility: "local" | "inherited" | "synthetic",
   resolve: M = mSource,
 ): SecretRequestDisplay {
@@ -220,10 +234,9 @@ export function secretRequestDisplay(
       return {
         kind: "answered",
         outcome: "saved",
-        label:
-          item.passkey === undefined
-            ? resolve(msg("Saved securely and kept private"))
-            : resolve(msg("Approved")),
+        label: secretRequestIsSignIn(item)
+          ? resolve(msg("Approved"))
+          : resolve(msg("Saved securely and kept private")),
       };
     case "declined":
       return { kind: "answered", outcome: "declined", label: resolve(msg("Declined")) };
@@ -321,18 +334,21 @@ export type SecretRequestReply =
   /** Single-value cards only: the server reads it through `source`. */
   | { readonly type: "reference"; readonly source: SecretRequestSource; readonly reference: string }
   | { readonly type: "decline" }
-  /** Passkey cards only. */
+  /** Sign-in cards only. */
   | { readonly type: "approve" };
 
 /** Null until every required input (and at least one) has a value, or while a reference is not `source`'s syntax. */
 export function secretRequestAnswerInput(
-  item: Pick<SecretRequestItem, "id" | "threadId" | "label" | "placeholder" | "fields" | "passkey">,
+  item: Pick<
+    SecretRequestItem,
+    "id" | "threadId" | "label" | "placeholder" | "fields" | "passkey" | "login"
+  >,
   answer: SecretRequestReply,
 ): SecretRequestAnswerInput | null {
   const base = { threadId: item.threadId, turnItemId: item.id };
   if (answer.type === "decline") return { ...base, answer: { type: "decline" } };
-  if (answer.type === "approve" || item.passkey !== undefined) {
-    return answer.type === "approve" && item.passkey !== undefined
+  if (answer.type === "approve" || secretRequestIsSignIn(item)) {
+    return answer.type === "approve" && secretRequestIsSignIn(item)
       ? { ...base, answer: { type: "approve" } }
       : null;
   }

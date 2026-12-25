@@ -4,6 +4,7 @@ import {
   secretRequestDisplay,
   secretRequestFailureMessage,
   secretRequestInputs,
+  secretRequestIsSignIn,
   secretRequestPrivacyLabel,
   secretRequestPrivacyNote,
   secretRequestReasonParts,
@@ -160,9 +161,9 @@ function PendingSecretRequestForm(props: {
     reportFailure: false,
     reportDefect: false,
   });
-  const passkey = item.passkey !== undefined;
+  const signIn = secretRequestIsSignIn(item);
   // A card without exactly one value has no input for its title to label.
-  const multiple = item.fields !== undefined || passkey;
+  const multiple = item.fields !== undefined || signIn;
   // A reference answers one value, so a card with fields is always typed.
   const configuredSources = useSecretRequestSources(props.environmentId);
   const sources = multiple ? NO_SOURCES : configuredSources;
@@ -178,7 +179,7 @@ function PendingSecretRequestForm(props: {
   const inputId = (index: number) => `${formId}-${index}`;
   const describedBy = error !== null ? `${privacyId} ${errorId}` : privacyId;
   const canSave =
-    passkey ||
+    signIn ||
     (source === null
       ? secretRequestAnswerInput(item, { type: "save", values }) !== null
       : reference.trim().length > 0);
@@ -240,7 +241,7 @@ function PendingSecretRequestForm(props: {
 
   const onSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (passkey) {
+    if (signIn) {
       void send({ type: "approve" });
     } else if (source === null) {
       void send({ type: "save", values });
@@ -291,7 +292,7 @@ function PendingSecretRequestForm(props: {
       }}
     >
       <div className="flex min-h-9 min-w-0 items-center gap-2 px-2.5 py-1.5">
-        {passkey ? (
+        {item.passkey !== undefined ? (
           <FingerprintIcon aria-hidden className="size-4 shrink-0 text-warning" />
         ) : (
           <KeyRoundIcon aria-hidden className="size-4 shrink-0 text-warning" />
@@ -391,7 +392,7 @@ function PendingSecretRequestForm(props: {
           {/* One group, so a narrow pane wraps both buttons together. */}
           <div className="ms-auto flex max-w-full flex-wrap items-center justify-end gap-1">
             <Button type="submit" disabled={submitting || !canSave}>
-              {passkey ? <T>Approve sign-in</T> : <T>Save securely</T>}
+              {signIn ? <T>Approve sign-in</T> : <T>Save securely</T>}
             </Button>
             <Button
               type="button"

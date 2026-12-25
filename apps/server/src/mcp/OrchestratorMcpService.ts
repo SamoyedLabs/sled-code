@@ -31,6 +31,8 @@ import {
   type OrchestratorMcpRequestSecretInput,
   type OrchestrationV2InternalCommand,
   type OrchestratorMcpRequestSecretResult,
+  type OrchestratorMcpFillSavedLoginInput,
+  type OrchestratorMcpFillSavedLoginResult,
   type OrchestratorMcpSignInWithPasskeyInput,
   type OrchestratorMcpSignInWithPasskeyResult,
   type OrchestratorMcpDeleteScheduledTaskResult,
@@ -170,7 +172,7 @@ import {
   validateThreadWaitTimeoutMs,
 } from "./threadAccess.ts";
 import { WITHHELD, withoutWebhookUrlToken } from "../scheduledTasks/webhookUrlToken.ts";
-import * as PasskeySignIn from "../secrets/PasskeySignIn.ts";
+import * as SiteSignIn from "../secrets/SiteSignIn.ts";
 import * as SecretRequests from "../secrets/SecretRequests.ts";
 import * as PeerForwarding from "../peer/PeerForwarding.ts";
 import * as RemoteDelegation from "../peer/RemoteDelegation.ts";
@@ -184,9 +186,9 @@ const TASK_WAKE_EVENTS = [
   { thread: "child", eventType: "provider-thread.updated" },
   { thread: "child", eventType: "runtime-request.updated" },
 ] as const;
-const PASSKEY_SIGN_IN_NOTE = {
-  ready:
-    "Loaded in the tab for one minute. Click the site's passkey sign-in now, then check that you are signed in.",
+const PASSKEY_READY_NOTE =
+  "Loaded in the tab for one minute. Click the site's passkey sign-in now, then check that you are signed in.";
+const SIGN_IN_UNAPPROVED_NOTE = {
   declined:
     "The user declined. Don't sign in another way; say what's blocked and go on without it.",
   cancelled:
@@ -276,6 +278,11 @@ export interface OrchestratorMcpServiceShape {
     scope: McpInvocationScope,
     input: OrchestratorMcpSignInWithPasskeyInput,
   ) => Effect.Effect<OrchestratorMcpSignInWithPasskeyResult, OrchestratorMcpFailure>;
+  /** The value goes from the password manager to the tab's focused field, never to the agent. */
+  readonly fillSavedLogin: (
+    scope: McpInvocationScope,
+    input: OrchestratorMcpFillSavedLoginInput,
+  ) => Effect.Effect<OrchestratorMcpFillSavedLoginResult, OrchestratorMcpFailure>;
   readonly listThreads: (
     scope: McpInvocationScope,
     input: OrchestratorMcpThreadListInput,
@@ -1669,7 +1676,7 @@ const make = Effect.gen(function* () {
     return selection;
   });
   const secretRequests = yield* SecretRequests.SecretRequests;
-  const passkeySignIn = yield* PasskeySignIn.PasskeySignIn;
+  const siteSignIn = yield* SiteSignIn.SiteSignIn;
 
   const requireCapability = (scope: McpInvocationScope) =>
     scope.capabilities.has("orchestration")
@@ -2938,6 +2945,26 @@ const make = Effect.gen(function* () {
     return { status, turnItemId };
   });
 
+  /** The run whose thread shows the approval card. */
+  const loadSignInCaller = Effect.fn("OrchestratorMcpService.loadSignInCaller")(function* (
+    scope: McpInvocationScope,
+    tool: string,
+  ) {
+    const { scope: threadScope, parent } = yield* loadThreadCaller(scope, tool);
+    const run = ThreadManagementService.latestActiveRun(parent);
+    if (
+      run === undefined ||
+      run.rootNodeId === null ||
+      run.providerInstanceId !== threadScope.thread.providerInstanceId
+    ) {
+      return yield* failure(
+        "parent_not_active",
+        "Signing in requires an active run owned by this MCP provider session.",
+      );
+    }
+    return { threadId: threadScope.thread.threadId, runId: run.id, nodeId: run.rootNodeId };
+  });
+
   return OrchestratorMcpService.of({
     scheduleTask: Effect.fn("OrchestratorMcpService.scheduleTask")(function* (scope, input) {
       const { parent, limits } = yield* loadCaller(scope, ["runs"]);
@@ -3210,47 +3237,49 @@ const make = Effect.gen(function* () {
     }),
     signInWithPasskey: Effect.fn("OrchestratorMcpService.signInWithPasskey")(
       function* (scope, input) {
-        const { scope: threadScope, parent } = yield* loadThreadCaller(
-          scope,
-          "sign_in_with_passkey",
-        );
-        const run = ThreadManagementService.latestActiveRun(parent);
-        if (
-          run === undefined ||
-          run.rootNodeId === null ||
-          run.providerInstanceId !== threadScope.thread.providerInstanceId
-        ) {
-          return yield* failure(
-            "parent_not_active",
-            "Signing in requires an active run owned by this MCP provider session.",
-          );
-        }
+        const caller = yield* loadSignInCaller(scope, "sign_in_with_passkey");
         const { session } = input;
-        const { site, passkey } = yield* passkeySignIn
-          .find({ session, account: input.account })
+        const { site, passkey } = yield* siteSignIn
+          .findPasskey({ session, account: input.account })
           .pipe(Effect.mapError((error) => failure("invalid_request", error.message)));
-        const { status } = yield* askInSecretCard(
-          scope,
-          { threadId: threadScope.thread.threadId, runId: run.id, nodeId: run.rootNodeId },
-          input,
-          {
-            label: `Sign in to ${site}`,
-            reason: `As ${passkey.account}, with your saved passkey.`,
-            passkey: { site, account: passkey.account },
-          },
-        );
-        if (status !== "saved") return { status, note: PASSKEY_SIGN_IN_NOTE[status] };
-        yield* passkeySignIn
-          .load({ session, site, passkey })
+        const { status } = yield* askInSecretCard(scope, caller, input, {
+          label: `Sign in to ${site}`,
+          reason: `As ${passkey.account}, with your saved passkey.`,
+          passkey: { site, account: passkey.account },
+        });
+        if (status !== "saved") return { status, note: SIGN_IN_UNAPPROVED_NOTE[status] };
+        yield* siteSignIn
+          .loadPasskey({ session, site, passkey })
           .pipe(Effect.mapError((error) => failure("orchestration_error", error.message)));
         return {
           status: "ready" as const,
           site,
           account: passkey.account,
-          note: PASSKEY_SIGN_IN_NOTE.ready,
+          note: PASSKEY_READY_NOTE,
         };
       },
     ),
+    fillSavedLogin: Effect.fn("OrchestratorMcpService.fillSavedLogin")(function* (scope, input) {
+      const caller = yield* loadSignInCaller(scope, "fill_saved_login");
+      const { threadId } = caller;
+      const { session, field } = input;
+      const { site, login, approved } = yield* siteSignIn
+        .findLogin({ threadId, session, account: input.account, field })
+        .pipe(Effect.mapError((error) => failure("invalid_request", error.message)));
+      const { account } = login;
+      if (!approved) {
+        const { status } = yield* askInSecretCard(scope, caller, input, {
+          label: `Sign in to ${site}`,
+          reason: `As ${account}, with your saved login.`,
+          login: { site, account },
+        });
+        if (status !== "saved") return { status, note: SIGN_IN_UNAPPROVED_NOTE[status] };
+      }
+      yield* siteSignIn
+        .fillLogin({ threadId, session, site, login, field })
+        .pipe(Effect.mapError((error) => failure("orchestration_error", error.message)));
+      return { status: "filled" as const, site, account };
+    }),
 
     capabilities: Effect.fn("OrchestratorMcpService.capabilities")(function* (scope, input = {}) {
       const { parent, limits } = yield* loadCaller(scope, []);
@@ -4626,7 +4655,7 @@ export const layer: Layer.Layer<
   | ScheduledTaskService.ScheduledTaskService
   | ProjectService.ProjectService
   | SecretRequests.SecretRequests
-  | PasskeySignIn.PasskeySignIn
+  | SiteSignIn.SiteSignIn
   | ServerSettings.ServerSettingsService
   | RemoteDelegation.RemoteDelegation
 > = Layer.effect(OrchestratorMcpService, make);

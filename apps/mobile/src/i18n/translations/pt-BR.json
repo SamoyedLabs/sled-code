@@ -4975,10 +4975,12 @@
     " precisa de um caminho em body, headers ou query e de um valor."
   ],
   "d5dcdd6ba11b9e7b": "Um login",
+  "444afb86aeccc6e2": "10 minutos",
   "56bee13ecd65205d": "Armazenado com segurança, nunca mostrado ao agente",
   "ae5217891f33d8de": "Acesso do agente 24 h",
   "e2e8254c030c566c": "Oculto para o agente",
   "5e3bdafeb4c7d2a8": "Coloca sua chave de acesso salva na aba do navegador do agente por um minuto, somente neste site. O agente continua conectado até o site encerrar a sessão.",
+  "be4a15a0b10b08d1": "Permite que o agente preencha este login neste site por 10 minutos, sem mostrá-lo no chat. O agente continua conectado até o site encerrar a sessão.",
   "8e204ff0a93b163a": "Fora do chat, em um arquivo privado que os comandos deste agente podem ler por 24 horas",
   "a378af4be3c2c500": "Fora do chat, em arquivos privados que os comandos deste agente podem ler por 24 horas",
   "a5d0450a81e31cfa": "Cole o segredo",
@@ -9091,6 +9093,20 @@
         "inProgress": "Pedindo para entrar com uma chave de acesso",
         "other": "Pedindo para entrar com uma chave de acesso",
         "stopped": "Parou de entrar com uma chave de acesso"
+      }
+    ]
+  ],
+  "147d841467e75ceb": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Login salvo preenchido",
+        "declined": "Preenchimento de um login salvo recusado",
+        "failed": "Falha ao preencher um login salvo",
+        "inProgress": "Preenchendo um login salvo",
+        "other": "Preenchendo um login salvo",
+        "stopped": "Preenchimento de um login salvo interrompido"
       }
     ]
   ],

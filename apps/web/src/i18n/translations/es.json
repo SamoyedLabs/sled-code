@@ -480,10 +480,12 @@
     " necesita una ruta dentro de body, headers o query, y un valor."
   ],
   "d5dcdd6ba11b9e7b": "Un inicio de sesión",
+  "444afb86aeccc6e2": "10 minutos",
   "56bee13ecd65205d": "Guardado de forma segura, nunca se muestra al agente",
   "ae5217891f33d8de": "Acceso del agente 24 h",
   "e2e8254c030c566c": "Oculto para el agente",
   "5e3bdafeb4c7d2a8": "Pone tu clave de acceso guardada en la pestaña del navegador del agente durante un minuto, solo en este sitio. El agente sigue con la sesión iniciada hasta que el sitio la cierre.",
+  "be4a15a0b10b08d1": "Permite al agente rellenar este inicio de sesión en este sitio durante 10 minutos, sin mostrarlo en el chat. El agente sigue con la sesión iniciada hasta que el sitio la cierre.",
   "8e204ff0a93b163a": "Fuera del chat, en un archivo privado que los comandos de este agente pueden leer durante 24 horas",
   "a378af4be3c2c500": "Fuera del chat, en archivos privados que los comandos de este agente pueden leer durante 24 horas",
   "a5d0450a81e31cfa": "Pega el secreto",
@@ -4510,6 +4512,20 @@
         "inProgress": "Pidiendo iniciar sesión con una clave de acceso",
         "other": "Pidiendo iniciar sesión con una clave de acceso",
         "stopped": "Se dejó de iniciar sesión con una clave de acceso"
+      }
+    ]
+  ],
+  "147d841467e75ceb": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Inicio de sesión guardado rellenado",
+        "declined": "Se rechazó rellenar un inicio de sesión guardado",
+        "failed": "No se pudo rellenar un inicio de sesión guardado",
+        "inProgress": "Rellenando un inicio de sesión guardado",
+        "other": "Rellenando un inicio de sesión guardado",
+        "stopped": "Se detuvo el rellenado de un inicio de sesión guardado"
       }
     ]
   ],

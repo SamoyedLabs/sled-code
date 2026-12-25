@@ -615,6 +615,23 @@ const T3_TOOL_SENTENCES: ReadonlyMap<string, T3ToolSentence> = new Map<string, T
     },
   ],
   [
+    "Fill in\nFilling in\nFilled in\na saved login",
+    {
+      detail: ({ status }: { status: string }) =>
+        msg`${select(
+          { status },
+          {
+            inProgress: "Filling in a saved login",
+            completed: "Filled in a saved login",
+            failed: "Failed to fill in a saved login",
+            declined: "Declined to fill in a saved login",
+            stopped: "Stopped filling in a saved login",
+            other: "Filling in a saved login",
+          },
+        )}`,
+    },
+  ],
+  [
     "Create\nCreating\nCreated\nT3 threads",
     {
       detail: ({ status }: { status: string }) =>

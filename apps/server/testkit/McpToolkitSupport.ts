@@ -62,7 +62,7 @@ import * as ProviderInstanceRegistry from "../src/provider/ProviderInstanceRegis
 import * as ProviderRegistry from "../src/provider/ProviderRegistry.ts";
 import * as ScheduledTaskService from "../src/scheduledTasks/ScheduledTaskService.ts";
 import * as Scheduler from "../src/scheduling/Scheduler.ts";
-import * as PasskeySignIn from "../src/secrets/PasskeySignIn.ts";
+import * as SiteSignIn from "../src/secrets/SiteSignIn.ts";
 import * as SecretRequests from "../src/secrets/SecretRequests.ts";
 import * as SecretResolver from "../src/secrets/SecretResolver.ts";
 import * as ServerSettings from "../src/serverSettings.ts";
@@ -129,7 +129,7 @@ const layerVcsDerived = Layer.mergeAll(
   layerTerminalManager,
   Layer.fresh(HandoffGit.layer),
   SecretRequests.layer,
-  PasskeySignIn.layer,
+  SiteSignIn.layer,
   Layer.fresh(PeerForwarding.layer),
   Layer.fresh(PeerLinkRequests.layer),
 ).pipe(Layer.provideMerge(layerSourceControlDrivers));

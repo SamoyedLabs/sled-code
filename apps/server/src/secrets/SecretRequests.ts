@@ -45,6 +45,8 @@ const encodeStored = Schema.encodeEffect(StoredSecret);
 const decodeStored = Schema.decodeUnknownOption(StoredSecret);
 
 type SecretRequestItem = Extract<OrchestrationV2TurnItem, { readonly type: "secret_request" }>;
+const takesNoValue = (item: SecretRequestItem) =>
+  item.passkey !== undefined || item.login !== undefined;
 /** `undefined` names the value of a request without fields. */
 type FieldName = string | undefined;
 const fieldNames = (item: SecretRequestItem): ReadonlyArray<FieldName> =>
@@ -58,7 +60,7 @@ function answerValues(
   item: SecretRequestItem,
   answer: Exclude<SecretRequestAnswerInput["answer"], { readonly type: "decline" }>,
 ): ReadonlyArray<readonly [FieldName, string]> | undefined {
-  if (item.passkey !== undefined) return answer.type === "approve" ? [] : undefined;
+  if (takesNoValue(item)) return answer.type === "approve" ? [] : undefined;
   if (item.fields === undefined)
     return "secret" in answer ? [[undefined, answer.secret]] : undefined;
   if (!("values" in answer)) return undefined;
@@ -186,9 +188,7 @@ const make = Effect.gen(function* () {
     const values =
       input.answer.type === "decline"
         ? undefined
-        : input.answer.type === "reference" &&
-            item.fields === undefined &&
-            item.passkey === undefined
+        : input.answer.type === "reference" && item.fields === undefined && !takesNoValue(item)
           ? [[undefined, yield* readReference(input.answer.reference)] as const]
           : (answerValues(item, input.answer) ??
             (yield* new SecretRequestError({ reason: "fields_mismatch" })));
@@ -245,6 +245,7 @@ const make = Effect.gen(function* () {
         ...(item.delivery === undefined ? {} : { delivery: item.delivery }),
         ...(item.fields === undefined ? {} : { fields: item.fields }),
         ...(item.passkey === undefined ? {} : { passkey: item.passkey }),
+        ...(item.login === undefined ? {} : { login: item.login }),
         secretStatus,
       })
       .pipe(

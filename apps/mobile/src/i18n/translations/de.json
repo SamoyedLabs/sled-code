@@ -4963,10 +4963,12 @@
     " braucht einen Pfad unter body, headers oder query und einen Wert."
   ],
   "d5dcdd6ba11b9e7b": "Eine Anmeldung",
+  "444afb86aeccc6e2": "10 Minuten",
   "56bee13ecd65205d": "Sicher gespeichert, dem Agenten nie angezeigt",
   "ae5217891f33d8de": "24 Std. Agentenzugriff",
   "e2e8254c030c566c": "Vor Agent verborgen",
   "5e3bdafeb4c7d2a8": "Legt deinen gespeicherten Passkey für eine Minute in den Browser-Tab des Agenten, nur für diese Website. Der Agent bleibt angemeldet, bis die Website ihn abmeldet.",
+  "be4a15a0b10b08d1": "Der Agent darf diese Anmeldedaten 10 Minuten lang auf dieser Website ausfüllen, ohne dass sie im Chat erscheinen. Der Agent bleibt angemeldet, bis die Website ihn abmeldet.",
   "8e204ff0a93b163a": "Nicht im Chat, sondern in einer privaten Datei, die die Befehle dieses Agenten 24 Stunden lang lesen können",
   "a378af4be3c2c500": "Nicht im Chat, sondern in privaten Dateien, die die Befehle dieses Agenten 24 Stunden lang lesen können",
   "a5d0450a81e31cfa": "Geheimnis einfügen",
@@ -9129,6 +9131,20 @@
         "inProgress": "Fragt Anmeldung mit einem Passkey an",
         "other": "Fragt Anmeldung mit einem Passkey an",
         "stopped": "Anmeldung mit einem Passkey abgebrochen"
+      }
+    ]
+  ],
+  "147d841467e75ceb": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Gespeicherte Anmeldedaten ausgefüllt",
+        "declined": "Ausfüllen gespeicherter Anmeldedaten abgelehnt",
+        "failed": "Gespeicherte Anmeldedaten konnten nicht ausgefüllt werden",
+        "inProgress": "Gespeicherte Anmeldedaten werden ausgefüllt",
+        "other": "Gespeicherte Anmeldedaten werden ausgefüllt",
+        "stopped": "Ausfüllen gespeicherter Anmeldedaten gestoppt"
       }
     ]
   ],

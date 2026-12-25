@@ -1130,12 +1130,14 @@ export const OrchestratorMcpRequestSecretResult = Schema.Union([
 ]);
 export type OrchestratorMcpRequestSecretResult = typeof OrchestratorMcpRequestSecretResult.Type;
 
+const OrchestratorMcpArdiaSession = TrimmedNonEmptyString.check(
+  Schema.isPattern(/^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/),
+).annotate({
+  description: "Your `ardia browse --session` name, with the site's sign-in page open.",
+});
+
 export const OrchestratorMcpSignInWithPasskeyInput = Schema.Struct({
-  session: TrimmedNonEmptyString.check(
-    Schema.isPattern(/^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/),
-  ).annotate({
-    description: "Your `ardia browse --session` name, with the site's sign-in page open.",
-  }),
+  session: OrchestratorMcpArdiaSession,
   account: Schema.optional(TrimmedNonEmptyString).annotate({
     description: "Only when the site has several passkeys.",
   }),
@@ -1163,6 +1165,36 @@ export const OrchestratorMcpSignInWithPasskeyResult = Schema.Union([
 ]);
 export type OrchestratorMcpSignInWithPasskeyResult =
   typeof OrchestratorMcpSignInWithPasskeyResult.Type;
+
+export const OrchestratorMcpFillSavedLoginInput = Schema.Struct({
+  session: OrchestratorMcpArdiaSession,
+  field: Schema.Literals(["username", "password", "code"]).annotate({
+    description: "`code`: the current two-step code.",
+  }),
+  account: Schema.optional(TrimmedNonEmptyString).annotate({
+    description: "Only when the site has several logins.",
+  }),
+  timeoutMs: Schema.optional(
+    Schema.Int.check(Schema.isBetween({ minimum: 1_000, maximum: 60 * 60 * 1_000 })),
+  ),
+  clientRequestId: Schema.optional(OrchestratorMcpClientRequestId).annotate({
+    description: "Retry key.",
+  }),
+});
+export type OrchestratorMcpFillSavedLoginInput = typeof OrchestratorMcpFillSavedLoginInput.Type;
+
+export const OrchestratorMcpFillSavedLoginResult = Schema.Union([
+  Schema.Struct({
+    status: Schema.Literal("filled"),
+    site: Schema.String,
+    account: Schema.String,
+  }),
+  Schema.Struct({
+    status: Schema.Literals(["declined", "cancelled", "timed_out"]),
+    note: Schema.String,
+  }),
+]);
+export type OrchestratorMcpFillSavedLoginResult = typeof OrchestratorMcpFillSavedLoginResult.Type;
 
 export const OrchestratorMcpEnvironmentLinkInput = Schema.Struct({
   environmentId: Schema.optional(EnvironmentId).annotate({

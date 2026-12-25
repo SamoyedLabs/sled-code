@@ -1,6 +1,7 @@
 import { spawnAndCollect } from "@t3tools/provider-core/server/snapshotProbe";
 import {
   defineSecretProviderDriver,
+  type StoredLogin,
   type StoredPasskey,
 } from "@t3tools/secret-provider-core/server/driver";
 import { resolveSpawnCommand } from "@t3tools/shared/shell";
@@ -9,6 +10,7 @@ import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as Path from "effect/Path";
 import * as Schema from "effect/Schema";
+import * as Semaphore from "effect/Semaphore";
 import { ChildProcess } from "effect/process";
 import * as NodeOS from "node:os";
 
@@ -35,6 +37,17 @@ const Item = Schema.Struct({
       Schema.Struct({
         username: Schema.optional(Schema.NullOr(Schema.String)),
         password: Schema.optional(Schema.NullOr(Schema.String)),
+        totp: Schema.optional(Schema.NullOr(Schema.String)),
+        uris: Schema.optional(
+          Schema.NullOr(
+            Schema.Array(
+              Schema.Struct({
+                match: Schema.optional(Schema.NullOr(Schema.Number)),
+                uri: Schema.NullOr(Schema.String),
+              }),
+            ),
+          ),
+        ),
         fido2Credentials: Schema.optional(Schema.NullOr(Schema.Array(Passkey))),
       }),
     ),
@@ -83,25 +96,32 @@ const runBitwarden = Effect.fn("BitwardenDriver.runBitwarden")(function* (
   return undefined;
 });
 
-const withVault = Effect.fn("BitwardenDriver.withVault")(function* <A, E, R>(
-  configured: BitwardenFolder,
-  use: (folder: BitwardenFolder, session: string) => Effect.Effect<A, E, R>,
-) {
-  const path = yield* Path.Path;
-  const folder = (
-    configured.startsWith("~/") ? path.join(NodeOS.homedir(), configured.slice(2)) : configured
-  ) as BitwardenFolder;
-  const session = yield* runBitwarden(folder, [
-    "unlock",
-    "--raw",
-    "--passwordfile",
-    path.join(folder, "password"),
-  ]);
-  if (session === undefined || session.trim() === "") return undefined;
-  // A failed sync still leaves the last synced copy readable.
-  yield* runBitwarden(folder, ["sync"], session.trim());
-  return yield* use(folder, session.trim());
-}, Effect.provide(Path.layer));
+// Every `bw unlock` ends the session before it, so two reads at once would lock each other out.
+const vaultLock = Semaphore.makeUnsafe(1);
+
+const withVault = Effect.fn("BitwardenDriver.withVault")(
+  function* <A, E, R>(
+    configured: BitwardenFolder,
+    use: (folder: BitwardenFolder, session: string) => Effect.Effect<A, E, R>,
+  ) {
+    const path = yield* Path.Path;
+    const folder = (
+      configured.startsWith("~/") ? path.join(NodeOS.homedir(), configured.slice(2)) : configured
+    ) as BitwardenFolder;
+    const session = yield* runBitwarden(folder, [
+      "unlock",
+      "--raw",
+      "--passwordfile",
+      path.join(folder, "password"),
+    ]);
+    if (session === undefined || session.trim() === "") return undefined;
+    // A failed sync still leaves the last synced copy readable.
+    yield* runBitwarden(folder, ["sync"], session.trim());
+    return yield* use(folder, session.trim());
+  },
+  Effect.provide(Path.layer),
+  vaultLock.withPermits(1),
+);
 
 const recover = <A, E extends { readonly _tag: string }, R>(
   effect: Effect.Effect<A | undefined, E, R>,
@@ -150,6 +170,49 @@ function storedPasskeys(items: ReadonlyArray<typeof Item.Type>): ReadonlyArray<S
   );
 }
 
+/** Bitwarden's `match` values: the default and "base domain" cover subdomains. */
+const MATCH_BASE_DOMAIN = 0;
+const MATCH_REGULAR_EXPRESSION = 4;
+const MATCH_NEVER = 5;
+
+function savedSite(uri: string, match: number | null | undefined) {
+  if (match === MATCH_REGULAR_EXPRESSION || match === MATCH_NEVER) return undefined;
+  const address = uri.includes("://") ? uri : `https://${uri}`;
+  if (!/^https?:/i.test(address) || !URL.canParse(address)) return undefined;
+  const exact = (match ?? MATCH_BASE_DOMAIN) !== MATCH_BASE_DOMAIN;
+  const { hostname } = new URL(address);
+  return { host: exact ? hostname : hostname.replace(/^www\./, ""), exact };
+}
+
+function storedLogins(items: ReadonlyArray<typeof Item.Type>): ReadonlyArray<StoredLogin> {
+  return items.flatMap(({ login }) => {
+    if (login === null || login === undefined) return [];
+    const sites = (login.uris ?? []).flatMap(({ uri, match }) => {
+      const site = uri === null ? undefined : savedSite(uri, match);
+      return site === undefined ? [] : [site];
+    });
+    const username = login.username || undefined;
+    const password = login.password || undefined;
+    const totp = login.totp || undefined;
+    if (sites.length === 0 || (password === undefined && totp === undefined)) return [];
+    return [{ sites, account: username ?? sites[0]!.host, username, password, totp }];
+  });
+}
+
+/** Every item in the vault, through `select`. */
+const listVault = Effect.fn("BitwardenDriver.listVault")(function* <A>(
+  folder: BitwardenFolder,
+  select: (items: ReadonlyArray<typeof Item.Type>) => A,
+) {
+  return yield* recover(
+    withVault(folder, (dataFolder, session) =>
+      runBitwarden(dataFolder, ["list", "items"], session).pipe(
+        Effect.map((stdout) => Option.getOrUndefined(Option.map(decodeItems(stdout), select))),
+      ),
+    ),
+  );
+});
+
 export const driver = defineSecretProviderDriver({
   kind: definition.kind,
   definition,
@@ -171,15 +234,6 @@ export const driver = defineSecretProviderDriver({
     );
     return values ?? references.map(() => undefined);
   }),
-  passkeys: Effect.fn("BitwardenDriver.passkeys")(function* ({ folder }) {
-    return yield* recover(
-      withVault(folder, (dataFolder, session) =>
-        runBitwarden(dataFolder, ["list", "items"], session).pipe(
-          Effect.map((stdout) =>
-            Option.getOrUndefined(Option.map(decodeItems(stdout), storedPasskeys)),
-          ),
-        ),
-      ),
-    );
-  }),
+  passkeys: ({ folder }) => listVault(folder, storedPasskeys),
+  logins: ({ folder }) => listVault(folder, storedLogins),
 });

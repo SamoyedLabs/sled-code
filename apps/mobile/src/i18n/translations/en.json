@@ -4881,10 +4881,12 @@
     " needs a path under body, headers or query, and a value."
   ],
   "d5dcdd6ba11b9e7b": "One sign-in",
+  "444afb86aeccc6e2": "10 minutes",
   "56bee13ecd65205d": "Stored securely, never shown to the agent",
   "ae5217891f33d8de": "Agent access for 24h",
   "e2e8254c030c566c": "Hidden from agent",
   "5e3bdafeb4c7d2a8": "Puts your saved passkey in the agent's browser tab for one minute, on this site only. The agent stays signed in until the site signs it out.",
+  "be4a15a0b10b08d1": "Lets the agent fill in this login on this site for 10 minutes, without showing it in chat. The agent stays signed in until the site signs it out.",
   "8e204ff0a93b163a": "Kept out of chat, in a private file this agent's commands can read for 24 hours",
   "a378af4be3c2c500": "Kept out of chat, in private files this agent's commands can read for 24 hours",
   "a5d0450a81e31cfa": "Paste the secret",
@@ -8922,6 +8924,20 @@
         "inProgress": "Asking to sign in with a passkey",
         "other": "Asking to sign in with a passkey",
         "stopped": "Stopped signing in with a passkey"
+      }
+    ]
+  ],
+  "147d841467e75ceb": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Filled in a saved login",
+        "declined": "Declined to fill in a saved login",
+        "failed": "Failed to fill in a saved login",
+        "inProgress": "Filling in a saved login",
+        "other": "Filling in a saved login",
+        "stopped": "Stopped filling in a saved login"
       }
     ]
   ],
