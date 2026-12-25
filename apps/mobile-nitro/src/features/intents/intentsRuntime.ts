@@ -42,6 +42,7 @@ const catalogSourceAtom = Atom.make((get): IntentCatalogSource => {
   return {
     labels,
     threads: get(environmentThreadShells.threadShellsAtom),
+    delegatedUnderParent: get(environmentThreadShells.delegatedUnderParentAtom),
     projects: get(environmentProjects.projectsAtom),
     scheduledTasks,
   };

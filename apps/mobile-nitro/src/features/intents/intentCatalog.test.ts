@@ -11,6 +11,7 @@ describe("buildIntentCatalog", () => {
       {
         labels: new Map([[environmentId, "Laptop"]]),
         threads: [],
+        delegatedUnderParent: new Set(),
         projects: [
           { environmentId, id: "active", title: "Active", archivedAt: null },
           { environmentId, id: "archived", title: "Archived", archivedAt: "2026-01-01T00:00:00Z" },

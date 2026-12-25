@@ -14,6 +14,7 @@ import {
   buildAddProjectRemoteSourceReadiness,
   buildProjectCreateCommand,
   canCreateProjectInEnvironment,
+  canPublishNewProjectPublicly,
   findExistingAddProject,
   getAddProjectInitialQuery,
   getCloneDestinationBrowsePath,
@@ -66,6 +67,7 @@ import {
   type TurnItemId,
   resolveEnvironmentMachineKind,
   SourceControlProviderKind,
+  type SourceControlRepositoryVisibility,
 } from "@t3tools/contracts";
 import {
   StackActions,
@@ -100,7 +102,7 @@ import { EnvironmentMachineSymbol } from "../../components/EnvironmentMachineSym
 import { ErrorBanner } from "../../components/ui/ErrorBanner";
 import { SourceControlIcon } from "./SourceControlIcon";
 import { sourceControlClients } from "@t3tools/client-runtime/source-control-clients";
-import { ThemedSwitch } from "../../components/ui/ThemedSwitch";
+import { SegmentedControl } from "../../components/ui/SegmentedControl";
 import { uuidv4 } from "../../lib/uuid";
 import { useAtomCommand } from "../../state/use-atom-command";
 import { suggestAppAccessForRemote } from "./suggestAppAccess";
@@ -110,6 +112,8 @@ import {
   useRemoteEnvironmentRuntime,
   useSavedRemoteConnections,
 } from "../../state/use-remote-environment-registry";
+import type { NewProjectMachineRow } from "@t3tools/client-runtime/state/new-project-machines";
+import { useNewProjectMachines } from "./useNewProjectMachines";
 import { chooserDraftKey } from "./AddProjectScreen.logic";
 import { readNewTaskFlowState } from "../threads/new-task-flow-state";
 import {
@@ -244,17 +248,19 @@ function EnvironmentOptionRow(
       subtitle={
         canCreateProjectInEnvironment(environment.connectionState)
           ? undefined
-          : connectionStatusText(
-              {
-                phase: environment.connectionState,
-                error: environment.connectionError,
-                ...(environment.i18nConnectionError === undefined
-                  ? {}
-                  : { i18nError: environment.i18nConnectionError }),
-                traceId: environment.connectionErrorTraceId,
-              },
-              messages,
-            )
+          : environment.connectionState === "available"
+            ? messages(msg("Not connected"))
+            : connectionStatusText(
+                {
+                  phase: environment.connectionState,
+                  error: environment.connectionError,
+                  ...(environment.i18nConnectionError === undefined
+                    ? {}
+                    : { i18nError: environment.i18nConnectionError }),
+                  traceId: environment.connectionErrorTraceId,
+                },
+                messages,
+              )
       }
     />
   );
@@ -471,9 +477,7 @@ function useBrowsePathInput(
   return { isBrowseNavigating, pathInput, setPathInput, navigateToBrowsePath, resolveHomePath };
 }
 
-function useEnvironmentOptions(
-  selectedEnvironmentId: EnvironmentId | null = null,
-): ReadonlyArray<EnvironmentOption> {
+function useEnvironmentOptions(): ReadonlyArray<EnvironmentOption> {
   const serverConfigByEnvironmentId = useServerConfigs();
   const { savedConnectionsById } = useSavedRemoteConnections();
   const { connectedEnvironments } = useRemoteConnectionStatus();
@@ -482,35 +486,30 @@ function useEnvironmentOptions(
     const runtimeByEnvironmentId = new Map(
       connectedEnvironments.map((environment) => [environment.environmentId, environment] as const),
     );
-    const options = Object.values(savedConnectionsById).map((connection) => {
-      const config = serverConfigByEnvironmentId.get(connection.environmentId);
-      const runtime = runtimeByEnvironmentId.get(connection.environmentId);
-      return {
-        environmentId: connection.environmentId,
-        label: connection.environmentLabel,
-        platform: platformFromOs(config?.environment.platform.os ?? null),
-        machine: resolveEnvironmentMachineKind(config ?? null),
-        baseDirectory: config?.settings.addProjectBaseDirectory ?? null,
-        newProjectsRoot: config?.newProjectsRoot ?? null,
-        connectionState: runtime?.connectionState ?? "available",
-        connectionError: runtime?.connectionError ?? null,
-        ...(runtime?.i18nConnectionError === undefined
-          ? {}
-          : { i18nConnectionError: runtime.i18nConnectionError }),
-        connectionErrorTraceId: runtime?.connectionErrorTraceId ?? null,
-        ghqCloneLayout: config?.settings.ghqCloneLayout === true,
-        offeredSourceControlProviders: config?.settings.offeredSourceControlProviders,
-        isPinned: runtime?.isPinned ?? false,
-      };
-    });
-    return Arr.sort(
-      options.filter(
-        (environment) =>
-          canCreateProjectInEnvironment(environment.connectionState) ||
-          environment.environmentId === selectedEnvironmentId,
-      ),
-      environmentOptionOrder,
-    );
+    const options = Object.values(savedConnectionsById)
+      .filter(({ environmentId }) => runtimeByEnvironmentId.get(environmentId)?.isEnabled !== false)
+      .map((connection) => {
+        const config = serverConfigByEnvironmentId.get(connection.environmentId);
+        const runtime = runtimeByEnvironmentId.get(connection.environmentId);
+        return {
+          environmentId: connection.environmentId,
+          label: connection.environmentLabel,
+          platform: platformFromOs(config?.environment.platform.os ?? null),
+          machine: resolveEnvironmentMachineKind(config ?? null),
+          baseDirectory: config?.settings.addProjectBaseDirectory ?? null,
+          newProjectsRoot: config?.newProjectsRoot ?? null,
+          connectionState: runtime?.connectionState ?? "available",
+          connectionError: runtime?.connectionError ?? null,
+          ...(runtime?.i18nConnectionError === undefined
+            ? {}
+            : { i18nConnectionError: runtime.i18nConnectionError }),
+          connectionErrorTraceId: runtime?.connectionErrorTraceId ?? null,
+          ghqCloneLayout: config?.settings.ghqCloneLayout === true,
+          offeredSourceControlProviders: config?.settings.offeredSourceControlProviders,
+          isPinned: runtime?.isPinned ?? false,
+        };
+      });
+    return Arr.sort(options, environmentOptionOrder);
   })();
 }
 
@@ -525,7 +524,7 @@ function useSelectedEnvironment(requestedEnvironmentId: EnvironmentId | null): {
     setPreviousRequest(requestedEnvironmentId);
     setSelectedEnvironmentId(requestedEnvironmentId);
   }
-  const environmentOptions = useEnvironmentOptions(selectedEnvironmentId);
+  const environmentOptions = useEnvironmentOptions();
   const selectedEnvironment =
     environmentOptions.find((environment) => environment.environmentId === selectedEnvironmentId) ??
     Arr.sort(
@@ -1230,16 +1229,47 @@ function FolderBrowser(props: {
   );
 }
 
-export function AddProjectNewScreen(props: { readonly environmentId?: string | string[] }) {
+function NewProjectMachineIcon({
+  row,
+}: {
+  readonly row: Pick<NewProjectMachineRow, "environmentId" | "kind"> & {
+    readonly selected?: boolean;
+  };
+}) {
+  const configs = useServerConfigs();
+  const tint = row.selected && Platform.OS === "ios" ? "accent-primary-foreground" : "accent-icon";
+  const size = Platform.OS === "android" ? 24 : 17;
+  if (row.kind !== "balance" && row.kind !== "connect") {
+    return (
+      <EnvironmentMachineSymbol
+        kind={resolveEnvironmentMachineKind(
+          (row.environmentId && configs.get(row.environmentId)) || null,
+        )}
+        size={size}
+        tintColorClassName={tint}
+      />
+    );
+  }
+  return (
+    <SymbolView
+      name={row.kind === "balance" ? "scalemass" : "plus"}
+      size={size}
+      tintColorClassName={tint}
+      type="monochrome"
+    />
+  );
+}
+
+export function AddProjectNewScreen(props: {
+  readonly environmentId?: string | string[];
+  readonly name?: string | string[];
+}) {
   const openNewTaskDraft = useOpenNewTaskDraft();
   const navigation = useNavigation();
-  const environmentOptions = useEnvironmentOptions().filter(
-    (option) => option.newProjectsRoot !== null,
-  );
-  const [selectedEnvironmentId, setSelectedEnvironmentId] = useState(
-    () => stringParam(props.environmentId) as EnvironmentId | null,
-  );
-  const environment = resolveAddProjectEnvironment(environmentOptions, selectedEnvironmentId);
+  const machines = useNewProjectMachines(stringParam(props.environmentId) as EnvironmentId | null);
+  const environment =
+    useEnvironmentOptions().find((option) => option.environmentId === machines.environmentId) ??
+    null;
   const createNew = useAtomCommand(projectEnvironment.createNew, { reportFailure: false });
   const checkPublishedAppAccess = useAtomCommand(sourceControlEnvironment.checkAppAccess, {
     reportFailure: false,
@@ -1260,10 +1290,14 @@ export function AddProjectNewScreen(props: { readonly environmentId?: string | s
     discoveryState.data,
     environment?.offeredSourceControlProviders,
   );
-  const [name, setName] = useState("");
-  const [publishes, setPublishes] = useState(false);
+  const [name, setName] = useState(() => stringParam(props.name) ?? "");
+  const [pickedVisibility, setPickedVisibility] =
+    useState<SourceControlRepositoryVisibility | null>(null);
   const [publishKind, setPublishKind] = useState<SourceControlProviderKind | null>(null);
   const publishTarget = getNewProjectPublishTarget(publishTargets, publishKind);
+  const canBePublic = publishTarget !== null && canPublishNewProjectPublicly(publishTarget);
+  // Never quietly public: a host that cannot make public repositories gets a private one.
+  const visibility = pickedVisibility === "public" && !canBePublic ? "private" : pickedVisibility;
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const trimmedName = name.trim();
@@ -1274,28 +1308,21 @@ export function AddProjectNewScreen(props: { readonly environmentId?: string | s
       ? getNewProjectPathPreview(environment.newProjectsRoot, trimmedName)
       : null;
 
-  const showMachines =
-    environmentOptions.length > 1 || (environment === null && environmentOptions.length > 0);
-  const machineRows = showMachines ? (
-    <ListSection>
-      {environmentOptions.map((option, index) => {
-        const selected = option.environmentId === environment?.environmentId;
-        return (
+  const machineRows = (
+    <>
+      <SectionTitle>{gt`Create on`}</SectionTitle>
+      <ListSection>
+        {machines.rows.map((row, index) => (
           <ListRow
-            key={option.environmentId}
-            title={option.label}
-            icon={
-              <EnvironmentMachineSymbol
-                kind={option.machine}
-                size={Platform.OS === "android" ? 24 : 17}
-                tintColorClassName="accent-icon"
-              />
-            }
-            selected={selected}
-            disabled={isSubmitting}
+            key={row.key}
+            title={row.title}
+            subtitle={row.detail}
+            icon={<NewProjectMachineIcon row={row} />}
+            selected={row.selected}
+            disabled={isSubmitting || row.disabled}
             isFirst={index === 0}
             right={
-              selected ? (
+              row.selected ? (
                 <SymbolView
                   name="checkmark"
                   size={Platform.OS === "android" ? 20 : 14}
@@ -1304,17 +1331,19 @@ export function AddProjectNewScreen(props: { readonly environmentId?: string | s
                 />
               ) : null
             }
-            onPress={() => setSelectedEnvironmentId(option.environmentId)}
+            onPress={() => void machines.select(row)}
           />
-        );
-      })}
-    </ListSection>
-  ) : null;
+        ))}
+      </ListSection>
+    </>
+  );
 
   // State lags a render behind, so a double tap could start a second create.
   const submittingRef = useRef(false);
   const submit = async () => {
-    if (!environment || trimmedName.length === 0 || submittingRef.current) return;
+    if (!environment || machines.pending || trimmedName.length === 0 || submittingRef.current) {
+      return;
+    }
     const originRoute = getActiveRoute(navigation);
     submittingRef.current = true;
     setError(null);
@@ -1333,14 +1362,14 @@ export function AddProjectNewScreen(props: { readonly environmentId?: string | s
     if (commitError !== undefined) {
       Dialog.alert(m(msg("Created without a first commit")), commitError);
     }
-    if (publishes && publishTarget !== null) {
+    if (visibility !== null && publishTarget !== null) {
       void publishRepository({
         environmentId: environment.environmentId,
         input: {
           cwd: workspaceRoot,
           provider: publishTarget.definition.kind,
           repository: getNewProjectRepository(publishTarget, workspaceRoot),
-          visibility: "private",
+          visibility,
         },
       }).then((publishResult) => {
         if (AsyncResult.isFailure(publishResult)) {
@@ -1404,23 +1433,20 @@ export function AddProjectNewScreen(props: { readonly environmentId?: string | s
           {pathPreview !== null ? (
             <Text className="px-1 text-sm leading-snug text-foreground-muted" numberOfLines={2}>
               {trimmedName.length > 0
-                ? showMachines
-                  ? gt`Creates ${{ path: pathPreview }} on ${{ environment: environment.label }}`
-                  : gt`Creates ${{ path: pathPreview }}`
-                : showMachines
-                  ? gt`Goes in ${{ path: environment.newProjectsRoot }} on ${{ environment: environment.label }}`
-                  : gt`Goes in ${{ path: environment.newProjectsRoot }}`}
+                ? gt`Creates ${{ path: pathPreview }} on ${{ environment: environment.label }}`
+                : gt`Goes in ${{ path: environment.newProjectsRoot }} on ${{ environment: environment.label }}`}
             </Text>
           ) : null}
           {machineRows}
           {publishTarget !== null ? (
             <ListSection>
               <ListRow
-                title={gt`Create private repository on ${{ provider: publishTarget.definition.label }}`}
+                title={gt`${{ host: publishTarget.definition.label }} repo`}
                 subtitle={
-                  trimmedName.length > 0 && pathPreview !== null
+                  visibility !== null && trimmedName.length > 0 && pathPreview !== null
                     ? getNewProjectRepository(publishTarget, pathPreview)
-                    : publishTarget.owner
+                    : (publishTarget.owner ??
+                      gt`Your ${{ host: publishTarget.definition.label }} account`)
                 }
                 icon={
                   <SourceControlIcon
@@ -1430,16 +1456,25 @@ export function AddProjectNewScreen(props: { readonly environmentId?: string | s
                   />
                 }
                 isFirst
-                right={
-                  <ThemedSwitch
-                    accessibilityLabel={gt`Create private repository on ${{ provider: publishTarget.definition.label }}`}
-                    value={publishes}
-                    onValueChange={setPublishes}
-                  />
-                }
-                onPress={() => setPublishes((current) => !current)}
+                right={null}
               />
-              {publishes && publishTargets.length > 1
+              <SegmentedControl
+                className="bg-grouped-card px-3.5 pb-3"
+                variant="card"
+                options={[
+                  {
+                    value: "none",
+                    label: gt({ context: "no repository is created" })`None`,
+                  },
+                  { value: "private", label: gt`Private` },
+                  ...(canBePublic ? [{ value: "public" as const, label: gt`Public` }] : []),
+                ]}
+                selected={visibility ?? "none"}
+                onSelect={(value) => {
+                  if (!isSubmitting) setPickedVisibility(value === "none" ? null : value);
+                }}
+              />
+              {visibility !== null && publishTargets.length > 1
                 ? publishTargets.map((target) => {
                     const selected = target.definition.kind === publishTarget.definition.kind;
                     return (
@@ -1450,7 +1485,11 @@ export function AddProjectNewScreen(props: { readonly environmentId?: string | s
                           <SourceControlIcon
                             icon={target.definition.icon}
                             size={Platform.OS === "android" ? 24 : 17}
-                            colorClassName="accent-icon"
+                            colorClassName={
+                              selected && Platform.OS === "ios"
+                                ? "accent-primary-foreground"
+                                : "accent-icon"
+                            }
                           />
                         }
                         selected={selected}
@@ -1474,7 +1513,7 @@ export function AddProjectNewScreen(props: { readonly environmentId?: string | s
           ) : null}
           <PrimaryActionButton
             label={gt`Create project`}
-            disabled={isSubmitting || trimmedName.length === 0}
+            disabled={isSubmitting || machines.pending || trimmedName.length === 0}
             onPress={() => void submit()}
             loading={isSubmitting}
           />
@@ -1491,18 +1530,23 @@ export function AddProjectNewScreen(props: { readonly environmentId?: string | s
                 />
               }
               isFirst
-              onPress={() =>
-                navigation.canGoBack()
-                  ? navigation.goBack()
-                  : navigation.dispatch(StackActions.replace("AddProject"))
-              }
+              onPress={() => {
+                const state = navigation.getState();
+                // The command palette opens this screen without the source list behind it.
+                if (state?.routes[state.index - 1]?.name === "AddProject") navigation.goBack();
+                else {
+                  navigation.dispatch(
+                    StackActions.replace("AddProject", {
+                      environmentId: environment.environmentId,
+                    }),
+                  );
+                }
+              }}
             />
           </ListSection>
         </>
-      ) : environmentOptions.length > 0 ? (
-        machineRows
       ) : (
-        <EmptyEnvironmentState />
+        machineRows
       )}
     </AddProjectShell>
   );

@@ -8,6 +8,7 @@ import {
   type ComposerProjectCandidate,
   type ComposerThreadCandidate,
 } from "./composerThreadItems.ts";
+import { threadKey } from "./state/entities.ts";
 import { makeThreadOpenLedger } from "./state/threadSearch.ts";
 
 const environmentId = EnvironmentId.make("env-composer");
@@ -93,13 +94,7 @@ it("ranks thread mentions like the palette and leaves out subagent, remote-deleg
           relationshipToParent: "subagent",
         },
       }),
-      shell("remote-delegate", "Model task", {
-        delegatedFrom: {
-          environmentId: EnvironmentId.make("env-parent"),
-          threadId: ThreadId.make("parent"),
-          title: "Model task",
-        },
-      }),
+      shell("remote-delegate", "Model task"),
       shell("departed", "Model handoff", {
         handoff: {
           handoffId: "h-1",
@@ -112,6 +107,9 @@ it("ranks thread mentions like the palette and leaves out subagent, remote-deleg
       shell("other-environment", "Model docs", { environmentId: EnvironmentId.make("env-other") }),
     ],
     environmentId,
+    delegatedUnderParent: new Set([
+      threadKey({ environmentId, threadId: ThreadId.make("remote-delegate") }),
+    ]),
     linkedEnvironments: new Map(),
     excludeThreadId: null,
     query: "model",
@@ -130,6 +128,7 @@ it("also offers threads on linked machines, naming the machine, but no other mac
       shell("unlinked", "Deploy notes", { environmentId: EnvironmentId.make("env-unlinked") }),
     ],
     environmentId,
+    delegatedUnderParent: new Set(),
     linkedEnvironments: new Map([[vps, "Hetzner VPS"]]),
     excludeThreadId: null,
     query: "deploy",
@@ -151,6 +150,7 @@ it("also offers threads on linked machines, naming the machine, but no other mac
       shell("same", "Deploy script", { environmentId: vps }),
     ],
     environmentId,
+    delegatedUnderParent: new Set(),
     linkedEnvironments: new Map([[vps, "Hetzner VPS"]]),
     excludeThreadId: ThreadId.make("same"),
     query: "deploy",

@@ -82,7 +82,7 @@ function LeftBotsPage({
   openingVelocity: number;
   quickAction?: "search";
   showHiddenChats?: boolean;
-  initialSelection?: BotSelection;
+  initialSelection?: BotSelection | undefined;
 }) {
   const { width } = useWindowDimensions();
   const focused = useIsFocused();
@@ -222,6 +222,8 @@ export function BotWorkspaceRouteScreen({
       openingVelocity?: number;
       quickAction?: "search";
       showHiddenChats?: boolean;
+      /** The bot to open on, instead of the last one. */
+      selection?: BotSelection;
     }
   | undefined
 >) {
@@ -235,6 +237,7 @@ export function BotWorkspaceRouteScreen({
         openingVelocity={route.params?.openingVelocity ?? 0}
         quickAction={quickAction}
         showHiddenChats={route.params?.showHiddenChats === true}
+        initialSelection={route.params?.selection}
       />
     </OpenBotTypography>
   );

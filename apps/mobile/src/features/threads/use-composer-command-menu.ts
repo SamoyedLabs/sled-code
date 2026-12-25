@@ -82,6 +82,7 @@ import {
   useComposerPullRequestSearch,
   useThreadSearch,
 } from "../../state/queries";
+import { useDelegatedUnderParent } from "../../state/entities";
 import { threadOpens } from "../../state/threadOpens";
 import type { ModelOption } from "../../lib/modelOptions";
 import type { MessageResolver } from "../../i18n/messages";
@@ -368,6 +369,7 @@ export function useComposerCommandMenu({
   }));
   // Thread mentions rank by recency as of when the composer mounted.
   const [now] = useState(() => Date.now());
+  const delegatedUnderParent = useDelegatedUnderParent();
   const insertedSelection = useComposerDraftSelection(ownerKey, draftMessage);
   const selection = resolveComposerMenuSelection({
     draftMessage,
@@ -591,6 +593,7 @@ export function useComposerCommandMenu({
         ? matchComposerThreadItems(
             {
               shells: threadShells,
+              delegatedUnderParent,
               environmentId,
               linkedEnvironments,
               excludeThreadId: currentThreadId,

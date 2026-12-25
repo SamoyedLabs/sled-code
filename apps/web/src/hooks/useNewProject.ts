@@ -8,7 +8,11 @@ import {
   squashAtomCommandFailure,
 } from "@t3tools/client-runtime/state/runtime";
 import type { EnvironmentProject } from "@t3tools/client-runtime/state/shell";
-import type { EnvironmentId, ScopedProjectRef } from "@t3tools/contracts";
+import type {
+  EnvironmentId,
+  ScopedProjectRef,
+  SourceControlRepositoryVisibility,
+} from "@t3tools/contracts";
 import { type M, msg, useMessages } from "gt-react";
 
 import { stackedThreadToast, toastManager } from "~/components/ui/toast";
@@ -35,6 +39,7 @@ export function useNewProject() {
     readonly environmentId: EnvironmentId;
     readonly workspaceRoot: string;
     readonly target: NewProjectPublishTarget;
+    readonly visibility: SourceControlRepositoryVisibility;
   }) => {
     const { label } = input.target.definition;
     const result = await publishRepository({
@@ -43,7 +48,7 @@ export function useNewProject() {
         cwd: input.workspaceRoot,
         provider: input.target.definition.kind,
         repository: getNewProjectRepository(input.target, input.workspaceRoot),
-        visibility: "private",
+        visibility: input.visibility,
       },
     });
     if (result._tag === "Failure") {
@@ -74,7 +79,10 @@ export function useNewProject() {
     input: {
       readonly environmentId: EnvironmentId;
       readonly name: string;
-      readonly publishTo: NewProjectPublishTarget | null;
+      readonly publishTo: {
+        readonly target: NewProjectPublishTarget;
+        readonly visibility: SourceControlRepositoryVisibility;
+      } | null;
     },
     openProject: (projectRef: ScopedProjectRef, project: EnvironmentProject) => Promise<void>,
   ): Promise<boolean> => {
@@ -117,7 +125,7 @@ export function useNewProject() {
       void publishNewRepository({
         environmentId: input.environmentId,
         workspaceRoot,
-        target: input.publishTo,
+        ...input.publishTo,
       });
     }
 

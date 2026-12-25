@@ -6,8 +6,10 @@ import {
 } from "@t3tools/client-runtime/link-request";
 import {
   connectLinkedEnvironment,
+  type LinkedEnvironmentConnection,
   type LinkedThreadTarget,
 } from "@t3tools/client-runtime/linked-thread";
+import type { UnsavedLinkedMachine } from "@t3tools/client-runtime/state/new-project-machines";
 import {
   createPeerLinkEnvironmentAtoms,
   createThreadHandoffEnvironmentAtoms,
@@ -80,54 +82,59 @@ export type LinkedEnvironmentConnectState =
   | { readonly phase: "unreachable"; readonly label: string };
 
 /**
- * Connects this app to the environment `target` lives in. One step when the linking environment
- * can get a pairing for this app.
+ * Connects this app to a machine another environment links to. One step when that environment can
+ * get a pairing for this app.
  */
-export function useConnectLinkedEnvironment(target: LinkedThreadTarget) {
-  const mayPair = useAtomValue(
-    peerLinkEnvironment.pairClient.permissionAtom(target.viaEnvironmentId),
-  );
-  const [state, setState] = useState<LinkedEnvironmentConnectState>({ phase: "idle" });
+export function pairLinkedMachine({
+  environmentId,
+  label,
+  viaEnvironmentId,
+}: UnsavedLinkedMachine): Promise<LinkedEnvironmentConnection> {
   const quiet = { reportFailure: false, reportDefect: false } as const;
+  return connectLinkedEnvironment({
+    label,
+    requestPairing: async () => {
+      if (!appAtomRegistry.get(peerLinkEnvironment.pairClient.permissionAtom(viaEnvironmentId))) {
+        return null;
+      }
+      const result = await runAtomCommand(
+        appAtomRegistry,
+        peerLinkEnvironment.pairClient,
+        { environmentId: viaEnvironmentId, input: { environmentId } },
+        quiet,
+      );
+      return result._tag === "Success" ? result.value : null;
+    },
+    reaches: async (host) => {
+      const result = await runAtomCommand(
+        appAtomRegistry,
+        reachesEnvironment,
+        { host, environmentId },
+        quiet,
+      );
+      return result._tag === "Success" && result.value;
+    },
+    pair: async ({ host, pairingCode }) => {
+      const result = await runAtomCommand(
+        appAtomRegistry,
+        connectExpectedPairingUrl,
+        {
+          pairingUrl: buildPairingUrl(host, pairingCode),
+          expectedEnvironmentId: environmentId,
+        },
+        quiet,
+      );
+      return result._tag === "Success";
+    },
+  });
+}
+
+/** `pairLinkedMachine` for the environment `target` lives in, with its progress. */
+export function useConnectLinkedEnvironment(target: LinkedThreadTarget) {
+  const [state, setState] = useState<LinkedEnvironmentConnectState>({ phase: "idle" });
   const connect = async () => {
     setState({ phase: "connecting" });
-    const outcome = await connectLinkedEnvironment({
-      label: target.label,
-      requestPairing: async () => {
-        if (!mayPair) return null;
-        const result = await runAtomCommand(
-          appAtomRegistry,
-          peerLinkEnvironment.pairClient,
-          {
-            environmentId: target.viaEnvironmentId,
-            input: { environmentId: target.environmentId },
-          },
-          quiet,
-        );
-        return result._tag === "Success" ? result.value : null;
-      },
-      reaches: async (host) => {
-        const result = await runAtomCommand(
-          appAtomRegistry,
-          reachesEnvironment,
-          { host, environmentId: target.environmentId },
-          quiet,
-        );
-        return result._tag === "Success" && result.value;
-      },
-      pair: async ({ host, pairingCode }) => {
-        const result = await runAtomCommand(
-          appAtomRegistry,
-          connectExpectedPairingUrl,
-          {
-            pairingUrl: buildPairingUrl(host, pairingCode),
-            expectedEnvironmentId: target.environmentId,
-          },
-          quiet,
-        );
-        return result._tag === "Success";
-      },
-    });
+    const outcome = await pairLinkedMachine(target);
     setState(
       outcome.type === "unreachable"
         ? { phase: "unreachable", label: outcome.label }

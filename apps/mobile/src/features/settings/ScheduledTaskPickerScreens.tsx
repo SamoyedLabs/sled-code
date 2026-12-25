@@ -16,6 +16,7 @@ import { SelectionRow } from "../../components/ui/SelectionRow";
 import { useSearchToolbarInset } from "../../components/ui/useBarInset";
 import { buildModelOptions, groupByProvider } from "../../lib/modelOptions";
 import {
+  useDelegatedUnderParent,
   useDestinationThreadShells,
   useEnvironmentServerConfig,
   useProjects,
@@ -185,6 +186,7 @@ export function ScheduledTaskThreadPickerRouteScreen() {
   const threadId = editor?.draft.threadId ?? null;
   const currentLabel = useScheduledTaskDestinationLabel(environmentId, threadId);
   const shells = useDestinationThreadShells();
+  const delegatedUnderParent = useDelegatedUnderParent();
   const [query, setQuery] = useState("");
   const search = {
     value: query,
@@ -207,7 +209,7 @@ export function ScheduledTaskThreadPickerRouteScreen() {
 
   if (!editor) return <MissingTaskDraft />;
 
-  const rows = scheduledTaskDestinationRows(shells, {
+  const rows = scheduledTaskDestinationRows(shells, delegatedUnderParent, {
     environmentId,
     projectId,
     current: threadId === null ? null : { id: threadId, title: currentLabel },

@@ -20,6 +20,10 @@ vi.mock("../../state/threads", async () => {
     },
   };
 });
+vi.mock("../../state/entities", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../state/entities")>()),
+  useDelegatedUnderParent: () => new Set(),
+}));
 vi.mock("../../state/queries", () => ({
   useComposerPathSearch: () => ({ entries: [], isPending: false }),
   useComposerPullRequestSearch: () => ({ entries: [], isPending: false, error: null }),

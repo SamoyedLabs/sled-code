@@ -7,6 +7,7 @@ import {
   buildAddProjectRemoteSourceReadiness,
   buildProjectCreateCommand,
   canCreateProjectInEnvironment,
+  canPublishNewProjectPublicly,
   defaultHostCloneUrl,
   getAddProjectInitialQuery,
   getCloneDestinationBrowsePath,
@@ -44,6 +45,7 @@ import {
   type EnvironmentId,
   ProjectId,
   type SourceControlProviderKind,
+  type SourceControlRepositoryVisibility,
 } from "@t3tools/contracts";
 import { resolvePastedPath } from "@t3tools/shared/path";
 import * as Cause from "effect/Cause";
@@ -70,9 +72,10 @@ import { ActivityIndicator } from "../../ui/ActivityIndicator.tsx";
 import { Button } from "../../ui/Button.tsx";
 import { GroupedRow, GroupedSection } from "../../ui/Grouped.tsx";
 import { Icon } from "../../ui/Icon.tsx";
+import { SegmentedControl } from "../../ui/SegmentedControl.tsx";
 import { useTheme } from "../../ui/theme.ts";
 import { alert, dismissKeyboard } from "../../ui/uikit.ts";
-import { Note, SettingsPage, Switch } from "../settings/controls.tsx";
+import { Note, SettingsPage } from "../settings/controls.tsx";
 import {
   type AddProjectEnvironment,
   addProjectEnvironmentsAtom,
@@ -84,6 +87,7 @@ import {
   sortAddProjectEnvironmentsByLabel,
   suggestAppAccessForRemote,
 } from "./addProject.ts";
+import { useNewProjectMachines } from "./useNewProjectMachines.ts";
 
 const NO_RESULT = Atom.make(AsyncResult.initial<never>()).pipe(
   Atom.withLabel("nitro:add-project:none"),
@@ -898,14 +902,11 @@ export function AddProjectNewScreen() {
   const m = useMessages();
   const navigation = useNavigation<AnyStack>();
   const params = useRoute().params as AddProjectRoutes["AddProjectNew"];
-  const environments = useAtomValue(addProjectEnvironmentsAtom).filter(
-    (option) => option.newProjectsRoot !== null,
-  );
-  const [chosen, setChosen] = useState(params?.environmentId ?? null);
-  const environment = resolveAddProjectEnvironment(
-    sortAddProjectEnvironmentsByLabel(environments),
-    chosen,
-  );
+  const machines = useNewProjectMachines(params?.environmentId ?? null);
+  const environment =
+    useAtomValue(addProjectEnvironmentsAtom).find(
+      (option) => option.environmentId === machines.environmentId,
+    ) ?? null;
   const discovery = useAtomValue(
     environment === null
       ? NO_RESULT
@@ -915,10 +916,14 @@ export function AddProjectNewScreen() {
     AsyncResult.getOrElse(discovery, () => null),
     environment?.offeredSourceControlProviders,
   );
-  const [name, setName] = useState("");
-  const [publishes, setPublishes] = useState(false);
+  const [name, setName] = useState(params?.name ?? "");
+  const [pickedVisibility, setPickedVisibility] =
+    useState<SourceControlRepositoryVisibility | null>(null);
   const [publishKind, setPublishKind] = useState<SourceControlProviderKind | null>(null);
   const publishTarget = getNewProjectPublishTarget(publishTargets, publishKind);
+  const canBePublic = publishTarget !== null && canPublishNewProjectPublicly(publishTarget);
+  // Never quietly public: a host that cannot make public repositories gets a private one.
+  const visibility = pickedVisibility === "public" && !canBePublic ? "private" : pickedVisibility;
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const trimmed = name.trim();
@@ -926,12 +931,13 @@ export function AddProjectNewScreen() {
     environment?.newProjectsRoot != null
       ? getNewProjectPathPreview(environment.newProjectsRoot, trimmed)
       : null;
-  const showMachines = environments.length > 1 || (environment === null && environments.length > 0);
   // State lags a render behind, so a double tap could start a second create.
   const submittingRef = useRef(false);
 
   const submit = async () => {
-    if (environment === null || trimmed.length === 0 || submittingRef.current) return;
+    if (environment === null || machines.pending || trimmed.length === 0 || submittingRef.current) {
+      return;
+    }
     dismissKeyboard();
     submittingRef.current = true;
     setError(null);
@@ -952,7 +958,7 @@ export function AddProjectNewScreen() {
     if (commitError !== undefined) {
       alert(mNow(msg("Created without a first commit")), commitError);
     }
-    if (publishes && publishTarget !== null) {
+    if (visibility !== null && publishTarget !== null) {
       void runAtomCommand(
         appAtomRegistry,
         sourceControlEnvironment.publishRepository,
@@ -962,7 +968,7 @@ export function AddProjectNewScreen() {
             cwd: workspaceRoot,
             provider: publishTarget.definition.kind,
             repository: getNewProjectRepository(publishTarget, workspaceRoot),
-            visibility: "private",
+            visibility,
           },
         },
         { reportFailure: false },
@@ -989,15 +995,29 @@ export function AddProjectNewScreen() {
     openNewChatOnProject(navigation, { environmentId: environment.environmentId, projectId });
   };
 
-  const machines = showMachines ? (
-    <EnvironmentChoices
-      key="environments"
-      environments={environments}
-      selected={environment?.environmentId ?? null}
-      disabled={submitting}
-      onSelect={setChosen}
-    />
-  ) : null;
+  const machineList = (
+    <GroupedSection key="environments" title={m(msg("Create on"))}>
+      {machines.rows.map((row) => (
+        <GroupedRow
+          key={row.key}
+          icon={
+            row.kind === "balance"
+              ? "scalemass"
+              : row.kind === "connect"
+                ? "plus"
+                : "desktopcomputer"
+          }
+          title={row.title}
+          {...(row.detail === null ? {} : { subtitle: row.detail })}
+          disabled={submitting || row.disabled}
+          accessory={
+            row.selected ? <Icon name="checkmark" size={17} color={theme.icon} /> : undefined
+          }
+          onPress={() => void machines.select(row)}
+        />
+      ))}
+    </GroupedSection>
+  );
 
   return (
     <SettingsPage lazy>
@@ -1007,11 +1027,15 @@ export function AddProjectNewScreen() {
         </Note>
       )}
       {environment === null ? (
-        (machines ?? <EmptyEnvironmentState key="empty" />)
+        machineList
       ) : (
         <>
           <View key="name" layout={{ gap: 8 }}>
-            <Field placeholder={m(msg("Project name"))} defaultValue="" onChange={setName} />
+            <Field
+              placeholder={m(msg("Project name"))}
+              defaultValue={params?.name ?? ""}
+              onChange={setName}
+            />
             {pathPreview === null ? null : (
               <Text
                 fontSize={13}
@@ -1020,37 +1044,49 @@ export function AddProjectNewScreen() {
                 layout={{ paddingLeft: 20, paddingRight: 20 }}
               >
                 {trimmed.length > 0
-                  ? showMachines
-                    ? m(
-                        msg`Creates ${{ path: pathPreview }} on ${{ environment: environment.label }}`,
-                      )
-                    : m(msg`Creates ${{ path: pathPreview }}`)
-                  : showMachines
-                    ? m(
-                        msg`Goes in ${{ path: environment.newProjectsRoot }} on ${{ environment: environment.label }}`,
-                      )
-                    : m(msg`Goes in ${{ path: environment.newProjectsRoot }}`)}
+                  ? m(
+                      msg`Creates ${{ path: pathPreview }} on ${{ environment: environment.label }}`,
+                    )
+                  : m(
+                      msg`Goes in ${{ path: environment.newProjectsRoot }} on ${{ environment: environment.label }}`,
+                    )}
               </Text>
             )}
           </View>
-          {machines}
+          {machineList}
           {publishTarget === null ? null : (
             <GroupedSection key="publish">
               <GroupedRow
-                key="toggle"
+                key="repository"
                 icon={`sourcecontrol.${publishTarget.definition.kind}`}
-                title={m(
-                  msg`Create private repository on ${{ provider: publishTarget.definition.label }}`,
-                )}
+                title={m(msg`${{ host: publishTarget.definition.label }} repo`)}
                 subtitle={
-                  trimmed.length > 0 && pathPreview !== null
+                  visibility !== null && trimmed.length > 0 && pathPreview !== null
                     ? getNewProjectRepository(publishTarget, pathPreview)
-                    : (publishTarget.owner ?? publishTarget.definition.label)
+                    : (publishTarget.owner ??
+                      m(msg`Your ${{ host: publishTarget.definition.label }} account`))
                 }
-                accessory={<Switch value={publishes} onChange={setPublishes} />}
-                onPress={() => setPublishes((current) => !current)}
               />
-              {publishes && publishTargets.length > 1
+              <View
+                key="visibility"
+                layout={{ paddingLeft: 16, paddingRight: 16, paddingBottom: 12 }}
+              >
+                <SegmentedControl
+                  options={[
+                    {
+                      value: "none",
+                      label: m(msg({ context: "no repository is created" })`None`),
+                    },
+                    { value: "private", label: m(msg("Private")) },
+                    ...(canBePublic ? [{ value: "public" as const, label: m(msg("Public")) }] : []),
+                  ]}
+                  selected={visibility ?? "none"}
+                  onSelect={(value) => {
+                    if (!submitting) setPickedVisibility(value === "none" ? null : value);
+                  }}
+                />
+              </View>
+              {visibility !== null && publishTargets.length > 1
                 ? publishTargets.map((target) => (
                     <GroupedRow
                       key={target.definition.kind}
@@ -1073,7 +1109,7 @@ export function AddProjectNewScreen() {
             label={submitting ? m(msg("Creating…")) : m(msg("Create project"))}
             tone="primary"
             fullWidth
-            disabled={submitting || trimmed.length === 0}
+            disabled={submitting || machines.pending || trimmed.length === 0}
             onPress={() => void submit()}
           />
           <GroupedSection key="existing">
