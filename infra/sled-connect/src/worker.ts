@@ -132,7 +132,10 @@ export default {
     if (request.method === "OPTIONS") response = new Response(null, { status: 204 });
     else {
       try {
-        response = await dispatch(request, env, context);
+        const work = dispatch(request, env, context);
+        // A caller that leaves early would otherwise cancel this and leave its machine's lease held.
+        context.waitUntil(work.catch(() => undefined));
+        response = await work;
       } catch (error) {
         const invalidInput =
           Schema.isSchemaError(error) || error instanceof SyntaxError || error instanceof URIError;

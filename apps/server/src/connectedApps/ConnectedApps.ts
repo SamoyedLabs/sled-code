@@ -12,6 +12,7 @@ import {
   type RelayConnectedAppsRequest,
 } from "@t3tools/contracts";
 import * as HostProcess from "@t3tools/shared/HostProcess";
+import { isWildcardHost } from "@t3tools/shared/hostClassification";
 import * as NetService from "@t3tools/shared/Net";
 import * as Cause from "effect/Cause";
 import * as Clock from "effect/Clock";
@@ -40,8 +41,10 @@ import { readRelayConnection } from "../cloud/config.ts";
 import * as ServerConfig from "../config.ts";
 import * as ServerEnvironment from "../environment/ServerEnvironment.ts";
 import * as ServerSettings from "../serverSettings.ts";
+import { isLoopbackHost } from "../startupAccess.ts";
 import { EXECUTOR_ARCHIVES, EXECUTOR_VERSION, type ExecutorArchive } from "./executorRelease.ts";
 
+export const CONNECTED_APPS_OPEN_PATH = "/api/connected-apps/open";
 export const CONNECTED_APPS_MCP_SERVER = McpServerName.make("connected-apps");
 
 const STORE_NAME = "connected-apps";
@@ -124,6 +127,8 @@ export class ConnectedApps extends Context.Service<
     readonly setEnabled: (enabled: boolean) => Effect.Effect<void, ConnectedAppsError>;
     /** A one-time link that signs a browser in. */
     readonly open: Effect.Effect<ConnectedAppsOpenResult, ConnectedAppsError>;
+    /** Where Executor's own page is, while it runs. */
+    readonly origin: Effect.Effect<string | null>;
   }
 >()("t3/connectedApps/ConnectedApps") {}
 
@@ -142,7 +147,7 @@ const make = Effect.fn("ConnectedApps.make")(function* (
   const hostEnvironment = yield* HostProcess.Environment;
   const platform = yield* HostProcess.Platform;
   const target = `${platform}-${yield* HostProcess.Architecture}`;
-  const { baseDir, stateDir } = yield* ServerConfig.ServerConfig;
+  const { baseDir, stateDir, host, port: serverPort } = yield* ServerConfig.ServerConfig;
   const environmentId = yield* (yield* ServerEnvironment.ServerEnvironmentIdentity)
     .getEnvironmentId;
   const archive = archives[target];
@@ -499,6 +504,18 @@ const make = Effect.fn("ConnectedApps.make")(function* (
     yield* launch(saved);
   }, lock.withPermits(1));
 
+  /** This server, on the same site as Executor. */
+  const siblingOrigin = (appsUrl: string | null) => {
+    if (appsUrl === null) {
+      return isLoopbackHost(host) || (host !== undefined && isWildcardHost(host))
+        ? `http://localhost:${serverPort}`
+        : null;
+    }
+    // The relay names a machine's two addresses `sled-<id>` and `apps-<id>`.
+    const machineUrl = appsUrl.replace("://apps-", "://sled-");
+    return machineUrl === appsUrl ? null : machineUrl;
+  };
+
   const open = Effect.gen(function* () {
     const saved = yield* readSaved.pipe(storeFailed);
     if (Option.isNone(saved) || state !== "running") {
@@ -512,8 +529,20 @@ const make = Effect.fn("ConnectedApps.make")(function* (
       );
     const url = /https?:\/\/\S+#pair=\S+/u.exec(output)?.[0];
     if (url === undefined) return yield* new ConnectedAppsError({ reason: "open_failed" });
-    return { url };
+    const sibling = siblingOrigin(saved.value.url);
+    return {
+      url: sibling === null ? url : `${sibling}${CONNECTED_APPS_OPEN_PATH}${new URL(url).hash}`,
+    };
   }).pipe(Effect.withSpan("ConnectedApps.open"));
+
+  const origin = readSaved.pipe(
+    Effect.map((saved) =>
+      Option.isSome(saved) && state === "running"
+        ? (saved.value.url ?? `http://localhost:${saved.value.port}`)
+        : null,
+    ),
+    Effect.orElseSucceed(() => null),
+  );
 
   const atStart = yield* readSaved.pipe(Effect.orElseSucceed(() => Option.none<Saved>()));
   if (Option.isSome(atStart)) {
@@ -521,7 +550,7 @@ const make = Effect.fn("ConnectedApps.make")(function* (
     yield* launch(atStart.value);
   }
 
-  return ConnectedApps.of({ status, setEnabled, open });
+  return ConnectedApps.of({ status, setEnabled, open, origin });
 });
 
 export const layerWith = (archives: Readonly<Partial<Record<string, ExecutorArchive>>>) =>

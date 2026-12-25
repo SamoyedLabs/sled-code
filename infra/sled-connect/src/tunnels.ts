@@ -38,7 +38,10 @@ export function endpoint(row: EnvironmentRow) {
   };
 }
 
-/** Connected apps get an address of their own next to the machine's: a browser keeps them apart. */
+/**
+ * Connected apps get an address of their own next to the machine's: a browser keeps them apart.
+ * The server turns it back into the machine's address, so both sides know this naming.
+ */
 export const appsHostname = (row: EnvironmentRow) => row.hostname.replace(/^sled-/u, "apps-");
 
 export class Tunnels {

@@ -131,13 +131,16 @@ it.live.skipIf(isWindows)(
         );
         yield* apps.setEnabled(true);
         yield* Fiber.join(added);
-        return yield* Queue.take(published);
+        // Another program can win the port first, and then the next try publishes again.
+        return (yield* Queue.takeAll(published)).at(-1);
       });
 
       assert.strictEqual((yield* apps.status).state, "off");
       const port = yield* turnOn;
       assert.deepStrictEqual(yield* apps.status, { state: "running", localOnly: null });
-      assert.deepStrictEqual(yield* apps.open, { url: `${PUBLIC_URL}/#pair=once` });
+      assert.deepStrictEqual(yield* apps.open, {
+        url: "https://sled-test.example.test/api/connected-apps/open#pair=once",
+      });
 
       const transport = (yield* mcpServer)?.transport;
       assert(transport?.type === "http");

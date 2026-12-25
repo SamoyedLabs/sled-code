@@ -34,7 +34,6 @@ import * as HttpClientResponse from "effect/http/HttpClientResponse";
 import * as Fiber from "effect/Fiber";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
-import * as Schedule from "effect/Schedule";
 import * as Schema from "effect/Schema";
 import * as Semaphore from "effect/Semaphore";
 import * as Stream from "effect/Stream";
@@ -56,6 +55,8 @@ const STATE_STORE = "machine-sync-state";
 /** Raise when a new kind of entry syncs, so items an older version skipped are read again. */
 const STATE_VERSION = 1;
 const SYNC_INTERVAL = "2 minutes";
+/** Until linked, only stored files are read. Others cannot add this machine before its first sync. */
+const UNLINKED_INTERVAL = "10 seconds";
 /** Opening Settings syncs again unless it just did. */
 const STATUS_MAX_AGE_MS = 5_000;
 /** A slow sync carries on while Settings shows what is known so far. */
@@ -561,7 +562,15 @@ const make = Effect.gen(function* () {
     Effect.provideContext(context),
   );
 
-  yield* syncNow.pipe(Effect.repeat(Schedule.spaced(SYNC_INTERVAL)), Effect.forkScoped);
+  yield* syncNow.pipe(
+    Effect.andThen(
+      Effect.suspend(() =>
+        Effect.sleep(last.unavailable === "not_connected" ? UNLINKED_INTERVAL : SYNC_INTERVAL),
+      ),
+    ),
+    Effect.forever,
+    Effect.forkScoped,
+  );
   const mcpServerChanges = settings.streamChanges.pipe(
     Stream.map(({ mcpServers }) => canonicalizeJson(mcpServers)),
     Stream.changes,
