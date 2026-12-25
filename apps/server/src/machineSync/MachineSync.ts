@@ -562,7 +562,11 @@ const make = Effect.gen(function* () {
   );
 
   yield* syncNow.pipe(Effect.repeat(Schedule.spaced(SYNC_INTERVAL)), Effect.forkScoped);
-  yield* savedKeys.changes.pipe(
+  const mcpServerChanges = settings.streamChanges.pipe(
+    Stream.map(({ mcpServers }) => canonicalizeJson(mcpServers)),
+    Stream.changes,
+  );
+  yield* Stream.merge(savedKeys.changes, mcpServerChanges).pipe(
     Stream.debounce("1 second"),
     Stream.runForEach(() => syncNow),
     Effect.forkScoped,

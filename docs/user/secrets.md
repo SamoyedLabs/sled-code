@@ -47,7 +47,7 @@ Under **Settings → Secrets → Saved keys**, save an API key, token or private
 
 Machines connected through your own [Sled Connect relay](../../infra/sled-connect/README.md) can share saved keys, MCP servers and personal skills. Under **Settings → Secrets → Synced machines**, switch on the machine you're using first, then switch on the others from there.
 
-- A machine you add later gets everything already shared. Changes reach the others within a couple of minutes, or as soon as you open this page.
+- A machine you add later gets everything already shared. Changes reach the others within a couple of minutes, or as soon as you open this page there.
 - Everything is encrypted before it leaves a machine. Your relay stores it but can't read it.
 - Removing a key, server or skill on one synced machine removes it from all of them. A machine you switch off keeps what it already has, so change any key it shouldn't have.
 - If two machines change the same thing at once, the first change to reach the relay wins. Skills that sync replaces or removes are kept in `replaced-skills` in T3 Code's data folder.
