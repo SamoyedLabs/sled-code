@@ -7,11 +7,17 @@ import * as Schema from "effect/Schema";
 
 interface AfterPackContext {
   readonly appOutDir: string;
+  readonly arch: number;
   readonly packager: { readonly appInfo: { readonly productFilename: string } };
 }
 
 const prepareServerCompileCache: (context: AfterPackContext) => Promise<void> =
   NodeModule.createRequire(import.meta.url)("./prepare-server-compile-cache.cjs");
+const shareOpenbotElectron: (app: string, options: { readonly arch: string }) => boolean =
+  NodeModule.createRequire(import.meta.url)("./share-openbot-electron.cjs");
+
+// electron-builder's Arch enum.
+const ARCH_NAMES = ["ia32", "x64", "armv7l", "arm64", "universal"] as const;
 
 // A fixed mtime keeps an unchanged loose asset's ZIP entry byte-identical across builds,
 // so the Mac updater can reuse it instead of downloading it again.
@@ -33,6 +39,15 @@ class ServerCompileCacheError extends Schema.TaggedError<ServerCompileCacheError
 ) {
   override get message() {
     return "Preparing the server compile cache failed";
+  }
+}
+
+class ShareOpenbotElectronError extends Schema.TaggedError<ShareOpenbotElectronError>()(
+  "ShareOpenbotElectronError",
+  { cause: Schema.Defect() },
+) {
+  override get message() {
+    return "Moving OpenBot onto the app's Electron failed";
   }
 }
 
@@ -69,6 +84,12 @@ const afterPackEffect = Effect.fn("macosAfterPack")(function* (context: AfterPac
   yield* Effect.tryPromise({
     try: () => prepareServerCompileCache(context),
     catch: (cause) => new ServerCompileCacheError({ cause }),
+  });
+  const path = yield* Path.Path;
+  const app = path.join(context.appOutDir, `${context.packager.appInfo.productFilename}.app`);
+  yield* Effect.try({
+    try: () => shareOpenbotElectron(app, { arch: ARCH_NAMES[context.arch] ?? "arm64" }),
+    catch: (cause) => new ShareOpenbotElectronError({ cause }),
   });
 });
 

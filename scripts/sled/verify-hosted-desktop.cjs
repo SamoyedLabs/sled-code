@@ -12,6 +12,7 @@ const builderRequire = createRequire(desktopRequire.resolve("electron-builder/pa
 const libRequire = createRequire(builderRequire.resolve("app-builder-lib/package.json"));
 const yaml = libRequire("js-yaml");
 const asar = libRequire("@electron/asar");
+const { FuseV1Options, getCurrentFuseWire } = libRequire("@electron/fuses");
 const { buildBlockMap } = libRequire("./out/targets/blockmap/blockmap.js");
 const assert = require("node:assert/strict");
 const hash = (file, algorithm = "sha256", format = "hex") =>
@@ -26,6 +27,15 @@ const find = (folder, name) => {
       if (found) return found;
     }
   }
+};
+// OpenBot runs on this Electron. Without this fuse, Chromium deletes its encrypted browser logins.
+const assertCookieEncryption = async (electron) => {
+  const fuses = await getCurrentFuseWire(electron);
+  assert.equal(
+    fuses[FuseV1Options.EnableCookieEncryption],
+    "1".charCodeAt(0),
+    "Expected Electron's cookie encryption fuse to be on",
+  );
 };
 const [platform, input] = process.argv.slice(2);
 const folder = path.resolve(input);
@@ -109,6 +119,7 @@ async function main() {
         "Expected bundled OpenBot runtime-manifest.json in macOS release artifact",
       );
       run("/usr/bin/codesign", ["--verify", "--deep", "--strict", openbotApp]);
+      await assertCookieEncryption(app);
     } else {
       assert.equal(NodeProcess.platform, "win32");
       assert(artifact.endsWith("-x64.exe"));
@@ -120,20 +131,18 @@ async function main() {
       const executable = find(payload, "Sled Code.exe");
       assert(executable, "Expected private Sled executable");
       resources = path.join(path.dirname(executable), "resources");
-      const openbotArchive = path.join(resources, "openbot", "OpenBot.zip");
+      const openbot = path.join(resources, "openbot");
       const openbotManifest = JSON.parse(
-        fs.readFileSync(path.join(resources, "openbot", "runtime-manifest.json"), "utf8"),
+        fs.readFileSync(path.join(openbot, "runtime-manifest.json"), "utf8"),
       );
-      assert.equal(hash(openbotArchive), openbotManifest.archive.sha256);
-      run("7z", ["x", "-y", "-o" + path.join(temporary, "openbot"), openbotArchive]);
-      const openbotExecutable = path.join(temporary, "openbot", openbotManifest.archive.executable);
-      assert(
-        fs.existsSync(openbotExecutable),
-        "Expected bundled OpenBot.exe in Windows release artifact",
-      );
+      assert.equal(hash(path.join(openbot, "app.asar")), openbotManifest.asarSha256);
+      assert(!find(openbot, "OpenBot.exe"), "OpenBot must share the app's Electron");
+      const remoteDesktop = find(openbot, "sunshine.exe");
+      assert(remoteDesktop, "Expected OpenBot's remote desktop in Windows release artifact");
+      await assertCookieEncryption(executable);
       const signatures = [];
       let signaturesValid = true;
-      for (const file of [artifact, executable, openbotExecutable]) {
+      for (const file of [artifact, executable, remoteDesktop]) {
         const result = cp.spawnSync(
           "pwsh",
           ["-NoProfile", "-NonInteractive", "-File", "scripts/sled/verify-windows-signature.ps1"],
@@ -172,6 +181,11 @@ async function main() {
     // NSIS may embed its blockmap. Never append bytes to an Authenticode-signed EXE.
     if (platform === "win" && !fs.existsSync(path.join(folder, entry.url + ".blockmap")))
       names.splice(1, 1);
+    // OpenBot's GPL programs ship without their source, so every release offers it beside the app.
+    const sources = process.env.SLED_OPENBOT_SOURCES;
+    assert(sources, "Expected the source of OpenBot's GPL programs");
+    fs.copyFileSync(sources, path.join(folder, path.basename(sources)));
+    names.push(path.basename(sources));
     fs.writeFileSync(
       path.join(folder, `verified-${platform}.json`),
       JSON.stringify(

@@ -486,6 +486,10 @@
       "types": "./src/FeatureFlags.ts",
       "import": "./src/FeatureFlags.ts"
     },
+    "./openbotEngine": {
+      "types": "./src/openbotEngine.ts",
+      "import": "./src/openbotEngine.ts"
+    },
     "./HostProcess": {
       "types": "./src/HostProcess.ts",
       "import": "./src/HostProcess.ts"

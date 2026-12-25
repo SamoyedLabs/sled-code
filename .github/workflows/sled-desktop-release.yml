@@ -259,7 +259,7 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: ${{ runner.temp }}/openbot-runtime/v0.92.0-${{ matrix.platform }}-${{ matrix.arch }}
-          key: sled-openbot-runtime-v1-${{ matrix.platform }}-${{ matrix.arch }}-${{ hashFiles('apps/server/src/openbot/upstream/integration/sled-integration-v2.json', 'apps/server/src/openbot/upstream/integration/sled-integration-v2.patch', 'apps/desktop/scripts/stage-openbot.mjs') }}
+          key: sled-openbot-runtime-v2-${{ matrix.platform }}-${{ matrix.arch }}-${{ hashFiles('apps/server/src/openbot/upstream/integration/sled-integration-v2.json', 'apps/server/src/openbot/upstream/integration/sled-integration-v2.patch', 'apps/desktop/scripts/stage-openbot.mjs', 'apps/desktop/scripts/openbot-slim*.mjs') }}
       - name: Stage patched OpenBot runtime
         shell: bash
         run: |
@@ -421,7 +421,7 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: ${{ runner.temp }}/openbot-runtime/v0.92.0-${{ runner.os == 'macOS' && 'mac-arm64' || 'win-x64' }}
-          key: sled-openbot-runtime-v1-${{ runner.os == 'macOS' && 'mac-arm64' || 'win-x64' }}-${{ hashFiles('apps/server/src/openbot/upstream/integration/sled-integration-v2.json', 'apps/server/src/openbot/upstream/integration/sled-integration-v2.patch', 'apps/desktop/scripts/stage-openbot.mjs') }}
+          key: sled-openbot-runtime-v2-${{ runner.os == 'macOS' && 'mac-arm64' || 'win-x64' }}-${{ hashFiles('apps/server/src/openbot/upstream/integration/sled-integration-v2.json', 'apps/server/src/openbot/upstream/integration/sled-integration-v2.patch', 'apps/desktop/scripts/stage-openbot.mjs', 'apps/desktop/scripts/openbot-slim*.mjs') }}
       - name: Stage patched OpenBot runtime
         if: runner.os != 'Linux'
         run: |
