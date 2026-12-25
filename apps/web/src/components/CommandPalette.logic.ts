@@ -18,6 +18,7 @@ import {
   filterSearchableThreads,
   threadSearchSubject,
 } from "@t3tools/client-runtime/state/thread-search";
+import { sourceControlClients } from "@t3tools/client-runtime/source-control-clients";
 import type { CommandPaletteLinkedThreads } from "../commandPaletteBus";
 import type { DraftId } from "../composerDraftStore";
 import type { ShortcutMatchContext } from "../keybindings";
@@ -25,6 +26,7 @@ import {
   addProjectRemoteSourceLabel,
   addProjectRemoteSourcePathHint,
   buildAddProjectRemoteSourceReadiness,
+  normalizePastedCloneUrl,
   type AddProjectRemoteSource,
   type AddProjectRemoteSourceReadiness,
 } from "@t3tools/client-runtime/operations/projects";
@@ -46,7 +48,9 @@ import type { MessageResolver } from "../i18n/messages";
 import { formatRelativeTimeLabel } from "@t3tools/client-runtime/relative-time";
 import { type Project, type SidebarThreadSummary, type Thread } from "../types";
 
-export const RECENT_THREAD_LIMIT = 12;
+export const HOME_RECENT_THREAD_LIMIT = 4;
+export const HOME_PROJECT_LIMIT = 3;
+export const HOME_BOT_LIMIT = 5;
 export const ITEM_ICON_CLASS = "size-4 text-icon-muted";
 export const ADDON_ICON_CLASS = "size-4";
 
@@ -233,6 +237,8 @@ export interface CommandPaletteItem {
   readonly description?: ReactNode;
   /** Keeps project paths and thread details on their own line. */
   readonly descriptionBelow?: boolean;
+  /** A message, so it takes all the room the title leaves. */
+  readonly descriptionIsMessage?: boolean;
   readonly threadContentMatch?: CommandPaletteThreadContentMatch;
   readonly timestamp?: string;
   /** Thread rows rank by this, with use history, instead of by `searchTerms`. */
@@ -477,7 +483,6 @@ export type BuildThreadActionItemsThread = Pick<
       | "branchPullRequest"
       | "opens"
       | "latestUserAuthoredMessageAt"
-      | "delegatedFrom"
       | "handoff"
       | "settledOverride"
       | "pinnedAt"
@@ -489,6 +494,8 @@ export type BuildThreadActionItemsThread = Pick<
 export function buildThreadActionItems<TThread extends BuildThreadActionItemsThread>(
   input: {
     threads: ReadonlyArray<TThread>;
+    /** Tasks delegated from another machine that show under their parent, by thread key. */
+    delegatedUnderParent: ReadonlySet<string>;
     activeThread?: Pick<Thread, "environmentId" | "id">;
     projectByKey: ReadonlyMap<string, Pick<Project, "title"> & { readonly isScratch?: boolean }>;
     icon: ReactNode;
@@ -496,13 +503,13 @@ export function buildThreadActionItems<TThread extends BuildThreadActionItemsThr
     renderTrailingContent?: (thread: TThread) => ReactNode;
     renderDescription?: (thread: TThread, meta: { projectTitle: string | undefined }) => ReactNode;
     runThread: (thread: TThread) => Promise<void>;
-    /** Makes the environment searchable; pass it only with two or more environments. */
+    /** Makes the environment searchable; null when naming it would tell nothing apart. */
     environmentLabelOf?: (thread: TThread) => string | null;
   },
   resolve: MessageResolver = mSource,
 ): CommandPaletteActionItem[] {
   // Callers order these: recents by last use, search results by rank.
-  const visibleThreads = filterSearchableThreads(input.threads);
+  const visibleThreads = filterSearchableThreads(input.threads, input.delegatedUnderParent);
 
   return visibleThreads.map((thread) => {
     const project = input.projectByKey.get(`${thread.environmentId}:${thread.projectId}`);
@@ -646,9 +653,6 @@ export function filterCommandPaletteGroups(
   const normalizedQuery = foldSearchQuery(searchQuery);
 
   if (normalizedQuery.length === 0) {
-    if (isActionsFilter) {
-      return input.activeGroups.filter((group) => group.value === "actions");
-    }
     return [...input.activeGroups];
   }
 
@@ -661,14 +665,14 @@ export function filterCommandPaletteGroups(
 
   const searchableGroups = [...baseGroups];
   const searchesEverything = !input.isInSubmenu && !isActionsFilter;
-  // On equal match classes, groups keep this order: threads, what people search
-  // for most, right after commands.
+  // On equal match classes, groups keep this order: a project's name starts a
+  // thread in it, its threads follow, and a theme sharing that name comes last.
   if (searchesEverything) {
-    if (input.allOptions && input.allOptions.nestedItems.length > 0) {
+    if (input.projectSearchItems.length > 0) {
       searchableGroups.push({
-        value: "nested-search",
-        label: resolve(msg("Suggestions")),
-        items: input.allOptions.nestedItems,
+        value: "projects-search",
+        label: resolve(msg("New thread in")),
+        items: input.projectSearchItems,
       });
     }
     if (input.threadSearchItems.length > 0) {
@@ -678,11 +682,11 @@ export function filterCommandPaletteGroups(
         items: input.threadSearchItems,
       });
     }
-    if (input.projectSearchItems.length > 0) {
+    if (input.allOptions && input.allOptions.nestedItems.length > 0) {
       searchableGroups.push({
-        value: "projects-search",
-        label: resolve(msg("Projects")),
-        items: input.projectSearchItems,
+        value: "nested-search",
+        label: resolve(msg("Suggestions")),
+        items: input.allOptions.nestedItems,
       });
     }
     if (input.settingsSearchItems && input.settingsSearchItems.length > 0) {
@@ -737,7 +741,10 @@ export function filterCommandPaletteGroups(
     )) {
       if (exactItems.length + items.length >= limit) break;
       const wholeName = !item.secondary && phraseValues.size > 0 && isWholeNameMatch(match.quality);
-      if (!wholeName && phraseValues.has(item.value)) continue;
+      // A thread titled with the phrase stays under Threads; only weaker title matches move.
+      const titleHasPhrase =
+        typeof item.title === "string" && foldSearchQuery(item.title).includes(normalizedQuery);
+      if (!wholeName && !titleHasPhrase && phraseValues.has(item.value)) continue;
       const matchHint = match.ranges.length === 0 ? match.explain?.() : undefined;
       const result = matchHint ? { ...item, matchHint } : item;
       (wholeName ? exactItems : items).push(result);
@@ -896,13 +903,105 @@ export function buildRootGroups(
   return groups;
 }
 
+type CommandCategory = "start" | "thread" | "project" | "go" | "appearance" | "advanced";
+
+const COMMAND_CATEGORY: Readonly<Record<string, CommandCategory>> = {
+  "action:new-thread": "start",
+  "action:new-thread-in": "start",
+  "action:new-thread-without-project": "start",
+  "action:new-project": "start",
+  "action:add-project": "start",
+  "action:add-project:wsl-folder": "start",
+  "find-current-thread": "thread",
+  "find-in-browser-page": "thread",
+  "action:copy-prompt-link": "thread",
+  "action:copy-prompt-link-with-context": "thread",
+  "action:copy-thread-reference": "thread",
+  "action:copy-thread-link": "thread",
+  "action:link-pull-request": "thread",
+  "action:open-thread-pull-requests": "thread",
+  "action:open-thread-subagents": "thread",
+  "action:share-thread-with-guest": "thread",
+  "action:restart-agent-session": "thread",
+  "action:open-file-picker": "project",
+  "action:search-project-contents": "project",
+  "action:project-pin": "project",
+  "action:project-settings": "project",
+  "action:pull-requests": "go",
+  "action:issues": "go",
+  "action:workflows": "go",
+  "action:bots": "go",
+  "action:usage": "go",
+  "action:settings": "go",
+  "action:change-theme": "appearance",
+  "action:change-appearance": "appearance",
+  "action:theme-editor": "appearance",
+  "action:toggle-boring-sidebar": "appearance",
+};
+
+/** Every command that can run now, by what it acts on; a new command lands in Advanced. */
+export function buildCommandCategoryGroups(
+  items: ReadonlyArray<CommandPaletteActionItem | CommandPaletteSubmenuItem>,
+  resolve: MessageResolver = mSource,
+): CommandPaletteGroup[] {
+  const categoryOf = (item: CommandPaletteItem): CommandCategory =>
+    item.value.startsWith("thread-action:")
+      ? "thread"
+      : (COMMAND_CATEGORY[item.value] ?? "advanced");
+  const enabledItems = items.filter((item) => !item.disabled);
+  const categories: ReadonlyArray<readonly [CommandCategory, string]> = [
+    ["start", resolve(msg("Start"))],
+    ["thread", resolve(msg("This thread"))],
+    ["project", resolve(msg("Project"))],
+    ["go", resolve(msg("Go to"))],
+    ["appearance", resolve(msg("Appearance"))],
+    ["advanced", resolve(msg("Advanced"))],
+  ];
+  return categories.flatMap(([category, label]) => {
+    const categoryItems = enabledItems.filter((item) => categoryOf(item) === category);
+    return categoryItems.length > 0
+      ? [{ value: `commands:${category}`, label, items: categoryItems }]
+      : [];
+  });
+}
+
+export const NEW_THREAD_NO_PROJECT_VALUE = "new-thread-in:no-project";
+
+/** Drops "New thread in X" commands and suggestions whose project already has its own row. */
+export function dropDuplicateProjectSuggestions(
+  groups: ReadonlyArray<CommandPaletteGroup>,
+  currentProjectTitle: string | null,
+): CommandPaletteGroup[] {
+  const projectRows = groups
+    .filter((group) => group.value.startsWith("projects-search"))
+    .flatMap((group) => group.items);
+  const listed = new Set(
+    projectRows.map((item) => item.value.replace(/^project:/u, "new-thread-in:")),
+  );
+  if (projectRows.some((item) => item.title === currentProjectTitle)) {
+    listed.add("action:new-thread");
+  }
+  if (
+    groups.some((group) =>
+      group.items.some((item) => item.value === "action:new-thread-without-project"),
+    )
+  ) {
+    listed.add(NEW_THREAD_NO_PROJECT_VALUE);
+  }
+  if (listed.size === 0) return [...groups];
+  return groups.flatMap((group) => {
+    const items = group.items.filter((item) => !listed.has(item.value));
+    return items.length > 0 ? [{ ...group, items }] : [];
+  });
+}
+
 export function getCommandPaletteInputPlaceholder(
   mode: CommandPaletteMode,
   resolve: MessageResolver = mSource,
 ): string {
   switch (mode) {
     case "root":
-      return resolve(msg("Search bots, threads, projects, and commands..."));
+      return resolve(msg("Search or start something..."));
     case "root-browse":
       return resolve(msg("Enter project path (e.g. ~/projects/my-app)"));
     case "submenu":
@@ -1019,4 +1118,208 @@ export function newThreadNoProjectIndex(
   }
   const pinnedCount = projects.filter((entry) => entry.pinned).length;
   return Math.min(pinnedCount + 1, projects.length);
+}
+
+/**
+ * Search results in a fixed order of importance. Match quality alone let a theme or
+ * setting that shares a word with the query sit above the threads being looked for.
+ */
+export function orderSearchGroups(
+  groups: ReadonlyArray<CommandPaletteGroup>,
+): CommandPaletteGroup[] {
+  const tierOf = ({ value }: CommandPaletteGroup) => {
+    if (value === "threads-message-phrases") return 1;
+    if (value.startsWith("nested-search")) return 2;
+    if (value.startsWith("settings-search")) return 3;
+    return value === "threads-messages" || value.startsWith("bot-content") ? 4 : 0;
+  };
+  return groups.toSorted((left, right) => tierOf(left) - tierOf(right));
+}
+
+/** One line per thread: title, project, status. Other matches keep the line that explains them. */
+export function compactThreadItem(
+  item: CommandPaletteActionItem,
+  resolve: MessageResolver = mSource,
+): CommandPaletteActionItem {
+  if (!item.threadSearch || item.threadContentMatch) return item;
+  if (item.matchHint && item.matchHint.field !== "project") return item;
+  const {
+    titleLeadingContent,
+    titleTrailingContent: _trailing,
+    matchHint: _matchHint,
+    ...rest
+  } = item;
+  return {
+    ...rest,
+    description:
+      item.threadSearch.projectTitle ??
+      [resolve(msg("No project")), item.threadSearch.environmentLabel].filter(Boolean).join(" · "),
+    descriptionBelow: false,
+    ...(titleLeadingContent ? { titleTrailingContent: titleLeadingContent } : {}),
+  };
+}
+
+const CREATE_PROJECT_MAX_ROWS_ABOVE = 3;
+
+/**
+ * Puts "Create project" right under the matching projects, or under the best few rows.
+ * It leads only when nothing else matched, so Enter still opens what was searched for.
+ */
+export function insertCreateProject(
+  groups: ReadonlyArray<CommandPaletteGroup>,
+  item: CommandPaletteActionItem | CommandPaletteSubmenuItem,
+  resolve: MessageResolver = mSource,
+): CommandPaletteGroup[] {
+  const projectsIndex = groups.findIndex((group) => group.value.startsWith("projects-search"));
+  if (projectsIndex >= 0) {
+    return groups.map((group, index) =>
+      index === projectsIndex
+        ? { ...group, items: group.items.toSpliced(CREATE_PROJECT_MAX_ROWS_ABOVE, 0, item) }
+        : group,
+    );
+  }
+  const create = { value: "create-project", label: resolve(msg("New project")), items: [item] };
+  const [first, ...rest] = groups;
+  if (!first) return [create];
+  if (first.items.length <= CREATE_PROJECT_MAX_ROWS_ABOVE) return [first, create, ...rest];
+  return [
+    { ...first, items: first.items.slice(0, CREATE_PROJECT_MAX_ROWS_ABOVE) },
+    create,
+    {
+      value: `${first.value}-more`,
+      label: resolve(msg("More results")),
+      items: first.items.slice(CREATE_PROJECT_MAX_ROWS_ABOVE),
+    },
+    ...rest,
+  ];
+}
+
+/** Whether the words typed start a word of a command's name, as "settings" does in "Open settings". */
+export function namesCommand(groups: ReadonlyArray<CommandPaletteGroup>, query: string): boolean {
+  const folded = foldSearchQuery(query);
+  return groups.some(
+    (group) =>
+      (group.value === "actions" || group.value === "bot-actions") &&
+      group.items.some((item) => {
+        const name = typeof item.title === "string" ? item.title : item.searchTitle;
+        return name !== undefined && ` ${foldSearchQuery(name)}`.includes(` ${folded}`);
+      }),
+  );
+}
+
+export interface CloneQuery {
+  readonly remoteUrl: string;
+  readonly name: string;
+  /** False for `owner/name` or a page such as a pull request, which can also be a search. */
+  readonly isExact: boolean;
+}
+
+const GIT_REMOTE = /^(?:(?:ssh|git):\/\/\S+|https?:\/\/\S+\.git\/?|[\w.-]+@[\w.-]+:\S+)$/iu;
+const URL_WITHOUT_SCHEME = /^[\w-]+(?:\.[\w-]+)+\/[^/\s]+\/[^/\s]+/u;
+
+/** `url` without its query, when it is a repository's own page on a known host. */
+function repositoryPageUrl(value: string): string | null {
+  if (!URL.canParse(value)) return null;
+  const { hostname, origin, pathname } = new URL(value);
+  const segments = pathname.split("/").filter(Boolean);
+  return segments.length === 2 && sourceControlClients.findByPublicHost(hostname)
+    ? `${origin}/${segments.join("/")}`
+    : null;
+}
+
+/** The repository a typed or pasted query points at, if it is one. */
+export function parseCloneQuery(query: string): CloneQuery | null {
+  const trimmed = query.trim();
+  if (trimmed.length === 0 || /\s/u.test(trimmed)) return null;
+  const page = URL_WITHOUT_SCHEME.test(trimmed) ? `https://${trimmed}` : trimmed;
+  const repositoryUrl = repositoryPageUrl(page);
+  const isExact = repositoryUrl !== null || GIT_REMOTE.test(trimmed);
+  const remoteUrl =
+    repositoryUrl ??
+    sourceControlClients.repositoryUrlFromPage(page) ??
+    normalizePastedCloneUrl(trimmed);
+  if (!isExact && remoteUrl === trimmed) return null;
+  const name = remoteUrl
+    .replace(/\/+$/u, "")
+    .replace(/\.git$/iu, "")
+    .split(/[/:]/u)
+    .slice(-2)
+    .join("/");
+  return { remoteUrl, name, isExact };
+}
+
+/** The end of `path`, from the first folder up that tells it apart from every one of `others`. */
+export function distinguishingPath(path: string, others: ReadonlyArray<string>): string {
+  const split = (value: string) => value.split(/[\\/]/u).filter(Boolean);
+  const segments = split(path);
+  const otherSegments = others.filter((other) => other !== path).map(split);
+  for (let count = 2; count < segments.length; count += 1) {
+    const tail = segments.slice(-count).join("/");
+    if (otherSegments.every((other) => other.slice(-count).join("/") !== tail)) return `…/${tail}`;
+  }
+  return path;
+}
+
+const NEW_PROJECT_PHRASES = [
+  "new project",
+  "create project",
+  "create a project",
+  "add project",
+  "add a project",
+  "project",
+  "folder",
+  "open folder",
+  "open a folder",
+  "clone",
+  "clone repository",
+  "import",
+  "existing project",
+];
+
+/** Whether the words typed ask for a project to be made, rather than name one. */
+export function isNewProjectQuery(query: string): boolean {
+  const folded = foldSearchQuery(query);
+  // "open" alone also names Open settings, Open usage and the rest.
+  if (folded.length < 3 || folded === "open") return false;
+  return NEW_PROJECT_PHRASES.some((phrase) => phrase.startsWith(folded));
+}
+
+/**
+ * Leads with "New project" when that is what was typed. Projects with a matching name stay above
+ * it, and so does the current project's new thread while the query could still mean either.
+ */
+export function promoteNewProject(
+  groups: ReadonlyArray<CommandPaletteGroup>,
+  item: CommandPaletteActionItem | CommandPaletteSubmenuItem,
+  query: string,
+): CommandPaletteGroup[] {
+  const others = groups
+    .map((group) => ({
+      ...group,
+      items: group.items.filter((candidate) => candidate.value !== item.value),
+    }))
+    .filter((group) => group.items.length > 0);
+  const folded = foldSearchQuery(query);
+  // A project matched by its folder alone ("~/projects/…") is not what "project" asks for.
+  const namesProject = others.some(
+    (group) =>
+      group.value.startsWith("projects-search") &&
+      group.items.some(
+        ({ title }) => typeof title === "string" && foldSearchQuery(title).includes(folded),
+      ),
+  );
+  if (namesProject) return insertCreateProject(others, item);
+  const newThread = others
+    .flatMap((group) => group.items)
+    .find((candidate) => candidate.value === "action:new-thread");
+  const leads = newThread && "new thread".startsWith(folded) ? [newThread, item] : [item];
+  return [
+    { value: "new-project", label: "", items: leads },
+    ...others
+      .map((group) => ({
+        ...group,
+        items: group.items.filter((candidate) => !leads.includes(candidate)),
+      }))
+      .filter((group) => group.items.length > 0),
+  ];
 }

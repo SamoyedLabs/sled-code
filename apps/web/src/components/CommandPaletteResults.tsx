@@ -212,7 +212,7 @@ function ThreadRowContext({
     { key: "environment", label: item.threadSearch.environmentLabel },
   ].flatMap(({ key, label }) => (label && label !== item.matchHint?.text ? [{ key, label }] : []));
   return parts.length > 0 ? (
-    <span className="max-w-[45%] shrink-0 truncate text-muted-foreground/70 text-xs">
+    <span className="max-w-[45%] shrink-0 truncate text-muted-foreground text-xs">
       {parts.map(({ key, label }, index) => (
         <Fragment key={key}>
           {index > 0 ? " · " : null}
@@ -244,7 +244,7 @@ function CommandPaletteResultContent({
     item.matchHint ? (
       <SearchMatchHintLine hint={item.matchHint} />
     ) : (
-      <span className="min-w-0 text-muted-foreground/70 text-xs">{item.description}</span>
+      <span className="min-w-0 text-muted-foreground text-xs">{item.description}</span>
     )
   ) : null;
 
@@ -256,14 +256,20 @@ function CommandPaletteResultContent({
         <>
           {item.titleLeadingContent}
           <span
-            className="truncate"
+            className={cn(
+              "truncate",
+              item.descriptionIsMessage && inlineDescription && "max-w-[70%] shrink-0",
+            )}
             dir={typeof title === "string" ? textDirection(title) : undefined}
           >
             {title}
           </span>
           {inlineDescription ? (
             <span
-              className="min-w-0 max-w-[45%] shrink-0 truncate text-muted-foreground/70 text-xs"
+              className={cn(
+                "min-w-0 truncate text-muted-foreground text-xs",
+                item.descriptionIsMessage ? "flex-1" : "max-w-[45%] shrink-0 max-sm:shrink-99",
+              )}
               dir={
                 typeof inlineDescription === "string" ? textDirection(inlineDescription) : undefined
               }
@@ -355,7 +361,7 @@ const CommandPaletteResultRow = memo(function CommandPaletteResultRow(props: {
         />
       ) : null}
       {props.item.timestamp ? (
-        <span className="min-w-12 shrink-0 text-right text-xs tabular-nums text-muted-foreground/70">
+        <span className="min-w-12 shrink-0 text-right text-xs tabular-nums text-muted-foreground">
           {props.item.timestamp}
         </span>
       ) : null}

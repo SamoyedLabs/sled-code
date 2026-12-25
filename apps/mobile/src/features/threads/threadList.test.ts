@@ -42,6 +42,7 @@ import { describe, expect, it, vi } from "vite-plus/test";
 import type { MessageResolver } from "../../i18n/messages";
 import type { PendingNewTask } from "../../state/use-pending-new-tasks";
 import { makeRawThreadShell, makeThreadShellFixture } from "../../test-fixtures";
+import { threadKey } from "@t3tools/client-runtime/state/entities";
 import { threadJumpTarget } from "../keyboard/threadKeyboardShortcuts";
 import {
   buildThreadListItems,
@@ -1374,7 +1375,7 @@ describe("Working section beta", () => {
 });
 
 describe("thread list search filtering and multi-environment metadata", () => {
-  it("excludes remote delegates and departed copies when searching and matches project/environment labels", () => {
+  it("excludes delegates listed under their parent and departed copies when searching and matches project/environment labels", () => {
     const envBee = EnvironmentId.make("env-bee");
     const listed = makeThread({
       environmentId: envBee,
@@ -1407,6 +1408,9 @@ describe("thread list search filtering and multi-environment metadata", () => {
     const layout = buildThreadListItems({
       threads: [listed, remoteDelegate, departed],
       environmentId: null,
+      delegatedUnderParent: new Set([
+        threadKey({ environmentId: envBee, threadId: remoteDelegate.id }),
+      ]),
       searchQuery: "beebox compaction",
       now: NOW,
       projectTitleByKey: new Map([[`${envBee}:${listed.projectId}`, "t3code"]]),

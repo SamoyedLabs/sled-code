@@ -7,6 +7,7 @@ import {
   type OrchestrationV2ThreadShell,
 } from "@t3tools/contracts";
 import * as Cause from "effect/Cause";
+import { threadKey } from "./entities.ts";
 import { AsyncResult, Atom, AtomRegistry } from "effect/reactivity";
 import { describe, expect, it } from "vite-plus/test";
 
@@ -197,7 +198,7 @@ describe("searchThreadList", () => {
   });
 });
 
-it("filters out subagents, remote delegates, side chats, workflow steps, archived, and departed threads", () => {
+it("filters out subagents, tasks shown under a parent, side chats, workflow steps, archived, and departed threads", () => {
   const listedLineage = {
     rootThreadId: ThreadId.make("root"),
     parentThreadId: null,
@@ -231,15 +232,11 @@ it("filters out subagents, remote delegates, side chats, workflow steps, archive
       lineage: { ...listedLineage, workflowStep: true },
     },
     {
-      id: "remote-delegate",
+      id: "delegated-under-parent",
       archivedAt: null,
       lineage: listedLineage,
-      delegatedFrom: {
-        environmentId: envB,
-        threadId: ThreadId.make("parent"),
-        title: "Parent",
-      },
     },
+    { id: "delegated-with-own-row", archivedAt: null, lineage: listedLineage },
     {
       id: "departed",
       archivedAt: null,
@@ -252,8 +249,15 @@ it("filters out subagents, remote delegates, side chats, workflow steps, archive
         threadId: ThreadId.make("continued"),
       },
     },
-  ];
-  expect(filterSearchableThreads(threads).map((thread) => thread.id)).toEqual(["ok"]);
+  ].map((thread) => ({ ...thread, id: ThreadId.make(thread.id), environmentId: envA }));
+  expect(
+    filterSearchableThreads(
+      threads,
+      new Set([
+        threadKey({ environmentId: envA, threadId: ThreadId.make("delegated-under-parent") }),
+      ]),
+    ).map((thread) => thread.id),
+  ).toEqual(["ok", "delegated-with-own-row"]);
 });
 
 it("skips environments outside projectIdsByEnvironment", () => {

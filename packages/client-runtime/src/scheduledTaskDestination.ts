@@ -6,6 +6,7 @@ import { filterSearchableThreads, threadTitleMatchesQuery } from "./state/thread
 /** Picker rows for a task's destination: the current thread first, then the rest newest first. */
 export function scheduledTaskDestinationRows(
   threads: ReadonlyArray<EnvironmentThreadShell>,
+  delegatedUnderParent: ReadonlySet<string>,
   target: {
     readonly environmentId: EnvironmentId | null;
     readonly projectId: string | null;
@@ -15,7 +16,7 @@ export function scheduledTaskDestinationRows(
     readonly untitledTitle: string;
   },
 ): ReadonlyArray<{ readonly id: ThreadId; readonly title: string }> {
-  const others = filterSearchableThreads(threads)
+  const others = filterSearchableThreads(threads, delegatedUnderParent)
     .filter(
       (thread) =>
         thread.environmentId === target.environmentId &&

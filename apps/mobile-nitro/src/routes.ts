@@ -53,7 +53,7 @@ export type AddProjectRoutes = {
     readonly subdirectory?: string;
   };
   AddProjectLocal: { readonly environmentId: EnvironmentId };
-  AddProjectNew: { readonly environmentId?: EnvironmentId } | undefined;
+  AddProjectNew: { readonly environmentId?: EnvironmentId; readonly name?: string } | undefined;
 };
 
 /** Screens a tab pushes onto its own stack, so the tab bar stays (in the iPhone Duo's rail). */

@@ -471,10 +471,11 @@ function useThreadListSearchMatches(input: {
     [projectRefs],
   );
   const search = useThreadSearch(input.environmentIds, input.query, scope);
+  const delegatedUnderParent = useAtomValue(environmentThreadShells.delegatedUnderParentAtom);
   const rankedKeys = useMemo(() => {
     if (search.matches.length === 0) return [];
     const subjectByKey = new Map(
-      filterSearchableThreads(threads).map((thread) => [
+      filterSearchableThreads(threads, delegatedUnderParent).map((thread) => [
         threadSearchMatchKey({ environmentId: thread.environmentId, threadId: thread.id }),
         threadSearchSubject(
           thread,
@@ -490,7 +491,15 @@ function useThreadListSearchMatches(input: {
       now,
       { picks: false },
     ).map(threadSearchMatchKey);
-  }, [environmentLabelById, now, projectTitleByKey, search.matches, search.query, threads]);
+  }, [
+    delegatedUnderParent,
+    environmentLabelById,
+    now,
+    projectTitleByKey,
+    search.matches,
+    search.query,
+    threads,
+  ]);
   const order = nextShownOrder(shownOrder, search.query, rankedKeys, Number.POSITIVE_INFINITY, {
     locked: search.isSettled,
   });
