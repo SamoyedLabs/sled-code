@@ -114,6 +114,15 @@ def baseline_from_releases(items, output):
     return baseline
 
 
+def next_build(items):
+    """TestFlight takes each number once, whichever of the two apps was built with it."""
+    used = [int(match[1]) for item in items if not item['draft']
+            and (match := re.fullmatch(r'sled-(?:ios|nitro)-native-([1-9][0-9]*)', item['tag_name']))]
+    if not used:
+        raise ValueError('Missing verified native baseline: seed the retained uploaded release first')
+    return str(max(used) + 1)
+
+
 def checked_main():
     if (os.environ.get('GITHUB_REPOSITORY') != REPO
             or os.environ.get('GITHUB_REF') != 'refs/heads/main'):
@@ -225,15 +234,16 @@ def distribution_profile(directory, variable, bundle, cleanup):
     return profile['UUID']
 
 
-def signing(directory, cleanup):
+def signing(directory, cleanup, extension_profiles=None):
+    if extension_profiles is None:
+        extension_profiles = ({NOTIFICATIONS_PROFILE: NOTIFICATIONS_BUNDLE}
+                              if os.environ.get('SLED_IOS_PUSH_ENABLED') == '1' else {})
     directory.mkdir(mode=0o700)
     p12 = directory / 'distribution.p12'
     p12.write_bytes(base64.b64decode(os.environ['SLED_IOS_CSC_LINK'], validate=True))
     profile = distribution_profile(directory, 'SLED_IOS_PROVISIONING_PROFILE', BUNDLE, cleanup)
-    extensions = {}
-    if os.environ.get('SLED_IOS_PUSH_ENABLED') == '1':
-        extensions[NOTIFICATIONS_BUNDLE] = distribution_profile(
-            directory, NOTIFICATIONS_PROFILE, NOTIFICATIONS_BUNDLE, cleanup)
+    extensions = {bundle: distribution_profile(directory, variable, bundle, cleanup)
+                  for variable, bundle in extension_profiles.items()}
     keychain = directory / 'release.keychain-db'
     cleanup.callback(remove_keychain, keychain)
     password = secrets.token_urlsafe(32)
@@ -279,7 +289,7 @@ def pending_release(sha, items):
     existing = next((r for r in items if r['tag_name'] == 'sled-mobile-' + sha), None)
     if existing and not existing['draft']:
         return False
-    if any(r['draft'] and r['tag_name'].startswith('sled-mobile-') for r in items):
+    if any(r['draft'] and re.fullmatch('(sled-mobile-|sled-nitro-)[0-9a-f]{40}', r['tag_name']) for r in items):
         raise ValueError('An earlier mobile release is unresolved; reconcile it before continuing')
     return True
 
@@ -326,7 +336,7 @@ def release():
         print('This commit was already released')
         return
     baseline = baseline_from_releases(items, output)
-    unresolved = [r for r in items if r['draft'] and r['tag_name'].startswith('sled-mobile-')]
+    unresolved = [r for r in items if r['draft'] and re.fullmatch('(sled-mobile-|sled-nitro-)[0-9a-f]{40}', r['tag_name'])]
     if unresolved:
         raise ValueError('An earlier mobile release is unresolved; reconcile it before continuing')
     mobile = ROOT / 'apps/mobile'
@@ -368,7 +378,7 @@ def release():
             raise ValueError('Unexpected Expo publication receipt; reconcile reserved draft before retrying')
         gh('release', 'upload', tag, str(output / 'ota-receipt.json'), '--repo', REPO)
     else:
-        build = str(int(baseline['build']) + 1)
+        build = next_build(items)
         native = output / 'native'
         native_environment = dict(os.environ, SLED_MOBILE_PROGRESS_TAG=tag)
         public = output / 'public-config.json'

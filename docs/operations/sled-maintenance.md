@@ -117,9 +117,44 @@ To export without publishing, add `--export --output .tools/ota-ios-<unique-name
 
 Verify an archive and its separately exported IPA with `python3 scripts/sled/verify-ios-artifact.py <artifact>`. Both checks verify the signed app identity, OTA endpoint/channel, fingerprint runtime, embedded JS and WebRTC. IPA verification additionally requires an App Store profile with debugging disabled. Run both before the explicit upload action. Artifact verification does not prove installation, sign-in, stored-connection continuity or native permissions on the phone.
 
+### Releasing the Nitro iPhone app
+
+`apps/mobile-nitro` replaces the React Native app in place, with the same App ID, signing secrets and
+build number sequence. The repository variable `SLED_MOBILE_CLIENT` chooses which one
+`sled-mobile-release.yml` ships:
+
+```sh
+gh workflow run sled-mobile-release.yml -f nitro_dry_run=true   # sign and verify, upload nothing
+gh variable set SLED_MOBILE_CLIENT --body nitro                 # the next checked commit is a TestFlight build
+gh variable delete SLED_MOBILE_CLIENT                           # back to the React Native app
+```
+
+An update for the React Native app cannot reach a phone that runs Nitro. To go back on a phone, install
+the last React Native build from "Previous Builds" in TestFlight; its data is still there.
+
+A commit that changes only application JavaScript is published as an update instead of a TestFlight
+build. Its files are assets of the GitHub release `sled-nitro-ota-<runtime>`, so updates need no Expo
+account; phones download one in the background and run it from their next launch. The runtime is a hash
+of everything compiled into the app. An update that fails while starting is dropped by the phone, which
+returns to the bytecode in its build; ship the fix as another commit. Never edit or delete those
+releases. A TestFlight build is also made when the last one is 60 days old, because Apple stops opening
+builds after 90.
+
+An extension without a distribution profile is left out of the app, and the settings that need it are
+hidden. The notifications extension has one. To ship Home Screen widgets and Live Activities, or the
+share sheet, register the App ID with the `group.com.samoyedlabs.sled` App Group, create an App Store
+profile for it, and store the profile base64-encoded:
+
+| Extension                | App ID                         | Secret                                  |
+| ------------------------ | ------------------------------ | --------------------------------------- |
+| Widgets, Live Activities | `com.samoyedlabs.sled.widgets` | `SLED_IOS_WIDGETS_PROVISIONING_PROFILE` |
+| Share sheet              | `com.samoyedlabs.sled.sharing` | `SLED_IOS_SHARING_PROVISIONING_PROFILE` |
+
+The next release is then a TestFlight build that contains it.
+
 ### Reconciling interrupted hosted mobile releases
 
-A draft named `sled-mobile-<sha>` reserves an Apple or Expo operation. If retained workflow evidence proves that archive or export failed before upload began, attach that evidence and a reconciliation record, then retain the draft under `sled-failed-mobile-<sha>`. Do not delete its assets, publish the failed attempt, or clear a reservation whose upload outcome is unknown.
+A draft named `sled-mobile-<sha>` or `sled-nitro-<sha>` reserves an Apple or Expo operation, and blocks releases of both apps. If retained workflow evidence proves that archive or export failed before upload began, attach that evidence and a reconciliation record, then retain the draft under `sled-failed-mobile-<sha>`. Do not delete its assets, publish the failed attempt, or clear a reservation whose upload outcome is unknown.
 
 After a separately uploaded native build, verify its signed archive, exported IPA and Apple build state before using `scripts/sled/hosted-mobile-release.py seed` to create a new `baseline.json`. Publish that verified baseline under its matching `sled-ios-native-<build>` tag. An outdated baseline can reuse an existing build number or select the wrong OTA compatibility path.
 
@@ -216,11 +251,17 @@ changing the script. Workflows ignore a snapshot older than five minutes and use
 so an offline machine slows a release instead of blocking it.
 
 Release, native and package-test jobs go to the minis even when all of them are busy, and wait for the first one
-to finish. The mobile tests and web unit tests take a mini only when one is idle, because GitHub's Linux
-runners finish them sooner than a queue. Server and web browser tests need Linux: some assert Linux
-paths, processes and Ctrl shortcuts. Each
+to finish. Tests that GitHub's Linux runners can also run take a mini only when one is idle, because a
+hosted runner finishes them sooner than a queue does. The server tests come first: they are split into
+16 shards of one busy core each, and a mini runs eight at once in about the time a hosted runner needs
+for one, so two idle minis replace 16 hosted jobs. Those jobs otherwise fill GitHub's limit of 20 and
+hold up the rest of the run. Web browser tests need Linux: some assert Ctrl shortcuts. Each
 Mac runs one job at a time on purpose: release signing changes the login user's keychain list, so
 two release jobs on one Mac could break each other.
+
+The `Nitro iPhone App` job bundles the app for every change that reaches it, and compiles it only for a
+runtime that Mac has not compiled before (`~/Library/Caches/Sled/ci-nitro`). Delete that folder to make
+the next run compile again. Its compiler cache is the one releases use, so a release after it is warm.
 
 Approve macOS permission pop-ups on a Mac as they appear. A build that triggers one waits silently
 until somebody clicks it.

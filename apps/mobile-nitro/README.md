@@ -20,6 +20,12 @@ and unsent messages (as drafts, without attachments) on the first launch. Keycha
 import: both apps file them the way `expo-secure-store` does, so keep that format. The old files stay
 in place, so reinstalling the RN app over this one still works.
 
+Releases, updates between TestFlight builds and the extensions' provisioning profiles are described in
+[sled-maintenance.md](../../docs/operations/sled-maintenance.md#releasing-the-nitro-iphone-app). An
+update (`T3Platform/ios/SledUpdates.swift`) runs only on the framework it was bundled with, so
+`scripts/ios-update.ts` has to produce the same bytes as the project's "Bundle JavaScript" phase; CI
+compares them whenever it compiles the app.
+
 Native modules in `Modules/`:
 
 - `T3Platform`: random bytes, digests, P-256 DPoP keys, Keychain storage, cache files, and the app

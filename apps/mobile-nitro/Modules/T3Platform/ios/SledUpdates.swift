@@ -25,7 +25,7 @@ public enum SledUpdates {
   private static let settleSeconds = 10.0
   private static let maximumUnsettledLaunches = 2
   private static let checkIntervalSeconds = 600.0
-  private static let maximumBundleBytes = 128 * 1024 * 1024
+  nonisolated private static let maximumBundleBytes = 128 * 1024 * 1024
 
   private static var lastCheck: Date?
   private static var observers: [any NSObjectProtocol] = []
@@ -91,6 +91,14 @@ public enum SledUpdates {
     state.unsettledLaunches = 0
     try? save(state)
     try? FileManager.default.removeItem(at: bundleFile(current.sha256))
+  }
+
+  /// For a failure the app shows on screen instead of crashing.
+  static func dropFailedUpdate() -> Bool {
+    let state = load()
+    guard state.current != nil, state.unsettledLaunches > 0 else { return false }
+    reject()
+    return true
   }
 
   private static func settle() {

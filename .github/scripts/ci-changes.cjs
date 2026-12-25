@@ -82,8 +82,9 @@ const TEST_ONLY_DEPS = {
 // The server bundles the web build without importing it.
 const BUILD_ONLY_DEPS = { t3: ["@t3tools/web"] };
 
+// The Nitro job bundles that app and compiles it, so its own changes run it too (below).
 const MOBILE_NATIVE =
-  /^apps\/mobile\/.*\.swift$|^apps\/mobile\/(\.swiftlint\.yml|\.editorconfig|Brewfile)$|^scripts\/mobile-native-static-check\.ts$|^package\.json$|^\.github\/workflows\/(ci|sled-local-jobs)\.yml$/;
+  /^scripts\/(testflight-ios|sled\/(nitro|native_)[^/]*)\.py$|^apps\/mobile\/.*\.swift$|^apps\/mobile\/(\.swiftlint\.yml|\.editorconfig|Brewfile)$|^scripts\/mobile-native-static-check\.ts$|^package\.json$|^\.github\/workflows\/(ci|sled-local-jobs)\.yml$/;
 
 // Startup, migration, settlement, and sidebar paths that decide whether an upgraded user's
 // threads show after launch. Build runs scripts/smoke-desktop-app.ts for them, so they do not
@@ -253,6 +254,7 @@ function decide(files, packages, full) {
         ),
       mobile_native:
         everything ||
+        has("@t3tools/mobile-nitro") ||
         files.some(
           (file) =>
             MOBILE_NATIVE.test(file) || file === ".github/workflows/sled-mobile-release.yml",

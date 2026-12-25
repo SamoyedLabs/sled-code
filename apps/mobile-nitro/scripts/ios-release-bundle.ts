@@ -17,7 +17,9 @@ export function withReleaseBundle<A>(use: (output: string) => A): A {
       NodePath.join(root, "node_modules/.bin/nitro-ui"),
       ["bundle", "--root", root, "--xcode"],
       {
-        cwd: root,
+        // Xcode's own working directory. Paths relative to it reach the framework's chunk hash, and
+        // bytecode runs only on the framework it was bundled with.
+        cwd: NodePath.join(root, "ios"),
         env: {
           ...process.env,
           CONFIGURATION: "Release",

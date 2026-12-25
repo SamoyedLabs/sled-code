@@ -355,6 +355,10 @@ final class HybridT3Platform: HybridT3PlatformSpec {
     return .async { await T3AppGroupStore.hasInstalledWidget(kind: kind) }
   }
 
+  func dropFailedUpdate() throws -> Bool {
+    MainActor.assumeIsolated { SledUpdates.dropFailedUpdate() }
+  }
+
   func hasWidgetExtension() throws -> Bool {
     let plugIns = Bundle.main.builtInPlugInsURL
     return plugIns.map {

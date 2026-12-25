@@ -71,11 +71,7 @@ export function PersonalRelaySettings() {
         </Pressable>
       )}
       <Text fontSize={14} color={theme.clerkForegroundMuted} numberOfLines={0}>
-        {m(
-          msg(
-            "Changing relays reconnects this app. Background push notifications are not available yet.",
-          ),
-        )}
+        {m(msg("Changing relays reconnects this app."))}
       </Text>
       {error === null ? null : (
         <Text fontSize={14} color={theme.danger} numberOfLines={0}>

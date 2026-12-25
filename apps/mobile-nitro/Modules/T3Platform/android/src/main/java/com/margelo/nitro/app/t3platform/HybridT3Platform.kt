@@ -519,6 +519,8 @@ class HybridT3Platform : HybridT3PlatformSpec() {
 
   override fun hasWidgetExtension(): Boolean = true
 
+  override fun dropFailedUpdate(): Boolean = false
+
   override fun areLiveActivitiesEnabled(): Boolean =
     NotificationManagerCompat.from(AndroidHost.context).areNotificationsEnabled()
 

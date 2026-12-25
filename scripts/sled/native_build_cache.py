@@ -7,7 +7,7 @@ import re
 import subprocess
 
 
-def configure_cache(env, project, derived_data=None, disabled=False):
+def configure_cache(env, project, derived_data=None, disabled=False, app='mobile'):
     toolchain = '\n'.join(subprocess.check_output(command, env=env, text=True).strip() for command in (
         ['xcodebuild', '-version'], ['xcrun', '--sdk', 'iphoneos', '--show-sdk-build-version']))
     if not toolchain.strip():
@@ -15,9 +15,11 @@ def configure_cache(env, project, derived_data=None, disabled=False):
     identity = hashlib.sha256(toolchain.encode()).hexdigest()[:20]
     base = Path(env.get('SLED_IOS_CACHE_ROOT', str(Path.home() / 'Library/Caches/Sled/ios-native')))
     cache = base.resolve() / identity
+    # Xcode keeps one project's resolved packages in its checkout folder and build database.
+    suffix = '' if app == 'mobile' else '-' + app
     flags = []
     for variable, directory, option in (
-            ('SLED_IOS_SWIFT_PACKAGE_DIR', 'source-packages', '-clonedSourcePackagesDirPath'),
+            ('SLED_IOS_SWIFT_PACKAGE_DIR', 'source-packages' + suffix, '-clonedSourcePackagesDirPath'),
             ('SLED_IOS_SWIFT_PACKAGE_CACHE_DIR', 'package-cache', '-packageCachePath')):
         path = Path(env.get(variable, str(cache / directory))).resolve()
         path.mkdir(parents=True, exist_ok=True)
@@ -39,7 +41,7 @@ def configure_cache(env, project, derived_data=None, disabled=False):
     # compiler results and dependency downloads can be shared across checkouts.
     project = Path(project).resolve()
     project_id = hashlib.sha256(str(project).encode()).hexdigest()[:12]
-    data = Path(derived_data).resolve() if derived_data else cache / 'derived-data' / project_id
+    data = Path(derived_data).resolve() if derived_data else cache / 'derived-data' / (project_id + suffix)
     if not disabled:
         # Cache keys contain absolute paths. Without these, a result compiled under one
         # checkout, user name or Xcode location is never reused under another.

@@ -173,6 +173,7 @@
       "entry": [
         "src/index.tsx",
         "scripts/ios-release-identity.ts",
+        "scripts/ios-update.ts",
         "src/shared-screens/{app,host}/**/*.{ts,tsx}",
       ],
       // A ui primitive the trial's thread and PR screens adopt next; nothing renders it yet.

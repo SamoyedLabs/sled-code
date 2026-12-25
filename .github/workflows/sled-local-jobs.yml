@@ -60,8 +60,6 @@ jobs:
       build: ${{ steps.capacity.outputs.build }}
       test: ${{ steps.capacity.outputs.test }}
       server: ${{ steps.capacity.outputs.server }}
-      wsl: ${{ steps.capacity.outputs.wsl }}
-      sengi_max: ${{ steps.capacity.outputs.sengi_max }}
       mobile: ${{ steps.capacity.outputs.mobile }}
       web_unit: ${{ steps.capacity.outputs.web_unit }}
       lint_mac: ${{ steps.capacity.outputs.lint_mac }}
@@ -84,6 +82,7 @@ jobs:
           RUN_LINT: ${{ inputs.run_lint }}
           RUN_BUILD: ${{ inputs.run_build }}
           RUN_TEST: ${{ inputs.run_test }}
+          RUN_TEST_SERVER: ${{ inputs.run_test_server }}
         run: bash .github/scripts/sled-capacity.sh
 
   lint:
@@ -99,6 +98,20 @@ jobs:
     runs-on: ${{ needs.route.outputs.lint || 'ubuntu-24.04' }}
     timeout-minutes: 30
     steps:
+      - name: Set the last job's packages aside
+        if: runner.environment == 'self-hosted'
+        run: &set_packages_aside |
+          # Checkout spends 20 seconds deleting node_modules file by file before it can start.
+          # Renaming takes none, and the deletion then runs beside the job. The runner stops
+          # processes that carry its tracking ID when the job ends.
+          mkdir -p "$RUNNER_WORKSPACE/.old-packages"
+          old=$(mktemp -d "$RUNNER_WORKSPACE/.old-packages/XXXXXX")
+          index=0
+          for directory in node_modules */*/node_modules; do
+            if [[ -d "$directory" && ! -L "$directory" ]]; then mv "$directory" "$old/$((index++))"; fi
+          done
+          RUNNER_TRACKING_ID= nohup rm -rf "$RUNNER_WORKSPACE/.old-packages"/* > /dev/null 2>&1 &
+
       - name: Checkout
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
@@ -156,6 +169,10 @@ jobs:
     runs-on: ${{ needs.route.outputs.build || 'ubuntu-24.04' }}
     timeout-minutes: 30
     steps:
+      - name: Set the last job's packages aside
+        if: runner.environment == 'self-hosted'
+        run: *set_packages_aside
+
       - name: Checkout
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
@@ -301,6 +318,10 @@ jobs:
     runs-on: ${{ needs.route.outputs.test || 'ubuntu-24.04' }}
     timeout-minutes: 30
     steps:
+      - name: Set the last job's packages aside
+        if: runner.environment == 'self-hosted'
+        run: *set_packages_aside
+
       - name: Checkout
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
@@ -421,6 +442,10 @@ jobs:
       matrix:
         include: ${{ fromJSON(needs.route.outputs.mobile) }}
     steps:
+      - name: Set the last job's packages aside
+        if: runner.environment == 'self-hosted'
+        run: *set_packages_aside
+
       - name: Checkout
         uses: actions/checkout@v6
         with:
@@ -497,6 +522,10 @@ jobs:
       matrix:
         include: ${{ fromJSON(needs.route.outputs.web_unit) }}
     steps:
+      - name: Set the last job's packages aside
+        if: runner.environment == 'self-hosted'
+        run: *set_packages_aside
+
       - name: Checkout
         uses: actions/checkout@v6
         with:
@@ -539,19 +568,23 @@ jobs:
     permissions:
       contents: read
       actions: read
-    name: Test Server ${{ matrix.shard }}
+    name: Test Server ${{ matrix.part }}
     needs: route
     env:
-      CI_TIMING_JOB: Test Server ${{ matrix.shard }}
+      CI_TIMING_JOB: Test Server ${{ matrix.part }}
       CI_TIMING_BASELINE: ${{ inputs.timings }}
     if: ${{ !cancelled() && inputs.run_test_server }}
-    runs-on: ${{ matrix.shard <= fromJSON(needs.route.outputs.wsl || '0') && 'sled-wsl-server' || (matrix.shard <= fromJSON(needs.route.outputs.sengi_max || '0') && needs.route.outputs.server) || 'ubuntu-24.04' }}
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 40
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
+        include: ${{ fromJSON(needs.route.outputs.server) }}
     steps:
+      - name: Set the last job's packages aside
+        if: runner.environment == 'self-hosted'
+        run: *set_packages_aside
+
       - name: Checkout
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
@@ -584,6 +617,7 @@ jobs:
         run: node apps/server/node_modules/playwright-core/cli.js install --only-shell chromium
 
       - name: Install missing Chromium system dependencies
+        if: runner.os == 'Linux'
         run: |
           browser=$(find "$HOME/.cache/ms-playwright" -name chrome-headless-shell -type f -print -quit)
           test -n "$browser"
@@ -600,17 +634,26 @@ jobs:
           T3CODE_TRANSFER_BUDGET_SCENARIOS_PATH: ${{ runner.temp }}/thread-transfer-scenarios.json
           T3CODE_WIRE_BENCHMARK_REPORT_PATH: ${{ runner.temp }}/t3code-wire-benchmark.md
           T3CODE_WIRE_BENCHMARK_RESULT_PATH: ${{ runner.temp }}/wire-transfer-benchmark.json
-        run: >-
-          python3 "$GITHUB_WORKSPACE/scripts/sled/ci_progress.py" run --phase "Test" -- vp test run --shard=${{ matrix.shard }}/${{ strategy.job-total }}
-          --reporter=default --reporter=json --outputFile=${{ runner.temp }}/test-results.json
+          SHARDS: ${{ matrix.shards }}
+        run: |
+          if [[ "$RUNNER_OS" == macOS ]]; then
+            # The default folder is behind the /var symlink, and tests compare real paths with it.
+            export TMPDIR=/private/tmp/sled-ci
+            rm -rf "$TMPDIR" && mkdir -p "$TMPDIR"
+          fi
+          commands=()
+          for shard in $SHARDS; do
+            commands+=("vp test run --shard=$shard/16 --reporter=default --reporter=json --outputFile=$RUNNER_TEMP/test-results-$shard.json")
+          done
+          python3 "$GITHUB_WORKSPACE/scripts/sled/ci_progress.py" run --phase "Test" -- bash "$GITHUB_WORKSPACE/.github/scripts/run-together.sh" "${commands[@]}"
 
       - name: Upload test timings
         if: always() && steps.tests.outcome != 'skipped'
         uses: actions/upload-artifact@v7
         with:
-          name: test-timings-server-${{ matrix.shard }}
+          name: test-timings-server-${{ matrix.part }}
           retention-days: 7
-          path: ${{ runner.temp }}/test-results.json
+          path: ${{ runner.temp }}/test-results-*.json
           if-no-files-found: error
 
       - name: Detect transfer budget report
@@ -681,6 +724,10 @@ jobs:
     runs-on: ${{ needs.route.outputs.lint_mac || 'xcode-27' }}
     timeout-minutes: 30
     steps:
+      - name: Set the last job's packages aside
+        if: runner.environment == 'self-hosted'
+        run: *set_packages_aside
+
       - name: Checkout
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
@@ -725,6 +772,83 @@ jobs:
           retention-days: 7
           if-no-files-found: ignore
 
+  nitro_native:
+    name: Nitro iPhone App
+    needs: route
+    env:
+      CI_TIMING_JOB: Nitro iPhone App
+      CI_TIMING_BASELINE: ${{ inputs.timings }}
+    if: ${{ !cancelled() && inputs.run_mobile_native }}
+    runs-on: ${{ needs.route.outputs.lint_mac || 'xcode-27' }}
+    timeout-minutes: 45
+    steps:
+      - name: Set the last job's packages aside
+        if: runner.environment == 'self-hosted'
+        run: *set_packages_aside
+
+      # The app links the vendored terminal library, so unlike the test jobs this keeps it.
+      - name: Checkout
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          ref: ${{ github.event_name == 'workflow_dispatch' && inputs.candidate_sha || github.sha }}
+          persist-credentials: false
+          sparse-checkout: |
+            /*
+            !/.repos/
+            !/vendor/
+          sparse-checkout-cone-mode: false
+
+      - uses: ./.github/actions/setup-nitro-ios
+
+      - name: Bundle the app
+        id: bundle
+        working-directory: apps/mobile-nitro
+        run: |
+          python3 "$GITHUB_WORKSPACE/scripts/sled/ci_progress.py" run --phase "Bundle the app" -- \
+            bash -c 'node scripts/ios-update.ts "$RUNNER_TEMP/main.hbc" > "$RUNNER_TEMP/nitro-update.json"'
+          runtime=$(jq -er .runtime "$RUNNER_TEMP/nitro-update.json")
+          echo "runtime=$runtime" >> "$GITHUB_OUTPUT"
+          echo "compiled=$HOME/Library/Caches/Sled/ci-nitro/$(xcodebuild -version | tr -cd '[:alnum:].')-$runtime" >> "$GITHUB_OUTPUT"
+
+      # The runtime names everything compiled into the app. Most mobile changes are JavaScript,
+      # and a Mac that already compiled this runtime has nothing left to check.
+      - name: Compile the app for iPhone
+        env:
+          COMPILED: ${{ steps.bundle.outputs.compiled }}
+          TEAM: WYW7983W9W
+        run: |
+          if [[ "$RUNNER_ENVIRONMENT" == self-hosted && -f "$COMPILED" ]]; then
+            echo "This Mac already compiled the same native code: $(cat "$COMPILED")"
+            exit 0
+          fi
+          python3 scripts/sled/ci_progress.py run --phase "Compile the app for iPhone" -- \
+            python3 scripts/testflight-ios.py archive --app nitro --unsigned --team "$TEAM" --output-dir "$RUNNER_TEMP/nitro"
+          cmp "$RUNNER_TEMP/main.hbc" "$RUNNER_TEMP/nitro/T3CodeRemote.xcarchive/Products/Applications/ReactNitro.app/main.hbc" ||
+            { echo "::error::The archive holds other bytecode than ios-update.ts makes, so no update could reach it"; exit 1; }
+          if [[ "$RUNNER_ENVIRONMENT" == self-hosted ]]; then
+            mkdir -p "$(dirname "$COMPILED")"
+            echo "$GITHUB_SHA" > "$COMPILED"
+            find "$(dirname "$COMPILED")" -type f -mtime +60 -delete
+          fi
+
+      - name: Upload the compiler log
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: nitro-iphone-app
+          path: ${{ runner.temp }}/nitro/*.log
+          retention-days: 7
+          if-no-files-found: ignore
+
+      - name: Retain phase timing records
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: phase-timings-${{ github.job }}-${{ strategy.job-index || 0 }}
+          path: ${{ runner.temp }}/ci-timings.jsonl
+          retention-days: 7
+          if-no-files-found: ignore
+
   remote_native:
     name: Remote Desktop Host Build
     needs: route
@@ -736,6 +860,10 @@ jobs:
       CI_TIMING_BASELINE: ${{ inputs.timings }}
       DEVELOPER_DIR: ${{ needs.route.outputs.host == 'sled-mac-release' && '/Applications/Xcode.app/Contents/Developer' || '/Applications/Xcode_26.3.app/Contents/Developer' }}
     steps:
+      - name: Set the last job's packages aside
+        if: runner.environment == 'self-hosted'
+        run: *set_packages_aside
+
       - uses: actions/checkout@v6
         with:
           ref: ${{ github.event_name == 'workflow_dispatch' && inputs.candidate_sha || github.sha }}
@@ -793,6 +921,7 @@ jobs:
         test_web_unit,
         test_server,
         mobile_native_static_analysis,
+        nitro_native,
         remote_native,
       ]
     runs-on: ubuntu-24.04
@@ -814,6 +943,7 @@ jobs:
               test_web_unit: $e.run_test_web,
               test_server: $e.run_test_server,
               mobile_native_static_analysis: $e.run_mobile_native,
+              nitro_native: $e.run_mobile_native,
               remote_native: $e.run_remote_native
             } as $want
             | all($r | to_entries[];
