@@ -11,7 +11,7 @@ import {
   botCodingPolicyDefaults,
   botCodingPolicyView,
 } from "@t3tools/client-runtime/openbot/presentation";
-import { squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
+import { atomCommandFailureMessage } from "@t3tools/client-runtime/state/runtime";
 import { useEnvironments } from "../../state/environments";
 import { useEnvironmentsWithScope } from "../../state/session";
 import { useProjects } from "../../state/entities";
@@ -21,10 +21,15 @@ import { useEnvironmentQuery } from "../../state/query";
 import { useAtomCommand } from "../../state/use-atom-command";
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
-import { Textarea } from "../ui/textarea";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select";
+import {
+  SettingsCard,
+  SettingsRow,
+  SettingsSection,
+  SettingsSelect,
+} from "../bots/upstream/settings/SettingsParts";
+import { BotCodingWork } from "./BotCodingWork";
 import { m } from "../../i18n/messages";
-import { T, Var, msg, useGT } from "gt-react";
+import { T, msg, useGT, useMessages } from "gt-react";
 
 type Props = { environmentId: EnvironmentId; hostId: string; agentId: string };
 const modes: readonly { id: RuntimeMode; label: string }[] = [
@@ -33,8 +38,10 @@ const modes: readonly { id: RuntimeMode; label: string }[] = [
   { id: "auto", label: m(msg("Automatic")) },
   { id: "full-access", label: m(msg("Full access")) },
 ];
+const CURRENT_BRANCH = "HEAD";
+
+/** Where a bot sends coding jobs in Sled, and the jobs it has sent. */
 export function BotCodingPolicy(props: Props) {
-  const gt = useGT();
   const query = useEnvironmentQuery(
     openbot.codingPolicy({
       environmentId: props.environmentId,
@@ -43,29 +50,24 @@ export function BotCodingPolicy(props: Props) {
   );
   const state = botCodingPolicyView(query.data);
   return (
-    <section className="space-y-3" aria-label={gt`Coding delegation`}>
-      <p className="text-sm font-medium">
-        <T>Coding delegation</T>
+    <div className="space-y-6">
+      <p className="text-pretty text-sm text-muted-foreground">
+        <T>Let this bot hand coding jobs to Sled. It keeps doing everything else itself.</T>
       </p>
-      <p className="text-sm text-muted-foreground">
-        <T>
-          Send coding assignments to Sled. Browsing, reminders and other general tasks stay with
-          this bot. Enabling installs managed guidance in the bot's instructions; disabling removes
-          that guidance.
-        </T>
-      </p>
-      <Button size="sm" variant="outline" disabled={query.isPending} onClick={query.refresh}>
-        <T>Refresh coding policy</T>
-      </Button>
-      {query.isPending && (
-        <p role="status" className="text-sm">
-          <T>Checking coding policy…</T>
+      {query.isPending && !state && (
+        <p role="status" className="text-sm text-muted-foreground">
+          <T>Loading…</T>
         </p>
       )}
       {query.error && (
-        <p role="alert" className="text-sm text-destructive">
-          {query.error}
-        </p>
+        <div className="space-y-3">
+          <p role="alert" className="text-sm text-destructive">
+            {query.error}
+          </p>
+          <Button size="sm" variant="outline" onClick={query.refresh}>
+            <T>Try again</T>
+          </Button>
+        </div>
       )}
       {state && (
         <PolicyForm
@@ -75,7 +77,8 @@ export function BotCodingPolicy(props: Props) {
           refresh={query.refresh}
         />
       )}
-    </section>
+      <BotCodingWork {...props} />
+    </div>
   );
 }
 function PolicyForm({
@@ -86,6 +89,7 @@ function PolicyForm({
   refresh,
 }: Props & { state: OpenbotCodingPolicyState; refresh: () => void }) {
   const gt = useGT();
+  const messages = useMessages();
   const [choice, setChoice] = useState(() =>
     botCodingPolicyChoice(environmentId, state.pending?.defaults ?? state.defaults),
   );
@@ -128,7 +132,7 @@ function PolicyForm({
       environmentId,
       input: { hostId, agentId, expectedRevision: state.revision, defaults: target },
     });
-    if (result._tag === "Failure") setError(String(squashAtomCommandFailure(result)));
+    if (result._tag === "Failure") setError(atomCommandFailureMessage(result));
     setBusy(false);
     refresh();
   };
@@ -140,7 +144,7 @@ function PolicyForm({
       environmentId,
       input: { hostId, agentId, expectedRevision: state.revision },
     });
-    if (result._tag === "Failure") setError(String(squashAtomCommandFailure(result)));
+    if (result._tag === "Failure") setError(atomCommandFailureMessage(result));
     setBusy(false);
     refresh();
   };
@@ -150,178 +154,189 @@ function PolicyForm({
     options: readonly { id: string; label: string }[],
     onChange: (value: string) => void,
   ) => (
-    <label className="block space-y-1 text-sm">
-      <span>{label}</span>
-      <Select
-        value={value}
+    <SettingsRow title={label}>
+      <SettingsSelect
+        label={label}
+        value={options.some((row) => row.id === value) ? value : null}
+        placeholder={gt`Choose…`}
+        options={options.map((row) => ({ value: row.id, label: row.label }))}
         disabled={locked}
-        onValueChange={(value) => {
-          if (value) onChange(value);
-        }}
-      >
-        <SelectTrigger aria-label={label}>
-          <SelectValue placeholder={gt`Choose ${{ value: label.toLowerCase() }}`} />
-        </SelectTrigger>
-        <SelectContent>
-          {options.map((row) => (
-            <SelectItem key={row.id} value={row.id}>
-              {row.label}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-    </label>
+        onChange={onChange}
+      />
+    </SettingsRow>
   );
+  const retry = state.pending?.action;
+  const enabled = state.status === "enabled";
+  const missing = [
+    destination ? null : gt`a computer`,
+    visibleProjects.some((row) => row.id === choice.projectId) ? null : gt`a project`,
+    provider ? null : gt`a provider`,
+    choice.model ? null : gt`a model`,
+  ].filter((field) => field !== null);
   return (
-    <div className="space-y-3">
-      <p role="status" className="text-sm">
-        <T>
-          Policy: <Var>{state.status}</Var>
-        </T>
-      </p>
-      {select(
-        "Destination machine",
-        choice.destinationId,
-        destinations.map((row) => ({ id: row.environmentId, label: row.label })),
-        (value) =>
-          setChoice({ ...choice, destinationId: value, projectId: "", instanceId: "", model: "" }),
-      )}
-      {select(
-        "Project",
-        choice.projectId,
-        visibleProjects.map((row) => ({ id: row.id, label: row.title })),
-        (value) => setChoice({ ...choice, projectId: value }),
-      )}
-      {select(
-        "Provider",
-        choice.instanceId,
-        visibleProviders.map((row) => ({
-          id: row.instanceId,
-          label: row.displayName ?? row.driver,
-        })),
-        (value) => setChoice({ ...choice, instanceId: value, model: "" }),
-      )}
-      {select(
-        "Model",
-        choice.model,
-        provider?.models.map((row) => ({ id: row.slug, label: row.name })) ?? [],
-        (value) => setChoice({ ...choice, model: value }),
-      )}
-      {select("Permissions", choice.runtimeMode, modes, (value) => {
-        const mode = modes.find((row) => row.id === value);
-        if (mode) setChoice({ ...choice, runtimeMode: mode.id });
-      })}
-      {select(
-        "Mode",
-        choice.interactionMode,
-        [
-          { id: "default", label: gt`Work` },
-          ...(destination?.environmentId === environmentId &&
-          provider?.showInteractionModeToggle === true
-            ? [{ id: "plan", label: gt`Plan` }]
-            : []),
-        ],
-        (value) => {
-          if (value === "default" || value === "plan")
-            setChoice({ ...choice, interactionMode: value });
-        },
-      )}
-      {select(
-        "Workspace",
-        choice.workspaceMode,
-        [
-          { id: "worktree", label: gt`New worktree` },
-          { id: "root", label: gt`Project checkout` },
-        ],
-        (value) => {
-          if (value === "worktree" || value === "root")
-            setChoice({ ...choice, workspaceMode: value });
-        },
-      )}
-      {choice.workspaceMode === "worktree" && (
-        <label className="block space-y-1 text-sm">
-          <span>
-            <T>Base branch or revision</T>
-          </span>
-          <Input
-            value={choice.baseRef}
-            disabled={locked}
-            onChange={(event) => setChoice({ ...choice, baseRef: event.target.value })}
-          />
-        </label>
-      )}
-      <p className="text-xs text-muted-foreground">
-        <T>
-          The bot needs an existing full-access Sled connection. This policy does not expand grants.
-          Destination and launch permissions are checked again when work starts.
-        </T>
-      </p>
+    <>
+      <SettingsSection title={gt`Where the work goes`}>
+        <SettingsCard>
+          {select(
+            gt`Computer`,
+            choice.destinationId,
+            destinations.map((row) => ({ id: row.environmentId, label: row.label })),
+            (value) =>
+              setChoice({
+                ...choice,
+                destinationId: value,
+                projectId: "",
+                instanceId: "",
+                model: "",
+              }),
+          )}
+          {select(
+            gt`Project`,
+            choice.projectId,
+            visibleProjects.map((row) => ({ id: row.id, label: row.title })),
+            (value) => setChoice({ ...choice, projectId: value }),
+          )}
+          {select(
+            gt`Works in`,
+            choice.workspaceMode,
+            [
+              { id: "worktree", label: gt`Its own copy` },
+              { id: "root", label: gt`The project folder` },
+            ],
+            (value) => {
+              if (value === "worktree" || value === "root")
+                setChoice({ ...choice, workspaceMode: value });
+            },
+          )}
+          {choice.workspaceMode === "worktree" && (
+            <SettingsRow title={gt`Start from branch`}>
+              <div className="w-56 max-w-full">
+                <Input
+                  aria-label={gt`Start from branch`}
+                  value={choice.baseRef === CURRENT_BRANCH ? "" : choice.baseRef}
+                  placeholder={gt`The branch that is open`}
+                  disabled={locked}
+                  onChange={(event) =>
+                    setChoice({ ...choice, baseRef: event.target.value || CURRENT_BRANCH })
+                  }
+                />
+              </div>
+            </SettingsRow>
+          )}
+        </SettingsCard>
+      </SettingsSection>
+      <SettingsSection title={gt`Who does it`}>
+        <SettingsCard>
+          {select(
+            gt`Provider`,
+            choice.instanceId,
+            visibleProviders.map((row) => ({
+              id: row.instanceId,
+              label: row.displayName ?? row.driver,
+            })),
+            (value) => setChoice({ ...choice, instanceId: value, model: "" }),
+          )}
+          {select(
+            gt`Model`,
+            choice.model,
+            provider?.models.map((row) => ({ id: row.slug, label: row.name })) ?? [],
+            (value) => setChoice({ ...choice, model: value }),
+          )}
+          {select(
+            gt`Access`,
+            choice.runtimeMode,
+            modes.map((row) => ({ id: row.id, label: messages(row.label) })),
+            (value) => {
+              const mode = modes.find((row) => row.id === value);
+              if (mode) setChoice({ ...choice, runtimeMode: mode.id });
+            },
+          )}
+          {select(
+            gt`Mode`,
+            choice.interactionMode,
+            [
+              { id: "default", label: gt`Work` },
+              ...(destination?.environmentId === environmentId &&
+              provider?.showInteractionModeToggle === true
+                ? [{ id: "plan", label: gt`Plan` }]
+                : []),
+            ],
+            (value) => {
+              if (value === "default" || value === "plan")
+                setChoice({ ...choice, interactionMode: value });
+            },
+          )}
+        </SettingsCard>
+      </SettingsSection>
       {state.status === "conflict" && (
-        <p role="alert" className="text-sm text-destructive">
-          <T>
-            The managed guidance was edited or moved ambiguously. Review the bot's instructions and
-            restore the managed block before changing this policy. Other instructions have been
-            preserved.
-          </T>
-        </p>
+        <div className="space-y-2">
+          <p role="alert" className="text-sm text-destructive">
+            <T>
+              The coding note Sled added to this bot’s instructions was edited. Put it back as shown
+              below, then try again.
+            </T>
+          </p>
+          {state.managedBlock && (
+            <pre className="whitespace-pre-wrap rounded-xl bg-muted/40 p-3 text-xs">
+              {state.managedBlock}
+            </pre>
+          )}
+        </div>
       )}
-      {state.pending && (
-        <p className="text-sm">
-          <T>
-            A previous <Var>{state.pending.action}</Var> is unsettled. Retry that action to
-            reconcile it before changing its intent.
-          </T>
+      {retry && (
+        <p role="status" className="text-sm text-muted-foreground">
+          {retry === "enable"
+            ? gt`Turning this on didn’t finish. Try again.`
+            : gt`Turning this off didn’t finish. Try again.`}
         </p>
-      )}
-      <div className="flex flex-wrap gap-2">
-        <Button
-          size="sm"
-          disabled={
-            !allowed ||
-            busy ||
-            state.status === "conflict" ||
-            state.pending?.action === "disable" ||
-            (!defaults && state.pending?.action !== "enable")
-          }
-          onClick={() => void save()}
-        >
-          {state.pending?.action === "enable"
-            ? gt`Retry enabling`
-            : state.status === "enabled"
-              ? gt`Update coding policy`
-              : gt`Enable coding delegation`}
-        </Button>
-        {state.status !== "disabled" && (
-          <Button
-            size="sm"
-            variant="outline"
-            disabled={
-              !disableAllowed ||
-              busy ||
-              state.status === "conflict" ||
-              state.pending?.action === "enable"
-            }
-            onClick={() => void remove()}
-          >
-            {state.pending?.action === "disable"
-              ? gt`Retry disabling`
-              : gt`Disable coding delegation`}
-          </Button>
-        )}
-      </div>
-      {state.managedBlock && (
-        <details>
-          <summary className="text-sm">
-            <T>Managed guidance for review</T>
-          </summary>
-          <Textarea value={state.managedBlock} readOnly aria-label={gt`Managed coding guidance`} />
-        </details>
       )}
       {error && (
         <p role="alert" className="text-sm text-destructive">
           {error}
         </p>
       )}
-    </div>
+      <div className="space-y-3">
+        <div className="flex flex-wrap gap-2">
+          {retry !== "disable" && (
+            <Button
+              size="sm"
+              disabled={
+                !allowed || busy || state.status === "conflict" || (!defaults && retry !== "enable")
+              }
+              onClick={() => void save()}
+            >
+              {retry === "enable"
+                ? gt`Try again`
+                : enabled
+                  ? gt`Save`
+                  : gt`Let it send coding work`}
+            </Button>
+          )}
+          {state.status !== "disabled" && retry !== "enable" && (
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={!disableAllowed || busy || state.status === "conflict"}
+              onClick={() => void remove()}
+            >
+              {retry === "disable" ? gt`Try again` : gt`Stop sending coding work`}
+            </Button>
+          )}
+        </div>
+        {retry === undefined && allowed && missing.length > 0 && (
+          <p className="text-xs text-muted-foreground">
+            {gt`Still needed: ${{ fields: missing.join(", ") }}.`}
+          </p>
+        )}
+        {state.status === "disabled" && (
+          <p className="text-pretty text-xs text-muted-foreground">
+            <T>
+              Turning this on adds a short note to the bot’s instructions. Turning it off removes
+              it.
+            </T>
+          </p>
+        )}
+      </div>
+    </>
   );
 }

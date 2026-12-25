@@ -1,3 +1,4 @@
+import { runStatusText } from "@t3tools/client-runtime/openbot/presentation";
 import { BotQueueAttachmentsEnvironment } from "./BotQueueAttachmentsEnvironment";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -67,7 +68,7 @@ export function BotConversationQueue({
         .map((d) => (
           <div key={d.id} className="space-y-2">
             <p>
-              {d.status} · {d.text}
+              {runStatusText(d.status)} · {d.text}
             </p>
             {d.error && <p>{d.error}</p>}
             {d.status === "queued" && (

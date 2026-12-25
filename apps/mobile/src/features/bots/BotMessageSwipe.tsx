@@ -152,7 +152,13 @@ export function BotMessageSwipe({
       )}
       <GestureDetector gesture={gesture}>
         <Animated.View
-          style={[{ alignSelf: own ? "flex-end" : "flex-start", maxWidth: "94%" }, moved]}
+          style={[
+            { maxWidth: "100%" },
+            own
+              ? { alignSelf: "flex-end", paddingStart: 24 }
+              : { alignSelf: "flex-start", paddingEnd: 24 },
+            moved,
+          ]}
         >
           {children}
         </Animated.View>

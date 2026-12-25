@@ -1,11 +1,12 @@
 /* Sled's theme owns this workspace; upstream selectors retain their interaction contracts. */
-:root .openbot-react,
-.openbot-react.ob-shell.ob-sled-shell,
-.openbot-react.bot-settings-surface {
+/* The doubled :root outranks the upstream light palette, html:not(.dark) .openbot-react. */
+:root:root .openbot-react {
   --openbot-bg-canvas: var(--background);
   --openbot-bg-frame: var(--background);
   --openbot-bg-sidebar: var(--sidebar);
   --openbot-bg-surface: var(--card);
+  --openbot-bg-grouped: color-mix(in srgb, var(--card) 40%, transparent);
+  --openbot-border-grouped: color-mix(in srgb, var(--border) 60%, transparent);
   --openbot-bg-surface-raised: var(--message-surface, var(--muted));
   --openbot-bg-control: color-mix(in srgb, var(--input) 32%, var(--background));
   --openbot-bg-control-hover: var(--accent);
@@ -17,6 +18,8 @@
   --openbot-border: var(--border);
   --openbot-border-strong: var(--border);
   --openbot-hover: var(--accent);
+  --openbot-surface-light: var(--primary);
+  --openbot-text-on-light: var(--primary-foreground);
   --openbot-accent: var(--primary);
   --openbot-accent-text: var(--primary);
   --openbot-accent-soft: var(--accent);
@@ -24,6 +27,10 @@
   --openbot-text-lg: 14px;
   --openbot-radius-bubble: 12px;
   --openbot-chat-entry-gap: 20px;
+}
+
+html:not(.dark):root .openbot-react {
+  --openbot-bg-control: var(--card);
 }
 
 .openbot-react.ob-shell.ob-sled-shell .ob-chat {
@@ -67,6 +74,12 @@
   border-start-end-radius: 4px;
   background: var(--primary);
   color: var(--primary-foreground);
+  --foreground: var(--primary-foreground);
+  --contrast-foreground: var(--primary-foreground);
+  --contrast-muted-foreground: color-mix(in srgb, var(--primary-foreground) 80%, transparent);
+  --contrast-border: color-mix(in srgb, var(--primary-foreground) 30%, transparent);
+  --muted: color-mix(in srgb, var(--primary-foreground) 40%, transparent);
+  --openbot-text-primary: var(--primary-foreground);
 }
 .openbot-react.ob-shell.ob-sled-shell .ob-group-message-author {
   padding-inline: 0;
@@ -86,13 +99,42 @@
   border-radius: 0;
 }
 .openbot-react.ob-shell.ob-sled-shell .ob-group-header {
-  min-height: 56px;
+  height: 52px;
+  min-height: 52px;
+  padding-inline: 12px;
+}
+.openbot-react.ob-shell.ob-sled-shell [data-sidebar-hidden] .ob-group-header {
+  padding-inline-start: var(--workspace-titlebar-content-left);
+}
+.openbot-react.ob-shell.ob-sled-shell .ob-group-header .conversation-heading-group {
+  flex: 1;
 }
 .openbot-react.ob-shell.ob-sled-shell .ob-group-header .channel-header-copy {
   flex-direction: column;
-  align-items: start;
+  align-items: stretch;
   gap: 2px;
+  text-align: start;
 }
 .openbot-react.ob-shell.ob-sled-shell .ob-group-composer-wrap .ob-chat-composer {
   background: var(--card);
+}
+
+/* These pages own a scrolling side panel in the workspace; in Settings the page itself scrolls. */
+.openbot-react.bot-settings-surface .agent-memories-page {
+  width: 100%;
+}
+.openbot-react.bot-settings-surface .agent-files-view {
+  position: static;
+}
+.openbot-react.bot-settings-surface .agent-files-body {
+  overflow: visible;
+  padding: 0;
+}
+.openbot-react.bot-settings-surface .agent-memories-view-empty {
+  min-height: 0;
+}
+.openbot-react.bot-settings-surface .agent-instructions-bar {
+  position: static;
+  margin-top: 0;
+  padding-top: 0;
 }

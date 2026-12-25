@@ -531,7 +531,6 @@ const resolvePrimaryStartConfig = Effect.fn("desktop.backendConfiguration.resolv
       readonly cliPath: Option.Option<string>;
       readonly shellEnvironmentPrepared: boolean;
       readonly bundledOpenbotExecutable?: string | undefined;
-      readonly bundledOpenbotArchive?: string | undefined;
       readonly bundledSimSlimExecutable?: string | undefined;
       readonly desktopAppUpdate: boolean;
     },
@@ -591,9 +590,6 @@ const resolvePrimaryStartConfig = Effect.fn("desktop.backendConfiguration.resolv
         T3_REMOTE_GUI_INSTANCE: guiInstance,
         ...(input.bundledOpenbotExecutable
           ? { T3CODE_BUNDLED_OPENBOT_EXECUTABLE: input.bundledOpenbotExecutable }
-          : {}),
-        ...(input.bundledOpenbotArchive
-          ? { T3CODE_BUNDLED_OPENBOT_ARCHIVE: input.bundledOpenbotArchive }
           : {}),
         ...(input.bundledSimSlimExecutable
           ? { T3CODE_BUNDLED_SIMSLIM_EXECUTABLE: input.bundledSimSlimExecutable }
@@ -918,31 +914,28 @@ export const make = Effect.gen(function* () {
       Effect.provideService(DesktopEnvironment.DesktopEnvironment, environment),
     );
     const shellEnvironmentPrepared = yield* shellEnvironment.installIntoProcess;
-    const bundledCandidate =
-      environment.isPackaged && environment.platform === "darwin"
-        ? environment.path.join(
-            environment.resourcesPath,
-            "openbot",
-            "OpenBot.app",
-            "Contents",
-            "MacOS",
-            "OpenBot",
-          )
-        : undefined;
+    const bundledOpenbot = environment.isPackaged
+      ? environment.platform === "darwin"
+        ? {
+            path: ["OpenBot.app", "Contents", "MacOS", "OpenBot"],
+            executable: undefined,
+          }
+        : environment.platform === "win32"
+          ? // The app's own executable also runs the engine. See windowsEntry.ts.
+            { path: ["app.asar"], executable: process.execPath }
+          : undefined
+      : undefined;
+    const bundledOpenbotPath =
+      bundledOpenbot &&
+      environment.path.join(environment.resourcesPath, "openbot", ...bundledOpenbot.path);
     const bundledOpenbotExecutable =
-      bundledCandidate &&
-      (yield* fileSystem.exists(bundledCandidate).pipe(Effect.orElseSucceed(() => false)))
-        ? bundledCandidate
-        : undefined;
-    // Windows ships one archive; the server unpacks it when hosting first starts.
-    const bundledArchiveCandidate =
-      environment.isPackaged && environment.platform === "win32"
-        ? environment.path.join(environment.resourcesPath, "openbot", "OpenBot.zip")
-        : undefined;
-    const bundledOpenbotArchive =
-      bundledArchiveCandidate &&
-      (yield* fileSystem.exists(bundledArchiveCandidate).pipe(Effect.orElseSucceed(() => false)))
-        ? bundledArchiveCandidate
+      bundledOpenbotPath &&
+      // Not `exists`: Electron's access() reports an .asar file itself as missing.
+      (yield* fileSystem.stat(bundledOpenbotPath).pipe(
+        Effect.as(true),
+        Effect.orElseSucceed(() => false),
+      ))
+        ? (bundledOpenbot.executable ?? bundledOpenbotPath)
         : undefined;
     const bundledSimSlimCandidate =
       environment.isPackaged && environment.platform === "darwin"
@@ -959,7 +952,6 @@ export const make = Effect.gen(function* () {
       cliPath,
       shellEnvironmentPrepared,
       bundledOpenbotExecutable,
-      bundledOpenbotArchive,
       bundledSimSlimExecutable,
       desktopAppUpdate: yield* Ref.get(desktopState.canInstallUpdates),
     }).pipe(

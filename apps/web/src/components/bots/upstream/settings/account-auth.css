@@ -1527,4 +1527,11 @@
     z-index: auto;
     min-height: 0;
   }
+
+  .account-login-callback {
+    display: grid;
+    gap: 12px;
+    margin-top: 12px;
+    text-align: start;
+  }
 }

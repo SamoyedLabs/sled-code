@@ -7,6 +7,10 @@
   width: 56px;
   height: 56px;
 }
+/* The drawing overflows its box on purpose; a fixed track keeps it centred over the box. */
+.openbot-react .ob-sidebar-avatar {
+  grid-template: 100% / 100%;
+}
 .openbot-react .ob-sidebar-avatar > svg {
   width: 128%;
   height: 128%;
@@ -36,4 +40,11 @@
 }
 .openbot-react .ob-sidebar-editor button:disabled {
   opacity: 0.45;
+}
+.openbot-react .sidebar-section-toggle.sidebar-section-draft {
+  justify-content: flex-start;
+}
+.openbot-react .sidebar-section-draft .sidebar-folder-icon {
+  width: 16px;
+  height: 16px;
 }

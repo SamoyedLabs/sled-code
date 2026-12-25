@@ -343,7 +343,7 @@ function SidebarControl({ showSidebar }: { readonly showSidebar: boolean }) {
   const usagePageOpen = useLocation({ select: (location) => location.pathname === "/usage" });
   const botsMode = useLocation({ select: (location) => location.pathname.startsWith("/bots") });
   const keybindings = useAtomValue(primaryServerKeybindingsAtom);
-  const { toggleSidebar } = useSidebar();
+  const { toggleSidebar, isMobile } = useSidebar();
   const mobileSidebarSheetMounted = useMobileSidebarSheetMounted();
   const isSidebarVisible = useSidebarVisibility();
   const environmentIdentificationMode = useEnvironmentIdentificationMode();
@@ -412,7 +412,7 @@ function SidebarControl({ showSidebar }: { readonly showSidebar: boolean }) {
       ref={appShellCommandsRef}
       className={cn(
         "pointer-events-none fixed left-[var(--workspace-controls-left)] top-[var(--workspace-controls-top)] z-50 flex h-[var(--workspace-topbar-height)] items-center",
-        (botsMode || mobileSidebarSheetMounted) && "hidden",
+        (botsMode ? isMobile && isSidebarVisible : mobileSidebarSheetMounted) && "hidden",
       )}
       style={{
         top: "calc(var(--workspace-controls-top) + var(--workspace-shell-top, 48px))",
@@ -534,6 +534,8 @@ export function AppSidebarLayout({
                     sidebarMinimumWidth,
                     sidebarMaximumWidth,
                   ),
+                  minWidth: sidebarMinimumWidth,
+                  maxWidth: sidebarMaximumWidth,
                   resize: (width) => {
                     const next = clampThreadSidebarWidth(
                       width,

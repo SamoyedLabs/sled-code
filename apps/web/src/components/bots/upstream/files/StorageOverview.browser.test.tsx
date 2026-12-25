@@ -43,7 +43,7 @@ it("only offers cleanup for the host-reported removable categories and confirms 
   expect(buttons.all()).toHaveLength(1);
   await buttons.click();
   await expect
-    .element(page.getByRole("alertdialog", { name: "Clear cached server files?" }))
+    .element(page.getByRole("alertdialog", { name: "Clear cached files?" }))
     .toBeVisible();
   await page.getByRole("button", { name: "Clear", exact: true }).click();
   expect(clear).toHaveBeenCalledWith("caches");

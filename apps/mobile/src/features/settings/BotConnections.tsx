@@ -1,109 +1,82 @@
-import { BotVault } from "./BotVault";
-import { useState } from "react";
-import { View } from "react-native";
 import { useAtomValue } from "@effect/atom-react";
 import type { EnvironmentId } from "@t3tools/contracts";
-import { squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
-import { useBotConnections } from "./useBotConnections";
-import { McpPanel } from "./BotMcpConnections";
-import { GitHubPanel } from "./BotGitHubConnection";
-import { MessagingPanel } from "./BotMessagingConnections";
-import { SkillsPanel } from "./BotSkillConnections";
-import { Picker } from "./BotConnectionControls";
+import { atomCommandFailureMessage } from "@t3tools/client-runtime/state/runtime";
+import { T, useGT } from "gt-react-native";
+import type { ComponentType } from "react";
+import { AppText as Text } from "../../components/ui/AppText";
 import { openbot } from "../../state/openbot";
 import { useAtomCommand } from "../../state/use-atom-command";
-import { Button } from "../../components/ui/Button";
-import { AppText as Text } from "../../components/ui/AppText";
-import { T, useGT } from "gt-react-native";
+import { GitHubPanel } from "./BotGitHubConnection";
+import { McpPanel } from "./BotMcpConnections";
+import { MessagingPanel } from "./BotMessagingConnections";
+import { BotSheetRow } from "./BotSheetRow";
+import { SkillsPanel } from "./BotSkillConnections";
+import { SettingsSection } from "./components/SettingsSection";
+import { useBotConnections, type BotConnectionPanelProps } from "./useBotConnections";
 
-const choices = [
-  { id: "vault", name: "Vault and password managers" },
-  { id: "mcp", name: "MCP servers" },
-  { id: "github", name: "GitHub" },
-  { id: "messaging", name: "Messaging" },
-  { id: "skills", name: "Agent skills" },
-];
-export function BotConnections(props: { environmentId: EnvironmentId; hostId: string }) {
+type Host = { environmentId: EnvironmentId; hostId: string };
+
+export function BotConnections(host: Host) {
   const gt = useGT();
-  const [expanded, setExpanded] = useState(false);
   return (
-    <View className="gap-3">
-      <Button
-        label={expanded ? gt`Close connected tools` : gt`Connected tools`}
-        onPress={() => setExpanded(!expanded)}
-      />
-      {expanded && <ConnectionsPanel key={`${props.environmentId}:${props.hostId}`} {...props} />}
-    </View>
+    <SettingsSection title={gt`Connections`}>
+      <BotSheetRow icon="server.rack" label={gt`MCP servers`}>
+        <ConnectionPanel {...host} panel={McpPanel} />
+      </BotSheetRow>
+      <BotSheetRow icon="arrow.triangle.branch" label="GitHub">
+        <ConnectionPanel {...host} panel={GitHubPanel} />
+      </BotSheetRow>
+      <BotSheetRow icon="text.bubble" label={gt`Messaging`}>
+        <ConnectionPanel {...host} panel={MessagingPanel} />
+      </BotSheetRow>
+      <BotSheetRow icon="wrench.and.screwdriver" label={gt`Skills`}>
+        <ConnectionPanel {...host} panel={SkillsPanel} />
+      </BotSheetRow>
+    </SettingsSection>
   );
 }
-function ConnectionsPanel({
+
+function ConnectionPanel({
   environmentId,
   hostId,
-}: {
-  environmentId: EnvironmentId;
-  hostId: string;
-}) {
+  panel: Panel,
+}: Host & { panel: ComponentType<BotConnectionPanelProps & Host> }) {
   const gt = useGT();
   const allowed = useAtomValue(openbot.adminToHost.permissionAtom(environmentId));
   const admin = useAtomCommand(openbot.adminToHost, { reportFailure: false });
   const controller = useBotConnections(async (request) => {
-    if (!allowed)
-      return { ok: false, error: gt`Settings permission is required to manage connected tools.` };
+    if (!allowed) return { ok: false, error: gt`You need permission to change connections.` };
     const result = await admin({ environmentId, input: { hostId, request } });
     return result._tag === "Failure"
-      ? { ok: false, error: String(squashAtomCommandFailure(result)) }
+      ? { ok: false, error: atomCommandFailureMessage(result) }
       : { ok: true, value: result.value };
   });
-  const [selected, setSelected] = useState("mcp");
   return (
-    <View className="gap-4">
-      <Picker
-        label={gt`Connection type`}
-        value={selected}
-        options={choices}
-        disabled={controller.busy}
-        onChange={(value) => {
-          setSelected(value);
-          controller.clearFeedback();
-        }}
-      />
+    <>
       {!allowed && (
         <Text className="text-foreground-muted">
-          <T>Settings permission is required to manage these connections.</T>
+          <T>You need permission to change connections.</T>
         </Text>
       )}
-      {selected === "vault" && <BotVault environmentId={environmentId} hostId={hostId} />}
-      {selected === "mcp" && <McpPanel controller={controller} allowed={allowed} />}
-      {selected === "github" && <GitHubPanel controller={controller} allowed={allowed} />}
-      {selected === "messaging" && (
-        <MessagingPanel
-          controller={controller}
-          allowed={allowed}
-          environmentId={environmentId}
-          hostId={hostId}
-        />
+      {controller.error && (
+        <Text accessibilityRole="alert" className="text-danger-foreground">
+          {controller.error}
+        </Text>
       )}
-      {selected === "skills" && (
-        <SkillsPanel
-          controller={controller}
-          allowed={allowed}
-          environmentId={environmentId}
-          hostId={hostId}
-        />
-      )}
+      <Panel
+        controller={controller}
+        allowed={allowed}
+        environmentId={environmentId}
+        hostId={hostId}
+      />
       {controller.busy && (
-        <Text accessibilityLiveRegion="polite">
-          <T>Updating connection…</T>
+        <Text accessibilityLiveRegion="polite" className="text-foreground-muted">
+          <T>Working…</T>
         </Text>
       )}
       {controller.state.notice && (
         <Text accessibilityLiveRegion="polite">{controller.state.notice}</Text>
       )}
-      {controller.error && (
-        <Text accessibilityRole="alert" className="text-danger">
-          {controller.error}
-        </Text>
-      )}
-    </View>
+    </>
   );
 }

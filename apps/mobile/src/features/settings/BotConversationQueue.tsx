@@ -55,22 +55,22 @@ export function BotConversationQueue({
         legacyEditing={edit !== null}
         onActiveChange={setAttachmentsActive}
       />
-      <Text accessibilityRole="header">
-        <T>Queue</T>
-      </Text>
+      {queued.length > 0 && (
+        <Text accessibilityRole="header">
+          <T>Waiting to send</T>
+        </Text>
+      )}
       {c.queue?.hold && (
         <Text>
-          <T>Queue held by channel work.</T>
+          <T>Waiting for work in a channel to finish.</T>
         </Text>
       )}
       {(c.queue?.deliveries ?? [])
-        .filter((d) => d.status !== "completed" && d.status !== "cancelled")
+        .filter((d) => !["completed", "cancelled", "interrupted"].includes(d.status))
         .slice(0, 100)
         .map((d) => (
           <View key={d.id} className="gap-2">
-            <Text>
-              {d.status} · {d.text}
-            </Text>
+            <Text>{d.text}</Text>
             {d.error && <Text>{d.error}</Text>}
             {d.status === "queued" && (
               <View className="gap-2">
@@ -84,7 +84,7 @@ export function BotConversationQueue({
                   onPress={() =>
                     void c.act({ operation: "queue.cancel", agentId, deliveryId: d.id })
                   }
-                  label={gt`Cancel delivery`}
+                  label={gt`Remove`}
                 />
                 <Button
                   disabled={disabled || !c.snapshot?.activeTurnId}
@@ -97,7 +97,7 @@ export function BotConversationQueue({
                         expectedTurnId: c.snapshot.activeTurnId,
                       });
                   }}
-                  label={gt`Steer running turn`}
+                  label={gt`Send now`}
                 />
                 <Button
                   disabled={disabled || queued.length > 100 || queued[0]?.id === d.id}
@@ -118,7 +118,7 @@ export function BotConversationQueue({
                 onPress={() =>
                   void c.act({ operation: "queue.acknowledgeFailure", agentId, turnId: d.turnId! })
                 }
-                label={gt`Acknowledge failure`}
+                label={gt`Dismiss`}
               />
             )}
           </View>
@@ -129,14 +129,14 @@ export function BotConversationQueue({
             <>
               <Text accessibilityLiveRegion="polite">
                 <T>
-                  This edit has not been confirmed. Retry or release it before editing another
+                  This edit didn’t go through. Try again or cancel it before editing another
                   message.
                 </T>
               </Text>
               <Button
                 disabled={disabled}
                 onPress={() => void begin(edit.deliveryId)}
-                label={gt`Retry edit`}
+                label={gt`Try again`}
               />
             </>
           ) : (
@@ -182,7 +182,7 @@ export function BotConversationQueue({
                     releaseOnLeave.current = null;
                   }
                 }}
-                label={gt`Save queue edit`}
+                label={gt`Save`}
               />
             </>
           )}
@@ -202,13 +202,8 @@ export function BotConversationQueue({
                 releaseOnLeave.current = null;
               }
             }}
-            label={gt`Release edit`}
+            label={gt`Cancel edit`}
           />
-          <Text>
-            <T>
-              Release this edit before leaving; a connection failure can prevent automatic release.
-            </T>
-          </Text>
         </View>
       )}
     </View>

@@ -1,3 +1,5 @@
+import { msg } from "gt-react-native";
+import { m } from "../../../../../i18n/messages";
 // Adapted from OpenBot iOS 1.4.11's features/workspace/model/sidebar-layout.ts.
 // A chat carries Sled's presentation data instead of the standalone app's MobileAgent.
 import {
@@ -97,7 +99,7 @@ export function mobileSidebarRows<Chat extends SidebarChat>(
     const name = names.has(id)
       ? sidebarFolderPath(layout, parents, id).join(" / ")
       : id === SIDEBAR_UNASSIGNED_SECTION_ID && group.length > 0
-        ? "Agents"
+        ? m(msg("Bots"))
         : null;
     if (name === null) return [];
     const isCollapsed = collapsed.has(id);

@@ -119,6 +119,17 @@ enum T3AppGroupStore {
     }
   }
 
+  static func writeFile(path: String, contents: String) throws {
+    guard
+      let container = FileManager.default.containerURL(
+        forSecurityApplicationGroupIdentifier: suiteName)
+    else { return }
+    let url = container.appendingPathComponent(path)
+    try FileManager.default.createDirectory(
+      at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+    try Data(contents.utf8).write(to: url, options: .atomic)
+  }
+
   static func getIncomingSharePayloads() -> [IncomingSharePayload] {
     guard let defaults = defaults(),
       let raw = defaults.string(forKey: incomingShareKey),

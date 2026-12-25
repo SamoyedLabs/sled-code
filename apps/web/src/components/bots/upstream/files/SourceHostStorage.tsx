@@ -140,7 +140,7 @@ function HostStorage(props: SourceHostStorageProps) {
   const mutate = async (input: unknown) => {
     assertCurrent();
     const request = providerAdminRequest(input);
-    if (!request) throw new Error("This host does not support that storage change.");
+    if (!request) throw new Error("This computer cannot make that change.");
     if (!registry.get(openbot.adminToHost.permissionAtom(environmentId, { hostId, request })))
       throw new Error("You do not have permission to manage this storage.");
     const settled = await settlePromise(async () => {
@@ -169,9 +169,8 @@ function HostStorage(props: SourceHostStorageProps) {
       if (file.agentId && file.messageId) props.onShowMessage?.(file.agentId, file.messageId);
       return;
     }
-    if (action === "reveal") throw new Error("This file belongs to the host computer.");
-    if (!file.agentId)
-      throw new Error("This host file is not owned by an agent that can export it.");
+    if (action === "reveal") throw new Error("This file is on the computer that runs the bots.");
+    if (!file.agentId) throw new Error("No bot here can export this file.");
     const input = {
       hostId,
       agentId: file.agentId,
@@ -182,7 +181,7 @@ function HostStorage(props: SourceHostStorageProps) {
       },
     };
     if (!registry.get(openbot.fileMaterialize.permissionAtom(environmentId, input)))
-      throw new Error("You do not have permission to open this host file.");
+      throw new Error("You do not have permission to open this file.");
     const result = await materialize({ environmentId, input });
     assertCurrent();
     if (result._tag === "Failure") throw squashAtomCommandFailure(result);
@@ -222,7 +221,7 @@ function HostStorage(props: SourceHostStorageProps) {
       <StorageOverview
         hostName={props.hostName ?? hostId}
         state={!canRead || error ? "error" : loading || !usage ? "scanning" : "ready"}
-        error={canRead ? error : gt`You do not have permission to view this host’s storage.`}
+        error={canRead ? error : gt`You do not have permission to view this computer’s storage.`}
         usage={canRead ? usage : null}
         agents={agents}
         renderAvatar={(id) => {

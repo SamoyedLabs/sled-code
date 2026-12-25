@@ -106,7 +106,7 @@ function AgentDetail({
     if (!request || !model.templates.can(request)) return;
     if (
       !(await confirmed(
-        `${target ? "Update" : "Add"} ${listing.name} with ${detail?.skills.length ?? 0} skills and ${detail?.routines.length ?? 0} routines on this host? Routine timezone: ${timezone}.`,
+        `${target ? "Update" : "Add"} ${listing.name} with ${detail?.skills.length ?? 0} skills and ${detail?.routines.length ?? 0} routines on this host? Routine time zone: ${timezone}.`,
       ))
     )
       return;
@@ -134,7 +134,7 @@ function AgentDetail({
                 onClick={() => void add()}
               >
                 <Plus aria-hidden="true" />
-                {target ? gt`Update` : gt`Add agent`}
+                {target ? gt`Update` : gt`Add bot`}
               </SourceButton>
             </>
           }
@@ -149,7 +149,7 @@ function AgentDetail({
         )}
         {c.busy && !detail && (
           <p role="status">
-            <T>Loading agent details…</T>
+            <T>Loading bot details…</T>
           </p>
         )}
         {c.error && (
@@ -254,7 +254,7 @@ function AgentDetail({
                           })
                         }
                       >
-                        <T>I inspected this agent</T>
+                        <T>I inspected this bot</T>
                       </SourceButton>
                     )}
                   </SettingsRow>
@@ -417,7 +417,7 @@ function SkillDetailPage({
                 }}
               >
                 <Plus aria-hidden="true" />
-                <T>Add to agents</T>
+                <T>Add to bots</T>
               </SourceButton>
             </>
           }
@@ -436,7 +436,7 @@ function SkillDetailPage({
           </p>
         )}
         {have.length > 0 && (
-          <SettingsSection title={gt`Agents · ${{ length: have.length }}`}>
+          <SettingsSection title={gt`Bots · ${{ length: have.length }}`}>
             <SettingsCard>
               {have.map((agent) => {
                 const skill = installed[agent.id]?.find((item) => item.skillId === listing.id);
@@ -574,11 +574,11 @@ function SkillDetailPage({
             <DialogHeader>
               <DialogTitle>
                 <T>
-                  Add <Var>{listing.name}</Var> to agents
+                  Add <Var>{listing.name}</Var> to bots
                 </T>
               </DialogTitle>
               <DialogDescription>
-                <T>Choose the agents that will receive this reviewed skill version.</T>
+                <T>Choose the bots that will receive this reviewed skill version.</T>
               </DialogDescription>
             </DialogHeader>
             <div className="openbot-react">

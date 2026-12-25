@@ -19,7 +19,11 @@ import { useAtomValue } from "@effect/atom-react";
 import * as Schema from "effect/Schema";
 import * as Result from "effect/Result";
 import type { EnvironmentId, OpenbotDraftFile } from "@t3tools/contracts";
-import { settlePromise, squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
+import {
+  atomCommandFailureMessage,
+  settlePromise,
+  squashAtomCommandFailure,
+} from "@t3tools/client-runtime/state/runtime";
 import { X, Paperclip } from "lucide-react";
 import { openbot } from "../../../../state/openbot";
 import { useAtomCommand } from "../../../../state/use-atom-command";
@@ -81,9 +85,7 @@ function NewThreadDraft({
   const [text, setText] = useState(attempt?.text ?? initialDraft);
   const [busy, setBusy] = useState(false),
     [error, setError] = useState<string | null>(
-      attempt
-        ? "The previous start was not confirmed. Retry to check whether the thread started."
-        : null,
+      attempt ? "The previous start was not confirmed. Retry to check whether it started." : null,
     );
   const lock = useRef(false),
     alive = useRef(true);
@@ -245,14 +247,16 @@ function NewThreadDraft({
       if (result._tag === "Failure") {
         if (alive.current)
           setError(
-            gt`${{ String: String(squashAtomCommandFailure(result)) }} Retry to check whether the thread started.`,
+            gt`${{ error: atomCommandFailureMessage(result) }} Retry to check whether it started.`,
           );
         return;
       }
       const created = decodeCreated(result.value);
       if (!Result.isSuccess(created) || created.success.agentId !== agentId) {
         if (alive.current)
-          setError(gt`The host did not confirm the new thread. Retry to check whether it started.`);
+          setError(
+            gt`The computer didn’t confirm the new task. Retry to check whether it started.`,
+          );
         return;
       }
       if (!alive.current || readPreparedConnection(environmentId) !== connection) return;
@@ -283,13 +287,13 @@ function NewThreadDraft({
     if (alive.current) setBusy(false);
   }
   return (
-    <section className="ob-chat" data-workspace aria-label={gt`New thread`} aria-busy={busy}>
+    <section className="ob-chat" data-workspace aria-label={gt`New task chat`} aria-busy={busy}>
       <div className="ob-chat-utilities">
         {onCancel && (
           <button
             type="button"
             className="ob-chat-action-button"
-            aria-label={gt`Close new thread`}
+            aria-label={gt`Close new task chat`}
             disabled={busy || attempt !== null}
             onClick={onCancel}
           >
@@ -299,7 +303,7 @@ function NewThreadDraft({
       </div>
       <div className="ob-chat-scroll">
         <p className="ob-chat-history-status">
-          <T>Start a new thread with this agent.</T>
+          <T>Give this bot a task. It gets its own chat.</T>
         </p>
       </div>
       {(error || uploads.error) && (
@@ -309,7 +313,7 @@ function NewThreadDraft({
       )}
       {!permission && (
         <p role="status" className="ob-chat-history-status">
-          <T>Chat permission is required to start a thread.</T>
+          <T>You need chat permission to start a task.</T>
         </p>
       )}
       <div className="ob-chat-composer-wrap">
@@ -364,6 +368,7 @@ function NewThreadDraft({
               onSubmit={() => void submit()}
               disabled={!permission || busy || attempt !== null}
               placeholder={gt`Message…`}
+              autoFocus
               attachments={selectedFiles.map((file) => ({ id: file.id, name: file.name }))}
               onFiles={
                 uploads.available
@@ -386,7 +391,7 @@ function NewThreadDraft({
                   disabled={!permission || busy || attempt !== null}
                 />
                 <BotComposerSend
-                  aria-label={attempt ? gt`Retry thread start` : gt`Start thread`}
+                  aria-label={attempt ? gt`Try starting again` : gt`Start task`}
                   busy={busy}
                   disabled={
                     !permission ||

@@ -727,7 +727,7 @@ function ConfiguredCloudLinkRow({
   });
   const tunnelNeedsConfigure = needsRelayConfiguration({
     managedTunnel: !managedTunnelActive,
-    publish: publishAgentActivity,
+    publish: !managedTunnelActive && publishAgentActivity,
   });
   // `isSignedIn` is undefined until Clerk loads. Signed out, one row shows a
   // sign-in button instead of its switch; the onboarding dialog that opens after
@@ -775,20 +775,18 @@ function ConfiguredCloudLinkRow({
   const updateManagedTunnel = async (enabled: boolean) => {
     if (!readEnvironmentScope(environmentId, AuthRelayWriteScope)) return;
     setIsUpdating(true);
-    const ok = await reconcileCloudState({ managedTunnel: enabled, publish: publishAgentActivity });
+    // The relay only takes activity from hosts it also tunnels, so turning this off unlinks.
+    const ok = await reconcileCloudState({
+      managedTunnel: enabled,
+      publish: enabled && publishAgentActivity,
+    });
     if (ok) {
       toastManager.add({
         type: "success",
-        title: enabled
-          ? gt`Sled Connect linked`
-          : publishAgentActivity
-            ? gt`Sled Connect tunnel disabled`
-            : gt`Sled Connect unlinked`,
+        title: enabled ? gt`Sled Connect linked` : gt`Sled Connect unlinked`,
         description: enabled
           ? gt`This environment is available through Sled Connect.`
-          : publishAgentActivity
-            ? gt`The managed tunnel was removed. Agent activity publishing stays on.`
-            : gt`This environment is no longer available through Sled Connect.`,
+          : gt`This environment is no longer available through Sled Connect.`,
       });
     }
     setIsUpdating(false);
@@ -887,7 +885,7 @@ function ConfiguredCloudLinkRow({
           description={
             signedOut
               ? gt`Sign in to send activity to mobile notifications and Live Activities.`
-              : gt`Send activity to mobile notifications and Live Activities without Sled Connect.`
+              : gt`Notify your phone when an agent here asks something, needs approval, finishes or fails. Needs Sled Connect.`
           }
           managed={connectDenial}
           control={
@@ -896,8 +894,8 @@ function ConfiguredCloudLinkRow({
             ) : (
               <CloudLinkSwitch
                 ariaLabel={gt`Publish agent activity to mobile clients`}
-                checked={publishAgentActivity}
-                disabled={switchDisabled || publishNeedsConfigure}
+                checked={managedTunnelActive && publishAgentActivity}
+                disabled={switchDisabled || publishNeedsConfigure || !managedTunnelActive}
                 disabledReason={disabledReason ?? (publishNeedsConfigure ? configureReason : null)}
                 onCheckedChange={(enabled) => void updatePublishAgentActivity(enabled)}
               />

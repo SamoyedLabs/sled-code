@@ -28,12 +28,12 @@ it("follows desktop folder order and sorts the unread group independently", () =
   const group = mobileSidebarRows(layout, chats, new Set(), "unread-group");
   expect(chatIds(group.unread)).toEqual(["new-unread", "old-unread"]);
   expect(group.entries.map((e) => (e.kind === "section" ? e.section.name : e.chat.pin.id))).toEqual(
-    ["Agents", "older", "newer", "Project", "Project / Review"],
+    ["Bots", "older", "newer", "Project", "Project / Review"],
   );
   const manual = mobileSidebarRows(layout, chats, new Set(["parent"]), "manual");
   expect(
     manual.entries.map((e) => (e.kind === "section" ? e.section.name : e.chat.pin.id)),
-  ).toEqual(["Agents", "older", "newer", "Project"]);
+  ).toEqual(["Bots", "older", "newer", "Project"]);
 });
 
 it("uses saved order for waiting chats and restores omitted groups on legacy hosts", () => {
@@ -47,13 +47,5 @@ it("uses saved order for waiting chats and restores omitted groups on legacy hos
   expect(chatIds(result.waiting)).toEqual(["older-waiting", "newer-waiting"]);
   expect(
     result.entries.map((e) => (e.kind === "section" ? e.section.name : e.chat.pin.id)),
-  ).toEqual([
-    "Agents",
-    "newer",
-    "older",
-    "Project",
-    "Project / Review",
-    "new-unread",
-    "old-unread",
-  ]);
+  ).toEqual(["Bots", "newer", "older", "Project", "Project / Review", "new-unread", "old-unread"]);
 });

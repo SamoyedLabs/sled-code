@@ -11,7 +11,7 @@ import {
 } from "react";
 import { useStableCallback } from "../../../../hooks/useStableCallback";
 import { flushSync } from "react-dom";
-import { ONE_TIME_CODE_ALPHABET } from "./account-model";
+import { ONE_TIME_CODE_ALPHABET } from "@t3tools/client-runtime/openbot/host-account";
 import { accountText as t } from "./account-text";
 import "./account-otp.css";
 const sanitize = (raw: string) =>

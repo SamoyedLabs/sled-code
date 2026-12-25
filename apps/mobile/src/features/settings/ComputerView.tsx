@@ -1,10 +1,12 @@
 import { useRef, useState } from "react";
-import { TextInput, View } from "react-native";
+import { View } from "react-native";
 import { WebView } from "react-native-webview";
 import { Button } from "../../components/ui/Button";
+import { SegmentedControl } from "../../components/ui/SegmentedControl";
+import { FormField, Problem } from "./BotFormParts";
 import { computerInputScript } from "./computerInputScript";
 import { AppText as Text } from "../../components/ui/AppText";
-import { T, Var, useGT } from "gt-react-native";
+import { T, useGT } from "gt-react-native";
 export function ComputerView({ id, url }: { id: string; url: string }) {
   const gt = useGT();
   const [state, setState] = useState("connecting");
@@ -23,68 +25,14 @@ export function ComputerView({ id, url }: { id: string; url: string }) {
   };
   const target = new URL(url);
   const base = target.pathname.replace(/\/claim$/, "/");
+  const connected = state === "connected";
   return (
     <View className="gap-3">
-      <View className="flex-row flex-wrap gap-2">
-        <Button
-          label={mode === "pointAndDrag" ? gt`Tap selected` : gt`Tap`}
-          disabled={state !== "connected"}
-          onPress={() => {
-            setMode("pointAndDrag");
-            send({ kind: "mode", mode: "pointAndDrag" });
-          }}
-        />
-        <Button
-          label={mode === "mouseRelative" ? gt`Trackpad selected` : gt`Trackpad`}
-          disabled={state !== "connected"}
-          onPress={() => {
-            setMode("mouseRelative");
-            send({ kind: "mode", mode: "mouseRelative" });
-          }}
-        />
-      </View>
-      <Text>
-        <T>Tap a field on the computer, then send text or a key.</T>
-      </Text>
-      <TextInput
-        accessibilityLabel={gt`Text for focused computer field`}
-        placeholder={gt`Text for focused computer field`}
-        value={text}
-        onChangeText={setText}
-        maxLength={64}
-        autoCorrect={false}
-        autoCapitalize="none"
-        className="rounded-lg border border-border p-3 text-foreground"
-      />
-      <View className="flex-row flex-wrap gap-2">
-        <Button
-          label={gt`Send computer text`}
-          disabled={state !== "connected" || !text}
-          onPress={() => send({ kind: "text", text })}
-        />
-        <Button
-          label={gt`Type keys`}
-          disabled={state !== "connected" || !/^[a-zA-Z0-9 ]{1,64}$/u.test(text)}
-          onPress={() => send({ kind: "keys", text })}
-        />
-        <Button
-          label={gt`Return key`}
-          disabled={state !== "connected"}
-          onPress={() => send({ kind: "key", key: "Enter" })}
-        />
-        <Button
-          label={gt`Backspace key`}
-          disabled={state !== "connected"}
-          onPress={() => send({ kind: "key", key: "Backspace" })}
-        />
-      </View>
-      {inputError && <Text accessibilityRole="alert">{inputError}</Text>}
-      <Text accessibilityLiveRegion="polite">
-        <T>
-          Computer viewer: <Var>{state}</Var>
-        </T>
-      </Text>
-      <View style={{ height: 480 }}>
+      <Problem>
+        {inputError ??
+          (state === "error" ? gt`The screen could not be shown. Stop and try again.` : null)}
+      </Problem>
+      <View className="h-[480px] overflow-hidden rounded-2xl bg-grouped-card">
         <WebView
           ref={viewer}
           source={{ uri: url }}
@@ -112,6 +60,66 @@ export function ComputerView({ id, url }: { id: string; url: string }) {
             }
           }}
           onError={() => setState("error")}
+        />
+        {state === "connecting" && (
+          <View pointerEvents="none" className="absolute inset-0 items-center justify-center">
+            <Text accessibilityLiveRegion="polite" className="text-foreground-muted">
+              <T>Connecting…</T>
+            </Text>
+          </View>
+        )}
+      </View>
+      <SegmentedControl
+        options={[
+          { value: "pointAndDrag", label: gt`Tap` },
+          { value: "mouseRelative", label: gt`Trackpad` },
+        ]}
+        selected={mode}
+        onSelect={(next) => {
+          setMode(next);
+          if (connected) send({ kind: "mode", mode: next });
+        }}
+      />
+      <FormField
+        label={gt`Type on the computer`}
+        hint={gt`Tap a text box on the screen above first.`}
+        value={text}
+        onChangeText={setText}
+        maxLength={64}
+        autoCorrect={false}
+        autoCapitalize="none"
+        returnKeyType="send"
+        onSubmitEditing={() => {
+          if (connected && text) send({ kind: "text", text });
+        }}
+      />
+      <View className="flex-row flex-wrap gap-2">
+        <Button
+          size="compact"
+          tone="primary"
+          label={gt`Send text`}
+          disabled={!connected || !text}
+          onPress={() => send({ kind: "text", text })}
+        />
+        <Button
+          size="compact"
+          label={gt`Type keys`}
+          accessibilityHint={gt`Presses each key instead of pasting. Letters, numbers and spaces only.`}
+          disabled={!connected || !/^[a-zA-Z0-9 ]{1,64}$/u.test(text)}
+          onPress={() => send({ kind: "keys", text })}
+        />
+        <Button
+          size="compact"
+          label={gt`Return`}
+          disabled={!connected}
+          onPress={() => send({ kind: "key", key: "Enter" })}
+        />
+        <Button
+          size="compact"
+          label={gt`Delete`}
+          accessibilityLabel={gt`Backspace`}
+          disabled={!connected}
+          onPress={() => send({ kind: "key", key: "Backspace" })}
         />
       </View>
     </View>

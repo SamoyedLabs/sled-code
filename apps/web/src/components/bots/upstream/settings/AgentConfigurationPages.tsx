@@ -7,10 +7,10 @@ import { instructionView, permissionView } from "@t3tools/client-runtime/openbot
 import type { OpenbotSettingsRequest } from "@t3tools/contracts/openbot-settings";
 import { confirmed } from "../../../settings/BotConnectionControls";
 import { useAgentSettingsValue, type AgentSettingsApi } from "./agent-settings-api";
-import { SettingsLinkGroup, SettingsPanelContent, SettingsPanelHeader } from "./SettingsPanel";
-import { SourceButton } from "./SettingsParts";
+import { SettingsPanelContent, SettingsPanelHeader } from "./SettingsPanel";
+import { SettingsCard, SettingsRow, SettingsSelect, SourceButton } from "./SettingsParts";
 import { SourceSwitch } from "./SourceSwitch";
-import { T, Var, useGT } from "gt-react";
+import { T, useGT } from "gt-react";
 const HostTools = Schema.Struct({
   computerUse: Schema.Boolean,
   allowAutomation: Schema.Boolean,
@@ -32,14 +32,17 @@ export function SettingsReadState({
   onRetry: () => void;
 }) {
   return error ? (
-    <p role="alert" className="agent-settings-save-error">
-      {error}
+    <div
+      role="alert"
+      className="flex flex-wrap items-center gap-3 px-4 py-3 text-xs text-destructive"
+    >
+      <p className="min-w-0 flex-1">{error}</p>
       <SourceButton onClick={onRetry}>
-        <T>Retry</T>
+        <T>Try again</T>
       </SourceButton>
-    </p>
+    </div>
   ) : busy ? (
-    <p className="ui-text" data-variant="caption" data-tone="muted" role="status">
+    <p className="flex min-h-16 items-center px-4 py-3 text-xs text-muted-foreground" role="status">
       <T>Loading…</T>
     </p>
   ) : null;
@@ -61,7 +64,7 @@ function HostToolSwitches({ api }: { api: AgentSettingsApi }) {
         <>
           <SettingToggle
             label={gt`Computer Use`}
-            description={gt`Let this agent control apps on this computer`}
+            description={gt`Let this bot control apps on the computer it runs on.`}
             value={c.value.computerUse}
             disabled={c.busy}
             onChange={(computerUse) =>
@@ -75,7 +78,7 @@ function HostToolSwitches({ api }: { api: AgentSettingsApi }) {
           />
           <SettingToggle
             label={gt`Local scripts`}
-            description={gt`Let scripts on the host send messages, run routines, answer questions, and accept or decline approvals`}
+            description={gt`Let scripts on that computer send it messages, run its routines, and answer its questions and approvals.`}
             value={c.value.allowAutomation}
             disabled={c.busy}
             onChange={(allowAutomation) =>
@@ -98,7 +101,7 @@ export function AgentPermissionsPage({ api }: { api: AgentSettingsApi }) {
     const value = permissionView(
       await api.admin({ operation: "agent.permissions.read", agentId: api.agentId }),
     );
-    if (!value) throw new Error("This host returned unsupported permission settings.");
+    if (!value) throw new Error("Could not read this bot’s permissions.");
     return value;
   }, api.agentId);
   const value = c.value;
@@ -111,8 +114,8 @@ export function AgentPermissionsPage({ api }: { api: AgentSettingsApi }) {
       widens &&
       !(await confirmed(
         next === "full"
-          ? "Allow full access? The agent can change files outside its workspace without asking for approval."
-          : "Allow access outside the workspace? The agent asks before sensitive actions.",
+          ? "Allow full access? The bot can change files outside its workspace without asking for approval."
+          : "Allow access outside the workspace? The bot asks before sensitive actions.",
       ))
     )
       return;
@@ -127,59 +130,44 @@ export function AgentPermissionsPage({ api }: { api: AgentSettingsApi }) {
     );
   };
   return (
-    <>
+    <SettingsCard>
       <SettingsReadState busy={c.busy && !value} error={c.error} onRetry={() => void c.refresh()} />
       {value && (
-        <>
-          <SettingsLinkGroup inset className="agent-settings-runtime-rows">
-            <label className="agent-settings-runtime-row">
-              <span className="agent-settings-runtime-label">
-                <T>Access</T>
-              </span>
-              <select
-                className="ui-native-select"
-                aria-label={gt`Agent access`}
-                value={level}
-                disabled={
-                  c.busy ||
-                  value.autoApproveLocked ||
-                  !api.canAdmin({
-                    operation: "agent.permissions.update",
-                    agentId: api.agentId,
-                    access: value.access,
-                  })
-                }
-                onChange={(event) => void change(event.target.value)}
-              >
-                <option value="workspace">
-                  <T>Workspace only</T>
-                </option>
-                <option value="ask">
-                  <T>Ask first</T>
-                </option>
-                <option value="full">
-                  <T>Full access</T>
-                </option>
-              </select>
-            </label>
-          </SettingsLinkGroup>
-          <p
-            className="agent-settings-runtime-note ui-text"
-            data-variant="caption"
-            data-tone="muted"
-          >
-            {value.autoApproveLocked
-              ? gt`Approval settings are locked by this host.`
+        <SettingsRow
+          title={gt`Access`}
+          description={
+            value.autoApproveLocked
+              ? gt`Approval settings are locked by this computer.`
               : level === "workspace"
-                ? gt`The agent works in its workspace and the folders you allow. Computer Use and the OpenBot browser are not limited; you can turn Computer Use off below.`
+                ? gt`The bot works in its own workspace and the folders you add. This does not limit Computer Use or its browser.`
                 : level === "ask"
-                  ? gt`The agent can work outside its workspace and asks before sensitive actions.`
-                  : gt`The agent can work outside its workspace without asking for approval.`}
-          </p>
-        </>
+                  ? gt`The bot can work outside its workspace, and asks before sensitive actions.`
+                  : gt`The bot can work outside its workspace without asking for approval.`
+          }
+        >
+          <SettingsSelect
+            label={gt`Bot access`}
+            value={level}
+            disabled={
+              c.busy ||
+              value.autoApproveLocked ||
+              !api.canAdmin({
+                operation: "agent.permissions.update",
+                agentId: api.agentId,
+                access: value.access,
+              })
+            }
+            options={[
+              { value: "workspace", label: gt`Workspace only` },
+              { value: "ask", label: gt`Ask first` },
+              { value: "full", label: gt`Full access` },
+            ]}
+            onChange={(next) => void change(next)}
+          />
+        </SettingsRow>
       )}
       {api.capabilities.includes("agent-host-settings-v1") && <HostToolSwitches api={api} />}
-    </>
+    </SettingsCard>
   );
 }
 export function SettingToggle({
@@ -196,13 +184,9 @@ export function SettingToggle({
   onChange: (value: boolean) => void;
 }) {
   return (
-    <div className="agent-settings-notifications">
-      <div>
-        <strong>{label}</strong>
-        <span>{description}</span>
-      </div>
+    <SettingsRow title={label} description={description}>
       <SourceSwitch label={label} checked={value} disabled={disabled} onChange={onChange} />
-    </div>
+    </SettingsRow>
   );
 }
 function AdvancedBoolean({
@@ -257,38 +241,35 @@ function BusyMessage({ api }: { api: AgentSettingsApi }) {
         onRetry={() => void c.refresh()}
       />
       {c.value && (
-        <label className="agent-settings-runtime-row">
-          <span className="agent-settings-runtime-label">
-            <T>While working</T>
-          </span>
-          <select
-            className="ui-native-select"
-            aria-label={gt`Messages while the agent works`}
+        <SettingsRow
+          title={gt`New messages while it works`}
+          description={gt`Steer changes what the bot is doing now. Queue waits until it is done.`}
+        >
+          <SettingsSelect
+            label={gt`Messages while the bot works`}
             value={c.value.busyMessageMode ?? "default"}
             disabled={c.busy}
-            onChange={(event) =>
+            options={[
+              {
+                value: "default",
+                label:
+                  c.value.defaultBusyMessageMode === "queue"
+                    ? gt`Default (Queue)`
+                    : gt`Default (Steer)`,
+              },
+              { value: "queue", label: gt`Queue` },
+              { value: "steer", label: gt`Steer` },
+            ]}
+            onChange={(next) =>
               void c.change(() =>
                 api.setting("settings.agent-host-settings.update", {
                   agentId: api.agentId,
-                  busyMessageMode: event.target.value === "default" ? null : event.target.value,
+                  busyMessageMode: next === "default" ? null : next,
                 }),
               )
             }
-          >
-            <option value="default">
-              <T>
-                Host default ·{" "}
-                <Var>{c.value.defaultBusyMessageMode === "queue" ? gt`Queue` : gt`Steer`}</Var>
-              </T>
-            </option>
-            <option value="queue">
-              <T>Queue</T>
-            </option>
-            <option value="steer">
-              <T>Steer</T>
-            </option>
-          </select>
-        </label>
+          />
+        </SettingsRow>
       )}
     </>
   );
@@ -307,34 +288,28 @@ function TaskLimit({ api }: { api: AgentSettingsApi }) {
         onRetry={() => void c.refresh()}
       />
       {c.value && (
-        <label className="agent-settings-runtime-row">
-          <span className="agent-settings-runtime-label">
-            <T>Parallel threads</T>
-          </span>
-          <select
-            className="ui-native-select"
-            aria-label={gt`Threads that run at the same time`}
-            value={c.value.taskLimit ?? "default"}
+        <SettingsRow
+          title={gt`Tasks at the same time`}
+          description={gt`How many task chats this bot can work on at once.`}
+        >
+          <SettingsSelect
+            label={gt`Tasks at the same time`}
+            value={c.value.taskLimit === null ? "default" : String(c.value.taskLimit)}
             disabled={c.busy}
-            onChange={(event) =>
+            options={[
+              { value: "default", label: gt`Default` },
+              ...[1, 2, 3, 4].map((limit) => ({ value: String(limit), label: String(limit) })),
+            ]}
+            onChange={(next) =>
               void c.change(() =>
                 api.setting("settings.agent-task-limit.update", {
                   agentId: api.agentId,
-                  taskLimit: event.target.value === "default" ? null : Number(event.target.value),
+                  taskLimit: next === "default" ? null : Number(next),
                 }),
               )
             }
-          >
-            <option value="default">
-              <T>Host default</T>
-            </option>
-            {[1, 2, 3, 4].map((limit) => (
-              <option key={limit} value={limit}>
-                {limit}
-              </option>
-            ))}
-          </select>
-        </label>
+          />
+        </SettingsRow>
       )}
     </>
   );
@@ -342,19 +317,17 @@ function TaskLimit({ api }: { api: AgentSettingsApi }) {
 export function AgentAdvancedPage({ api }: { api: AgentSettingsApi }) {
   const gt = useGT();
   return (
-    <>
-      <SettingsLinkGroup inset className="agent-settings-runtime-rows">
-        {api.capabilities.includes("agent-host-settings-v1") && <BusyMessage api={api} />}
-        {api.capabilities.includes("agent-task-limit-v1") && <TaskLimit api={api} />}
-      </SettingsLinkGroup>
+    <SettingsCard>
+      {api.capabilities.includes("agent-host-settings-v1") && <BusyMessage api={api} />}
+      {api.capabilities.includes("agent-task-limit-v1") && <TaskLimit api={api} />}
       {api.capabilities.includes("agent-new-chat-v1") && (
         <AdvancedBoolean
           api={api}
           read="settings.agent-new-chat.settings"
           update="settings.agent-new-chat.update"
           field="allowNewChat"
-          label={gt`Agent starts new chats`}
-          description={gt`Let the agent start a new chat when its chat gets long. It saves notes first.`}
+          label={gt`Start new chats by itself`}
+          description={gt`When a chat gets long, the bot saves its notes and starts a new one.`}
         />
       )}
       {api.capabilities.includes("agent-plan-card-v1") && (
@@ -364,10 +337,10 @@ export function AgentAdvancedPage({ api }: { api: AgentSettingsApi }) {
           update="settings.agent-plan-card.update"
           field="quickAcknowledgement"
           label={gt`Show the plan before long tasks`}
-          description={gt`Before a long task, the agent shows its plan. It starts after 10 s, or when you press Start.`}
+          description={gt`The bot starts after 10 seconds, or when you press Start.`}
         />
       )}
-    </>
+    </SettingsCard>
   );
 }
 export function AgentInstructionsPage({
@@ -377,7 +350,7 @@ export function AgentInstructionsPage({
 }: {
   api: AgentSettingsApi;
   onBack: () => void;
-  onClose: () => void;
+  onClose?: (() => void) | undefined;
 }) {
   const gt = useGT();
   const c = useAgentSettingsValue(async () => {
@@ -400,14 +373,14 @@ export function AgentInstructionsPage({
       draft.text === draft.expected ||
       (await confirmed("Discard unsaved instructions?"))
     )
-      onClose();
+      onClose?.();
   };
   return (
     <div className="agent-memories-view">
       <SettingsPanelHeader
         title={gt`Instructions`}
         onBack={() => void back()}
-        onClose={() => void close()}
+        onClose={onClose && (() => void close())}
       />
       <SettingsPanelContent>
         <div className="agent-memories-page">
@@ -422,7 +395,7 @@ export function AgentInstructionsPage({
                 <>
                   <textarea
                     className="ui-textarea agent-instructions-input"
-                    aria-label={gt`Agent instructions`}
+                    aria-label={gt`Bot instructions`}
                     maxLength={32000}
                     value={draft.text}
                     disabled={c.busy}
@@ -477,7 +450,7 @@ export function AgentInstructionsPage({
                     </div>
                   ) : (
                     <p className="agent-instructions-empty">
-                      <T>Rules this agent always follows</T>
+                      <T>No instructions yet. Add rules this bot always follows.</T>
                     </p>
                   )}
                 </>

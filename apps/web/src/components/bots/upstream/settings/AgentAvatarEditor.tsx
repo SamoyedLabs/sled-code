@@ -75,7 +75,7 @@ export function AgentAvatarEditor({
     const settled = await settlePromise(action);
     if (settled._tag === "Failure") {
       const cause = squashAtomCommandFailure(settled);
-      setError(cause instanceof Error ? cause.message : gt`Could not save the agent avatar.`);
+      setError(cause instanceof Error ? cause.message : gt`Could not save the picture.`);
     }
     lock.current = false;
     setBusy(false);
@@ -101,7 +101,7 @@ export function AgentAvatarEditor({
   return (
     <div className="agent-settings-avatar-picker">
       <Popover.Root>
-        <Popover.Trigger className="agent-settings-avatar" aria-label={gt`Edit agent avatar`}>
+        <Popover.Trigger className="agent-settings-avatar" aria-label={gt`Change bot picture`}>
           <Avatar seed={agent.avatarSeed} hue={agent.avatarHue} url={agent.avatarUrl} />
           <span className="agent-settings-avatar-badge" aria-hidden="true">
             <Pencil className="agent-settings-avatar-badge-icon" />

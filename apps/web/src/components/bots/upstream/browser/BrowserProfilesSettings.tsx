@@ -84,7 +84,7 @@ function ProfilesEnvironment({
     if (readPreparedConnection(environmentId) !== captured) return;
     if (result._tag === "Failure") throw squashAtomCommandFailure(result);
     const profiles = browserProfiles(result.value);
-    if (!profiles) throw Error("The host returned an unsupported browser profile list.");
+    if (!profiles) throw Error("Could not read the browser profiles.");
     setSnapshot({ connection: captured, profiles });
   };
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- The released profiles list is a read-only admin route; load it on this exact connection and ignore stale replies.
@@ -135,12 +135,13 @@ function ProfilesEnvironment({
     <BrowserProfilesPanel
       profiles={canManage && snapshot?.connection === connection ? snapshot.profiles : null}
       disabled={!canManage || busy}
-      error={
-        canManage ? error : gt`Host settings permission is required to manage browser profiles.`
-      }
+      error={canManage ? error : gt`You need permission to manage browser profiles.`}
       onAction={act}
       onRefresh={() => {
-        if (connection) void load(connection).catch((cause) => setError(String(cause)));
+        if (connection)
+          void load(connection).catch((cause) =>
+            setError(cause instanceof Error ? cause.message : String(cause)),
+          );
       }}
     />
   );
@@ -180,7 +181,7 @@ export function BrowserProfilesPanel({
         <SettingsCard>
           <SettingsRow
             title={gt`Shared profile`}
-            description={gt`The default browser sign-ins shared by agents without a named profile.`}
+            description={gt`Bots without a profile of their own share these sign-ins.`}
           />
           {profiles.map((profile) => (
             <div className="ui-item settings-modal-row" key={profile.id}>
@@ -274,7 +275,7 @@ export function BrowserProfilesPanel({
                 </div>
                 <div className="ui-item-description">
                   <T>
-                    <Var>{profile.agentIds.length}</Var> agents · <Var>{profile.tabCount}</Var> tabs
+                    <Var>{profile.agentIds.length}</Var> bots · <Var>{profile.tabCount}</Var> tabs
                   </T>
                 </div>
               </div>
@@ -317,7 +318,7 @@ export function BrowserProfilesPanel({
                       onClick={async () => {
                         if (
                           await requestConfirmDialog(
-                            `Delete ${profile.name}? Its tabs close and its agents return to the shared profile.`,
+                            `Delete ${profile.name}? Its tabs close and its bots go back to the shared profile.`,
                             { variant: "destructive" },
                           )
                         )
@@ -337,31 +338,38 @@ export function BrowserProfilesPanel({
           ))}
         </SettingsCard>
       )}
-      <form
-        className="browser-profiles-row"
-        onSubmit={async (event) => {
-          event.preventDefault();
-          if (
-            name.trim() &&
-            (await onAction({ operation: "browser.profiles.create", name: name.trim() }))
-          )
-            setName("");
-        }}
-      >
-        <input
-          className="ui-input browser-profiles-name"
-          aria-label={gt`New profile name`}
-          placeholder={gt`New profile`}
-          maxLength={60}
-          disabled={disabled}
-          value={name}
-          onChange={(event) => setName(event.currentTarget.value)}
-        />
-        <SourceButton type="submit" disabled={disabled || !name.trim()}>
-          <PlusIcon size={16} />
-          <T>New profile</T>
-        </SourceButton>
-      </form>
+      <SettingsCard>
+        <SettingsRow
+          title={gt`Add a profile`}
+          description={gt`Give a bot its own sign-ins, separate from the shared ones.`}
+        >
+          <form
+            className="flex max-w-full items-center gap-2"
+            onSubmit={async (event) => {
+              event.preventDefault();
+              if (
+                name.trim() &&
+                (await onAction({ operation: "browser.profiles.create", name: name.trim() }))
+              )
+                setName("");
+            }}
+          >
+            <input
+              className="ui-input w-44 max-w-full"
+              aria-label={gt`New profile name`}
+              placeholder={gt`Name, such as Work`}
+              maxLength={60}
+              disabled={disabled}
+              value={name}
+              onChange={(event) => setName(event.currentTarget.value)}
+            />
+            <SourceButton type="submit" disabled={disabled || !name.trim()}>
+              <PlusIcon size={16} />
+              <T>Add</T>
+            </SourceButton>
+          </form>
+        </SettingsRow>
+      </SettingsCard>
     </div>
   );
 }

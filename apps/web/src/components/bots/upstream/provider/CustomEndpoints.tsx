@@ -1,6 +1,10 @@
 /* oxlint-disable shadcn/no-unknown-classes -- Source CustomEndpointsPage, CustomProviderDialog and RepeatableRows presentation. */
 import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from "react";
-import { settlePromise, squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
+import {
+  atomCommandFailureMessage,
+  settlePromise,
+  squashAtomCommandFailure,
+} from "@t3tools/client-runtime/state/runtime";
 import { Dialog } from "@base-ui/react/dialog";
 import { SlidersHorizontal, Plus, Trash2, X } from "lucide-react";
 import {
@@ -19,6 +23,7 @@ import { useSourceScrollFades } from "../data/useSourceScrollFades";
 import type { ProviderSettingsExecute } from "./SourceHostProviders";
 import { isAgentProvider } from "./identity";
 import { currentText } from "./text";
+import "../OpenbotSidebarDeleteDialog.css";
 import "./CustomProvider.css";
 import { useGT } from "gt-react";
 const { t } = currentText();
@@ -51,7 +56,7 @@ export function CustomEndpoints({
         if (active) setEndpoints(list);
       },
       (cause) => {
-        if (active) setError(String(cause));
+        if (active) setError(cause instanceof Error ? cause.message : String(cause));
       },
     );
     return () => {
@@ -77,6 +82,7 @@ export function CustomEndpoints({
       />
       <SettingsSection
         title={t("provider.settings.endpoints")}
+        description={ready ? undefined : t("provider.settings.endpointsNeedOpenCode")}
         actions={
           <SourceButton
             aria-label={t("provider.custom.addLabel")}
@@ -90,13 +96,9 @@ export function CustomEndpoints({
       >
         <SettingsCard>
           {!endpoints?.length ? (
-            <div className="ui-item server-settings-empty-row">
-              <div className="ui-item-content">
-                <div className="ui-item-description" role="status">
-                  {endpoints ? t("provider.settings.noEndpoints") : t("common.loading")}
-                </div>
-              </div>
-            </div>
+            <p role="status" className="px-4 py-3 text-xs text-muted-foreground">
+              {endpoints ? t("provider.settings.noEndpoints") : t("common.loading")}
+            </p>
           ) : (
             endpoints.map((endpoint) => (
               <SettingsRow
@@ -141,7 +143,7 @@ export function CustomEndpoints({
             setRemoving(null);
           });
           if (settled._tag === "Failure") {
-            setError(String(squashAtomCommandFailure(settled)));
+            setError(atomCommandFailureMessage(settled));
           }
           setBusy(false);
         }}

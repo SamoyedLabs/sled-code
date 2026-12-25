@@ -11,7 +11,7 @@ import {
   botCodingPolicyDefaults,
   botCodingPolicyView,
 } from "@t3tools/client-runtime/openbot/presentation";
-import { squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
+import { atomCommandFailureMessage } from "@t3tools/client-runtime/state/runtime";
 import { useEnvironments } from "../../state/environments";
 import { useEnvironmentsWithScope } from "../../state/session";
 import { useProjects } from "../../state/entities";
@@ -22,9 +22,10 @@ import { useAtomCommand } from "../../state/use-atom-command";
 import { Button } from "../../components/ui/Button";
 import { AppText as Text, AppTextInput } from "../../components/ui/AppText";
 import { View } from "react-native";
-import { Picker } from "./BotConnectionControls";
+import { BotMenuRow } from "./BotSheetRow";
+import { SettingsSection } from "./components/SettingsSection";
 import { m } from "../../i18n/messages";
-import { T, Var, msg, useGT } from "gt-react-native";
+import { T, msg, useGT, useMessages } from "gt-react-native";
 
 type Props = { environmentId: EnvironmentId; hostId: string; agentId: string };
 const modes: readonly { id: RuntimeMode; label: string }[] = [
@@ -33,6 +34,8 @@ const modes: readonly { id: RuntimeMode; label: string }[] = [
   { id: "auto", label: m(msg("Automatic")) },
   { id: "full-access", label: m(msg("Full access")) },
 ];
+const CURRENT_BRANCH = "HEAD";
+
 export function BotCodingPolicy(props: Props) {
   const gt = useGT();
   const query = useEnvironmentQuery(
@@ -43,31 +46,22 @@ export function BotCodingPolicy(props: Props) {
   );
   const state = botCodingPolicyView(query.data);
   return (
-    <View className="gap-3">
-      <Text className="font-t3-medium">
-        <T>Coding delegation</T>
+    <>
+      <Text className="px-2 text-foreground-muted">
+        <T>Let this bot hand coding jobs to Sled. It keeps doing everything else itself.</T>
       </Text>
-      <Text className="text-foreground-muted">
-        <T>
-          Send coding assignments to Sled. Browsing, reminders and other general tasks stay with
-          this bot. Enabling installs managed guidance in the bot's instructions; disabling removes
-          that guidance.
-        </T>
-      </Text>
-      <Button
-        label={gt`Refresh coding policy`}
-        disabled={query.isPending}
-        onPress={query.refresh}
-      />
-      {query.isPending && (
-        <Text accessibilityLiveRegion="polite">
-          <T>Checking coding policy…</T>
+      {query.isPending && !state && (
+        <Text accessibilityLiveRegion="polite" className="text-foreground-muted">
+          <T>Loading…</T>
         </Text>
       )}
       {query.error && (
-        <Text accessibilityRole="alert" className="text-danger">
-          {query.error}
-        </Text>
+        <>
+          <Text accessibilityRole="alert" className="text-danger-foreground">
+            {query.error}
+          </Text>
+          <Button label={gt`Try again`} fullWidth onPress={query.refresh} />
+        </>
       )}
       {state && (
         <PolicyForm
@@ -77,7 +71,7 @@ export function BotCodingPolicy(props: Props) {
           refresh={query.refresh}
         />
       )}
-    </View>
+    </>
   );
 }
 
@@ -89,6 +83,7 @@ function PolicyForm({
   refresh,
 }: Props & { state: OpenbotCodingPolicyState; refresh: () => void }) {
   const gt = useGT();
+  const messages = useMessages();
   const [choice, setChoice] = useState(() =>
     botCodingPolicyChoice(environmentId, state.pending?.defaults ?? state.defaults),
   );
@@ -131,7 +126,7 @@ function PolicyForm({
       environmentId,
       input: { hostId, agentId, expectedRevision: state.revision, defaults: target },
     });
-    if (result._tag === "Failure") setError(String(squashAtomCommandFailure(result)));
+    if (result._tag === "Failure") setError(atomCommandFailureMessage(result));
     setBusy(false);
     refresh();
   };
@@ -143,7 +138,7 @@ function PolicyForm({
       environmentId,
       input: { hostId, agentId, expectedRevision: state.revision },
     });
-    if (result._tag === "Failure") setError(String(squashAtomCommandFailure(result)));
+    if (result._tag === "Failure") setError(atomCommandFailureMessage(result));
     setBusy(false);
     refresh();
   };
@@ -153,168 +148,173 @@ function PolicyForm({
     options: readonly { id: string; label: string }[],
     onChange: (value: string) => void,
   ) => (
-    <Picker
+    <BotMenuRow
       label={label}
       value={value}
+      detail={options.find((row) => row.id === value)?.label ?? gt`Choose`}
       options={options.map((row) => ({ id: row.id, name: row.label }))}
       disabled={locked}
       onChange={onChange}
     />
   );
+  const retry = state.pending?.action;
+  const enabled = state.status === "enabled";
+  const missing = [
+    destination ? null : gt`a computer`,
+    visibleProjects.some((row) => row.id === choice.projectId) ? null : gt`a project`,
+    provider ? null : gt`a provider`,
+    choice.model ? null : gt`a model`,
+  ].filter((field) => field !== null);
   return (
-    <View className="gap-3">
-      <Text accessibilityLiveRegion="polite">
-        <T>
-          Policy: <Var>{state.status}</Var>
-        </T>
-      </Text>
-      {select(
-        "Destination machine",
-        choice.destinationId,
-        destinations.map((row) => ({ id: row.environmentId, label: row.label })),
-        (value) =>
-          setChoice({ ...choice, destinationId: value, projectId: "", instanceId: "", model: "" }),
-      )}
-      {select(
-        "Project",
-        choice.projectId,
-        visibleProjects.map((row) => ({ id: row.id, label: row.title })),
-        (value) => setChoice({ ...choice, projectId: value }),
-      )}
-      {select(
-        "Provider",
-        choice.instanceId,
-        visibleProviders.map((row) => ({
-          id: row.instanceId,
-          label: row.displayName ?? row.driver,
-        })),
-        (value) => setChoice({ ...choice, instanceId: value, model: "" }),
-      )}
-      {select(
-        "Model",
-        choice.model,
-        provider?.models.map((row) => ({ id: row.slug, label: row.name })) ?? [],
-        (value) => setChoice({ ...choice, model: value }),
-      )}
-      {select("Permissions", choice.runtimeMode, modes, (value) => {
-        const mode = modes.find((row) => row.id === value);
-        if (mode) setChoice({ ...choice, runtimeMode: mode.id });
-      })}
-      {select(
-        "Mode",
-        choice.interactionMode,
-        [
-          { id: "default", label: gt`Work` },
-          ...(destination?.environmentId === environmentId &&
-          provider?.showInteractionModeToggle === true
-            ? [{ id: "plan", label: gt`Plan` }]
-            : []),
-        ],
-        (value) => {
-          if (value === "default" || value === "plan")
-            setChoice({ ...choice, interactionMode: value });
-        },
-      )}
-      {select(
-        "Workspace",
-        choice.workspaceMode,
-        [
-          { id: "worktree", label: gt`New worktree` },
-          { id: "root", label: gt`Project checkout` },
-        ],
-        (value) => {
-          if (value === "worktree" || value === "root")
-            setChoice({ ...choice, workspaceMode: value });
-        },
-      )}
+    <>
+      <SettingsSection title={gt`Where the work goes`}>
+        {select(
+          gt`Computer`,
+          choice.destinationId,
+          destinations.map((row) => ({ id: row.environmentId, label: row.label })),
+          (value) =>
+            setChoice({
+              ...choice,
+              destinationId: value,
+              projectId: "",
+              instanceId: "",
+              model: "",
+            }),
+        )}
+        {select(
+          gt`Project`,
+          choice.projectId,
+          visibleProjects.map((row) => ({ id: row.id, label: row.title })),
+          (value) => setChoice({ ...choice, projectId: value }),
+        )}
+        {select(
+          gt`Works in`,
+          choice.workspaceMode,
+          [
+            { id: "worktree", label: gt`Its own copy` },
+            { id: "root", label: gt`The project folder` },
+          ],
+          (value) => {
+            if (value === "worktree" || value === "root")
+              setChoice({ ...choice, workspaceMode: value });
+          },
+        )}
+      </SettingsSection>
       {choice.workspaceMode === "worktree" && (
         <View className="gap-2">
-          <Text>
-            <T>Base branch or revision</T>
+          <Text textRole="footnote" className="px-2 font-t3-medium text-foreground-muted">
+            <T>Start from branch</T>
           </Text>
           <AppTextInput
-            accessibilityLabel={gt`Base branch or revision`}
-            value={choice.baseRef}
+            accessibilityLabel={gt`Start from branch`}
+            value={choice.baseRef === CURRENT_BRANCH ? "" : choice.baseRef}
+            placeholder={gt`The branch that is open`}
             editable={!locked}
-            onChangeText={(value) => setChoice({ ...choice, baseRef: value })}
+            onChangeText={(value) => setChoice({ ...choice, baseRef: value || CURRENT_BRANCH })}
             autoCapitalize="none"
             autoCorrect={false}
+            className="min-h-12 rounded-xl bg-grouped-card p-3"
           />
         </View>
       )}
-      <Text textRole="footnote" className="text-foreground-muted">
-        <T>
-          The bot needs an existing full-access Sled connection. This policy does not expand grants.
-          Destination and launch permissions are checked again when work starts.
-        </T>
-      </Text>
-      {state.status === "conflict" && (
-        <Text accessibilityRole="alert" className="text-danger">
-          <T>
-            The managed guidance was edited or moved ambiguously. Review the bot's instructions and
-            restore the managed block before changing this policy. Other instructions have been
-            preserved.
-          </T>
-        </Text>
-      )}
-      {state.pending && (
-        <Text>
-          <T>
-            A previous <Var>{state.pending.action}</Var> is unsettled. Retry that action to
-            reconcile it before changing its intent.
-          </T>
-        </Text>
-      )}
-      <View className="flex-row flex-wrap gap-2">
-        <Button
-          label={
-            state.pending?.action === "enable"
-              ? gt`Retry enabling`
-              : state.status === "enabled"
-                ? gt`Update coding policy`
-                : gt`Enable coding delegation`
-          }
-          disabled={
-            !allowed ||
-            busy ||
-            state.status === "conflict" ||
-            state.pending?.action === "disable" ||
-            (!defaults && state.pending?.action !== "enable")
-          }
-          onPress={() => void save()}
-        />
-        {state.status !== "disabled" && (
-          <Button
-            label={
-              state.pending?.action === "disable"
-                ? gt`Retry disabling`
-                : gt`Disable coding delegation`
-            }
-            disabled={
-              !disableAllowed ||
-              busy ||
-              state.status === "conflict" ||
-              state.pending?.action === "enable"
-            }
-            onPress={() => void remove()}
-          />
+      <SettingsSection title={gt`Who does it`}>
+        {select(
+          gt`Provider`,
+          choice.instanceId,
+          visibleProviders.map((row) => ({
+            id: row.instanceId,
+            label: row.displayName ?? row.driver,
+          })),
+          (value) => setChoice({ ...choice, instanceId: value, model: "" }),
         )}
-      </View>
-      {state.managedBlock && (
-        <View className="gap-2">
-          <Text className="font-t3-medium">
-            <T>Managed guidance for review</T>
-          </Text>
-          <Text selectable textRole="footnote">
-            {state.managedBlock}
-          </Text>
-        </View>
+        {select(
+          gt`Model`,
+          choice.model,
+          provider?.models.map((row) => ({ id: row.slug, label: row.name })) ?? [],
+          (value) => setChoice({ ...choice, model: value }),
+        )}
+        {select(
+          gt`Access`,
+          choice.runtimeMode,
+          modes.map((row) => ({ id: row.id, label: messages(row.label) })),
+          (value) => {
+            const mode = modes.find((row) => row.id === value);
+            if (mode) setChoice({ ...choice, runtimeMode: mode.id });
+          },
+        )}
+        {select(
+          gt`Mode`,
+          choice.interactionMode,
+          [
+            { id: "default", label: gt`Work` },
+            ...(destination?.environmentId === environmentId &&
+            provider?.showInteractionModeToggle === true
+              ? [{ id: "plan", label: gt`Plan` }]
+              : []),
+          ],
+          (value) => {
+            if (value === "default" || value === "plan")
+              setChoice({ ...choice, interactionMode: value });
+          },
+        )}
+      </SettingsSection>
+      {state.status === "conflict" && (
+        <Text accessibilityRole="alert" className="text-danger-foreground">
+          <T>
+            The coding note Sled added to this bot’s instructions was edited. Put it back as shown
+            below, then try again.
+          </T>
+        </Text>
+      )}
+      {retry && (
+        <Text className="text-foreground-muted">
+          {retry === "enable"
+            ? gt`Turning this on didn’t finish. Try again.`
+            : gt`Turning this off didn’t finish. Try again.`}
+        </Text>
       )}
       {error && (
-        <Text accessibilityRole="alert" className="text-danger">
+        <Text accessibilityRole="alert" className="text-danger-foreground">
           {error}
         </Text>
       )}
-    </View>
+      {retry !== "disable" && (
+        <Button
+          label={
+            retry === "enable" ? gt`Try again` : enabled ? gt`Save` : gt`Let it send coding work`
+          }
+          tone="primary"
+          fullWidth
+          loading={busy}
+          disabled={!allowed || state.status === "conflict" || (!defaults && retry !== "enable")}
+          onPress={() => void save()}
+        />
+      )}
+      {retry === undefined && allowed && missing.length > 0 && (
+        <Text textRole="footnote" className="px-2 text-foreground-muted">
+          {gt`Still needed: ${{ fields: missing.join(", ") }}.`}
+        </Text>
+      )}
+      {state.status !== "disabled" && retry !== "enable" && (
+        <Button
+          label={retry === "disable" ? gt`Try again` : gt`Stop sending coding work`}
+          fullWidth
+          disabled={!disableAllowed || busy || state.status === "conflict"}
+          onPress={() => void remove()}
+        />
+      )}
+      {state.status === "disabled" && (
+        <Text textRole="footnote" className="px-2 text-foreground-muted">
+          <T>
+            Turning this on adds a short note to the bot’s instructions. Turning it off removes it.
+          </T>
+        </Text>
+      )}
+      {state.status === "conflict" && state.managedBlock && (
+        <Text selectable textRole="footnote" className="rounded-xl bg-grouped-card p-3">
+          {state.managedBlock}
+        </Text>
+      )}
+    </>
   );
 }

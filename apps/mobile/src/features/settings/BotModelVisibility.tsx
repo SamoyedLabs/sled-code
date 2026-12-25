@@ -3,12 +3,14 @@ import { View } from "react-native";
 import { useAtomValue } from "@effect/atom-react";
 import type { EnvironmentId } from "@t3tools/contracts";
 import { botModelVisibility } from "@t3tools/client-runtime/openbot/presentation";
-import { squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
+import { atomCommandFailureMessage } from "@t3tools/client-runtime/state/runtime";
 import { openbot } from "../../state/openbot";
 import { useAtomCommand } from "../../state/use-atom-command";
 import { AppText as Text, AppTextInput } from "../../components/ui/AppText";
 import { Button } from "../../components/ui/Button";
-import { ThemedSwitch } from "../../components/ui/ThemedSwitch";
+import { useLoadOnOpen } from "./BotSheetRow";
+import { SettingsSection } from "./components/SettingsSection";
+import { SettingsSwitchRow } from "./components/SettingsSwitchRow";
 import { T, Var, useGT } from "gt-react-native";
 
 export function BotModelVisibility({
@@ -57,75 +59,79 @@ export function BotModelVisibility({
             : { operation: "provider.modelVisibility.update", provider, shown },
       },
     });
-    if (result._tag === "Failure") setError(String(squashAtomCommandFailure(result)));
+    if (result._tag === "Failure") setError(atomCommandFailureMessage(result));
     else {
       const value = botModelVisibility(result.value, provider);
       if (!value) setError(gt`This engine returned unsupported model visibility settings.`);
       else {
         setSettings(value);
-        setDraft(null);
         if (shown !== undefined) onChange();
       }
     }
+    setDraft(null);
     setBusy(false);
     lock.current = false;
   };
+  useLoadOnOpen(allowed, () => void run());
   return (
-    <View className="gap-3">
-      <Text>
-        <T>Models shown in pickers</T>
-      </Text>
-      <Button
-        label={gt`Load model visibility`}
-        tone="secondary"
-        size="compact"
-        disabled={!allowed || busy}
-        onPress={() => void run()}
-      />
+    <View className="gap-4">
       {error && (
-        <Text accessibilityRole="alert" className="text-danger">
+        <Text accessibilityRole="alert" className="text-danger-foreground">
           {error}
         </Text>
       )}
+      {!settings &&
+        (busy ? (
+          <Text className="text-foreground-muted">
+            <T>Loading…</T>
+          </Text>
+        ) : (
+          <Button
+            label={gt`Try again`}
+            tone="secondary"
+            disabled={!allowed}
+            onPress={() => void run()}
+          />
+        ))}
       {settings && (
         <>
           <Text className="text-foreground-muted">
             <T>
-              <Var>{selected.length}</Var> selected · <Var>{settings.models.length}</Var> available.
-              This changes this bot host's model pickers.
+              Bots can pick from <Var>{selected.length}</Var> of <Var>{settings.models.length}</Var>{" "}
+              models.
             </T>
           </Text>
           <AppTextInput
-            accessibilityLabel={gt`Filter bot models`}
+            accessibilityLabel={gt`Search models`}
             value={search}
             onChangeText={(value) => {
               setSearch(value);
               setLimit(50);
             }}
-            placeholder={gt`Filter by name or model ID`}
+            placeholder={gt`Search models`}
             autoCapitalize="none"
             autoCorrect={false}
           />
-          {filtered.slice(0, limit).map((model) => (
-            <View key={model.id} className="flex-row items-center gap-3">
-              <View className="min-w-0 flex-1">
-                <Text>{model.name}</Text>
-                <Text selectable textRole="footnote" className="text-foreground-muted">
-                  {model.id}
-                </Text>
-              </View>
-              <ThemedSwitch
-                accessibilityLabel={gt`Show ${{ name: model.name }}`}
-                value={selected.includes(model.id)}
-                disabled={!allowed || busy}
-                onValueChange={(checked) =>
-                  setDraft(
-                    checked ? [...selected, model.id] : selected.filter((id) => id !== model.id),
-                  )
-                }
-              />
-            </View>
-          ))}
+          {filtered.length > 0 && (
+            <SettingsSection>
+              {filtered.slice(0, limit).map((model) => (
+                <SettingsSwitchRow
+                  key={model.id}
+                  label={model.name}
+                  subtitle={model.id === model.name ? undefined : model.id}
+                  value={selected.includes(model.id)}
+                  disabled={!allowed || busy}
+                  onValueChange={(checked) => {
+                    const next = checked
+                      ? [...selected, model.id]
+                      : selected.filter((id) => id !== model.id);
+                    setDraft(next);
+                    void run(next);
+                  }}
+                />
+              ))}
+            </SettingsSection>
+          )}
           {filtered.length === 0 && (
             <Text className="text-foreground-muted">
               <T>No models match.</T>
@@ -135,31 +141,17 @@ export function BotModelVisibility({
             <Button
               label={gt`Show more models`}
               tone="secondary"
-              size="compact"
               onPress={() => setLimit(limit + 50)}
             />
           )}
-          <View className="flex-row flex-wrap gap-2">
+          {settings.changed && (
             <Button
-              label={gt`Save model visibility`}
-              disabled={!allowed || busy || draft === null}
-              onPress={() => void run(selected)}
-            />
-            <Button
-              label={gt`Restore host defaults`}
+              label={gt`Go back to the usual models`}
               tone="secondary"
-              disabled={!allowed || busy || !settings.changed}
+              disabled={!allowed || busy}
               onPress={() => void run(null)}
             />
-            {draft !== null && (
-              <Button
-                label={gt`Discard selection`}
-                tone="secondary"
-                disabled={busy}
-                onPress={() => setDraft(null)}
-              />
-            )}
-          </View>
+          )}
         </>
       )}
     </View>

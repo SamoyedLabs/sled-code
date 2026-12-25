@@ -1,4 +1,9 @@
 import {
+  continuesGroupSender,
+  groupAuthorName,
+  runStatusText,
+} from "@t3tools/client-runtime/openbot/presentation";
+import {
   BotMessageComposer,
   BotComposerInput,
   BotComposerFooter,
@@ -33,7 +38,7 @@ import { BotToolActivity } from "./BotToolActivity";
 import { BotTypingIndicator } from "./BotTypingIndicator";
 import { BotMessageFiles } from "./BotMessageFiles";
 import { BotGroupRichMessage, BotGroupRequests } from "./BotGroupRichMessage";
-import { BotFiles } from "../settings/BotFiles";
+import { GroupFiles } from "./GroupFiles";
 import type { EnvironmentId, OpenbotChannelTask } from "@t3tools/contracts";
 import {
   channelSetVisibleMembers,
@@ -52,12 +57,24 @@ import {
   ListTodoIcon,
   CopyIcon,
   CheckIcon,
+  BrainIcon,
+  CalendarClockIcon,
+  CodeXmlIcon,
+  PencilIcon,
 } from "lucide-react";
 import { randomUUID, cn } from "../../lib/utils";
 import { requestConfirmDialog } from "../../confirmDialog";
 import { useBotChannels } from "../settings/useBotChannels";
 import { BotChannelGrants } from "../settings/BotChannelGrants";
-import { BotChannelExtras } from "../settings/BotChannelExtras";
+import { GroupMemory } from "./GroupMemory";
+import { GroupSummary } from "./GroupSummary";
+import { AgentRoutinesSettings } from "./upstream/settings/AgentRoutinesSettings";
+import {
+  SettingsLinkGroup,
+  SettingsLinkRow,
+  SettingsPanelContent,
+  SettingsPanelHeader,
+} from "./upstream/settings/SettingsPanel";
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
 import { Textarea } from "../ui/textarea";
@@ -65,11 +82,11 @@ import { Checkbox } from "../ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select";
 import { BotAvatar } from "./avatar/BotAvatar";
 
+import { BotName } from "./BotName";
 import { GroupAvatar } from "./GroupAvatar";
 import { GroupSidePanel } from "./GroupSidePanel";
 import { GroupCommentarySteps } from "./GroupCommentarySteps";
 import {
-  continuesGroupSender,
   groupWorkerIds,
   stoppedGroupRuns,
   groupDayMarker,
@@ -151,7 +168,6 @@ function ChannelSettings({ controller }: { controller: Controller }) {
   const disabled = controller.busy || !controller.canManage;
   return (
     <div className="space-y-3">
-      <h3 className="text-base font-medium">{edit.update ? gt`Group settings` : gt`New group`}</h3>
       <label className="block space-y-1 text-sm">
         <span>
           <T>Group name</T>
@@ -263,7 +279,7 @@ function ChannelSettings({ controller }: { controller: Controller }) {
           disabled={disabled || controller.conflict || !edit.value.name.trim()}
           onClick={controller.save}
         >
-          {edit.update ? gt`Save settings` : gt`Create group`}
+          {edit.update ? gt`Save` : gt`Create group`}
         </Button>
         <Button
           variant="outline"
@@ -271,7 +287,7 @@ function ChannelSettings({ controller }: { controller: Controller }) {
           disabled={controller.busy}
           onClick={() => controller.setEdit(null)}
         >
-          <T>Discard draft</T>
+          <T>Cancel</T>
         </Button>
       </div>
     </div>
@@ -295,7 +311,7 @@ function TaskRow({ controller, task }: { controller: Controller; task: OpenbotCh
           ? (controller.agents.find((agent) => agent.id === task.ownerAgentId)?.name ??
             gt`Unlisted bot`)
           : gt`Waiting for assignment`}{" "}
-        · {task.state}
+        · {runStatusText(task.state)}
       </p>
       <p className="whitespace-pre-wrap break-words text-sm">{task.instruction}</p>
       {task.dependencies.length > 0 && (
@@ -432,9 +448,14 @@ function GroupWorkspace({
   const c = useBotChannels(environmentId, hostId, randomUUID, initialChannelId, initialCreate);
   const [search, setSearch] = useState("");
   const [archived, setArchived] = useState(false);
-  const [view, setView] = useState<"Chat" | "Tasks" | "Files" | "Settings">(
+  const [view, showView] = useState<"Chat" | "Tasks" | "Files" | "Settings">(
     initialCreate ? "Settings" : initialTaskId ? "Tasks" : "Chat",
   );
+  const [page, setPage] = useState<"Memory" | "Routines" | "Coding" | null>(null);
+  const setView = (next: typeof view) => {
+    setPage(null);
+    showView(next);
+  };
   const [messageLimit, setMessageLimit] = useState(50);
   const [taskLimit, setTaskLimit] = useState(25);
   const scroller = useRef<HTMLDivElement>(null);
@@ -556,6 +577,50 @@ function GroupWorkspace({
     channel && !channel.archived ? groupWorkerIds(c.tasks, c.messages, channel.leadAgentId) : [];
   const stopped = channel && !channel.archived ? stoppedGroupRuns(c.tasks) : [];
   const pane = Boolean(c.edit) || view !== "Chat";
+  const back = () => setPage(null);
+  const close = () => setView("Chat");
+  const subPage =
+    !channel || c.edit || view !== "Settings" || page === null ? null : (
+      <div key={channel.id} className="ob-group-settings-page">
+        {page === "Memory" && (
+          <GroupMemory
+            environmentId={environmentId}
+            hostId={hostId}
+            channelId={channel.id}
+            name={channel.name}
+            onBack={back}
+            onClose={close}
+          />
+        )}
+        {page === "Routines" && (
+          <AgentRoutinesSettings
+            environmentId={environmentId}
+            hostId={hostId}
+            ownerKind="channel"
+            agentId={channel.id}
+            onBack={back}
+            onClose={close}
+          />
+        )}
+        {page === "Coding" && (
+          <>
+            <SettingsPanelHeader
+              title={gt`Coding while you’re away`}
+              onBack={back}
+              onClose={close}
+            />
+            <SettingsPanelContent>
+              <BotChannelGrants
+                environmentId={environmentId}
+                hostId={hostId}
+                channelId={channel.id}
+                bots={members}
+              />
+            </SettingsPanelContent>
+          </>
+        )}
+      </div>
+    );
   const agentColor = (id: string) => {
     const agent = c.agents.find((item) => item.id === id);
     return COLOR_BY_ID.get(
@@ -714,7 +779,10 @@ function GroupWorkspace({
                   />
                 )}
                 <span className="channel-header-copy">
-                  <h1>{c.edit && !c.edit.update ? gt`New group` : channel?.name}</h1>
+                  <BotName
+                    as="h1"
+                    name={c.edit && !c.edit.update ? gt`New group` : (channel?.name ?? "")}
+                  />
                   {channel?.title && <span className="channel-header-title">{channel.title}</span>}
                 </span>
               </button>
@@ -962,7 +1030,7 @@ function GroupWorkspace({
                                         {message.author.name}
                                       </button>
                                     ) : (
-                                      <span>{message.author.name}</span>
+                                      <span>{groupAuthorName(message.author.name)}</span>
                                     )}
                                     <time
                                       className="ob-chat-message-time"
@@ -1005,7 +1073,8 @@ function GroupWorkspace({
                                             );
                                           }}
                                         >
-                                          {reply.author.name}: {reply.message.text.slice(0, 200)}
+                                          {groupAuthorName(reply.author.name)}:{" "}
+                                          {reply.message.text.slice(0, 200)}
                                         </button>
                                       )}
                                       <div id={`group-message-${message.id}`}>
@@ -1057,7 +1126,7 @@ function GroupWorkspace({
                                     <button
                                       type="button"
                                       className="ob-chat-action-button"
-                                      aria-label={gt`Reply to ${{ name: message.author.name }}`}
+                                      aria-label={gt`Reply to ${{ name: groupAuthorName(message.author.name) }}`}
                                       disabled={composeDisabled}
                                       onClick={() => {
                                         c.setReply(message.id);
@@ -1088,9 +1157,9 @@ function GroupWorkspace({
                                       {copiedId === message.id ? <CheckIcon /> : <CopyIcon />}
                                     </button>
                                   </div>
-                                  {message.message.status !== "completed" && (
+                                  {!["completed", "streaming"].includes(message.message.status) && (
                                     <span className="ob-chat-message-status">
-                                      {message.message.status}
+                                      {runStatusText(message.message.status)}
                                     </span>
                                   )}
                                   {message.superseded && (
@@ -1209,8 +1278,10 @@ function GroupWorkspace({
                           <T>
                             Replying to<Var> </Var>
                             <Var>
-                              {c.messages.find((message) => message.id === c.reply)?.author.name ??
-                                gt`an earlier message`}
+                              {groupAuthorName(
+                                c.messages.find((message) => message.id === c.reply)?.author.name ??
+                                  gt`an earlier message`,
+                              )}
                             </Var>
                           </T>
                         </span>
@@ -1353,199 +1424,177 @@ function GroupWorkspace({
               settings={view === "Settings" || Boolean(c.edit)}
               label={view === "Settings" || c.edit ? gt`Group settings` : gt`Group files and tasks`}
             >
-              <div className="ob-group-panel-header">
-                {view === "Settings" || c.edit ? (
-                  <h2>{c.edit && !c.edit.update ? gt`New group` : gt`Group settings`}</h2>
-                ) : (
-                  <OpenbotSlidingTabs
-                    value={view === "Tasks" ? "Tasks" : "Files"}
-                    onChange={setView}
-                    items={PANEL_TABS}
-                    label={gt`Group panel`}
-                  />
-                )}
-                <button
-                  type="button"
-                  className="ob-chat-action-button"
-                  aria-label={gt`Close group panel`}
-                  disabled={Boolean(c.edit)}
-                  onClick={() => setView("Chat")}
-                >
-                  <XIcon />
-                </button>
-              </div>
-              {c.edit || view === "Settings" ? (
-                <div className="min-h-0 flex-1 overflow-y-auto scrollbar-gutter-both p-6">
-                  <div className="mx-auto max-w-xl space-y-6">
-                    {channel && (
-                      <GroupPictureEditor
-                        environmentId={environmentId}
-                        hostId={hostId}
-                        channel={channel}
-                        agents={c.agents}
-                        onSaved={c.refresh}
+              {subPage ?? (
+                <>
+                  <div className="ob-group-panel-header">
+                    {view === "Settings" || c.edit ? (
+                      <h2>
+                        {!c.edit
+                          ? gt`Group settings`
+                          : c.edit.update
+                            ? gt`Edit group`
+                            : gt`New group`}
+                      </h2>
+                    ) : (
+                      <OpenbotSlidingTabs
+                        value={view === "Tasks" ? "Tasks" : "Files"}
+                        onChange={setView}
+                        items={PANEL_TABS}
+                        label={gt`Group panel`}
                       />
                     )}
-                    {c.edit ? (
-                      <ChannelSettings controller={c} />
-                    ) : (
-                      channel && (
-                        <>
-                          <div>
-                            <h3 className="font-medium">{channel.name}</h3>
-                            {channel.title && <p className="mt-1 text-sm">{channel.title}</p>}
-                            {channel.instructions && (
-                              <p className="mt-3 whitespace-pre-wrap text-sm text-muted-foreground">
-                                {channel.instructions}
-                              </p>
-                            )}
-                          </div>
-                          <ul className="space-y-2">
-                            {channel.members.map((member) => (
-                              <li key={member.agentId} className="flex items-center gap-2 text-sm">
-                                <BotAvatar
-                                  seed={
-                                    c.agents.find((agent) => agent.id === member.agentId)
-                                      ?.avatarSeed ?? member.agentId
-                                  }
-                                  hue={
-                                    c.agents.find((agent) => agent.id === member.agentId)
-                                      ?.avatarHue ?? null
-                                  }
-                                  size={24}
+                    <button
+                      type="button"
+                      className="ob-chat-action-button"
+                      aria-label={gt`Close group panel`}
+                      disabled={Boolean(c.edit)}
+                      onClick={() => setView("Chat")}
+                    >
+                      <XIcon />
+                    </button>
+                  </div>
+                  {c.edit || view === "Settings" ? (
+                    <div className="min-h-0 flex-1 overflow-y-auto scrollbar-gutter-both p-6">
+                      <div className="mx-auto max-w-xl space-y-6">
+                        {channel && (
+                          <GroupPictureEditor
+                            environmentId={environmentId}
+                            hostId={hostId}
+                            channel={channel}
+                            agents={c.agents}
+                            onSaved={c.refresh}
+                          />
+                        )}
+                        {c.edit ? (
+                          <ChannelSettings controller={c} />
+                        ) : (
+                          channel && (
+                            <>
+                              <GroupSummary channel={channel} agents={c.agents} />
+                              <SettingsLinkGroup inset>
+                                <SettingsLinkRow
+                                  icon={<PencilIcon aria-hidden />}
+                                  label={gt`Name, instructions and members`}
+                                  disabled={c.busy || !c.canManage}
+                                  onClick={c.editSettings}
                                 />
-                                {c.agents.find((agent) => agent.id === member.agentId)?.name ??
-                                  gt`Unlisted bot`}
-                                {member.agentId === channel.leadAgentId && (
-                                  <span className="text-xs text-muted-foreground">
-                                    <T>Lead</T>
-                                  </span>
+                                <SettingsLinkRow
+                                  icon={<BrainIcon aria-hidden />}
+                                  label={gt`Shared memory`}
+                                  onClick={() => setPage("Memory")}
+                                />
+                                <SettingsLinkRow
+                                  icon={<CalendarClockIcon aria-hidden />}
+                                  label={gt`Routines`}
+                                  onClick={() => setPage("Routines")}
+                                />
+                                {members.length > 0 && (
+                                  <SettingsLinkRow
+                                    icon={<CodeXmlIcon aria-hidden />}
+                                    label={gt`Coding while you’re away`}
+                                    onClick={() => setPage("Coding")}
+                                  />
                                 )}
-                              </li>
-                            ))}
-                          </ul>
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            disabled={c.busy || !c.canManage}
-                            onClick={c.editSettings}
-                          >
-                            <T>Edit group</T>
-                          </Button>
-                          <BotChannelExtras environmentId={environmentId} hostId={hostId} />
-                          {(c.recipient ?? channel.leadAgentId) && (
-                            <details>
-                              <summary className="cursor-pointer text-sm">
-                                <T>Background coding permission</T>
-                              </summary>
-                              <div className="pt-3">
-                                <BotChannelGrants
-                                  key={`${channel.id}:${c.recipient ?? channel.leadAgentId}`}
-                                  environmentId={environmentId}
-                                  hostId={hostId}
-                                  channelId={channel.id}
-                                  agentId={(c.recipient ?? channel.leadAgentId)!}
-                                />
-                              </div>
-                            </details>
-                          )}
-                          <div className="flex flex-wrap gap-2 border-t pt-5">
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              disabled={
-                                c.busy || (channel.archived ? !c.canSettings : !c.canOperate)
-                              }
-                              onClick={() => {
-                                if (channel.archived)
-                                  void c.act({
-                                    operation: "channel.restore",
-                                    channelId: channel.id,
-                                  });
-                                else
-                                  void confirm(
-                                    gt`Archive this group? Running work will pause.`,
-                                  ).then((approved) => {
-                                    if (approved)
+                              </SettingsLinkGroup>
+                              <div className="flex flex-wrap gap-2 border-t pt-5">
+                                <Button
+                                  variant="outline"
+                                  size="sm"
+                                  disabled={
+                                    c.busy || (channel.archived ? !c.canSettings : !c.canOperate)
+                                  }
+                                  onClick={() => {
+                                    if (channel.archived)
                                       void c.act({
-                                        operation: "channel.archive",
+                                        operation: "channel.restore",
                                         channelId: channel.id,
                                       });
-                                  });
-                              }}
-                            >
-                              {channel.archived ? gt`Restore group` : gt`Archive group`}
-                            </Button>
-                            <Button
-                              variant="destructive"
-                              size="sm"
-                              disabled={disabled}
-                              onClick={() => {
-                                void confirm(
-                                  gt`Delete this group and its history? Active work will stop.`,
-                                ).then((approved) => {
-                                  if (approved)
-                                    void c.act({
-                                      operation: "channel.delete",
-                                      channelId: channel.id,
+                                    else
+                                      void confirm(
+                                        gt`Archive this group? Running work will pause.`,
+                                      ).then((approved) => {
+                                        if (approved)
+                                          void c.act({
+                                            operation: "channel.archive",
+                                            channelId: channel.id,
+                                          });
+                                      });
+                                  }}
+                                >
+                                  {channel.archived ? gt`Restore group` : gt`Archive group`}
+                                </Button>
+                                <Button
+                                  variant="destructive"
+                                  size="sm"
+                                  disabled={disabled}
+                                  onClick={() => {
+                                    void confirm(
+                                      gt`Delete this group and its history? Active work will stop.`,
+                                    ).then((approved) => {
+                                      if (approved)
+                                        void c.act({
+                                          operation: "channel.delete",
+                                          channelId: channel.id,
+                                        });
                                     });
-                                });
-                              }}
-                            >
-                              <T>Delete group</T>
-                            </Button>
-                          </div>
-                        </>
-                      )
-                    )}
-                  </div>
-                </div>
-              ) : channel && view === "Files" ? (
-                <div className="min-h-0 flex-1 overflow-auto p-6">
-                  {channel.members[0] ? (
-                    <BotFiles
-                      key={channel.id}
-                      environmentId={environmentId}
-                      hostId={hostId}
-                      agentId={channel.members[0].agentId}
-                      initialTarget={{ kind: "channel", channelId: channel.id }}
-                      initiallyExpanded
-                    />
+                                  }}
+                                >
+                                  <T>Delete group</T>
+                                </Button>
+                              </div>
+                            </>
+                          )
+                        )}
+                      </div>
+                    </div>
+                  ) : channel && view === "Files" ? (
+                    <div className="min-h-0 flex-1 overflow-auto p-6">
+                      {channel.members[0] ? (
+                        <GroupFiles
+                          key={channel.id}
+                          environmentId={environmentId}
+                          hostId={hostId}
+                          channelId={channel.id}
+                          agentId={channel.leadAgentId ?? channel.members[0].agentId}
+                        />
+                      ) : (
+                        <p className="text-sm text-muted-foreground">
+                          <T>Add a bot to this group to share files.</T>
+                        </p>
+                      )}
+                    </div>
                   ) : (
-                    <p className="text-sm text-muted-foreground">
-                      <T>Add a bot to this group to share files.</T>
-                    </p>
+                    <div className="min-h-0 flex-1 overflow-y-auto scrollbar-gutter-both p-6">
+                      <div className="mx-auto max-w-2xl">
+                        <h3 className="mb-5 text-base font-medium">
+                          <T>Group tasks</T>
+                        </h3>
+                        {c.tasks.length === 0 && (
+                          <p className="text-sm text-muted-foreground">
+                            <T>Tasks appear here when bots begin working in this group.</T>
+                          </p>
+                        )}
+                        <ul className="space-y-6">
+                          {c.tasks
+                            .toSorted(
+                              (left, right) =>
+                                Number(right.id === initialTaskId) -
+                                Number(left.id === initialTaskId),
+                            )
+                            .slice(0, taskLimit)
+                            .map((task) => (
+                              <TaskRow key={task.id} task={task} controller={c} />
+                            ))}
+                        </ul>
+                        {c.tasks.length > taskLimit && (
+                          <Button variant="ghost" onClick={() => setTaskLimit(taskLimit + 25)}>
+                            <T>Show more tasks</T>
+                          </Button>
+                        )}
+                      </div>
+                    </div>
                   )}
-                </div>
-              ) : (
-                <div className="min-h-0 flex-1 overflow-y-auto scrollbar-gutter-both p-6">
-                  <div className="mx-auto max-w-2xl">
-                    <h3 className="mb-5 text-base font-medium">
-                      <T>Group tasks</T>
-                    </h3>
-                    {c.tasks.length === 0 && (
-                      <p className="text-sm text-muted-foreground">
-                        <T>Tasks appear here when bots begin working in this group.</T>
-                      </p>
-                    )}
-                    <ul className="space-y-6">
-                      {c.tasks
-                        .toSorted(
-                          (left, right) =>
-                            Number(right.id === initialTaskId) - Number(left.id === initialTaskId),
-                        )
-                        .slice(0, taskLimit)
-                        .map((task) => (
-                          <TaskRow key={task.id} task={task} controller={c} />
-                        ))}
-                    </ul>
-                    {c.tasks.length > taskLimit && (
-                      <Button variant="ghost" onClick={() => setTaskLimit(taskLimit + 25)}>
-                        <T>Show more tasks</T>
-                      </Button>
-                    )}
-                  </div>
-                </div>
+                </>
               )}
             </GroupSidePanel>
           )}

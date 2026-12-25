@@ -59,7 +59,7 @@ export function resolveRoutineAssistant(
     return {
       kind: "failed",
       error: i18nMessage(
-        msg`The canvas request was ${{ status }}. Open the agent conversation for details.`,
+        msg`The canvas request was ${{ status }}. Open the bot conversation for details.`,
       ),
     };
   if (status === "queued" || !asked.turnId || page.activeTurnId === asked.turnId)

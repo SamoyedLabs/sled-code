@@ -60,17 +60,6 @@
     overflow-wrap: anywhere;
   }
 
-  .server-mcp-empty {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: var(--openbot-space-3);
-    border: 1px dashed var(--openbot-border);
-    border-radius: var(--openbot-radius-card);
-    padding: var(--openbot-space-8) var(--openbot-space-6);
-    text-align: center;
-  }
-
   /*
  * `.ui-button` leaves an icon at the lucide default of 24px, which towers over the label beside it.
  * The panel's buttons take the shared icon size and stroke, the way the other labelled icon buttons
@@ -126,6 +115,10 @@
     min-width: 0;
   }
 
+  .server-mcp-form > header {
+    margin: 0;
+  }
+
   .server-mcp-transport-panel {
     display: flex;
     flex-direction: column;
@@ -141,11 +134,16 @@
     min-width: 0;
     border: 0;
     margin: 0;
-    padding: 0;
+    padding: 0 0 var(--openbot-space-3);
   }
 
   .server-mcp-repeat-legend {
+    margin-bottom: var(--openbot-space-1-5);
     padding: 0;
+    color: var(--openbot-text-secondary);
+    font-size: var(--openbot-text-sm);
+    font-weight: var(--openbot-weight-medium);
+    line-height: var(--openbot-leading-sm);
   }
 
   .server-mcp-repeat-row {
@@ -160,8 +158,9 @@
   }
 
   .server-mcp-repeat-add {
-    justify-content: center;
-    width: 100%;
+    margin-inline-start: calc(-1 * var(--openbot-space-2));
+    justify-self: start;
+    align-self: flex-start;
   }
 
   /* The exact address an OAuth app must allow, with its copy button. */

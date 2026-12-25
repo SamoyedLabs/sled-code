@@ -98,7 +98,7 @@ function VaultHost({ environmentId, hostId }: { environmentId: EnvironmentId; ho
     field: "password" | "number" | "securityCode" | "key";
   }) => {
     if (version === "v1" && request.field === "key")
-      throw new Error("This host does not support saved API keys.");
+      throw new Error("This computer cannot save API keys. Update OpenBot on it.");
     const revealRequest: OpenbotVaultRequest =
       version === "v2"
         ? { operation: "vault.reveal", version, ...request }
@@ -187,7 +187,9 @@ function VaultHost({ environmentId, hostId }: { environmentId: EnvironmentId; ho
           onSave={(input) => {
             if (version === "v2") return run({ operation: "vault.save", version, input });
             if (input.kind === "apiKey")
-              return Promise.reject(new Error("This host does not support saved API keys."));
+              return Promise.reject(
+                new Error("This computer cannot save API keys. Update OpenBot on it."),
+              );
             return run({ operation: "vault.save", version, input });
           }}
           onDelete={(id) => run({ operation: "vault.delete", version, id })}

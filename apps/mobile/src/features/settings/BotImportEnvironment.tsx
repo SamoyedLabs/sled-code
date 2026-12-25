@@ -17,8 +17,10 @@ import { openbot } from "../../state/openbot";
 import { useAtomCommand } from "../../state/use-atom-command";
 import { useAtomQueryRunner } from "../../state/use-atom-query-runner";
 import { BotAgentImport } from "./BotAgentImport";
-import { Button } from "../../components/ui/Button";
-import { T, useGT } from "gt-react-native";
+import { ListRow } from "../../components/ui/ListRow";
+import { ScreenScrollView } from "../../components/ui/ScreenScrollView";
+import { Sheet } from "../../components/ui/Sheet";
+import { useGT } from "gt-react-native";
 
 const readPreparedConnection = (environmentId: EnvironmentId) =>
   Option.getOrNull(
@@ -141,34 +143,49 @@ export function BotImportEnvironment({
       setPanel({ connection: prepared, principalId, controller });
     })()
       .catch((error) => {
-        setNotice(String(error));
+        setNotice(error instanceof Error ? error.message : String(error));
       })
       .finally(() => {
         setBusy(false);
       });
   }
   return (
-    <View className="gap-3">
-      <Button
-        tone="secondary"
+    <>
+      <ListRow
+        icon="arrow.down.circle"
+        label={gt`Import from another app`}
+        description={
+          !permission || !uploadPermission
+            ? gt`You need permission to change settings and files.`
+            : undefined
+        }
+        detail={busy ? gt`Checking…` : undefined}
         disabled={busy || !authenticated || !permission || !uploadPermission}
-        label={visible ? gt`Close import` : busy ? gt`Checking import…` : gt`Import agents`}
-        onPress={() => (visible ? setPanel(null) : void show())}
+        onPress={() => void show()}
       />
-      {(!permission || !uploadPermission) && (
-        <Text>
-          <T>Import requires settings, file access, and agent operation permissions.</T>
-        </Text>
-      )}
-      {notice && <Text accessibilityRole="alert">{notice}</Text>}
+      {notice ? (
+        <View className="px-4 pb-3">
+          <Text accessibilityRole="alert" textRole="footnote" className="text-danger-foreground">
+            {notice}
+          </Text>
+        </View>
+      ) : null}
       {visible && (
-        <BotAgentImport
-          key={`${environmentId}:${hostId}:${panel.principalId}`}
-          controller={panel.controller}
-          destination={destination}
-          chooseArchive={chooseArchive}
-        />
+        <Sheet title={gt`Import from another app`} onClose={() => setPanel(null)}>
+          <ScreenScrollView
+            contentInsetAdjustmentBehavior="automatic"
+            keyboardShouldPersistTaps="handled"
+            contentContainerClassName="gap-4 px-5 pb-8 pt-4"
+          >
+            <BotAgentImport
+              key={`${environmentId}:${hostId}:${panel.principalId}`}
+              controller={panel.controller}
+              destination={destination}
+              chooseArchive={chooseArchive}
+            />
+          </ScreenScrollView>
+        </Sheet>
       )}
-    </View>
+    </>
   );
 }

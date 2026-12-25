@@ -23,8 +23,13 @@ import {
   Square,
   X,
   Paperclip,
+  RefreshCwIcon,
 } from "lucide-react";
-import { settlePromise, squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
+import {
+  atomCommandFailureMessage,
+  settlePromise,
+  squashAtomCommandFailure,
+} from "@t3tools/client-runtime/state/runtime";
 import { openbot } from "../../../../state/openbot";
 import { useAtomCommand } from "../../../../state/use-atom-command";
 import { formatEnvironmentQueryError } from "../../../../state/query";
@@ -37,6 +42,7 @@ import { BotComposerEditor } from "../../../settings/BotComposerEditor";
 import { BotConversationPanel } from "../../../settings/BotConversationPanel";
 import { taskSections, taskSnapshot, taskStatus, type Task } from "./taskModel";
 import { TasksEmptyBoard } from "./TasksEmpty";
+import { Button } from "../../../ui/button";
 import { useNewThreadAttachments } from "./useNewThreadAttachments";
 import { BotComposerAttachments } from "../../../settings/BotComposerAttachments";
 import { useAtomQueryRunner } from "../../../../state/use-atom-query-runner";
@@ -192,7 +198,7 @@ function TasksBody({ environmentId, hostId, hostName = "", agents, onBack }: Tas
     const settled = await settlePromise(async () => {
       const result = await send({ environmentId, input: { hostId, request } });
       if (result._tag === "Failure") {
-        setError(String(squashAtomCommandFailure(result)));
+        setError(atomCommandFailureMessage(result));
         return null;
       }
       refresh();
@@ -369,7 +375,7 @@ function TasksBody({ environmentId, hostId, hostName = "", agents, onBack }: Tas
           staged.data?.find((file) => file.attachment.id === id),
       );
       if (originals.some((file) => !file))
-        throw Error("Recover the original attachments before changing the task agent.");
+        throw Error("Recover the original attachments before changing the task bot.");
       const moved = ids.length
         ? await uploads.reassign(
             originals.filter((file): file is OpenbotDraftFile => file !== undefined),
@@ -377,7 +383,7 @@ function TasksBody({ environmentId, hostId, hostName = "", agents, onBack }: Tas
           )
         : [];
       if (!moved)
-        throw Error("The attachments could not be moved. The original task agent is retained.");
+        throw Error("The attachments could not be moved. The original task bot is retained.");
       stagedMove = moved;
       const nextIds = moved.map((file) => file.attachment.id);
       if (original) {
@@ -440,7 +446,7 @@ function TasksBody({ environmentId, hostId, hostName = "", agents, onBack }: Tas
       ? setTimeout(() => {
           setShown(null);
           setClosing(false);
-        }, 300)
+        }, 220)
       : undefined;
     return () => {
       document.removeEventListener("keydown", close);
@@ -467,9 +473,9 @@ function TasksBody({ environmentId, hostId, hostName = "", agents, onBack }: Tas
                 </>
               )}
             </h2>
-            <button className="ui-button" onClick={refresh}>
-              <T>Refresh</T>
-            </button>
+            <Button variant="ghost-muted" size="icon-sm" aria-label={gt`Refresh`} onClick={refresh}>
+              <RefreshCwIcon />
+            </Button>
           </header>
           {empty && (
             <div className="tasks-page-empty-pitch">
@@ -483,7 +489,7 @@ function TasksBody({ environmentId, hostId, hostName = "", agents, onBack }: Tas
               </h3>
               <p className="tasks-page-empty-lines">
                 <span>
-                  <T>Your agents work on tasks side by side.</T>
+                  <T>Your bots work on tasks side by side.</T>
                 </span>
                 <span>
                   <T>Each answer waits here for you.</T>
@@ -493,11 +499,6 @@ function TasksBody({ environmentId, hostId, hostName = "", agents, onBack }: Tas
           )}
           {(error || uploads.error || loadError) && (
             <p role="alert">{error ?? uploads.error ?? loadError}</p>
-          )}
-          {!loaded && !loadError && (
-            <p role="status">
-              <T>Loading tasks…</T>
-            </p>
           )}
           <div className="composer-wrap tasks-page-composer">
             <BotMessageComposer
@@ -567,7 +568,7 @@ function TasksBody({ environmentId, hostId, hostName = "", agents, onBack }: Tas
                 actions={
                   <>
                     <BotComposerRecipient
-                      label={gt`Task agent`}
+                      label={gt`Task bot`}
                       value={agentId}
                       onChange={(id) => void changeAgent(id)}
                       choices={agents}
@@ -637,7 +638,7 @@ function TasksBody({ environmentId, hostId, hostName = "", agents, onBack }: Tas
                 {pending ? (
                   <>
                     <select
-                      aria-label={gt`Pending task agent`}
+                      aria-label={gt`Pending task bot`}
                       value={pending.agentId}
                       disabled={busy || uploads.busy || pending.phase === "attempted"}
                       onChange={(event) => void changeAgent(event.target.value)}
@@ -749,11 +750,16 @@ function TasksBody({ environmentId, hostId, hostName = "", agents, onBack }: Tas
                 </section>
               ),
           )}
+          {!loaded && tasks.length === 0 && !loadError && (
+            <p role="status">
+              <T>Loading tasks…</T>
+            </p>
+          )}
           {empty && <TasksEmptyBoard agents={agents} />}
         </div>
       </div>
       {selectedTask && (
-        <div className="tasks-page-side" data-closing={closing ? "" : undefined}>
+        <div className="tasks-page-side" data-closing={closing ? "" : undefined} inert={closing}>
           <div className="tasks-page-side-content">
             <aside
               className="browser-panel tasks-panel"

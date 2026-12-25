@@ -121,8 +121,7 @@
 
   .settings-field > span {
     display: block;
-    margin-block: 0 6px;
-    margin-inline: 8px 0;
+    margin: 0 0 6px;
     color: var(--openbot-text-secondary);
     font-size: var(--openbot-text-md);
     line-height: 18px;
@@ -404,8 +403,7 @@
   }
 
   .settings-link-section-title {
-    margin-block: 0;
-    margin-inline: var(--openbot-space-1) 0;
+    margin: 0;
     color: var(--openbot-text-muted);
     font-size: var(--openbot-text-sm);
     font-weight: var(--openbot-weight-medium);

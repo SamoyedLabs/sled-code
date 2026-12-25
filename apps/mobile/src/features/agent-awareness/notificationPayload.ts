@@ -20,7 +20,14 @@ function dataFromNotificationResponse(response: unknown): Record<string, unknown
     return null;
   }
   const data = (content as { readonly data?: unknown }).data;
-  return typeof data === "object" && data !== null ? (data as Record<string, unknown>) : null;
+  if (typeof data === "object" && data !== null) return data as Record<string, unknown>;
+  // Expo iOS leaves data empty when a push carries its fields beside `aps` instead of in `body`.
+  const trigger = (request as { readonly trigger?: unknown }).trigger;
+  if (typeof trigger !== "object" || trigger === null) return null;
+  const payload = (trigger as { readonly payload?: unknown }).payload;
+  return typeof payload === "object" && payload !== null
+    ? (payload as Record<string, unknown>)
+    : null;
 }
 
 function identifierFromNotificationResponse(response: unknown): string | null {

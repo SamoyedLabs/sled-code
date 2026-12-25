@@ -3,6 +3,7 @@
 
 Secrets: SLED_IOS_CSC_LINK (base64 p12), SLED_IOS_CSC_KEY_PASSWORD,
 SLED_IOS_PROVISIONING_PROFILE (base64), SLED_APPLE_API_KEY (PEM),
+SLED_IOS_NOTIFICATIONS_PROVISIONING_PROFILE (base64, only with SLED_IOS_PUSH_ENABLED=1),
 SLED_APPLE_API_KEY_ID, SLED_APPLE_API_ISSUER, SLED_EXPO_TOKEN.
 Use an Expo organization robot with Developer access only to samoyed-labs;
 never export a local OAuth session. GitHub token needs contents:write/checks:read.
@@ -41,6 +42,8 @@ PROJECT = '707658f3-e37c-410c-b0fd-74aadb09e855'
 CHANNEL = 'sled-private'
 TEAM = 'WYW7983W9W'
 BUNDLE = 'com.samoyedlabs.sled'
+NOTIFICATIONS_BUNDLE = BUNDLE + '.notifications'
+NOTIFICATIONS_PROFILE = 'SLED_IOS_NOTIFICATIONS_PROVISIONING_PROFILE'
 PUBLIC = ('T3CODE_RELAY_URL', 'T3CODE_CLERK_PUBLISHABLE_KEY',
           'T3CODE_CLERK_CLI_OAUTH_CLIENT_ID', 'T3CODE_CLERK_JWT_TEMPLATE')
 SECRETS = ('SLED_IOS_CSC_LINK', 'SLED_IOS_CSC_KEY_PASSWORD',
@@ -129,6 +132,8 @@ def checked_main():
 
 def configure(require_signing=True):
     required = (*PUBLIC, *SECRETS[:-1]) if require_signing else PUBLIC
+    if require_signing and os.environ.get('SLED_IOS_PUSH_ENABLED') == '1':
+        required = (*required, NOTIFICATIONS_PROFILE)
     missing = [k for k in required if not os.environ.get(k)]
     if missing:
         raise ValueError('Missing release settings: ' + ', '.join(missing))
@@ -141,7 +146,8 @@ def configure(require_signing=True):
                       T3CODE_IOS_PERSONAL_TEAM='1', T3CODE_IOS_PERSONAL_TEAM_BUNDLE_ID=BUNDLE,
                       SLED_EXPO_PROJECT_ID=PROJECT, SLED_EXPO_OWNER='samoyed-labs',
                       SLED_EXPO_CHANNEL=CHANNEL, CI='1', EXPO_NO_GIT_STATUS='1',
-                      EXPO_NO_DOTENV='1')
+                      EXPO_NO_DOTENV='1',
+                      SLED_IOS_PUSH_ENABLED=os.environ.get('SLED_IOS_PUSH_ENABLED') or '0')
     if os.environ.get('SLED_EXPO_TOKEN'):
         os.environ['EXPO_TOKEN'] = os.environ['SLED_EXPO_TOKEN']
 
@@ -204,21 +210,30 @@ def remove_keychain(keychain):
         run(['security', 'delete-keychain', str(keychain)], private=True)
 
 
+def distribution_profile(directory, variable, bundle, cleanup):
+    profile_path = directory / (bundle + '.mobileprovision')
+    profile_path.write_bytes(base64.b64decode(os.environ[variable], validate=True))
+    profile = plistlib.loads(run(['security', 'cms', '-D', '-i', str(profile_path)], capture=True, private=True).encode())
+    if (profile['TeamIdentifier'] != [TEAM]
+            or profile['Entitlements']['application-identifier'] != TEAM + '.' + bundle
+            or profile['Entitlements'].get('get-task-allow')
+            or 'ProvisionedDevices' in profile or profile.get('ProvisionsAllDevices')):
+        raise ValueError(f'Expected Sled App Store distribution profile for {bundle}')
+    if profile['ExpirationDate'].replace(tzinfo=timezone.utc) <= datetime.now(timezone.utc):
+        raise ValueError(f'Distribution profile expired for {bundle}')
+    install_profile(profile_path, profile['UUID'], cleanup)
+    return profile['UUID']
+
+
 def signing(directory, cleanup):
     directory.mkdir(mode=0o700)
     p12 = directory / 'distribution.p12'
     p12.write_bytes(base64.b64decode(os.environ['SLED_IOS_CSC_LINK'], validate=True))
-    profile_path = directory / 'distribution.mobileprovision'
-    profile_path.write_bytes(base64.b64decode(os.environ['SLED_IOS_PROVISIONING_PROFILE'], validate=True))
-    profile = plistlib.loads(run(['security', 'cms', '-D', '-i', str(profile_path)], capture=True, private=True).encode())
-    if (profile['TeamIdentifier'] != [TEAM]
-            or profile['Entitlements']['application-identifier'] != TEAM + '.' + BUNDLE
-            or profile['Entitlements'].get('get-task-allow')
-            or 'ProvisionedDevices' in profile or profile.get('ProvisionsAllDevices')):
-        raise ValueError('Expected Sled App Store distribution profile')
-    if profile['ExpirationDate'].replace(tzinfo=timezone.utc) <= datetime.now(timezone.utc):
-        raise ValueError('Distribution profile expired')
-    install_profile(profile_path, profile['UUID'], cleanup)
+    profile = distribution_profile(directory, 'SLED_IOS_PROVISIONING_PROFILE', BUNDLE, cleanup)
+    extensions = {}
+    if os.environ.get('SLED_IOS_PUSH_ENABLED') == '1':
+        extensions[NOTIFICATIONS_BUNDLE] = distribution_profile(
+            directory, NOTIFICATIONS_PROFILE, NOTIFICATIONS_BUNDLE, cleanup)
     keychain = directory / 'release.keychain-db'
     cleanup.callback(remove_keychain, keychain)
     password = secrets.token_urlsafe(32)
@@ -239,7 +254,8 @@ def signing(directory, cleanup):
     password_file = directory / 'keychain-password'
     password_file.write_text(password)
     write(directory / 'distribution-signing.json', dict(bundleIdentifier=BUNDLE,
-          certificateSha1=hashes[0], profileUuid=profile['UUID'], keychainPath=str(keychain), passwordFile=str(password_file)))
+          certificateSha1=hashes[0], profileUuid=profile, extensionProfiles=extensions,
+          keychainPath=str(keychain), passwordFile=str(password_file)))
     write(directory / 'app-store-connect.json', dict(privateKeyPath=str(key),
           keyId=os.environ['SLED_APPLE_API_KEY_ID'], issuerId=os.environ['SLED_APPLE_API_ISSUER']))
 
@@ -330,7 +346,7 @@ def release():
         manifest = output / 'ota-environment.json'
         keys = (*PUBLIC, 'APP_VARIANT', 'MOBILE_VERSION_POLICY', 'T3CODE_MOBILE_UPDATES_ENABLED',
                 'T3CODE_IOS_TEAM_ID', 'T3CODE_IOS_PERSONAL_TEAM', 'T3CODE_IOS_PERSONAL_TEAM_BUNDLE_ID',
-                'SLED_EXPO_PROJECT_ID', 'SLED_EXPO_OWNER', 'SLED_EXPO_CHANNEL', 'EXPO_NO_DOTENV')
+                'SLED_EXPO_PROJECT_ID', 'SLED_EXPO_OWNER', 'SLED_EXPO_CHANNEL', 'EXPO_NO_DOTENV', 'SLED_IOS_PUSH_ENABLED')
         write(manifest, dict(runtimeVersion=source_runtime,
                              environment={key: os.environ[key] for key in keys}))
         check_command = shlex.join([sys.executable, str(Path(__file__).resolve()),

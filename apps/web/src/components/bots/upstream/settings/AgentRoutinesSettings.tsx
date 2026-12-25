@@ -115,9 +115,11 @@ function summary(routine: Routine) {
 export interface AgentRoutinesSettingsProps {
   environmentId: EnvironmentId;
   hostId: string;
+  /** The bot, or the group with `ownerKind` "channel". */
   agentId: string;
+  ownerKind?: "agent" | "channel" | undefined;
   timezone?: string;
-  onBack: () => void;
+  onBack?: (() => void) | undefined;
   onClose: () => void;
   onOpenRun?: ((messageId: string) => void) | undefined;
   initialRoutineId?: string | null | undefined;
@@ -138,6 +140,7 @@ function Routines({
   environmentId,
   hostId,
   agentId,
+  ownerKind = "agent",
   timezone,
   onBack,
   onClose,
@@ -146,14 +149,16 @@ function Routines({
 }: AgentRoutinesSettingsProps) {
   const gt = useGT();
   const host = useSourceSettingsAdmin(environmentId, hostId),
-    owner = { kind: "agent" as const, id: agentId };
+    owner = { kind: ownerKind, id: agentId };
   const compatibility = useEnvironmentQuery(
     openbot.readFromHost({
       environmentId,
       input: { hostId, request: { operation: "compatibility.read" } },
     }),
   );
-  const includeOneTime = settingsCapabilities(compatibility.data).includes("sled-once-routines-v1");
+  const includeOneTime =
+    ownerKind === "agent" &&
+    settingsCapabilities(compatibility.data).includes("sled-once-routines-v1");
   const c = useAgentSettingsValue(
     async () =>
       decodeRows(
@@ -178,7 +183,9 @@ function Routines({
     [showErrors, setShowErrors] = useState(false);
   const [resultDraft, setResultDraft] = useState<RoutineResultChoice | null | undefined>(undefined);
 
-  const hasResults = settingsCapabilities(compatibility.data).includes("routine-results-v1");
+  const hasResults =
+    ownerKind === "agent" &&
+    settingsCapabilities(compatibility.data).includes("routine-results-v1");
   const resultScope = draft ? `${agentId}:${draft.input.id ?? "new"}` : "";
   const results = useAgentSettingsValue(
     async () => {
@@ -332,6 +339,7 @@ function Routines({
         loading={c.busy && !c.value}
         loadError={c.error}
         onBack={onBack}
+        onClose={onClose}
         onRetry={() => void c.refresh()}
         onCreate={
           host.can({ operation: "events.list", owner })
@@ -363,7 +371,7 @@ function Routines({
   return (
     <div className="agent-routines-settings">
       <SettingsPanelHeader
-        title={gt`Routine`}
+        title={draft.input.id ? gt`Routine` : gt`New routine`}
         onBack={() => void leave(list)}
         onClose={() => void leave(onClose)}
       />
@@ -408,13 +416,15 @@ function Routines({
                 </>
               ) : (
                 <>
-                  <SourceButton
-                    variant="destructive"
-                    disabled={busy || !canSave}
-                    onClick={() => (draft.input.id ? setConfirmDelete(true) : void leave(list))}
-                  >
-                    Delete
-                  </SourceButton>
+                  {draft.input.id && (
+                    <SourceButton
+                      variant="destructive"
+                      disabled={busy || !canSave}
+                      onClick={() => setConfirmDelete(true)}
+                    >
+                      <T>Delete</T>
+                    </SourceButton>
+                  )}
                   {dirty ? (
                     <SourceButton disabled={busy || !canSave || uncertain} onClick={save}>
                       {busy ? gt`Saving…` : gt`Save`}
@@ -556,7 +566,11 @@ function Routines({
               className="ui-textarea"
               value={draft.input.instruction}
               maxLength={100000}
-              placeholder={gt`Describe what this agent should do.`}
+              placeholder={
+                ownerKind === "channel"
+                  ? gt`Describe what the group should do.`
+                  : gt`Describe what this bot should do.`
+              }
               disabled={busy || uncertain || !canSave}
               aria-invalid={showErrors && !draft.input.instruction.trim()}
               onChange={(event) => patch({ instruction: event.target.value })}
@@ -665,7 +679,7 @@ function RoutineHistory({
 }: {
   id: string;
   webhook: boolean;
-  owner: { kind: "agent"; id: string };
+  owner: { kind: "agent" | "channel"; id: string };
   execute: (request: OpenbotAdminRequest) => Promise<unknown>;
   onOpenRun?: ((id: string) => void) | undefined;
 }) {
@@ -911,7 +925,7 @@ function WebhookEditor({
                     ) : (
                       <span className="routine-webhook-value" role="status">
                         {endpoint.value?.usesSledConnect
-                          ? gt`Link this host to Sled Connect for a public URL.`
+                          ? gt`Link this computer to Sled Connect for a public URL.`
                           : rt(
                               endpoint.value?.connected === false
                                 ? "routine.webhook.urlPendingOffline"

@@ -1,5 +1,5 @@
 import { useAtomValue } from "@effect/atom-react";
-import { ProjectIconColor } from "@t3tools/contracts";
+import type { ProjectIconColor } from "@t3tools/contracts";
 import {
   DEFAULT_MOBILE_THEME_ID,
   PROJECT_ICON_COLORS,
@@ -10,6 +10,7 @@ import {
   themeColorWithAlpha,
   themeColorWithContrast,
 } from "@t3tools/shared/mobileTheme";
+import { projectMonogramColor } from "@t3tools/shared/projectMonogram";
 import { useSyncExternalStore } from "react";
 import { Platform } from "nitro-ui-core";
 import { Appearance } from "nitro-ui-renderer";
@@ -306,17 +307,6 @@ export function useTheme(): Theme {
     appearance === "dark" ? preferences.darkThemeId : preferences.lightThemeId,
   );
   return themeFor(themeId, appearance);
-}
-
-/** apps/mobile's projectMonogramColor: a stable hue from the project's name. */
-function projectMonogramColor(title: string): ProjectIconColor {
-  // Same mapping as en-US, but Hermes on Android routes the locale-aware call through Java (~5 ms each).
-  const seed = title.normalize("NFKC").trim().toLowerCase() || "project";
-  let index = 0;
-  for (const glyph of seed) {
-    index = (index * 31 + (glyph.codePointAt(0) ?? 0)) % ProjectIconColor.literals.length;
-  }
-  return ProjectIconColor.literals[index] ?? "blue";
 }
 
 export function projectChipColors(

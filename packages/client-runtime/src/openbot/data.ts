@@ -28,11 +28,11 @@ export function tableOwner(
   ownerAgentId: string | null,
   agents: readonly { id: string; name: string }[],
 ) {
-  if (ownerAgentId === null) return mSource(msg("Created outside an agent"));
+  if (ownerAgentId === null) return mSource(msg("Not made by a bot"));
   const owner = agents.find((agent) => agent.id === ownerAgentId);
   return owner
-    ? mSource(msg`Created by ${{ name: owner.name }}`)
-    : mSource(msg`Creator unavailable (${{ ownerAgentId }})`);
+    ? mSource(msg`Made by ${{ name: owner.name }}`)
+    : mSource(msg("Made by a deleted bot"));
 }
 export function hostedSiteLink(site: OpenbotHostedSites["sites"][number]) {
   if (site.status !== "active") return null;
@@ -52,16 +52,12 @@ export function dataFailure(value: unknown) {
   if (typeof value !== "object" || value === null || !("dataError" in value)) return null;
   switch (value.dataError) {
     case "unsupported":
-      return mSource(msg("This host does not support the released data capability."));
+      return mSource(msg("The bots on this computer need an update before this can show."));
     case "forbidden":
-      return mSource(msg("The host refused access. Check the host role and Sled permissions."));
+      return mSource(msg("You don’t have access to this on this computer."));
     case "account-or-conflict":
-      return mSource(
-        msg(
-          "The host could not complete the request. Hosted sites require a signed-in host account; the resource may also be missing or belong to another server.",
-        ),
-      );
+      return mSource(msg("Sign in to OpenBot on the computer to use hosted websites."));
     default:
-      return mSource(msg("The host data request failed. Refresh before retrying."));
+      return mSource(msg("That didn’t work. Try again."));
   }
 }

@@ -3,6 +3,11 @@ import {
   OPENBOT_CHANNEL_UPLOAD_RECOVERY_CAPABILITY,
   OPENBOT_MESSAGE_DELETE_CAPABILITY,
 } from "@t3tools/contracts";
+import {
+  continuesGroupSender,
+  groupAuthorName,
+  runStatusText,
+} from "@t3tools/client-runtime/openbot/presentation";
 import { settingsCapabilities } from "@t3tools/client-runtime/openbot/settings";
 import { useBotMessageReading } from "./upstream/voice/BotMessageReading";
 import { BotLiveVoiceBar } from "./upstream/voice/BotLiveVoiceBar";
@@ -60,20 +65,13 @@ import { BotDictation, useBotDictation } from "../settings/BotDictation";
 import { SettingsScreen } from "../settings/components/SettingsScreen";
 import { useBotChannels } from "../settings/useBotChannels";
 import { BotAvatar } from "./upstream/BotAvatar";
-import {
-  BotCodeButton,
-  BotGlass,
-  BotHeaderRow,
-  BotIconButton,
-  useBotPalette,
-} from "./upstream/BotChrome";
+import { BotGlass, BotHeaderRow, BotIconButton, useBotPalette } from "./upstream/BotChrome";
 import {
   BotMessageComposer,
   BotScrollToLatest,
   useBotKeyboardAvoidance,
 } from "./upstream/BotMessageComposer";
 import { GroupAvatar } from "./upstream/GroupAvatar";
-import { useReturnToCode } from "./useReturnToCode";
 import { chatDayLabels } from "./upstream/chat-day-markers";
 import { T, Var, useGT } from "gt-react-native";
 
@@ -92,14 +90,27 @@ export function BotGroupsRoute({
   const navigation = useNavigation();
   const { environmentId, hostId, channelId, create } = route.params;
   return (
-    <SettingsScreen title={create ? gt`New group chat` : gt`Group chats`}>
-      <ScreenScrollView contentContainerClassName="gap-3 px-5 py-4">
+    <SettingsScreen title={create ? gt`New group` : channelId ? gt`Group info` : gt`Group chats`}>
+      <ScreenScrollView
+        keyboardShouldPersistTaps="always"
+        keyboardDismissMode="interactive"
+        automaticallyAdjustKeyboardInsets
+        contentInsetAdjustmentBehavior="automatic"
+        contentContainerClassName="px-5 py-4"
+      >
         <BotChannels
           environmentId={environmentId}
           hostId={hostId}
           initialChannelId={channelId}
           createOnOpen={create}
           onCancelCreation={navigation.goBack}
+          onDeleted={() => {
+            const { routes, index } = navigation.getState() ?? { routes: [], index: 0 };
+            // The deleted group's chat is under its info page, so both close.
+            navigation.dispatch(
+              StackActions.pop(routes[index - 1]?.name === "BotGroupChat" ? 2 : 1),
+            );
+          }}
           onCreated={(newChannelId, name) => {
             if (!navigation.isFocused()) return;
             navigation.dispatch(
@@ -111,7 +122,6 @@ export function BotGroupsRoute({
               }),
             );
           }}
-          defaultExpanded
         />
       </ScreenScrollView>
     </SettingsScreen>
@@ -171,7 +181,6 @@ function GroupConversation({ environmentId, hostId, channelId, name }: Group) {
   const c = useBotChannels(environmentId, hostId, Crypto.randomUUID, channelId, {
     watchActiveTasks: focused,
   });
-  const returnToCode = useReturnToCode();
   const navigation = useNavigation();
   const insets = useSafeAreaInsets();
   const composerBottomPadding = Math.max(insets.bottom, 10);
@@ -366,7 +375,6 @@ function GroupConversation({ environmentId, hostId, channelId, name }: Group) {
             {c.channel?.name ?? name ?? gt`Group chat`}
           </Text>
         </Pressable>
-        <BotCodeButton onPress={returnToCode} />
         <Menu
           actions={[
             { id: "info", title: gt`Group info and tasks` },
@@ -424,7 +432,7 @@ function GroupConversation({ environmentId, hostId, channelId, name }: Group) {
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="interactive"
         maintainVisibleContentPosition={{ minIndexForVisible: 1 }}
-        contentContainerStyle={{ padding: 16, gap: 14 }}
+        contentContainerStyle={{ padding: 16 }}
         onContentSizeChange={(_width, height) => {
           listSize.current.content = height;
           if (follow.current) scrollToLatest();
@@ -462,7 +470,7 @@ function GroupConversation({ environmentId, hostId, channelId, name }: Group) {
                 : gt`This group is unavailable.`}
           </Text>
         }
-        renderItem={({ item: entry }) => {
+        renderItem={({ item: entry, index }) => {
           const { author, message } = entry;
           const streaming =
             author.kind === "agent" &&
@@ -480,8 +488,11 @@ function GroupConversation({ environmentId, hostId, channelId, name }: Group) {
           const ownSide = author.kind === "member";
           const foreground = (ownSide && outgoing?.text) || palette.text;
           const day = labels.get(entry.id);
+          const next = c.messages[index + 1];
+          const continues = !day && continuesGroupSender(c.messages[index - 1], entry);
+          const continued = !!next && !labels.has(next.id) && continuesGroupSender(entry, next);
           return (
-            <View style={{ gap: 6 }}>
+            <View style={{ gap: 6, marginTop: index === 0 ? 0 : continues ? 4 : 16 }}>
               {day && (
                 <Text style={{ textAlign: "center", color: palette.muted, fontSize: 12 }}>
                   {day}
@@ -516,23 +527,29 @@ function GroupConversation({ environmentId, hostId, channelId, name }: Group) {
                   }}
                 >
                   {author.kind === "agent" && (
-                    <BotAvatar
-                      seed={agent?.avatarSeed ?? author.id}
-                      hue={agent?.avatarHue}
-                      size={30}
-                    />
+                    <View style={{ width: 30 }}>
+                      {!continued && (
+                        <BotAvatar
+                          seed={agent?.avatarSeed ?? author.id}
+                          hue={agent?.avatarHue}
+                          size={30}
+                        />
+                      )}
+                    </View>
                   )}
                   <View
                     style={{
-                      maxWidth: "84%",
+                      flexShrink: 1,
                       alignItems: ownSide ? "flex-end" : "flex-start",
                       gap: 3,
                     }}
                   >
-                    <Text style={{ color: palette.muted, fontSize: 12 }}>
-                      {author.name}
-                      {entry.superseded ? gt` · Earlier attempt` : ""}
-                    </Text>
+                    {(!continues || entry.superseded) && (
+                      <Text style={{ color: palette.muted, fontSize: 12 }}>
+                        {groupAuthorName(author.name)}
+                        {entry.superseded ? gt` · Earlier attempt` : ""}
+                      </Text>
+                    )}
                     {author.kind === "agent" && appearance.showActivity && !!message.trace && (
                       <BotMessageActivity
                         key={JSON.stringify([environmentId, hostId, channelId, entry.id])}
@@ -594,7 +611,9 @@ function GroupConversation({ environmentId, hostId, channelId, name }: Group) {
                         />
                       )}
                       {message.status !== "completed" && message.status !== "streaming" && (
-                        <Text style={{ color: palette.muted, fontSize: 12 }}>{message.status}</Text>
+                        <Text style={{ color: palette.muted, fontSize: 12 }}>
+                          {runStatusText(message.status)}
+                        </Text>
                       )}
                     </Pressable>
                   </View>
@@ -684,7 +703,9 @@ function GroupConversation({ environmentId, hostId, channelId, name }: Group) {
               >
                 <Text numberOfLines={1} style={{ color: palette.muted }}>
                   <T>
-                    Replying to <Var>{reply?.author.name ?? gt`an earlier message`}</Var> · Cancel
+                    Replying to{" "}
+                    <Var>{groupAuthorName(reply?.author.name ?? gt`an earlier message`)}</Var> ·
+                    Cancel
                   </T>
                 </Text>
               </Pressable>

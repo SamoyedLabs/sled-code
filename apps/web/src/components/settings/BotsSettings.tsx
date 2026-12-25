@@ -6,15 +6,15 @@ import type { EnvironmentId } from "@t3tools/contracts";
 import { openbot } from "../../state/openbot";
 import { useEnvironmentQuery } from "../../state/query";
 import { useAtomCommand } from "../../state/use-atom-command";
-import { settlePromise, squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
+import { atomCommandFailureMessage, settlePromise } from "@t3tools/client-runtime/state/runtime";
 import { useSettingsScope } from "./SettingsScopeContext";
 import { SettingsPageContainer } from "./settingsLayout";
 import { botHostSettingsSection, BOT_HOST_SETTINGS } from "./unifiedBotSettings";
 import { Button } from "../ui/button";
+import { Switch } from "../ui/switch";
 import { Select, SelectTrigger, SelectValue, SelectPopup, SelectItem } from "../ui/select";
 import { Skeleton } from "../ui/skeleton";
 import { SettingsGroup } from "./SettingsGroup";
-import { SourceAgentAvatar } from "../bots/SourceAgentAvatar";
 import { ServerIcon, BotIcon, RefreshCwIcon } from "lucide-react";
 import "../bots/sled-bots.css";
 import { SourceAgentSettings } from "../bots/SourceAgentSettings";
@@ -103,7 +103,7 @@ export function BotsSettings() {
               <T>Connect a computer</T>
             </h2>
             <p className="text-pretty text-sm text-muted-foreground">
-              <T>Choose a connected computer to manage its bot hosting and settings.</T>
+              <T>Bot settings belong to a computer. Connect one to change them.</T>
             </p>
             <Button variant="outline" render={<Link to="/settings/connections" />}>
               <T>Open connections</T>
@@ -133,6 +133,7 @@ function BotHostPreferences({
   const stop = useAtomCommand(openbot.stop, { reportFailure: false });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const navigate = useNavigate();
   const running = host.data?.state === "ready";
   const unavailable =
     host.data?.state === "disabled" ||
@@ -143,7 +144,7 @@ function BotHostPreferences({
     setError(null);
     const settled = await settlePromise(async () => {
       const result = await (running ? stop : start)({ environmentId, input: {} });
-      if (result._tag === "Failure") setError(String(squashAtomCommandFailure(result)));
+      if (result._tag === "Failure") setError(atomCommandFailureMessage(result));
       host.refresh();
     });
     if (settled._tag === "Failure") {
@@ -153,8 +154,8 @@ function BotHostPreferences({
   };
   const definition = BOT_HOST_SETTINGS.find((item) => item.id === section);
   return (
-    <div className="min-w-0 space-y-6">
-      <header className="space-y-2">
+    <div className="group/bot-settings min-w-0 space-y-6">
+      <header className="space-y-2 group-has-[[data-bot-settings-detail]]/bot-settings:hidden">
         <h2 className="text-balance text-xl font-semibold">{definition?.navLabel}</h2>
         <p className="max-w-2xl text-pretty text-sm leading-relaxed text-muted-foreground">
           {definition?.description}
@@ -169,42 +170,40 @@ function BotHostPreferences({
               </h3>
               <p className="max-w-xl text-pretty text-xs leading-relaxed text-muted-foreground">
                 <T>
-                  Run bots locally, or leave hosting off and connect to another computer. Coding and
-                  remote desktop settings are independent.
+                  Bots keep working while the app is open. When this is off, bots on this computer
+                  stop.
                 </T>
-              </p>
-              <p role="status" className="text-xs text-muted-foreground">
-                {host.isPending
-                  ? gt`Checking hosting…`
-                  : running
-                    ? gt`Hosting is running`
-                    : unavailable
-                      ? gt`Hosting is unavailable on this computer`
-                      : gt`Hosting: ${{ value: host.data?.state ?? "unavailable" }}`}
               </p>
               {unavailable && (
                 <p className="max-w-xl text-pretty text-xs leading-relaxed text-muted-foreground">
                   <T>
-                    No OpenBot engine is installed on this computer. Update to a build with OpenBot
-                    bundled, configure an engine executable, or select another connected computer.
+                    This version of the app came without the OpenBot engine. Update the app, or
+                    choose another computer.
                   </T>
                 </p>
               )}
             </div>
-            <Button
-              size="sm"
-              variant={running ? "outline" : "default"}
-              disabled={busy || host.isPending || unavailable || (running ? !canStop : !canStart)}
-              onClick={() => void change()}
-            >
-              {busy
-                ? gt`Updating…`
-                : running
-                  ? gt`Stop hosting`
-                  : unavailable
-                    ? gt`Unavailable`
-                    : gt`Start hosting`}
-            </Button>
+            <div className="flex items-center gap-3">
+              <p role="status" className="text-xs text-muted-foreground">
+                {host.isPending
+                  ? gt`Checking…`
+                  : busy
+                    ? running
+                      ? gt`Stopping…`
+                      : gt`Starting…`
+                    : running
+                      ? gt`Running`
+                      : unavailable
+                        ? gt`Not available`
+                        : gt`Off`}
+              </p>
+              <Switch
+                aria-label={gt`Run bots on this computer`}
+                checked={running}
+                disabled={busy || host.isPending || unavailable || (running ? !canStop : !canStart)}
+                onCheckedChange={() => void change()}
+              />
+            </div>
           </section>
         </SettingsGroup>
       )}
@@ -244,6 +243,14 @@ function BotHostPreferences({
                   hostId={host.data.hostId}
                   hostName={label}
                   embeddedSection={section}
+                  onOpenAgent={(agentId) =>
+                    void navigate({
+                      to: "/settings/bots",
+                      hash: `bot-agent-${agentId}`,
+                      search: true,
+                      hashScrollIntoView: false,
+                    })
+                  }
                 />
               )}
             </Suspense>
@@ -257,24 +264,23 @@ function BotHostPreferences({
           <div className="flex flex-col items-start gap-3 rounded-xl border border-border/60 p-6">
             <ServerIcon aria-hidden className="size-6 text-muted-foreground" />
             <h3 className="text-balance text-base font-medium">
-              {unavailable ? <T>Bot hosting is unavailable</T> : <T>Bot hosting is off</T>}
+              {unavailable ? <T>Bots can’t run here</T> : <T>Bots are off</T>}
             </h3>
             <p className="text-pretty text-sm text-muted-foreground">
               {unavailable ? (
                 <T>
-                  No OpenBot engine is installed on <Var>{label}</Var>. Update to a build with
-                  OpenBot bundled, configure an engine executable, or select another connected
-                  computer.
+                  The app on <Var>{label}</Var> came without the OpenBot engine. Update it, or
+                  choose another computer.
                 </T>
               ) : (
                 <T>
-                  Start hosting on <Var>{label}</Var> to manage these settings.
+                  Turn on bots on <Var>{label}</Var> to change these settings.
                 </T>
               )}
             </p>
             {!unavailable && (
               <Button variant="outline" disabled={busy || !canStart} onClick={() => void change()}>
-                {busy ? gt`Starting…` : gt`Start hosting`}
+                {busy ? gt`Starting…` : gt`Turn on`}
               </Button>
             )}
           </div>
@@ -306,24 +312,15 @@ function UnifiedBotPreferences({
       {agents.isPending && !agents.data ? (
         <BotSettingsLoading />
       ) : (
-        <div className="flex min-w-0 flex-wrap items-center gap-3 rounded-xl border border-border/60 bg-card/40 p-4">
-          {selected && <SourceAgentAvatar agent={selected} size={36} />}
-          <div className="min-w-0 flex-1 basis-40 space-y-1">
-            <p className="text-sm font-medium">
-              <T>Bot profile</T>
-            </p>
-            <p className="text-pretty text-xs text-muted-foreground">
-              <T>Choose a bot. Profile edits save automatically.</T>
-            </p>
-          </div>
-          <div className="w-60 max-w-full">
+        <div className="flex min-w-0 items-center gap-2 group-has-[[data-bot-settings-detail]]/bot-settings:hidden">
+          <div className="w-72 max-w-full min-w-0">
             <Select
               value={selected?.id ?? ""}
               onValueChange={setChosen}
               disabled={!agents.data?.length}
               items={agents.data?.map((agent) => ({ value: agent.id, label: agent.name })) ?? []}
             >
-              <SelectTrigger aria-label={gt`Bot preferences target`}>
+              <SelectTrigger aria-label={gt`Bot`}>
                 <SelectValue placeholder={gt`Choose a bot`} />
               </SelectTrigger>
               <SelectPopup>
@@ -357,6 +354,27 @@ function UnifiedBotPreferences({
               to: "/settings/bots",
               hash: "bot-host-general",
               search: { machine: environmentId },
+            })
+          }
+          onOpenRoutines={() =>
+            void navigate({
+              to: "/bots",
+              search: {
+                machine: environmentId,
+                botHost: hostId,
+                botAgent: selected.id,
+                botPage: "flows",
+              },
+            })
+          }
+          onOpenMarketplace={() =>
+            void navigate({
+              to: "/bots",
+              search: {
+                machine: environmentId,
+                botHost: hostId,
+                botPage: "marketplace",
+              },
             })
           }
           onManageProviders={() =>

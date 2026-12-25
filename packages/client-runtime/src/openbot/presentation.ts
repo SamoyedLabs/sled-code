@@ -7,6 +7,7 @@ export * from "./codingPolicy.ts";
 export * from "./hostRecovery.ts";
 export * from "./maintenance.ts";
 export * from "./workflows.ts";
+export * from "./runStatus.ts";
 export * from "./channels.ts";
 
 const Message = Schema.Struct({
@@ -76,6 +77,15 @@ export function taskViews(value: unknown) {
   const result = decodeTasks(value);
   return Result.isSuccess(result) ? result.success.tasks : null;
 }
+export function taskStatusLabel(task: { readonly state: string; readonly outcome: string | null }) {
+  if (task.state === "running") return msg("Working");
+  if (task.state === "queued") return msg("Waiting");
+  if (task.state === "closed") return msg("Archived");
+  if (task.outcome === "completed") return msg("Answered");
+  if (task.outcome === "failed") return msg("Failed");
+  if (task.outcome === "interrupted") return msg("Stopped");
+  return msg("Waiting");
+}
 export function memoryViews(value: unknown) {
   const result = decodeMemories(value);
   return Result.isSuccess(result) ? result.success : null;
@@ -134,12 +144,7 @@ export const sledToolAccessOptions = [
   { value: "auto", label: mSource(msg("Automatic")) },
   { value: "full-access", label: mSource(msg("Full access")) },
 ] as const;
-export {
-  browserDisplay,
-  browserProfiles,
-  browserTabActions,
-  browserActionLabel,
-} from "./browser.ts";
+export { browserDisplay, browserProfiles } from "./browser.ts";
 export { BrowserFrameDraw, browserViewerConnection } from "./browserViewer.ts";
 export { BrowserKeyboard } from "./browserKeyboard.ts";
 
@@ -166,3 +171,17 @@ export {
   resolveBotQuotedFileSource,
   type BotFileQuoteTarget,
 } from "./quoteReferences.ts";
+
+/** One line of readable text from a message's Markdown source, for chat lists. */
+export function chatPreview(text: string | null | undefined): string {
+  return (text ?? "")
+    .slice(0, 500)
+    .replace(/```[\w+-]*/g, " ")
+    .replace(/^\s*(?:#{1,6}|>|[-*+])\s+/gm, "")
+    .replace(/(\s)#{2,6}\s+/g, "$1")
+    .replace(/!?\[([^\][]*)\]\([^()\s]*\)/g, "$1")
+    .replace(/`([^`]+)`/g, "$1")
+    .replace(/(\*\*|~~)(?=\S)([^*~]+)\1/g, "$2")
+    .replace(/\s+/g, " ")
+    .trim();
+}

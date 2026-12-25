@@ -73,7 +73,7 @@ it("finishes the initial public listing review and history read before offering 
       />
     </RegistryContext.Provider>,
   );
-  await expect.element(view.getByRole("button", { name: "Add agent", exact: true })).toBeEnabled();
+  await expect.element(view.getByRole("button", { name: "Add bot", exact: true })).toBeEnabled();
   await expect.element(view.getByText("Review skill", { exact: true })).toBeVisible();
   await expect.element(view.getByText("Public OpenBot catalog", { exact: true })).toBeVisible();
   expect(calls).toEqual(["templates.listing", "templates.adoptions"]);
@@ -94,7 +94,7 @@ it("finishes the initial public listing review and history read before offering 
   await expect.element(view.getByRole("button", { name: "Update", exact: true })).toBeEnabled();
   await expect.element(view.getByRole("button", { name: "Open chat", exact: true })).toBeVisible();
   await expect
-    .element(view.getByRole("button", { name: "Add agent", exact: true }))
+    .element(view.getByRole("button", { name: "Add bot", exact: true }))
     .not.toBeInTheDocument();
 
   await expect.element(view.getByText(/Made by another OpenBot user/)).not.toBeInTheDocument();

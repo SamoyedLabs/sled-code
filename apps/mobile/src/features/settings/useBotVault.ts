@@ -37,6 +37,7 @@ export function useBotVault(execute: VaultExecute) {
     return () => {
       alive.current = false;
       lifetime.current += 1;
+      lock.current = false;
     };
   }, []);
   const run = async (
@@ -48,13 +49,14 @@ export function useBotVault(execute: VaultExecute) {
     lock.current = true;
     setBusy(true);
     setError(null);
-    setNotice(null);
+    // The list is read again right after an import, whose result should stay on screen.
+    if (request.operation !== "vault.list") setNotice(null);
     const generation = lifetime.current;
     const success = await execute(request)
       .then(async (result) => {
         if (generation !== lifetime.current) return false;
         if (!result.ok) {
-          setError(gt`The host could not complete the vault request. Refresh before retrying.`);
+          setError(gt`The bot computer couldn’t do that. Try again.`);
           return false;
         }
         if (request.operation === "vault.reveal") {
@@ -69,20 +71,21 @@ export function useBotVault(execute: VaultExecute) {
         else if (request.operation === "vault.import") {
           const counts = decodeVaultImportResult(result.value);
           setNotice(
-            gt`Imported ${{ imported: counts.imported }}; skipped ${{ skipped: counts.skipped }}. Refresh the vault list.`,
+            gt`Imported ${{ imported: counts.imported }}, skipped ${{ skipped: counts.skipped }}.`,
           );
         } else setState(decodeVaultState(result.value));
         return true;
       })
       .catch(() => {
         if (generation === lifetime.current)
-          setError(
-            gt`The vault request failed or returned unsupported data. Refresh before retrying.`,
-          );
+          setError(gt`The vault didn’t answer as expected. Try again.`);
         return false;
       });
-    lock.current = false;
-    if (generation === lifetime.current) setBusy(false);
+    // A run from before a remount must not unlock the run that replaced it.
+    if (generation === lifetime.current) {
+      lock.current = false;
+      setBusy(false);
+    }
     return success;
   };
   return {

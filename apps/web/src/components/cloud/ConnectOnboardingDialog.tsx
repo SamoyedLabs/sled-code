@@ -117,7 +117,7 @@ function ConfiguredConnectOnboardingDialog() {
   const [openForAccount, setOpenForAccount] = useState<string | null>(null);
   const [step, setStep] = useState<OnboardingStep>("devices");
   const [exposeEnvironment, setExposeEnvironment] = useState(true);
-  const [publishAgentActivity, setPublishAgentActivity] = useState(false);
+  const [publishAgentActivity, setPublishAgentActivity] = useState(true);
   const [requireDeviceApproval, setRequireDeviceApproval] = useState(false);
   const [dontShowAgain, setDontShowAgain] = useState(false);
   const [isApplying, setIsApplying] = useState(false);
@@ -177,7 +177,7 @@ function ConfiguredConnectOnboardingDialog() {
       linkStateData.cloudUserId === openForAccount
     ) {
       setExposeEnvironment(linkStateData.managedTunnelActive ?? linkStateData.linked);
-      setPublishAgentActivity(false);
+      setPublishAgentActivity(linkStateData.publishAgentActivity);
     }
   }
 
@@ -214,14 +214,14 @@ function ConfiguredConnectOnboardingDialog() {
       return;
     }
     if (linkStateData === null || controller.linkState.error !== null) return;
-    // Onboarding only enables links; both toggles off must preserve existing links.
-    if (!exposeEnvironment && !publishAgentActivity) {
+    // Onboarding only enables links, so leaving the link off must preserve an existing one.
+    if (!exposeEnvironment) {
       setStep("devices");
       return;
     }
     setIsApplying(true);
     const ok = await controller.reconcileCloudState({
-      managedTunnel: exposeEnvironment,
+      managedTunnel: true,
       publish: publishAgentActivity,
     });
     setIsApplying(false);
@@ -229,9 +229,7 @@ function ConfiguredConnectOnboardingDialog() {
     toastManager.add({
       type: "success",
       title: gt`Sled Connect enabled`,
-      description: exposeEnvironment
-        ? gt`This environment is available to your other devices through Sled Connect.`
-        : gt`This environment publishes agent activity to your mobile clients.`,
+      description: gt`This environment is available to your other devices through Sled Connect.`,
     });
     setStep("devices");
   };
@@ -380,9 +378,9 @@ function PublishStep({
         />
         <OnboardingToggleRow
           title={gt`Publish agent activity`}
-          description={gt`Send activity from this environment to your mobile clients for push notifications and Live Activities.`}
-          checked={publishAgentActivity}
-          disabled
+          description={gt`Notify your phone when an agent here asks something, needs approval, finishes or fails.`}
+          checked={exposeEnvironment && publishAgentActivity}
+          disabled={disabled || !exposeEnvironment}
           onCheckedChange={onPublishAgentActivityChange}
         />
         {requireDeviceApproval !== null ? (

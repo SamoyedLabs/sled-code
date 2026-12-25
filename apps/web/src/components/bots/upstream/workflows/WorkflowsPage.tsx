@@ -16,10 +16,11 @@ import {
   workflowAddNode,
   workflowRemoveNode,
   workflowConnect,
+  workflowKindLabel,
+  runStatusText,
   workflowNodeTitle,
   workflowCanRunNode,
   workflowRunCanStop,
-  WORKFLOW_NODE_CHOICES,
 } from "@t3tools/client-runtime/openbot/presentation";
 import {
   ArrowLeft,
@@ -58,7 +59,7 @@ import { useStableCallback } from "../../../../hooks/useStableCallback";
 import { randomUUID } from "../../../../lib/utils";
 import { observeResize } from "../../../../lib/observeResize";
 import { requestConfirmDialog } from "../../../../confirmDialog";
-import { MenuPopup } from "../OpenbotMenu";
+import { MenuPopup, OpenbotMenuSearch } from "../OpenbotMenu";
 import { WorkflowFields } from "./WorkflowFields";
 import { useWorkflowCatalogs } from "./useWorkflowCatalogs";
 import {
@@ -101,12 +102,17 @@ const widthOf = (node: Node) =>
     image: 300,
   }[node.kind] ??
   296;
-const nodeName = (node: Node) =>
-  node.kind === "llm"
-    ? "LLM Assistant"
-    : node.kind === "agent"
-      ? "Agent"
-      : node.kind.charAt(0).toUpperCase() + node.kind.slice(1);
+const STEP_KINDS = [
+  "trigger",
+  "prompt",
+  "agent",
+  "llm",
+  "condition",
+  "approval",
+  "output",
+] as const;
+const DRAWN_KINDS = ["text", "note", "shape"] as const;
+const nodeName = (node: Node) => workflowKindLabel(node.kind);
 function hasTextSelection() {
   const element = document.activeElement;
   if (element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement)
@@ -244,13 +250,20 @@ function WorkflowCanvas({
     if (!graph || !editable) return;
     const id = randomUUID();
     const next = workflowAddNode(graph, kind, id);
+    const free = { x: (240 - camera.x) / camera.zoom, y: (180 - camera.y) / camera.zoom };
+    while (
+      graph.nodes.some(
+        (node) => Math.abs(node.at.x - free.x) < 320 && Math.abs(node.at.y - free.y) < 160,
+      )
+    )
+      free.x += 340;
     change({
       ...next,
       nodes: next.nodes.map((node) =>
         node.id === id
           ? {
               ...node,
-              at: at ?? { x: (240 - camera.x) / camera.zoom, y: (180 - camera.y) / camera.zoom },
+              at: at ?? free,
             }
           : node,
       ),
@@ -1294,12 +1307,13 @@ function WorkflowCanvas({
               <ChevronDown size={13} />
             </Menu.Trigger>
             <MenuPopup align="start">
-              <input
-                aria-label={gt`Search workflows`}
-                placeholder={gt`Search workflows…`}
-                value={search}
-                onChange={(event) => setSearch(event.target.value)}
-              />
+              {(c.workflows?.length ?? 0) > 8 && (
+                <OpenbotMenuSearch
+                  label={gt`Search workflows`}
+                  value={search}
+                  onChange={setSearch}
+                />
+              )}
               {c.workflows
                 ?.filter((workflow) => workflow.title.toLowerCase().includes(search.toLowerCase()))
                 .map((workflow) => (
@@ -1382,7 +1396,8 @@ function WorkflowCanvas({
             {currentRun && (
               <span className="wfn-react-run-status">
                 <T>
-                  Run <Var>{currentRun.run.number}</Var> · <Var>{currentRun.run.status}</Var>
+                  Run <Var>{currentRun.run.number}</Var> ·{" "}
+                  <Var>{runStatusText(currentRun.run.status)}</Var>
                 </T>
               </span>
             )}
@@ -1479,7 +1494,7 @@ function WorkflowCanvas({
           {!c.loading && !preview && (
             <>
               <p>
-                <T>Add a prompt, an agent, or a decision to build a workflow.</T>
+                <T>Add a prompt, a bot, or a decision to build a workflow.</T>
               </p>
               <button
                 disabled={!c.canManage || c.busy}
@@ -1489,9 +1504,11 @@ function WorkflowCanvas({
               >
                 <T>Create workflow</T>
               </button>
-              <button onClick={c.refresh}>
-                <T>Retry</T>
-              </button>
+              {c.error && (
+                <button onClick={c.refresh}>
+                  <T>Retry</T>
+                </button>
+              )}
             </>
           )}
         </div>
@@ -1502,7 +1519,7 @@ function WorkflowCanvas({
             <T>Start with a step</T>
           </h2>
           <p>
-            <T>Add a prompt, then connect it to an agent.</T>
+            <T>Add a prompt, then connect it to a bot.</T>
           </p>
           <button disabled={!editable} onClick={() => add("prompt")}>
             <Plus size={14} />
@@ -1596,18 +1613,22 @@ function WorkflowCanvas({
         <Menu.Root>
           <Menu.Trigger className="wfn-hud-tool wfn-hud-add-button" disabled={!editable}>
             <Plus size={16} />
-            <T>Add step</T>
+            <span className="wfn-hud-add-label">
+              <T>Add step</T>
+            </span>
           </Menu.Trigger>
           <MenuPopup>
-            {WORKFLOW_NODE_CHOICES.filter((kind) => kind !== "image" && kind !== "asset").map(
-              (kind) => (
-                <Menu.Item key={kind} onClick={() => add(kind)}>
-                  {kind === "llm"
-                    ? gt`LLM Assistant`
-                    : kind.charAt(0).toUpperCase() + kind.slice(1)}
-                </Menu.Item>
-              ),
-            )}
+            {STEP_KINDS.map((kind) => (
+              <Menu.Item key={kind} onClick={() => add(kind)}>
+                {workflowKindLabel(kind)}
+              </Menu.Item>
+            ))}
+            <Menu.Separator />
+            {DRAWN_KINDS.map((kind) => (
+              <Menu.Item key={kind} onClick={() => add(kind)}>
+                {workflowKindLabel(kind)}
+              </Menu.Item>
+            ))}
           </MenuPopup>
         </Menu.Root>
       </div>
@@ -1680,7 +1701,7 @@ function WorkflowCanvas({
                           Run <Var>{run.run.number}</Var>
                         </T>
                       </span>
-                      <span>{run.run.status}</span>
+                      <span>{runStatusText(run.run.status)}</span>
                       <time>{new Date(run.run.startedAt).toLocaleString()}</time>
                     </button>
                   </li>
@@ -1721,7 +1742,7 @@ function WorkflowCanvas({
                       setPreview(true);
                     }}
                   >
-                    <T>Revision</T> {version.revision} · {version.kind}
+                    <T>Revision</T> {version.revision}
                     <time>{new Date(version.at).toLocaleString()}</time>
                   </button>
                   <button
@@ -1761,13 +1782,14 @@ function StepResult({
   onStop: (id: string) => void;
   onDecision: (id: string, approved: boolean) => void;
 }) {
+  const gt = useGT();
   return (
     <div className="wfn-field wfn-field-result">
       <div className="wfn-field-head">
         <span>
-          <T>
-            <Var>{step.status}</Var> · attempt <Var>{step.attempt}</Var>
-          </T>
+          {step.attempt > 1
+            ? gt`${{ status: runStatusText(step.status) }} · try ${{ attempt: String(step.attempt) }}`
+            : runStatusText(step.status)}
         </span>
       </div>
       {step.output && <p>{step.output}</p>}

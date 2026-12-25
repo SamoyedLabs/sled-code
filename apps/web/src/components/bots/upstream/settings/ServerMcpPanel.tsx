@@ -6,7 +6,8 @@ import { Blocks, Ellipsis, Pencil, Plug, Plus, Trash2 } from "lucide-react";
 import { useId, useRef, useState, type ReactNode } from "react";
 import { confirmed } from "../../../settings/BotConnectionControls";
 import { OpenbotSlidingTabs } from "../OpenbotSlidingTabs";
-import { SettingsSection, SourceButton } from "./SettingsParts";
+import { SettingsCard, SettingsRow, SettingsSection, SourceButton } from "./SettingsParts";
+import { SettingsPageHeader } from "./SettingsPanel";
 import { SourceSwitch } from "./SourceSwitch";
 import {
   emptyMcpConfig,
@@ -86,13 +87,13 @@ export function ServerMcpPanel(props: ServerMcpPanelProps) {
     <div className="server-mcp-panel">
       <SettingsSection
         title={gt`MCP servers`}
-        description={gt`Model Context Protocol servers give this server’s agents extra tools. Claude and Codex agents get only the servers in this list; OpenCode and Grok agents can also start servers from their own configuration files.`}
+        description={gt`MCP servers give your bots extra tools. Claude and Codex bots use only the servers in this list. OpenCode and Grok bots can also start servers from their own files.`}
         actions={
           props.servers &&
           props.servers.length > 0 && (
             <SourceButton disabled={!props.canManage || busy !== null} onClick={() => open(null)}>
               <Plus aria-hidden="true" />
-              <T>Connect a custom MCP</T>
+              <T>Add MCP server</T>
             </SourceButton>
           )
         }
@@ -117,21 +118,21 @@ export function ServerMcpPanel(props: ServerMcpPanelProps) {
             )}
           </p>
         ) : props.servers.length === 0 ? (
-          <div className="server-mcp-empty">
-            {props.loadError ? (
-              <p role="alert">{props.loadError}</p>
-            ) : (
-              <>
-                <p className="ui-text" data-variant="caption" data-tone="muted">
-                  <T>No MCP servers yet.</T>
-                </p>
+          props.loadError ? (
+            <p role="alert">{props.loadError}</p>
+          ) : (
+            <SettingsCard>
+              <SettingsRow
+                title={gt`No MCP servers yet`}
+                description={gt`Add one to give your bots more tools.`}
+              >
                 <SourceButton disabled={!props.canManage} onClick={() => open(null)}>
                   <Plus aria-hidden="true" />
-                  <T>Connect a custom MCP</T>
+                  <T>Add MCP server</T>
                 </SourceButton>
-              </>
-            )}
-          </div>
+              </SettingsRow>
+            </SettingsCard>
+          )
         ) : (
           <div className="ui-item-group server-mcp-list">
             {props.servers.map((config) => {
@@ -208,7 +209,7 @@ export function ServerMcpPanel(props: ServerMcpPanelProps) {
                             void act(config.id, async () => {
                               if (
                                 await confirmed(
-                                  `Remove ${config.name}? Its tools stop being offered to this server’s agents. The configuration is not kept.`,
+                                  `Remove ${config.name}? Its tools stop being offered to your bots. The configuration is not kept.`,
                                 )
                               )
                                 await props.onRemove(config.id);
@@ -289,12 +290,16 @@ function McpForm({
   return (
     <div className="server-mcp-panel">
       <div className="server-mcp-form">
-        <SourceButton variant="ghost" disabled={busy} onClick={() => void back()}>
-          <T>Back</T>
-        </SourceButton>
+        <SettingsPageHeader
+          parent={gt`Tools & MCP`}
+          title={baseline.id ? gt`Edit MCP server` : gt`Add MCP server`}
+          onBack={() => {
+            if (!busy) void back();
+          }}
+        />
         <SettingsSection
           title={gt`Details`}
-          description={gt`Name this server and choose how OpenBot reaches it.`}
+          description={gt`Name this server and choose how your bots reach it.`}
           actions={
             <OpenbotSlidingTabs
               value={draft.transport}
@@ -319,10 +324,10 @@ function McpForm({
           />
         </SettingsSection>
         {draft.transport === "stdio" ? (
-          <SettingsSection title={gt`Launch`}>
+          <SettingsSection title={gt`Command`}>
             <McpField
-              label={gt`Command to launch`}
-              description={gt`The program only. The launch does not read this field as a command line, so a word such as serve-sqlite goes in Arguments below.`}
+              label={gt`Program`}
+              description={gt`Only the program, for example npx. Put everything after it in Arguments.`}
               value={draft.command}
               disabled={disabled}
               error={touched ? errors.command : undefined}
@@ -367,7 +372,7 @@ function McpForm({
               onChange={(env) => patch({ env })}
             />
             <McpStringRows
-              label={gt`Environment variable passthrough`}
+              label={gt`Variables to pass from this computer`}
               addLabel={gt`Add variable`}
               values={draft.envPassthrough}
               disabled={disabled}
@@ -375,17 +380,14 @@ function McpForm({
             />
             <McpField
               label={gt`Working directory`}
-              description={gt`Claude and Codex agents and the connection test start the server here. Leave it empty to give this server to every provider: the other providers cannot set a directory, so they skip a server that names one.`}
+              description={gt`Leave this empty unless the server needs it. Only Claude and Codex bots can use a server with a working directory.`}
               value={draft.workingDirectory}
               disabled={disabled}
               onChange={(workingDirectory) => patch({ workingDirectory })}
             />
           </SettingsSection>
         ) : (
-          <SettingsSection
-            title={gt`Endpoint`}
-            description={gt`Every provider can use an HTTP MCP server.`}
-          >
+          <SettingsSection title={gt`Endpoint`} description={gt`Every bot can use an HTTP server.`}>
             <McpField
               label={gt`Server URL`}
               type="url"
@@ -414,7 +416,7 @@ function McpForm({
         )}
         <SettingsSection
           title={gt`Test`}
-          description={gt`Connects once with these settings and reports the tools it offers. Nothing is saved or kept.`}
+          description={gt`Connects once and counts the tools it finds. Nothing is saved.`}
           actions={
             <>
               <span>{props.signIn?.(draft)}</span>

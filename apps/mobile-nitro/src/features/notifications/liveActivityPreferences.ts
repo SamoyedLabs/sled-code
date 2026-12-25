@@ -306,7 +306,7 @@ const linkLiveActivityEnvironmentCommand = createEnvironmentCommand(connectionAt
   execute: linkEnvironmentToCloudWithPreference,
 });
 
-function canManageConnect(
+export function canManageConnect(
   environmentId: EnvironmentId,
   scope: typeof AuthRelayConfigureScope | typeof AuthRelayWriteScope,
 ): boolean {

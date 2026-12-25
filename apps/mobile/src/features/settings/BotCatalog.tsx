@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Alert, View } from "react-native";
+import { View } from "react-native";
 import type {
   OpenbotRegistryEntry,
   OpenbotCatalogAdminRequest,
@@ -9,201 +9,211 @@ import {
   registryConfirmation,
   type CatalogActions,
 } from "@t3tools/client-runtime/openbot/catalog";
-import { Button } from "../../components/ui/Button";
-import { AppText as Text, AppTextInput } from "../../components/ui/AppText";
-import { Picker } from "./BotConnectionControls";
-import { useBotCatalog } from "./useBotCatalog";
 import { T, Var, useGT } from "gt-react-native";
+import { AppText as Text, AppTextInput } from "../../components/ui/AppText";
+import { Button } from "../../components/ui/Button";
+import * as Dialog from "../../components/ui/Dialog";
+import { ListActionRow } from "../../components/ui/ListActionRow";
+import { ListRow } from "../../components/ui/ListRow";
+import { BotMenuRow, useLoadOnOpen } from "./BotSheetRow";
+import { SettingsSection } from "./components/SettingsSection";
+import { useBotCatalog } from "./useBotCatalog";
+
 export function BotCatalog({ actions }: { actions: CatalogActions }) {
   const gt = useGT();
   const catalog = useBotCatalog(actions);
+  const { entries, installed, status, notice } = catalog.state;
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState<OpenbotRegistryEntry | null>(null);
   const [agentId, setAgentId] = useState("");
   const [name, setName] = useState("");
   const [distribution, setDistribution] = useState("");
   const [visible, setVisible] = useState(40);
-  const entryCount = catalog.state.entries?.length ?? 0;
-  const installedCount = catalog.state.installed?.length ?? 0;
-  const showMore = Math.max(entryCount, installedCount) > visible;
+  const showMore = Math.max(entries?.length ?? 0, installed?.length ?? 0) > visible;
   const install = selected ? registryInstall(selected, agentId, distribution, name) : null;
+  const search = async () => {
+    setSelected(null);
+    setVisible(40);
+    await catalog.run({ operation: "registry.search", query });
+  };
+  const refresh = async () => {
+    await catalog.run({ operation: "registry.installed" });
+    await catalog.run({ operation: "registry.status" });
+  };
+  useLoadOnOpen(actions.can({ operation: "registry.status" }), () => {
+    void refresh().then(search);
+  });
   const mutate = (request: OpenbotCatalogAdminRequest) =>
-    Alert.alert(gt`Registry change on selected host`, registryConfirmation(request), [
+    Dialog.alert(gt`Change the bot computer?`, registryConfirmation(request), [
       { text: gt`Cancel`, style: "cancel" },
-      { text: gt`Confirm`, onPress: () => void catalog.run(request) },
+      { text: gt`Continue`, onPress: () => void catalog.run(request).then(refresh) },
     ]);
+  const can = (request: OpenbotCatalogAdminRequest) =>
+    !catalog.busy && !catalog.uncertain && actions.can(request);
   return (
-    <View className="gap-3">
-      <Text accessibilityRole="header">
-        <T>ACP registry</T>
+    <>
+      <Text className="text-foreground-muted">
+        <T>Agents you add here are downloaded to the bot computer and run there.</T>
       </Text>
-      <Text>
-        <T>
-          Commands download and run on the selected host. Host admin and provider-management
-          permissions are required. Refresh to check installation progress.
-        </T>
-      </Text>
-      <Text>
-        <T>Search registry</T>
-      </Text>
-      <AppTextInput
-        accessibilityLabel={gt`Search registry`}
-        value={query}
-        maxLength={256}
-        onChangeText={setQuery}
-      />
-      <Button
-        label={gt`Search registry`}
-        disabled={catalog.busy || !actions.can({ operation: "registry.search", query })}
-        onPress={() => {
-          setSelected(null);
-          setVisible(40);
-          void catalog.run({ operation: "registry.search", query });
-        }}
-      />
-      <Button
-        label={gt`Refresh host status`}
-        disabled={catalog.busy || !actions.can({ operation: "registry.status" })}
-        onPress={() => void catalog.run({ operation: "registry.status" })}
-      />
-      <Button
-        label={gt`Refresh installed agents`}
-        disabled={catalog.busy || !actions.can({ operation: "registry.installed" })}
-        onPress={() => void catalog.run({ operation: "registry.installed" })}
-      />
-      {catalog.error && <Text accessibilityRole="alert">{catalog.error}</Text>}
-      {catalog.state.notice && <Text accessibilityLiveRegion="polite">{catalog.state.notice}</Text>}
-      {catalog.state.status?.length === 0 && (
-        <Text>
-          <T>No in-progress or failed registry operations reported.</T>
+      {catalog.error && (
+        <Text accessibilityRole="alert" className="text-danger-foreground">
+          {catalog.error}
         </Text>
       )}
-      {catalog.state.status?.map((item) => (
-        <View key={item.registryId}>
-          <Text>
-            {item.registryId} · {item.state} · {item.message}
+      {notice && <Text accessibilityLiveRegion="polite">{notice}</Text>}
+      {(catalog.error || catalog.uncertain) && (
+        <Button
+          label={gt`Check again`}
+          tone="secondary"
+          disabled={catalog.busy}
+          onPress={() => void refresh()}
+        />
+      )}
+      {selected ? (
+        <View className="gap-4">
+          <Text accessibilityRole="header" textRole="headline">
+            {selected.name}
           </Text>
-          {item.state === "installing" && (
-            <Button
-              label={gt`Cancel ${{ registryId: item.registryId }}`}
-              disabled={
-                catalog.busy ||
-                catalog.uncertain ||
-                !actions.can({ operation: "registry.cancel", registryId: item.registryId })
-              }
-              onPress={() => mutate({ operation: "registry.cancel", registryId: item.registryId })}
+          <Text className="text-foreground-muted">{selected.description}</Text>
+          <Text textRole="footnote" className="text-foreground-muted">
+            <T>
+              Version <Var>{selected.version}</Var> · License:{" "}
+              <Var>{selected.license ?? gt`not given`}</Var>
+            </T>
+          </Text>
+          <View className="gap-2">
+            <Text>
+              <T>Name</T>
+            </Text>
+            <AppTextInput
+              accessibilityLabel={gt`Name`}
+              value={name}
+              maxLength={80}
+              onChangeText={setName}
             />
+          </View>
+          <View className="gap-2">
+            <Text>
+              <T>Short ID</T>
+            </Text>
+            <AppTextInput
+              accessibilityLabel={gt`Short ID`}
+              autoCapitalize="none"
+              autoCorrect={false}
+              value={agentId}
+              maxLength={40}
+              editable={!selected.customAgentId && !catalog.busy}
+              onChangeText={setAgentId}
+            />
+            <Text textRole="footnote" className="text-foreground-muted">
+              <T>Lowercase letters, numbers and hyphens. No two agents can share one.</T>
+            </Text>
+          </View>
+          {selected.distributions.length > 1 && (
+            <SettingsSection>
+              <BotMenuRow
+                label={gt`Install with`}
+                value={distribution}
+                options={selected.distributions.map((id) => ({ id, name: id }))}
+                disabled={catalog.busy}
+                onChange={setDistribution}
+              />
+            </SettingsSection>
           )}
-        </View>
-      ))}
-      {catalog.state.installed?.length === 0 && (
-        <Text>
-          <T>No registry agents installed.</T>
-        </Text>
-      )}
-      {catalog.state.installed?.slice(0, visible).map((item) => (
-        <View key={item.registryId}>
-          <Text>
-            {item.registryId} · {item.customAgentId} · v{item.version} · {item.distribution}
-          </Text>
           <Button
-            label={gt`Remove ${{ registryId: item.registryId }}`}
-            tone="danger"
-            disabled={
-              catalog.busy ||
-              catalog.uncertain ||
-              !actions.can({ operation: "registry.remove", registryId: item.registryId })
-            }
-            onPress={() => mutate({ operation: "registry.remove", registryId: item.registryId })}
-          />
-        </View>
-      ))}
-      {catalog.state.entries?.length === 0 && (
-        <Text>
-          <T>No matching registry entries.</T>
-        </Text>
-      )}
-      {catalog.state.entries?.slice(0, visible).map((entry) => (
-        <View key={entry.id} className="gap-2">
-          <Text accessibilityRole="header">
-            {entry.name} · {entry.id}
-          </Text>
-          <Text>{entry.description}</Text>
-          <Text>
-            <T>
-              Available <Var>{entry.version}</Var> · Installed{" "}
-              <Var>{entry.installedVersion ?? "none"}</Var> · License<Var> </Var>
-              <Var>{entry.license ?? "unspecified"}</Var>
-            </T>
-          </Text>
-          <Button
-            label={gt`Select ${{ name: entry.name }}`}
-            disabled={catalog.busy}
-            onPress={() => {
-              setSelected(entry);
-              setAgentId(entry.customAgentId ?? "");
-              setName(entry.name.slice(0, 80));
-              setDistribution(entry.distributions[0] ?? "");
-            }}
-          />
-        </View>
-      ))}
-      {showMore && (
-        <Button label={gt`Show more registry entries`} onPress={() => setVisible(visible + 40)} />
-      )}
-      {selected && (
-        <View className="gap-2">
-          <Text accessibilityRole="header">
-            <T>
-              Install or update <Var>{selected.name}</Var>
-            </T>
-          </Text>
-          <Text>
-            <T>Custom provider ID</T>
-          </Text>
-          <AppTextInput
-            accessibilityLabel={gt`Custom provider ID`}
-            value={agentId}
-            maxLength={40}
-            editable={!selected.customAgentId && !catalog.busy}
-            onChangeText={setAgentId}
-          />
-          <Text>
-            <T>Provider name</T>
-          </Text>
-          <AppTextInput
-            accessibilityLabel={gt`Provider name`}
-            value={name}
-            maxLength={80}
-            onChangeText={setName}
-          />
-          <Picker
-            label={gt`Installation distribution`}
-            value={distribution}
-            options={selected.distributions.map((id) => ({ id, name: id }))}
-            disabled={catalog.busy}
-            onChange={setDistribution}
-          />
-          <Text>
-            <T>
-              Use a unique lowercase provider ID with letters, digits or hyphens. The host validates
-              provider collisions.
-            </T>
-          </Text>
-          <Button
-            label={gt`Confirm install or update`}
-            disabled={
-              !install ||
-              catalog.busy ||
-              catalog.uncertain ||
-              (install !== null && !actions.can(install))
-            }
+            label={selected.installedVersion ? gt`Update` : gt`Install`}
+            disabled={!install || !can(install)}
             onPress={() => {
               if (install) mutate(install);
             }}
           />
+          <Button label={gt`Back to the list`} tone="secondary" onPress={() => setSelected(null)} />
         </View>
+      ) : (
+        <>
+          {status && status.length > 0 && (
+            <SettingsSection title={gt`In progress`}>
+              {status.map((item) => (
+                <ListActionRow
+                  key={item.registryId}
+                  label={item.registryId}
+                  description={item.message ?? item.state}
+                  detail={item.state === "installing" ? gt`Cancel` : undefined}
+                  disabled={
+                    item.state !== "installing" ||
+                    !can({ operation: "registry.cancel", registryId: item.registryId })
+                  }
+                  onPress={() =>
+                    mutate({ operation: "registry.cancel", registryId: item.registryId })
+                  }
+                />
+              ))}
+            </SettingsSection>
+          )}
+          {installed && installed.length > 0 && (
+            <SettingsSection title={gt`Installed`}>
+              {installed.slice(0, visible).map((item) => (
+                <ListActionRow
+                  key={item.registryId}
+                  label={item.registryId}
+                  description={gt`Version ${{ version: item.version }}`}
+                  detail={gt`Remove`}
+                  disabled={!can({ operation: "registry.remove", registryId: item.registryId })}
+                  onPress={() =>
+                    mutate({ operation: "registry.remove", registryId: item.registryId })
+                  }
+                />
+              ))}
+            </SettingsSection>
+          )}
+          <AppTextInput
+            accessibilityLabel={gt`Search agents`}
+            placeholder={gt`Search agents`}
+            returnKeyType="search"
+            autoCapitalize="none"
+            autoCorrect={false}
+            value={query}
+            maxLength={256}
+            onChangeText={setQuery}
+            onSubmitEditing={() => void search()}
+          />
+          {catalog.busy && !entries && (
+            <Text className="text-foreground-muted">
+              <T>Loading…</T>
+            </Text>
+          )}
+          {entries?.length === 0 && (
+            <Text className="text-foreground-muted">
+              <T>No agents match.</T>
+            </Text>
+          )}
+          {entries && entries.length > 0 && (
+            <SettingsSection>
+              {entries.slice(0, visible).map((entry) => (
+                <ListRow
+                  key={entry.id}
+                  label={entry.name}
+                  description={entry.description}
+                  detail={entry.installedVersion ? gt`Installed` : undefined}
+                  onPress={() => {
+                    setSelected(entry);
+                    setAgentId(entry.customAgentId ?? "");
+                    setName(entry.name.slice(0, 80));
+                    setDistribution(entry.distributions[0] ?? "");
+                  }}
+                />
+              ))}
+            </SettingsSection>
+          )}
+          {showMore && (
+            <Button
+              label={gt`Show more`}
+              tone="secondary"
+              onPress={() => setVisible(visible + 40)}
+            />
+          )}
+        </>
       )}
-    </View>
+    </>
   );
 }

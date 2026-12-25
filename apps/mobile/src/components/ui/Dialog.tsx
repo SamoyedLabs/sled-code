@@ -30,7 +30,8 @@ export async function prompt(request: TextInputDialogRequest): Promise<void> {
   const m = await getMessages();
   Alert.prompt(
     request.title,
-    request.message,
+    // An iOS prompt has no placeholder.
+    request.message ?? request.placeholder,
     [
       { text: request.cancelText ?? m(msg("Cancel")), style: "cancel", onPress: request.onCancel },
       { text: request.confirmText, onPress: (value) => request.onConfirm(value ?? "") },

@@ -2049,6 +2049,94 @@ it.live("renames browser profiles without rewriting their assignments or unknown
   ),
 );
 
+it.live("pages chats and tasks on an engine without the Sled paging extension", () =>
+  Effect.gen(function* () {
+    const calls: Array<{ readonly path: string; readonly body: unknown }> = [];
+    const message = (id: string) => ({
+      id,
+      author: "user",
+      text: id,
+      status: "completed",
+      createdAt: "now",
+    });
+    const apiUrl = yield* fixture(async (request, response) => {
+      let text = "";
+      for await (const chunk of request) text += chunk.toString();
+      const path = request.url ?? "";
+      const body = text ? JSON.parse(text) : null;
+      const reply = (value: unknown) => response.end(JSON.stringify(value));
+      const conversation = (id: string) => ({
+        agentId: "a",
+        threadId: "thread",
+        activeTurnId: null,
+        revision: 1,
+        messages: [message(id)],
+      });
+      response.setHeader("content-type", "application/json");
+      if (path === "/v1/auth/login")
+        return reply({ sessionToken: "private", sessionExpiresAt: "2099-01-01" });
+      if (path === "/v1/auth/logout") return response.writeHead(204).end();
+      if (path === "/v1/compatibility") return reply({ capabilities: ["agent-thread-pages-v1"] });
+      calls.push({ path, body });
+      if (path.startsWith("/v1/agents/a/conversation-page?"))
+        return reply({
+          ...conversation("main"),
+          references: {},
+          pageInfo: { hasOlder: false, olderCursor: null },
+        });
+      if (path === "/v1/agent-tasks/read") return reply(conversation("newest"));
+      if (path === "/v1/agent-threads/read-older")
+        return reply({
+          conversation: { ...conversation("older"), ...(body.limit === 0 && { messages: [] }) },
+          hasOlder: body.beforeMessageId === "newest",
+        });
+      return response.writeHead(404).end("{}");
+    });
+    const session = yield* (yield* TeamClient.TeamClient).connect({
+      apiUrl,
+      ownerSecret: "fixture",
+    });
+    const read = (
+      taskId: string | null,
+      anchor: { type: "latest" } | { type: "before"; cursor: string },
+    ) =>
+      session.apiRead({
+        operation: "conversation.page",
+        agentId: "a",
+        taskId,
+        deferDetails: true,
+        anchor,
+        limit: 50,
+      });
+    expect(yield* read(null, { type: "latest" })).toMatchObject({ messages: [{ id: "main" }] });
+    expect(yield* read("t", { type: "latest" })).toMatchObject({
+      messages: [{ id: "newest" }],
+      pageInfo: { hasOlder: true, olderCursor: "newest" },
+    });
+    expect(yield* read("t", { type: "before", cursor: "newest" })).toMatchObject({
+      messages: [{ id: "older" }],
+      pageInfo: { hasOlder: true, olderCursor: "older" },
+    });
+    expect(yield* session.apiRead({ operation: "channel.presentation" })).toEqual([]);
+    expect(calls).toEqual([
+      { path: "/v1/agents/a/conversation-page?limit=50", body: null },
+      { path: "/v1/agent-tasks/read", body: { agentId: "a", taskId: "t" } },
+      {
+        path: "/v1/agent-threads/read-older",
+        body: { agentId: "a", taskId: "t", beforeMessageId: "newest", limit: 0 },
+      },
+      {
+        path: "/v1/agent-threads/read-older",
+        body: { agentId: "a", taskId: "t", beforeMessageId: "newest", limit: 50 },
+      },
+    ]);
+    yield* session.close;
+  }).pipe(
+    Effect.provide(TeamClient.layer.pipe(Layer.provide(FetchHttpClient.layer))),
+    Effect.scoped,
+  ),
+);
+
 it.live(
   "dispatches history, host edit ownership, stale steer conflicts and retry-stable branches",
   () =>

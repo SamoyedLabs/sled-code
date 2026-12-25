@@ -46,10 +46,12 @@ export function Avatar({
   agent: Pick<MarketplaceAgent, "id" | "avatarSeed" | "avatarHue" | "avatarUrl">;
   size?: "md" | "lg";
 }) {
+  const [failed, setFailed] = useState<string | null>(null);
+  const source = agent.avatarUrl && agent.avatarUrl !== failed ? agent.avatarUrl : null;
   return (
     <span className="marketplace-avatar" data-size={size}>
-      {agent.avatarUrl ? (
-        <img src={agent.avatarUrl} alt="" loading="lazy" />
+      {source ? (
+        <img src={source} alt="" loading="lazy" onError={() => setFailed(source)} />
       ) : (
         <span className="agent-avatar">
           <BotAvatar

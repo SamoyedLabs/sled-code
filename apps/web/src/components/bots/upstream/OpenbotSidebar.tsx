@@ -28,12 +28,14 @@ import {
   Trash2Icon,
 } from "lucide-react";
 import type { EnvironmentId, OpenbotAgent, OpenbotChannelSummary } from "@t3tools/contracts";
+import { chatPreview } from "@t3tools/client-runtime/openbot/presentation";
 import { settingResult, settingsCapabilities } from "@t3tools/client-runtime/openbot/settings";
-import { squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
+import { atomCommandFailureMessage } from "@t3tools/client-runtime/state/runtime";
 import { openbot } from "../../../state/openbot";
 import { useEnvironmentQuery } from "../../../state/query";
 import { useAtomCommand } from "../../../state/use-atom-command";
 import { readPreparedConnection } from "../../../state/session";
+import { BotName } from "../BotName";
 import { SourceAgentAvatar } from "../SourceAgentAvatar";
 import { GroupAvatar } from "../GroupAvatar";
 import { MenuItem, MenuSeparator, MenuSub, MenuSubTrigger } from "../../ui/menu";
@@ -443,7 +445,7 @@ function HostSidebar(props: OpenbotSidebarProps & { hostId: string }) {
       return false;
     }
     if (result._tag === "Failure") {
-      setNotice(String(squashAtomCommandFailure(result)));
+      setNotice(atomCommandFailureMessage(result));
       refreshSidebar();
       return false;
     }
@@ -494,7 +496,7 @@ function HostSidebar(props: OpenbotSidebarProps & { hostId: string }) {
       return false;
     }
     if (result._tag === "Failure") {
-      setNotice(String(squashAtomCommandFailure(result)));
+      setNotice(atomCommandFailureMessage(result));
       if (request.operation === "settings.sidebar-pins.set") pins.refresh();
       else hidden.refresh();
       return false;
@@ -856,7 +858,7 @@ function HostSidebar(props: OpenbotSidebarProps & { hostId: string }) {
           }}
         >
           <Trash2Icon />
-          Delete
+          <T>Delete</T>
         </MenuItem>
       </>
     );
@@ -931,7 +933,7 @@ function HostSidebar(props: OpenbotSidebarProps & { hostId: string }) {
                   >
                     <SidebarAvatar chat={chat} agents={props.agents} pinned />
                     <span className="agent-row-copy sidebar-pinned-copy">
-                      <strong className="sidebar-pinned-name">{sidebarChatName(chat)}</strong>
+                      <BotName className="sidebar-pinned-name" name={sidebarChatName(chat)} />
                       {waitingIds.has(chat.id) && (
                         <span className="agent-row-wait-chip">
                           <T>Needs you</T>
@@ -1138,12 +1140,10 @@ function SidebarRow({
   const offset = dragView?.offsets[chat.id]?.y ?? 0;
   const date = chat.kind === "agent" ? chat.agent.updatedAt : chat.channel.lastMessage?.at;
   const preview = hidden
-    ? "Hidden"
+    ? gt`Hidden`
     : waiting
-      ? "Waiting for your input"
-      : chat.kind === "agent"
-        ? chat.agent.preview
-        : chat.channel.lastMessage?.text;
+      ? gt`Waiting for your input`
+      : chatPreview(chat.kind === "agent" ? chat.agent.preview : chat.channel.lastMessage?.text);
   return (
     <div
       className={`sidebar-agent-item${hidden ? " sidebar-agent-item-user-hidden" : ""}${dragging ? " sidebar-agent-item-dragging" : ""}${offset ? " sidebar-drag-shifting" : ""}`}
@@ -1171,7 +1171,7 @@ function SidebarRow({
             <span className="agent-row-heading">
               <span className="agent-row-title">
                 <span className="agent-row-name">
-                  <strong dir="auto">{sidebarChatName(chat)}</strong>
+                  <BotName name={sidebarChatName(chat)} />
                 </span>
                 {chat.kind === "agent" && chat.agent.title && (
                   <span className="agent-role-badge">
@@ -1234,7 +1234,8 @@ function SidebarSection(props: SectionProps) {
     target?.kind === "section-order" && target.target.sectionId === id
       ? target.target.placement
       : null;
-  const name = section?.name ?? "Unassigned";
+  const gt = useGT();
+  const name = section?.name ?? gt`Unassigned`;
   const parentName = layout.sections.find((item) => item.id === parents.get(id))?.name;
   const dragging = dragView?.source.kind === "section" && dragView.source.id === id;
   return (

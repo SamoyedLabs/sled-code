@@ -16,7 +16,11 @@ import {
   type ChannelActionInput,
   type ChannelEdit,
 } from "@t3tools/client-runtime/openbot/presentation";
-import { settlePromise, squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
+import {
+  atomCommandFailureMessage,
+  settlePromise,
+  squashAtomCommandFailure,
+} from "@t3tools/client-runtime/state/runtime";
 import { openbot } from "../../state/openbot";
 import { useEnvironmentQuery } from "../../state/query";
 import { useAtomQueryRunner } from "../../state/use-atom-query-runner";
@@ -129,7 +133,7 @@ export function useBotChannels(
     setNotice(null);
     const result = await admin({ environmentId, input: { hostId, request } }).catch(() => null);
     if (!result) setError(gt`The channel request could not complete. Retry the same action.`);
-    else if (result._tag === "Failure") setError(String(squashAtomCommandFailure(result)));
+    else if (result._tag === "Failure") setError(atomCommandFailureMessage(result));
     else {
       receipts.current.delete(key);
       if (request.operation === "channel.save") {
@@ -183,7 +187,7 @@ export function useBotChannels(
       },
     }).catch(() => null);
     if (!result) setError(gt`Could not load older channel messages.`);
-    else if (result._tag === "Failure") setError(String(squashAtomCommandFailure(result)));
+    else if (result._tag === "Failure") setError(atomCommandFailureMessage(result));
     else {
       const value = channelPage(result.value);
       if (value?.channel.id === selected) setPages((previous) => [...previous, value]);

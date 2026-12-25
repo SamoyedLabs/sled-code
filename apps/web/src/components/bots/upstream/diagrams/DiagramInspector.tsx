@@ -1,3 +1,4 @@
+import { runStatusText } from "@t3tools/client-runtime/openbot/presentation";
 /* oxlint-disable shadcn/no-unknown-classes -- Pinned DiagramInspector and routine visualization styles. */
 import { useEffect, useId, useRef, useState, type CSSProperties } from "react";
 import type { EnvironmentId, OpenbotAgent, OpenbotRoutineFlowCanvas } from "@t3tools/contracts";
@@ -63,7 +64,7 @@ export function DiagramInspector({
   const name = (node: DiagramNode) =>
     node.kind === "routine"
       ? node.name
-      : (agents.find((a) => a.id === node.agentId)?.name ?? "Unavailable agent");
+      : (agents.find((a) => a.id === node.agentId)?.name ?? "Unavailable bot");
   const profile = node?.kind === "agent" ? agents.find((a) => a.id === node.agentId) : undefined;
   const routine =
     node?.kind === "routine"
@@ -97,7 +98,7 @@ export function DiagramInspector({
             {run ? (
               <>
                 <div className="diagram-inspector-run">
-                  <span data-status={run.status}>{run.status}</span>
+                  <span data-status={run.status}>{runStatusText(run.status)}</span>
                   <span>{time(run.startedAt)}</span>
                   <span className="diagram-inspector-muted">
                     {run.kind === "manual" ? gt`Started manually` : gt`Scheduled run`}
@@ -126,7 +127,7 @@ export function DiagramInspector({
               </>
             ) : (
               <p className="diagram-inspector-empty">
-                <T>No run yet. Choose a routine and run it to see each agent’s input and answer.</T>
+                <T>No run yet. Choose a routine and run it to see each bot’s input and answer.</T>
               </p>
             )}
           </>
@@ -173,7 +174,7 @@ export function DiagramInspector({
             )}
             <section className="diagram-inspector-section">
               <h3 className="diagram-inspector-section-title">
-                <T>Starts these agents</T>
+                <T>Starts these bots</T>
               </h3>
               {diagram.edges
                 .filter((e) => e.from === node.id)
@@ -201,7 +202,7 @@ export function DiagramInspector({
                   {routine.recentRuns.map((r) => (
                     <li key={r.id}>
                       <time className="diagram-inspector-history-time">{time(r.createdAt)}</time>
-                      <span>{r.status}</span>
+                      <span>{runStatusText(r.status)}</span>
                       <span className="diagram-inspector-history-kind">{r.kind}</span>
                     </li>
                   ))}
@@ -233,7 +234,7 @@ export function DiagramInspector({
                 />
               ) : (
                 <p>
-                  {diagramAgentTask(node, focus) || gt`This agent is not connected to a routine.`}
+                  {diagramAgentTask(node, focus) || gt`This bot is not connected to a routine.`}
                 </p>
               )}
             </section>

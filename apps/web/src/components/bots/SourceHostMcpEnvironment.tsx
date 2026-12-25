@@ -18,6 +18,7 @@ import { SourceMcpRelay } from "./upstream/marketplace-apps/SourceMcpRelay";
 import { retainedMcpPatch } from "./upstream/settings/mcp-patch";
 import { SourceButton } from "./upstream/settings/SettingsParts";
 import { T, Var } from "gt-react";
+import "./upstream/OpenbotSidebarDeleteDialog.css";
 const decodeRows = Schema.decodeUnknownSync(
   Schema.Array(
     Schema.Struct({
@@ -167,7 +168,7 @@ function Ready({
         <Dialog.Root open>
           <Dialog.Portal>
             <div className="openbot-react">
-              <Dialog.Viewport className="integration-dialog-backdrop">
+              <Dialog.Viewport className="ui-dialog-overlay integration-dialog-backdrop">
                 <Dialog.Popup className="integration-wizard-dialog">
                   <div className="integration-wizard">
                     <header className="integration-wizard-head">

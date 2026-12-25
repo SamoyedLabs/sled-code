@@ -1,3 +1,4 @@
+import { ChevronDownIcon } from "lucide-react";
 import { useMemo, useState } from "react";
 import { ProviderModelPicker } from "../chat/ProviderModelPicker";
 import { ComposerEffortColumn, describeComposerEffort } from "../chat/ComposerModelEffort";
@@ -69,13 +70,30 @@ export function BotModelPicker(props: OpenbotProviderModelPickerProps & { scope?
       modelOptionsByInstance={catalog.options}
       isComposerOwned
       {...(props.variant === "field"
-        ? { triggerClassName: "w-full max-w-none justify-start" }
-        : {})}
+        ? {
+            triggerClassName:
+              "h-9 w-full max-w-none justify-start border border-input text-left bg-input/32 px-3",
+          }
+        : props.variant === "row"
+          ? {
+              triggerClassName:
+                "h-10 w-full max-w-none justify-start rounded-none border-0 bg-transparent px-3 text-left shadow-none",
+            }
+          : {})}
       disabled={props.disabled ?? false}
       open={open}
       onOpenChange={setOpen}
       triggerAriaLabel={props.ariaLabel ?? gt`Choose bot model`}
-      triggerSuffix={effort.suffix}
+      triggerSuffix={
+        props.variant === "row" ? (
+          <span className="ml-auto flex shrink-0 items-center gap-2">
+            {effort.suffix}
+            <ChevronDownIcon aria-hidden className="size-4 text-muted-foreground" />
+          </span>
+        ) : (
+          effort.suffix
+        )
+      }
       triggerDetail={effort.detail}
       effortColumn={<ComposerEffortColumn traits={traits} />}
       footer={

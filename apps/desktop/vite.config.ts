@@ -155,6 +155,16 @@ export default defineConfig({
       },
     },
     {
+      format: "esm",
+      outDir: "dist-electron",
+      dts: false,
+      sourcemap: true,
+      outExtensions: () => ({ js: ".mjs" }),
+      entry: ["src/windowsEntry.ts"],
+      clean: false,
+      deps: { alwaysBundle: (id) => id.startsWith("@t3tools/") },
+    },
+    {
       format: "cjs",
       outDir: "dist-electron",
       dts: false,

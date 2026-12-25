@@ -26,8 +26,8 @@ export interface FilesEnvironmentProps {
   agentId: string;
   agentName: string;
   conversation?: { id: string; title: string } | undefined;
-  onBack: () => void;
-  onClose: () => void;
+  onBack?: (() => void) | undefined;
+  onClose?: (() => void) | undefined;
   onOpenConversation: (conversationId: string) => void;
   onShowMessage: (file: StoredFileRow) => void;
 }
@@ -123,7 +123,7 @@ function FilesHost(props: FilesEnvironmentProps) {
   /* oxlint-enable t3code/no-unreasoned-state-sync, react/set-state-in-effect, react/exhaustive-effect-dependencies */
   const act = async (file: StoredFileRow, action: StoredFileAction) => {
     const connection = readPreparedConnection(environmentId);
-    if (!connection) throw new Error("Reconnect the original host session.");
+    if (!connection) throw new Error("The connection was lost. Try again.");
     if (action === "show-in-chat") {
       props.onShowMessage(file);
       return;
@@ -147,7 +147,7 @@ function FilesHost(props: FilesEnvironmentProps) {
       if (settled._tag === "Failure") throw squashAtomCommandFailure(settled);
       return;
     }
-    if (action === "reveal") throw new Error("This file belongs to the host computer.");
+    if (action === "reveal") throw new Error("This file is on the computer that runs the bots.");
     const input = {
       hostId,
       agentId,
@@ -162,7 +162,7 @@ function FilesHost(props: FilesEnvironmentProps) {
     const result = await materialize({ environmentId, input });
     if (result._tag === "Failure") throw squashAtomCommandFailure(result);
     if (readPreparedConnection(environmentId) !== connection)
-      throw new Error("The original host session changed.");
+      throw new Error("The connection changed. Try again.");
     if (action === "open") {
       setPreview({ ...result.value, originalAttachmentId: file.id });
       return;
@@ -181,7 +181,7 @@ function FilesHost(props: FilesEnvironmentProps) {
     });
     if (minted._tag === "Failure") throw squashAtomCommandFailure(minted);
     if (readPreparedConnection(environmentId) !== connection)
-      throw new Error("The original host session changed.");
+      throw new Error("The connection changed. Try again.");
     const url = resolveAssetUrl(connection.httpBaseUrl, minted.value.relativeUrl);
     if (!url) throw new Error("The file download could not be opened.");
     await downloadMedia(url, result.value.name);
@@ -195,7 +195,7 @@ function FilesHost(props: FilesEnvironmentProps) {
   const common = {
     files: canRead ? (usage?.files ?? []) : [],
     loading: loading && !usage,
-    error: canRead ? error : gt`You don’t have permission to view this host’s files.`,
+    error: canRead ? error : gt`You don’t have permission to view these files.`,
     onRetry: () => setRevision((value) => value + 1),
     canDelete,
     onClose: props.onClose,

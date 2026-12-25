@@ -158,7 +158,7 @@ export function useNewThreadAttachments(
   const reassign = async (drafts: readonly OpenbotDraftFile[], nextAgentId: string) => {
     const files = drafts.map((draft) => originals.current.get(draft.attachment.id));
     if (files.some((file) => !file))
-      throw Error("Choose the original files again before moving this draft to another agent.");
+      throw Error("Choose the original files again before moving this draft to another bot.");
     const moved = await add(
       files.filter((file): file is File => file !== undefined),
       0,

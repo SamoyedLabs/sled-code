@@ -23,8 +23,8 @@ export function MemoryEnvironment(props: {
   hostId: string;
   agentId: string;
   agentName: string;
-  onBack: () => void;
-  onClose: () => void;
+  onBack?: (() => void) | undefined;
+  onClose?: (() => void) | undefined;
 }) {
   const connection = Option.getOrNull(usePreparedConnection(props.environmentId));
   const [session, setSession] = useState({ connection, epoch: 0 });
@@ -50,8 +50,8 @@ function MemoryHost({
   hostId: string;
   agentId: string;
   agentName: string;
-  onBack: () => void;
-  onClose: () => void;
+  onBack?: (() => void) | undefined;
+  onClose?: (() => void) | undefined;
   connection: ReturnType<typeof readPreparedConnection>;
 }) {
   const registry = useContext(RegistryContext);
@@ -99,13 +99,13 @@ function MemoryHost({
     pendingDeletes = useRef(new Map<string, { commit: () => void; settle: () => boolean }>());
   const run = async (request: OpenbotAdminRequest) => {
     if (!connection || readPreparedConnection(environmentId) !== connection)
-      throw new Error("Reconnect the original host session.");
+      throw new Error("The connection was lost. Try again.");
     if (!registry.get(openbot.adminToHost.permissionAtom(environmentId, { hostId, request })))
       throw new Error("You don’t have permission to change these memories.");
     const result = await admin({ environmentId, input: { hostId, request } });
     if (result._tag === "Failure") throw squashAtomCommandFailure(result);
     if (readPreparedConnection(environmentId) !== connection)
-      throw new Error("The original host session changed.");
+      throw new Error("The connection changed. Try again.");
   };
   const refreshSelection = async () => {
     if (!canReadSelection || !connection) return;

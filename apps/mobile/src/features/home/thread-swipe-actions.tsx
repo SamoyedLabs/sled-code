@@ -1,4 +1,4 @@
-import { BotsEdgeGestureContext } from "../bots/BotsEdgeGesture";
+import { BotsEdgeGestureContext, useMarkBotsSwipeRowTouch } from "../bots/BotsEdgeGesture";
 import { msg, useMessages } from "gt-react-native";
 import { SymbolView } from "../../components/ui/AppSymbol";
 import { Menu } from "../../components/ui/Menu";
@@ -290,6 +290,7 @@ const COLLAPSED_ROW_STYLE = { height: 0, overflow: "hidden" } as const;
 
 export function ThreadSwipeable(props: ThreadSwipeableProps) {
   const botsEdgeGesture = use(BotsEdgeGestureContext);
+  const markBotsSwipeRowTouch = useMarkBotsSwipeRowTouch();
   const m = useMessages();
   const swipeableRef = useRef<SwipeableMethods | null>(null);
   const hasSecondaryAction = props.secondaryAction !== null;
@@ -571,7 +572,7 @@ export function ThreadSwipeable(props: ThreadSwipeableProps) {
   return (
     <View style={collapsedInList ? COLLAPSED_ROW_STYLE : undefined}>
       <Animated.View style={dismissStyle}>
-        <View onLayout={onRowLayout}>
+        <View onLayout={onRowLayout} onTouchStartCapture={markBotsSwipeRowTouch}>
           <ReanimatedSwipeable
             ref={swipeableRef}
             animationOptions={THREAD_SWIPE_SPRING}

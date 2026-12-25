@@ -46,15 +46,20 @@ export function SkillsPanel({
     );
   return (
     <View className="gap-3">
-      <Button label={gt`Refresh bots`} disabled={busy} onPress={query.refresh} />
       {query.error && (
         <Text accessibilityRole="alert" className="text-danger">
           {query.error}
         </Text>
       )}
-      {agents && (
+      {query.error && <Button label={gt`Try again`} disabled={busy} onPress={query.refresh} />}
+      {agents?.length === 0 && (
+        <Text className="text-foreground-muted">
+          <T>Create a bot first. Skills are added to one bot at a time.</T>
+        </Text>
+      )}
+      {agents && agents.length > 0 && (
         <Picker
-          label={gt`Bot for skills`}
+          label={gt`Bot`}
           value={agentId}
           options={agents.map((agent) => ({ id: agent.id, name: agent.name }))}
           disabled={busy}
@@ -62,14 +67,10 @@ export function SkillsPanel({
             setAgentId(value);
             setVisible(40);
             clearSkills();
+            if (allowed) void run([{ operation: "skill.list", agentId: value }]);
           }}
         />
       )}
-      <Button
-        label={gt`Load installed skills`}
-        disabled={!allowed || busy || !agentId}
-        onPress={() => void run([{ operation: "skill.list", agentId }])}
-      />
       {agentId && (
         <View className="gap-2">
           <Text>

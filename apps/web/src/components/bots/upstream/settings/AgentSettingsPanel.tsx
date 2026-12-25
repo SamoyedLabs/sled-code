@@ -8,9 +8,11 @@ import type { AvatarImageInput } from "./avatar-image";
 import {
   SettingsLinkGroup,
   SettingsLinkRow,
+  SettingsPageParent,
   SettingsPanelContent,
   SettingsPanelHeader,
 } from "./SettingsPanel";
+import { SettingsSection } from "./SettingsParts";
 import "./agent-settings.css";
 import { ResizableTextarea } from "./ResizableTextarea";
 import { cn } from "../../../../lib/utils";
@@ -36,6 +38,8 @@ export interface AgentSettingsSection {
   group: "Brain" | "Knows" | "Does" | "Rules";
   content: ReactNode | ((onBack: () => void) => ReactNode);
   fullPage?: boolean;
+  /** Shown in full on the Settings page instead of behind another click. */
+  inline?: boolean;
   onOpen?: (() => void) | undefined;
 }
 export interface AgentSettingsPanelProps {
@@ -62,7 +66,11 @@ interface SaveRequest {
 }
 
 export function AgentSettingsPanel(props: AgentSettingsPanelProps) {
-  return <AgentSettingsContents key={props.agent.id} {...props} />;
+  return (
+    <SettingsPageParent value={props.layout === "page" ? props.agent.name : null}>
+      <AgentSettingsContents key={props.agent.id} {...props} />
+    </SettingsPageParent>
+  );
 }
 function AgentSettingsContents({
   layout = "panel",
@@ -113,7 +121,7 @@ function AgentSettingsContents({
       });
       if (settled._tag === "Failure" && !disposed.current) {
         const cause = squashAtomCommandFailure(settled);
-        setError(cause instanceof Error ? cause.message : gt`Could not save the agent settings.`);
+        setError(cause instanceof Error ? cause.message : gt`Could not save the bot settings.`);
       }
       active.current = null;
     }
@@ -127,7 +135,7 @@ function AgentSettingsContents({
       field,
       draft: value,
       stored:
-        field === "name" ? value.trim() || "New agent" : field === "title" ? value.trim() : value,
+        field === "name" ? value.trim() || "New bot" : field === "title" ? value.trim() : value,
     });
     void drain();
   });
@@ -179,7 +187,7 @@ function AgentSettingsContents({
   const blur = (field: TextField) => {
     if (field !== "description") {
       const value =
-        field === "name" ? draft.current[field].trim() || "New agent" : draft.current[field].trim();
+        field === "name" ? draft.current[field].trim() || "New bot" : draft.current[field].trim();
       draft.current = { ...draft.current, [field]: value };
       setFields(draft.current);
     } else clearTimeout(timer.current);
@@ -196,17 +204,26 @@ function AgentSettingsContents({
   if (detail !== undefined) return detail;
   if (current?.fullPage)
     return typeof current.content === "function" ? current.content(back) : current.content;
+  const groupTitles = {
+    Brain: gt`Model`,
+    Knows: gt`Knowledge`,
+    Does: gt`Abilities`,
+    Rules: gt`Access`,
+  } as const;
+  const inlineSections =
+    layout === "page" ? sections.filter((section) => section.inline && !section.onOpen) : [];
+  const linked = sections.filter((section) => !inlineSections.includes(section));
   return (
     <>
       {(layout === "panel" || current) && (
         <SettingsPanelHeader
           title={current?.label ?? gt`Bot settings`}
           onBack={current ? back : undefined}
-          onClose={close}
+          onClose={layout === "page" ? undefined : close}
           paneRoot={!current}
         />
       )}
-      <SettingsPanelContent embedded={layout === "page"}>
+      <SettingsPanelContent>
         <div ref={root} className="agent-settings-page min-w-0">
           {current ? (
             typeof current.content === "function" ? (
@@ -231,11 +248,6 @@ function AgentSettingsContents({
                       onSetAgentAvatar ? (image) => onSetAgentAvatar(agent.id, image) : undefined
                     }
                   />
-                  {layout === "page" && (
-                    <p className="mt-2 text-center text-xs text-muted-foreground">
-                      <T>Bot avatar</T>
-                    </p>
-                  )}
                 </div>
                 <div className="min-w-0 space-y-4 [&>.settings-field]:m-0">
                   <label className="settings-field" htmlFor={`${id}-name`}>
@@ -245,7 +257,7 @@ function AgentSettingsContents({
                     <input
                       id={`${id}-name`}
                       className="ui-input"
-                      aria-label={gt`Agent name`}
+                      aria-label={gt`Bot name`}
                       maxLength={80}
                       value={fields.name}
                       readOnly={!onUpdateAgent}
@@ -260,8 +272,8 @@ function AgentSettingsContents({
                     <input
                       id={`${id}-title`}
                       className="ui-input"
-                      aria-label={gt`Agent title`}
-                      placeholder={gt`Describe what your agent does`}
+                      aria-label={gt`Bot title`}
+                      placeholder={gt`For example: Release notes writer`}
                       maxLength={120}
                       value={fields.title}
                       readOnly={!onUpdateAgent}
@@ -278,8 +290,8 @@ function AgentSettingsContents({
                       id={`${id}-description`}
                       className="ui-textarea settings-instructions-input settings-description-input"
                       rows={3}
-                      aria-label={gt`Agent description`}
-                      placeholder={gt`What this agent is for`}
+                      aria-label={gt`Bot description`}
+                      placeholder={gt`What this bot is for`}
                       aria-invalid={fields.description.length > 2000}
                       value={fields.description}
                       readOnly={!onUpdateAgent}
@@ -300,17 +312,15 @@ function AgentSettingsContents({
                   layout === "page" && "grid items-start gap-x-5 sm:grid-cols-2",
                 )}
               >
-                {(brain ||
-                  backupModels ||
-                  sections.some((section) => section.group === "Brain")) && (
+                {(brain || backupModels || linked.some((section) => section.group === "Brain")) && (
                   <SettingsLinkGroup
-                    title={gt`Brain`}
+                    title={groupTitles.Brain}
                     inset
                     className="agent-settings-runtime-rows"
                   >
                     {brain}
                     {backupModels}
-                    {sections
+                    {linked
                       .filter((section) => section.group === "Brain")
                       .map((section) => (
                         <div key={section.id} data-section={section.id}>
@@ -329,9 +339,9 @@ function AgentSettingsContents({
                 )}
                 {links}
                 {(["Knows", "Does", "Rules"] as const).map((group) => {
-                  const rows = sections.filter((section) => section.group === group);
+                  const rows = linked.filter((section) => section.group === group);
                   return rows.length > 0 ? (
-                    <SettingsLinkGroup key={group} title={group} inset>
+                    <SettingsLinkGroup key={group} title={groupTitles[group]} inset>
                       {rows.map((section) => (
                         <div key={section.id} data-section={section.id}>
                           <SettingsLinkRow
@@ -351,6 +361,15 @@ function AgentSettingsContents({
                 })}
                 {notifications}
               </div>
+              {inlineSections.map((section) => (
+                <div key={section.id} className="mt-6">
+                  <SettingsSection title={section.label}>
+                    {typeof section.content === "function"
+                      ? section.content(back)
+                      : section.content}
+                  </SettingsSection>
+                </div>
+              ))}
             </>
           )}
           {error && (

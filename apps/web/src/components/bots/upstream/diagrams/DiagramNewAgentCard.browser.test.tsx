@@ -17,8 +17,8 @@ it("keeps focus and typed name/purpose as the guarded creation state re-renders"
       onCancel={() => {}}
     />,
   );
-  const name = screen.getByRole("textbox", { name: "Agent name" }),
-    purpose = screen.getByRole("textbox", { name: "What the agent does" });
+  const name = screen.getByRole("textbox", { name: "Bot name" }),
+    purpose = screen.getByRole("textbox", { name: "What the bot does" });
   await name.click();
   await userEvent.keyboard("Canvas check");
   await purpose.click();

@@ -25,7 +25,7 @@ it.each([
         />
       </div>,
     );
-    await screen.getByRole("button", { name: "Edit agent avatar" }).click();
+    await screen.getByRole("button", { name: "Change bot picture" }).click();
     const picker = page.getByRole("dialog", { name: "Avatar editor" });
     await expect.element(picker).toBeVisible();
     const shapes = page.getByRole("group", { name: "Avatar shapes" }).element();
@@ -56,7 +56,7 @@ it.each([
     await vi.waitFor(() => expect(update).toHaveBeenCalledExactlyOnceWith({ avatarHue: null }));
     await userEvent.keyboard("{Escape}");
     await expect.element(picker).not.toBeInTheDocument();
-    await expect.element(screen.getByRole("button", { name: "Edit agent avatar" })).toHaveFocus();
+    await expect.element(screen.getByRole("button", { name: "Change bot picture" })).toHaveFocus();
   },
 );
 
@@ -76,7 +76,7 @@ it("bounds a custom image in the trigger and upload preview", async () => {
       />
     </div>,
   );
-  const trigger = screen.getByRole("button", { name: "Edit agent avatar" });
+  const trigger = screen.getByRole("button", { name: "Change bot picture" });
   const imageRect = trigger.element().querySelector("img")!.getBoundingClientRect();
   expect(imageRect.width).toBe(62);
   expect(imageRect.height).toBe(62);

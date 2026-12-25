@@ -134,29 +134,22 @@ export function emptyMcpConfig(): McpServerConfig {
     transport: "stdio",
     enabled: true,
     command: "",
-    args: [""],
-    env: [{ key: "", value: "" }],
-    envPassthrough: [""],
+    args: [],
+    env: [],
+    envPassthrough: [],
     workingDirectory: "",
     url: "",
-    headers: [{ key: "", value: "" }],
+    headers: [],
   };
 }
 
-/**
- * An existing configuration reopened for editing. Saving strips the empty rows, so a stored
- * configuration has none; put one back in each list to give the user somewhere to type.
- */
 export function mcpConfigDraft(config: McpServerConfig): McpServerConfig {
   return {
     ...config,
-    args: config.args.length > 0 ? [...config.args] : [""],
-    env: config.env.length > 0 ? config.env.map((pair) => ({ ...pair })) : [{ key: "", value: "" }],
-    envPassthrough: config.envPassthrough.length > 0 ? [...config.envPassthrough] : [""],
-    headers:
-      config.headers.length > 0
-        ? config.headers.map((pair) => ({ ...pair }))
-        : [{ key: "", value: "" }],
+    args: [...config.args],
+    env: config.env.map((pair) => ({ ...pair })),
+    envPassthrough: [...config.envPassthrough],
+    headers: config.headers.map((pair) => ({ ...pair })),
   };
 }
 

@@ -283,7 +283,7 @@ const SETTINGS_SEARCH_ITEMS = [
     title: item.label,
     to: "/settings/bots" as const,
     scope: "environment" as const,
-    searchTerms: ["bots", "openbot", item.id],
+    searchTerms: ["bots", "openbot", item.id, item.keywords],
   })),
   {
     id: "bots",

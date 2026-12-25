@@ -200,7 +200,7 @@
   border: 0;
 }
 .openbot-react .wfn-react-style-tools .wfn-row-name {
-  font-size: 9px;
+  font-size: 11px;
 }
 .openbot-react .wfn-node:not([data-selected]) .wfn-react-style-tools {
   display: none;
@@ -265,4 +265,36 @@
 .openbot-react .wfn-picker-search {
   margin: 4px;
   padding: 6px;
+}
+.openbot-react .wfn-stage .wfn-hud-tools .wfn-hud-tool.wfn-hud-add-button {
+  width: auto;
+  white-space: nowrap;
+}
+.openbot-react .wfn-react-empty > button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+/* The tool bar is centred and the zoom bar sits at the start, so on a narrow stage they collide. */
+@container bot-content (max-width: 719px) {
+  .openbot-react .wfn-stage .wfn-hud-tools {
+    max-width: calc(100% - 2 * var(--wfn-hud-inset));
+    overflow: auto clip;
+    scrollbar-width: none;
+  }
+  .openbot-react .wfn-stage .wfn-hud-tools > * {
+    flex-shrink: 0;
+  }
+  .openbot-react .wfn-hud-zoom {
+    bottom: calc(var(--wfn-hud-inset) + 56px);
+  }
+}
+@container bot-content (max-width: 419px) {
+  .openbot-react .wfn-hud-add-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
 }

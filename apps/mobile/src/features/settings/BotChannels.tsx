@@ -1,147 +1,209 @@
-import { BotChannelGrants } from "./BotChannelGrants";
 import { useState } from "react";
-import { Switch, View } from "react-native";
+import { Platform, View } from "react-native";
 import * as Crypto from "expo-crypto";
 import type { EnvironmentId, OpenbotChannelTask } from "@t3tools/contracts";
 import {
   channelSetVisibleMembers,
   channelTaskActions,
 } from "@t3tools/client-runtime/openbot/presentation";
-import { useBotChannels } from "./useBotChannels";
-import { Picker } from "./BotConnectionControls";
+import { AppText as Text } from "../../components/ui/AppText";
 import { Button } from "../../components/ui/Button";
-import { AppText as Text, AppTextInput } from "../../components/ui/AppText";
 import * as Dialog from "../../components/ui/Dialog";
-import { m } from "../../i18n/messages";
-import { T, Var, msg, useGT } from "gt-react-native";
+import { ListActionRow } from "../../components/ui/ListActionRow";
+import { ListRow } from "../../components/ui/ListRow";
+import { ListRowLayout } from "../../components/ui/ListRowLayout";
+import { ScreenScrollView } from "../../components/ui/ScreenScrollView";
+import { Sheet } from "../../components/ui/Sheet";
+import { BotRoutineList } from "../bots/BotRoutineEditor";
+import { runStatusText } from "@t3tools/client-runtime/openbot/presentation";
+import { BotChannelGrants } from "./BotChannelGrants";
+import { Picker } from "./BotConnectionControls";
+import { FormField, Muted, Problem } from "./BotFormParts";
+import { BotGroupMemory } from "./BotGroupMemory";
+import { BotMenuRow, BotSheetRow } from "./BotSheetRow";
+import { SettingsSection } from "./components/SettingsSection";
+import { SettingsSwitchRow } from "./components/SettingsSwitchRow";
+import { useBotChannels } from "./useBotChannels";
+import { T, Var, useGT } from "gt-react-native";
 
 type Props = {
   environmentId: EnvironmentId;
   hostId: string;
   initialChannelId?: string;
   initialTaskId?: string;
-  defaultExpanded?: boolean;
   createOnOpen?: boolean;
   onCreated?: (channelId: string, name: string) => void;
   onCancelCreation?: () => void;
+  onDeleted?: () => void;
 };
 type Controller = ReturnType<typeof useBotChannels>;
+const NO_LEAD = "none";
+
+/** Group chats: a new one, one group's info, or the list of them all. */
 export function BotChannels(props: Props) {
+  return <Channels key={`${props.environmentId}:${props.hostId}`} {...props} />;
+}
+
+function Channels({
+  environmentId,
+  hostId,
+  initialChannelId,
+  initialTaskId,
+  createOnOpen,
+  onCreated,
+  onCancelCreation,
+  onDeleted,
+}: Props) {
   const gt = useGT();
-  const [expanded, setExpanded] = useState(
-    props.defaultExpanded || props.initialChannelId !== undefined,
-  );
-  if (props.createOnOpen) return <ChannelsPanel {...props} />;
+  const controller = useBotChannels(environmentId, hostId, Crypto.randomUUID, initialChannelId, {
+    createOnOpen,
+    onCreated,
+  });
+  const [archived, setArchived] = useState(false);
+  const { channel, channels, selected } = controller;
+  if (createOnOpen)
+    return (
+      <View className="gap-5">
+        <Problem>{controller.error}</Problem>
+        <GroupForm controller={controller} onCancel={onCancelCreation} />
+      </View>
+    );
+  if (selected !== null)
+    return (
+      <View className="gap-6">
+        {initialChannelId === undefined && (
+          <SettingsSection>
+            <ListActionRow
+              icon="chevron.left"
+              label={gt`All groups`}
+              onPress={controller.deselect}
+            />
+          </SettingsSection>
+        )}
+        {channel ? (
+          <GroupInfo
+            environmentId={environmentId}
+            hostId={hostId}
+            controller={controller}
+            channel={channel}
+            initialTaskId={initialTaskId}
+            onDeleted={onDeleted}
+          />
+        ) : controller.error ? (
+          <>
+            <Problem>{controller.error}</Problem>
+            <Button label={gt`Try again`} fullWidth onPress={controller.refresh} />
+          </>
+        ) : (
+          <Muted>
+            <T>Loading…</T>
+          </Muted>
+        )}
+      </View>
+    );
+  const shown = channels?.filter((item) => item.archived === archived) ?? [];
+  const hasArchived = channels?.some((item) => item.archived) ?? false;
   return (
-    <View className="gap-3">
-      <Button
-        label={expanded ? gt`Close channels` : gt`Channels`}
-        onPress={() => setExpanded(!expanded)}
-      />
-      {expanded && <ChannelsPanel key={`${props.environmentId}:${props.hostId}`} {...props} />}
+    <View className="gap-6">
+      <Problem>{controller.error}</Problem>
+      {controller.edit && (
+        <Sheet tall title={gt`New group`} onClose={() => controller.setEdit(null)}>
+          <GroupFormPage controller={controller} />
+        </Sheet>
+      )}
+      {channels === null && !controller.error && (
+        <Muted>
+          <T>Loading…</T>
+        </Muted>
+      )}
+      <SettingsSection footer={gt`Bots in a group share one chat and can hand work to each other.`}>
+        {shown.map((item) => (
+          <ListRow
+            key={item.id}
+            label={item.title || item.name}
+            {...(item.activeTasks > 0
+              ? { detail: gt`Working` }
+              : item.unreadCount > 0
+                ? { detail: gt`${{ count: String(item.unreadCount) }} new` }
+                : {})}
+            onPress={() => controller.select(item.id)}
+          />
+        ))}
+        {archived && shown.length === 0 && (
+          <ListRowLayout label={gt`No archived groups`} disabled />
+        )}
+        {!archived && (
+          <ListActionRow
+            icon="plus"
+            label={gt`New group`}
+            disabled={controller.busy || !controller.canManage}
+            onPress={controller.create}
+          />
+        )}
+      </SettingsSection>
+      {(hasArchived || archived) && (
+        <SettingsSection>
+          <SettingsSwitchRow
+            label={gt`Show archived`}
+            value={archived}
+            onValueChange={setArchived}
+          />
+        </SettingsSection>
+      )}
     </View>
   );
 }
-function Choice({
-  label,
-  value,
-  options,
-  disabled,
-  empty,
-  onChange,
-}: {
-  label: string;
-  value: string | null;
-  options: readonly { id: string; name: string }[];
-  disabled: boolean;
-  empty: string;
-  onChange: (value: string | null) => void;
-}) {
+
+function GroupFormPage({ controller }: { controller: Controller }) {
   return (
-    <Picker
-      label={label}
-      value={value ?? "__none"}
-      options={[{ id: "__none", name: empty }, ...options]}
-      disabled={disabled}
-      onChange={(next) => onChange(next === "__none" ? null : next)}
-    />
+    <ScreenScrollView
+      contentInsetAdjustmentBehavior="automatic"
+      keyboardShouldPersistTaps="always"
+      keyboardDismissMode="interactive"
+      automaticallyAdjustKeyboardInsets
+      contentContainerClassName="gap-5 px-5 pb-8 pt-4"
+    >
+      <Problem>{controller.error}</Problem>
+      <GroupForm controller={controller} />
+    </ScreenScrollView>
   );
 }
-function confirm(title: string, message: string, action: () => void) {
-  Dialog.alert(title, message, [
-    { text: m(msg("Cancel")), style: "cancel" },
-    { text: m(msg("Continue")), style: "destructive", onPress: action },
-  ]);
-}
-function ChannelSettings({
+
+function GroupForm({
   controller,
-  onDiscard,
+  onCancel,
 }: {
   controller: Controller;
-  onDiscard?: () => void;
+  onCancel?: (() => void) | undefined;
 }) {
   const gt = useGT();
-  const edit = controller.edit;
+  const { edit } = controller;
   if (!edit) return null;
   const visible = new Set(controller.agents.map((agent) => agent.id));
   const members = new Set(edit.value.members.map((member) => member.agentId));
-  const unavailable = edit.value.members.filter((member) => !visible.has(member.agentId));
+  const hidden = edit.value.members.filter((member) => !visible.has(member.agentId)).length;
   const disabled = controller.busy || !controller.canManage;
+  const patch = (value: Partial<typeof edit.value>) =>
+    controller.setEdit({ ...edit, value: { ...edit.value, ...value } });
   return (
-    <View className="gap-3">
-      <Text accessibilityRole="header" className="font-t3-medium">
-        {edit.update ? gt`Channel settings` : gt`New channel`}
-      </Text>
-      <View className="gap-2">
-        <Text>
-          <T>Channel name</T>
-        </Text>
-        <AppTextInput
-          accessibilityLabel={gt`Channel name`}
-          value={edit.value.name}
-          maxLength={80}
-          editable={!disabled}
-          onChangeText={(name) => controller.setEdit({ ...edit, value: { ...edit.value, name } })}
-          className="rounded-xl border border-border bg-grouped-card p-3 text-foreground"
-        />
-      </View>
-      <View className="gap-2">
-        <Text>
-          <T>Title</T>
-        </Text>
-        <AppTextInput
-          accessibilityLabel={gt`Title`}
-          value={edit.value.title}
-          maxLength={120}
-          editable={!disabled}
-          onChangeText={(title) => controller.setEdit({ ...edit, value: { ...edit.value, title } })}
-          className="rounded-xl border border-border bg-grouped-card p-3 text-foreground"
-        />
-      </View>
-      <View className="gap-2">
-        <Text>
-          <T>Shared instructions</T>
-        </Text>
-        <AppTextInput
-          accessibilityLabel={gt`Shared instructions`}
-          value={edit.value.instructions}
-          multiline
-          maxLength={2_000}
-          editable={!disabled}
-          onChangeText={(instructions) =>
-            controller.setEdit({ ...edit, value: { ...edit.value, instructions } })
-          }
-          className="rounded-xl border border-border bg-grouped-card p-3 text-foreground"
-        />
-      </View>
-      <Text className="font-t3-medium">
-        <T>Member bots</T>
-      </Text>
-      {controller.agents.map((agent) => (
-        <View key={agent.id} className="flex-row items-center justify-between gap-3">
-          <Text>{agent.name}</Text>
-          <Switch
-            accessibilityLabel={agent.name}
+    <>
+      <FormField
+        label={gt`Name`}
+        value={edit.value.name}
+        maxLength={80}
+        editable={!disabled}
+        onChangeText={(name) => patch({ name })}
+      />
+      <SettingsSection
+        title={gt`Bots`}
+        {...(hidden > 0
+          ? { footer: gt`${{ count: String(hidden) }} more in this group can’t be shown here.` }
+          : {})}
+      >
+        {controller.agents.map((agent) => (
+          <SettingsSwitchRow
+            key={agent.id}
+            label={agent.name}
             value={members.has(agent.id)}
             disabled={disabled}
             onValueChange={(checked) =>
@@ -154,429 +216,409 @@ function ChannelSettings({
               )
             }
           />
-        </View>
-      ))}
-      {unavailable.length > 0 && (
-        <Text className="text-foreground-muted">
-          <T>
-            <Var>{unavailable.length}</Var> unlisted{" "}
-            <Var>{unavailable.length === 1 ? gt`member is` : gt`members are`}</Var>
-            <Var> </Var>
-            retained. Changing visible members keeps them in this channel.
-          </T>
-        </Text>
-      )}
-      <Choice
-        label={gt`Lead bot`}
-        value={edit.value.leadAgentId}
-        empty="No lead"
-        options={edit.value.members.map((member) => ({
-          id: member.agentId,
-          name:
-            controller.agents.find((agent) => agent.id === member.agentId)?.name ??
-            "Unlisted bot (retained)",
-        }))}
-        disabled={disabled}
-        onChange={(leadAgentId) =>
-          controller.setEdit({ ...edit, value: { ...edit.value, leadAgentId } })
-        }
+        ))}
+      </SettingsSection>
+      <SettingsSection footer={gt`The lead answers when you don’t mention a bot by name.`}>
+        <BotMenuRow
+          label={gt`Lead`}
+          value={edit.value.leadAgentId ?? NO_LEAD}
+          options={[
+            { id: NO_LEAD, name: gt`No lead` },
+            ...edit.value.members.map((member) => ({
+              id: member.agentId,
+              name:
+                controller.agents.find((agent) => agent.id === member.agentId)?.name ??
+                gt`Hidden bot`,
+            })),
+          ]}
+          disabled={disabled}
+          onChange={(id) => patch({ leadAgentId: id === NO_LEAD ? null : id })}
+        />
+      </SettingsSection>
+      <FormField
+        label={gt`What the group is for (optional)`}
+        value={edit.value.title}
+        maxLength={120}
+        editable={!disabled}
+        onChangeText={(title) => patch({ title })}
       />
-      <Text className="text-foreground-muted">
-        <T>
-          Removing a member pauses its unfinished work. Messages use the lead, an @mention, or a
-          selected recipient.
-        </T>
-      </Text>
+      <FormField
+        label={gt`Instructions for every bot in it (optional)`}
+        value={edit.value.instructions}
+        multiline
+        maxLength={2_000}
+        editable={!disabled}
+        onChangeText={(instructions) => patch({ instructions })}
+      />
       {controller.conflict && (
-        <Text accessibilityRole="alert" className="text-danger">
-          <T>
-            The channel settings changed on the engine. Your draft is retained; discard it to load
-            the current settings.
-          </T>
-        </Text>
+        <Problem>{gt`Someone else changed this group. Cancel and open it again.`}</Problem>
       )}
       <Button
-        label={edit.update ? gt`Save settings` : gt`Create channel`}
-        disabled={disabled || controller.conflict || !edit.value.name.trim()}
+        label={edit.update ? gt`Save` : gt`Create group`}
+        tone="primary"
+        fullWidth
+        loading={controller.busy}
+        disabled={disabled || controller.conflict || !edit.value.name.trim() || members.size === 0}
         onPress={controller.save}
       />
       <Button
-        label={gt`Discard draft`}
+        label={gt`Cancel`}
+        fullWidth
         disabled={controller.busy}
-        onPress={onDiscard ?? (() => controller.setEdit(null))}
+        onPress={onCancel ?? (() => controller.setEdit(null))}
       />
-    </View>
+    </>
   );
 }
-function TaskRow({ controller, task }: { controller: Controller; task: OpenbotChannelTask }) {
+
+function GroupInfo({
+  environmentId,
+  hostId,
+  controller,
+  channel,
+  initialTaskId,
+  onDeleted,
+}: {
+  environmentId: EnvironmentId;
+  hostId: string;
+  controller: Controller;
+  channel: NonNullable<Controller["channel"]>;
+  initialTaskId?: string | undefined;
+  onDeleted?: (() => void) | undefined;
+}) {
   const gt = useGT();
-  const [assignee, setAssignee] = useState<string | null>(null);
-  const actions = channelTaskActions(task.state, controller.channel?.archived ?? true);
-  const channel = controller.channel;
-  if (!channel) return null;
-  const options = channel.members.flatMap((member) => {
+  const [taskLimit, setTaskLimit] = useState(10);
+  const members = channel.members.flatMap((member) => {
     const agent = controller.agents.find((row) => row.id === member.agentId);
     return agent ? [{ id: agent.id, name: agent.name }] : [];
   });
-  const disabled = controller.busy || !controller.canOperate;
-  return (
-    <View className="gap-2">
-      <Text className="font-t3-medium">
-        {task.ownerAgentId
-          ? (controller.agents.find((agent) => agent.id === task.ownerAgentId)?.name ??
-            gt`Unlisted bot`)
-          : gt`Waiting for assignment`}{" "}
-        · {task.state}
-      </Text>
-      <Text selectable>{task.instruction}</Text>
-      {task.dependencies.length > 0 && (
-        <Text className="text-foreground-muted">
-          <T>
-            Depends on <Var>{task.dependencies.length}</Var>{" "}
-            <Var>{task.dependencies.length === 1 ? "task" : "tasks"}</Var>.
-          </T>
-        </Text>
-      )}
-      {task.error && (
-        <Text selectable className="text-danger">
-          {task.error}
-        </Text>
-      )}
-      {actions.includes("stop") && (
-        <Button
-          label={gt`Stop task`}
-          disabled={disabled}
-          onPress={() =>
-            void controller.act({
-              operation: "channel.stop",
-              channelId: channel.id,
-              taskId: task.id,
-              recipientAgentId: null,
-            })
-          }
-        />
-      )}
-      {actions.includes("resume") && (
-        <Button
-          label={gt`Resume task`}
-          disabled={disabled}
-          onPress={() =>
-            void controller.act({
-              operation: "channel.resume",
-              channelId: channel.id,
-              taskId: task.id,
-              recipientAgentId: null,
-            })
-          }
-        />
-      )}
-      {actions.includes("cancel") && (
-        <Button
-          label={gt`Cancel run`}
-          tone="danger"
-          disabled={disabled}
-          onPress={() =>
-            confirm(
-              gt`Cancel this run?`,
-              "This cancels the task's root run and its delegated tasks. The conversation stays available.",
-              () =>
-                void controller.act({
-                  operation: "channel.cancel",
-                  channelId: channel.id,
-                  taskId: task.id,
-                  recipientAgentId: null,
-                }),
-            )
-          }
-        />
-      )}
-      {actions.includes("reassign") && (
-        <View className="gap-2">
-          <Choice
-            label={gt`Reassign task to`}
-            value={assignee}
-            options={options}
-            empty="Choose a bot"
-            disabled={disabled}
-            onChange={setAssignee}
-          />
-          <Button
-            label={gt`Reassign task`}
-            disabled={disabled || !assignee || !options.some((option) => option.id === assignee)}
-            onPress={() => {
-              if (assignee)
-                void controller.act({
-                  operation: "channel.reassign",
-                  channelId: channel.id,
-                  taskId: task.id,
-                  recipientAgentId: assignee,
-                });
-            }}
-          />
-        </View>
-      )}
-    </View>
+  const tasks = [...controller.tasks].sort(
+    (left, right) => Number(right.id === initialTaskId) - Number(left.id === initialTaskId),
   );
-}
-function ChannelsPanel({
-  environmentId,
-  hostId,
-  initialChannelId,
-  initialTaskId,
-  createOnOpen,
-  onCreated,
-  onCancelCreation,
-}: Props) {
-  const gt = useGT();
-  const controller = useBotChannels(environmentId, hostId, Crypto.randomUUID, initialChannelId, {
-    createOnOpen,
-    onCreated,
-  });
-  const [archived, setArchived] = useState(false);
-  const [messageLimit, setMessageLimit] = useState(50);
-  const [taskLimit, setTaskLimit] = useState(25);
-  const channel = controller.channel;
-  const members =
-    channel?.members.flatMap((member) => {
-      const agent = controller.agents.find((row) => row.id === member.agentId);
-      return agent ? [{ id: agent.id, name: agent.name }] : [];
-    }) ?? [];
   const disabled = controller.busy || !controller.canOperate;
-  if (createOnOpen)
-    return (
-      <View className="gap-4">
-        {controller.error && (
-          <Text accessibilityRole="alert" className="text-danger">
-            {controller.error}
-          </Text>
-        )}
-        <ChannelSettings controller={controller} onDiscard={onCancelCreation} />
-      </View>
-    );
   return (
-    <View className="gap-4">
-      <Text className="text-foreground-muted">
-        <T>
-          Channels let bots share a conversation, coordinate assignments and hand work to each
-          other.
-        </T>
-      </Text>
-      <Button
-        label={gt`Refresh channels`}
-        disabled={controller.busy}
-        onPress={controller.refresh}
-      />
-      <Button
-        label={gt`New channel`}
-        disabled={controller.busy || !controller.canManage || Boolean(controller.edit)}
-        onPress={controller.create}
-      />
-      <View className="flex-row items-center justify-between gap-3">
-        <Text>
-          <T>Show archived channels</T>
-        </Text>
-        <Switch
-          accessibilityLabel={gt`Show archived channels`}
-          value={archived}
-          onValueChange={setArchived}
-        />
-      </View>
-      {controller.loading && (
-        <Text accessibilityLiveRegion="polite">
-          <T>Loading channels…</T>
-        </Text>
-      )}
-      {controller.error && (
-        <Text accessibilityRole="alert" className="text-danger">
-          {controller.error}
-        </Text>
-      )}
-      {controller.notice && <Text accessibilityLiveRegion="polite">{controller.notice}</Text>}
-      {controller.channels
-        ?.filter((item) => item.archived === archived)
-        .map((item) => (
-          <Button
-            key={item.id}
-            label={gt`${{ name: item.name }} · ${{ activeTasks: item.activeTasks }} running · ${{ unreadCount: item.unreadCount }} unread`}
-            tone={item.id === controller.selected ? "primary" : "secondary"}
-            disabled={controller.busy || Boolean(controller.edit)}
-            onPress={() => {
-              controller.select(item.id);
-              setMessageLimit(50);
-              setTaskLimit(25);
-            }}
+    <>
+      <Problem>{controller.error}</Problem>
+      {controller.notice && <Muted>{controller.notice}</Muted>}
+      <SettingsSection
+        title={channel.archived ? gt`${{ name: channel.name }} · Archived` : channel.name}
+        {...(channel.title ? { footer: channel.title } : {})}
+      >
+        {members.map((member) => (
+          <ListRowLayout
+            key={member.id}
+            label={member.name}
+            {...(member.id === channel.leadAgentId ? { detail: gt`Lead` } : {})}
           />
         ))}
-      {controller.channels?.filter((item) => item.archived === archived).length === 0 && (
-        <Text className="text-foreground-muted">
-          {archived ? gt`No archived channels.` : gt`No channels yet.`}
-        </Text>
+        <ListActionRow
+          icon="pencil"
+          label={gt`Edit group`}
+          disabled={controller.busy || !controller.canManage}
+          onPress={controller.editSettings}
+        />
+      </SettingsSection>
+      {controller.edit && (
+        <Sheet tall title={gt`Edit group`} onClose={() => controller.setEdit(null)}>
+          <GroupFormPage controller={controller} />
+        </Sheet>
       )}
-      <ChannelSettings controller={controller} />
-      {channel && (
-        <View className="gap-4">
-          {(controller.recipient ?? channel.leadAgentId) && (
+      <SettingsSection>
+        <BotSheetRow icon="brain" label={gt`Shared memory`}>
+          <BotGroupMemory environmentId={environmentId} hostId={hostId} channelId={channel.id} />
+        </BotSheetRow>
+        <BotSheetRow icon="calendar.badge.clock" label={gt`Routines`}>
+          <BotRoutineList
+            environmentId={environmentId}
+            hostId={hostId}
+            owner={{ kind: "channel", id: channel.id }}
+          />
+        </BotSheetRow>
+        {members.length > 0 && (
+          <BotSheetRow
+            icon="chevron.left.forwardslash.chevron.right"
+            label={gt`Coding while you’re away`}
+          >
             <BotChannelGrants
-              key={`${environmentId}:${hostId}:${channel.id}:${controller.recipient ?? channel.leadAgentId}`}
               environmentId={environmentId}
               hostId={hostId}
               channelId={channel.id}
-              agentId={(controller.recipient ?? channel.leadAgentId)!}
+              bots={[...members].sort(
+                (left, right) =>
+                  Number(right.id === channel.leadAgentId) -
+                  Number(left.id === channel.leadAgentId),
+              )}
+            />
+          </BotSheetRow>
+        )}
+      </SettingsSection>
+      {Platform.OS !== "ios" && (
+        <GroupMessages controller={controller} channel={channel} members={members} />
+      )}
+      {tasks.length > 0 && (
+        <SettingsSection title={gt`Tasks`}>
+          {tasks.slice(0, taskLimit).map((task) => (
+            <GroupTask
+              key={task.id}
+              controller={controller}
+              channel={channel}
+              members={members}
+              task={task}
+            />
+          ))}
+          {tasks.length > taskLimit && (
+            <ListActionRow
+              icon="chevron.down"
+              label={gt`Show more`}
+              onPress={() => setTaskLimit(taskLimit + 25)}
             />
           )}
-          <Text accessibilityRole="header" className="font-t3-medium">
-            {channel.name}
-            {channel.archived ? gt` · archived` : ""}
-          </Text>
-          {channel.title && <Text>{channel.title}</Text>}
-          {channel.instructions && (
-            <Text selectable className="text-foreground-muted">
-              {channel.instructions}
-            </Text>
-          )}
-          <Button
-            label={gt`Edit channel`}
-            disabled={controller.busy || !controller.canManage || Boolean(controller.edit)}
-            onPress={controller.editSettings}
-          />
-          {channel.archived ? (
-            <Button
-              label={gt`Restore channel`}
-              disabled={controller.busy || !controller.canSettings}
-              onPress={() =>
-                void controller.act({ operation: "channel.restore", channelId: channel.id })
-              }
-            />
-          ) : (
-            <Button
-              label={gt`Archive channel`}
-              disabled={disabled || Boolean(controller.edit)}
-              onPress={() =>
-                confirm(
-                  gt`Archive channel?`,
-                  "Running work will pause.",
-                  () =>
-                    void controller.act({ operation: "channel.archive", channelId: channel.id }),
-                )
-              }
-            />
-          )}
-          <Button
-            label={gt`Delete channel`}
-            tone="danger"
-            disabled={disabled || Boolean(controller.edit)}
-            onPress={() =>
-              confirm(
-                gt`Delete channel?`,
-                "This deletes its history and stops active work.",
-                () => void controller.act({ operation: "channel.delete", channelId: channel.id }),
-              )
-            }
-          />
-          <Button
-            label={gt`Mark channel read`}
+        </SettingsSection>
+      )}
+      <SettingsSection>
+        {channel.archived ? (
+          <ListActionRow
+            icon="tray.and.arrow.up"
+            label={gt`Restore group`}
             disabled={controller.busy || !controller.canSettings}
             onPress={() =>
-              void controller.act({
-                operation: "channel.markRead",
-                channelId: channel.id,
-                throughSequence: controller.throughSequence,
+              void controller.act({ operation: "channel.restore", channelId: channel.id })
+            }
+          />
+        ) : (
+          <ListActionRow
+            icon="archivebox"
+            label={gt`Archive group`}
+            disabled={disabled}
+            onPress={() =>
+              void Dialog.confirm({
+                title: gt`Archive this group?`,
+                message: gt`Work in progress is paused. You can restore the group later.`,
+                confirmText: gt`Archive`,
+                onConfirm: () =>
+                  void controller.act({ operation: "channel.archive", channelId: channel.id }),
               })
             }
           />
-          <Button
-            label={gt`Older messages`}
-            disabled={
-              controller.busy ||
-              (controller.messages.length <= messageLimit && controller.olderCursor === null)
-            }
-            onPress={() => {
-              if (controller.messages.length <= messageLimit) void controller.older();
-              setMessageLimit(messageLimit + 100);
-            }}
-          />
-          {controller.messages.slice(-messageLimit).map((message) => (
-            <View key={message.id} className="gap-1">
-              <Text className="text-foreground-muted">
-                {message.author.name} · {message.message.status}
-                {message.superseded ? gt` · earlier attempt` : ""}
-              </Text>
-              <Text selectable>{message.message.text}</Text>
-              {message.message.attachments?.map((attachment) => (
-                <Text key={attachment.id} className="text-foreground-muted">
-                  <T>
-                    File: <Var>{attachment.name}</Var>
-                  </T>
-                </Text>
-              ))}
-              <Button
-                label={gt`Reply`}
-                disabled={disabled || channel.archived || Boolean(controller.edit)}
-                onPress={() => controller.setReply(message.id)}
-              />
-            </View>
-          ))}
-          {controller.reply && (
-            <View className="gap-2">
-              <Text className="text-foreground-muted">
-                <T>
-                  Replying to:<Var> </Var>
-                  <Var>
-                    {controller.messages
-                      .find((message) => message.id === controller.reply)
-                      ?.message.text.slice(0, 160) ?? gt`an earlier message`}
-                  </Var>
-                </T>
-              </Text>
-              <Button label={gt`Clear reply`} onPress={() => controller.setReply(null)} />
-            </View>
-          )}
-          <Choice
-            label={gt`Send to`}
-            value={controller.recipient}
-            options={members}
-            empty="Lead or @mentions"
-            disabled={disabled || channel.archived || Boolean(controller.edit)}
-            onChange={controller.setRecipient}
-          />
-          <View className="gap-2">
-            <Text>
-              <T>Channel message</T>
-            </Text>
-            <AppTextInput
-              accessibilityLabel={gt`Channel message`}
-              value={controller.text}
-              multiline
-              maxLength={100_000}
-              editable={!disabled && !channel.archived && !controller.edit}
-              onChangeText={controller.setText}
-              className="rounded-xl border border-border bg-grouped-card p-3 text-foreground"
+        )}
+        <ListActionRow
+          icon="trash"
+          label={gt`Delete group`}
+          tone="danger"
+          disabled={disabled}
+          onPress={() =>
+            void Dialog.confirm({
+              title: gt`Delete this group?`,
+              message: gt`Its chat is deleted and work in progress stops. The bots stay.`,
+              confirmText: gt`Delete`,
+              destructive: true,
+              onConfirm: () =>
+                void controller
+                  .act({ operation: "channel.delete", channelId: channel.id })
+                  .then((deleted) => {
+                    if (deleted) onDeleted?.();
+                  }),
+            })
+          }
+        />
+      </SettingsSection>
+    </>
+  );
+}
+
+function GroupTask({
+  controller,
+  channel,
+  members,
+  task,
+}: {
+  controller: Controller;
+  channel: NonNullable<Controller["channel"]>;
+  members: readonly { id: string; name: string }[];
+  task: OpenbotChannelTask;
+}) {
+  const gt = useGT();
+  const actions = channelTaskActions(task.state, channel.archived);
+  const disabled = controller.busy || !controller.canOperate;
+  const owner = task.ownerAgentId
+    ? (controller.agents.find((agent) => agent.id === task.ownerAgentId)?.name ?? gt`Hidden bot`)
+    : gt`No bot yet`;
+  const act = (
+    operation: "channel.stop" | "channel.resume" | "channel.cancel" | "channel.reassign",
+    recipientAgentId: string | null = null,
+  ) => void controller.act({ operation, channelId: channel.id, taskId: task.id, recipientAgentId });
+  const facts = [
+    owner,
+    task.dependencies.length > 0
+      ? task.dependencies.length === 1
+        ? gt`Waits for 1 other task`
+        : gt`Waits for ${{ count: String(task.dependencies.length) }} other tasks`
+      : null,
+    task.error,
+  ].filter(Boolean);
+  return (
+    <BotSheetRow
+      label={task.instruction}
+      title={gt`Task`}
+      description={facts.join(" · ")}
+      detail={runStatusText(task.state)}
+    >
+      <Problem>{controller.error}</Problem>
+      <SettingsSection>
+        <ListRowLayout label={owner} detail={runStatusText(task.state)} />
+      </SettingsSection>
+      <Text selectable className="px-2">
+        {task.instruction}
+      </Text>
+      <Problem>{task.error}</Problem>
+      {actions.length > 0 && (
+        <SettingsSection>
+          {actions.includes("stop") && (
+            <ListActionRow
+              icon="pause.fill"
+              label={gt`Pause`}
+              disabled={disabled}
+              onPress={() => act("channel.stop")}
             />
-          </View>
-          <Button
-            label={gt`Send to channel`}
-            disabled={
-              disabled || channel.archived || Boolean(controller.edit) || !controller.text.trim()
-            }
-            onPress={() => void controller.send()}
-          />
-          <Text accessibilityRole="header" className="font-t3-medium">
-            <T>Tasks</T>
-          </Text>
-          {[...controller.tasks]
-            .sort(
-              (left, right) =>
-                Number(right.id === initialTaskId) - Number(left.id === initialTaskId),
-            )
-            .slice(0, taskLimit)
-            .map((task) => (
-              <TaskRow key={task.id} controller={controller} task={task} />
-            ))}
-          {controller.tasks.length > taskLimit && (
-            <Button label={gt`Show more tasks`} onPress={() => setTaskLimit(taskLimit + 25)} />
           )}
+          {actions.includes("resume") && (
+            <ListActionRow
+              icon="play.fill"
+              label={gt`Continue`}
+              disabled={disabled}
+              onPress={() => act("channel.resume")}
+            />
+          )}
+          {actions.includes("reassign") && (
+            <BotMenuRow
+              icon="person.crop.circle"
+              label={gt`Give to another bot`}
+              value={task.ownerAgentId}
+              detail=""
+              options={members.filter((member) => member.id !== task.ownerAgentId)}
+              disabled={disabled}
+              onChange={(id) => act("channel.reassign", id)}
+            />
+          )}
+          {actions.includes("cancel") && (
+            <ListActionRow
+              icon="xmark"
+              label={gt`Cancel task`}
+              tone="danger"
+              disabled={disabled}
+              onPress={() =>
+                void Dialog.confirm({
+                  title: gt`Cancel this task?`,
+                  message: gt`Work it handed to other bots is cancelled too. The chat stays.`,
+                  confirmText: gt`Cancel task`,
+                  cancelText: gt`Keep it`,
+                  destructive: true,
+                  onConfirm: () => act("channel.cancel"),
+                })
+              }
+            />
+          )}
+        </SettingsSection>
+      )}
+    </BotSheetRow>
+  );
+}
+
+/** The group's chat for platforms without the native group chat. */
+function GroupMessages({
+  controller,
+  channel,
+  members,
+}: {
+  controller: Controller;
+  channel: NonNullable<Controller["channel"]>;
+  members: readonly { id: string; name: string }[];
+}) {
+  const gt = useGT();
+  const [messageLimit, setMessageLimit] = useState(50);
+  const disabled = controller.busy || !controller.canOperate;
+  return (
+    <View className="gap-3">
+      <Button
+        label={gt`Mark as read`}
+        disabled={controller.busy || !controller.canSettings}
+        onPress={() =>
+          void controller.act({
+            operation: "channel.markRead",
+            channelId: channel.id,
+            throughSequence: controller.throughSequence,
+          })
+        }
+      />
+      <Button
+        label={gt`Older messages`}
+        disabled={
+          controller.busy ||
+          (controller.messages.length <= messageLimit && controller.olderCursor === null)
+        }
+        onPress={() => {
+          if (controller.messages.length <= messageLimit) void controller.older();
+          setMessageLimit(messageLimit + 100);
+        }}
+      />
+      {controller.messages.slice(-messageLimit).map((message) => (
+        <View key={message.id} className="gap-1">
+          <Text className="text-foreground-muted">
+            {message.author.name} · {message.message.status}
+            {message.superseded ? gt` · earlier attempt` : ""}
+          </Text>
+          <Text selectable>{message.message.text}</Text>
+          {message.message.attachments?.map((attachment) => (
+            <Text key={attachment.id} className="text-foreground-muted">
+              <T>
+                File: <Var>{attachment.name}</Var>
+              </T>
+            </Text>
+          ))}
+          <Button
+            label={gt`Reply`}
+            disabled={disabled || channel.archived || Boolean(controller.edit)}
+            onPress={() => controller.setReply(message.id)}
+          />
+        </View>
+      ))}
+      {controller.reply && (
+        <View className="gap-2">
+          <Text className="text-foreground-muted">
+            <T>
+              Replying to:<Var> </Var>
+              <Var>
+                {controller.messages
+                  .find((message) => message.id === controller.reply)
+                  ?.message.text.slice(0, 160) ?? gt`an earlier message`}
+              </Var>
+            </T>
+          </Text>
+          <Button label={gt`Clear reply`} onPress={() => controller.setReply(null)} />
         </View>
       )}
+      <Picker
+        label={gt`Send to`}
+        value={controller.recipient ?? NO_LEAD}
+        options={[{ id: NO_LEAD, name: gt`Lead or @mentions` }, ...members]}
+        disabled={disabled || channel.archived || Boolean(controller.edit)}
+        onChange={(id) => controller.setRecipient(id === NO_LEAD ? null : id)}
+      />
+      <FormField
+        label={gt`Message`}
+        value={controller.text}
+        multiline
+        maxLength={100_000}
+        editable={!disabled && !channel.archived && !controller.edit}
+        onChangeText={controller.setText}
+      />
+      <Button
+        label={gt`Send`}
+        disabled={
+          disabled || channel.archived || Boolean(controller.edit) || !controller.text.trim()
+        }
+        onPress={() => void controller.send()}
+      />
     </View>
   );
 }

@@ -502,6 +502,7 @@ export interface ThreadManagementServiceShape {
     ThreadManagementProjectionLoadError | ThreadManagementThreadNotFoundError
   >;
   readonly getAgentAwarenessSnapshot: Orchestrator.OrchestratorV2["Service"]["getAgentAwarenessSnapshot"];
+  readonly getAgentAlertItem: Orchestrator.OrchestratorV2["Service"]["getAgentAlertItem"];
   readonly getShellSnapshot: (
     options?: Pick<
       ShellSnapshotOptions,
@@ -2397,6 +2398,7 @@ const make = Effect.gen(function* () {
     getThreadSnapshotWindow,
     getProjectThreadRecords,
     getAgentAwarenessSnapshot: orchestrator.getAgentAwarenessSnapshot,
+    getAgentAlertItem: orchestrator.getAgentAlertItem,
     getShellSnapshot: orchestrator.getShellSnapshot,
     listActiveSubagentThreadIds: orchestrator.listActiveSubagentThreadIds,
     countThreads: orchestrator.countThreads,
