@@ -2479,6 +2479,12 @@
   "4679260d9418bfce": ["Aba ", ["position"]],
   "f60ebe9531017bac": "Em Configurações",
   "efc1c9bd6297535c": "Redefinir abas",
+  "b3160975caf50e0f": ["Couldn't turn on notifications for ", ["environment"]],
+  "c83d333adc1bd1fc": [
+    "On that computer, open Settings → Sharing & access and turn on ",
+    ["product"],
+    " and Publish agent activity."
+  ],
   "5489739014bd2a51": [
     "As atualizações de Live Activity exigem ",
     ["product"],
@@ -14204,7 +14210,7 @@
   "6fb9bf7cdb1700d9": "Your Sled Connect relay",
   "d7e2b5fbe95350b7": "Sled Connect relay address",
   "2cfd53a9ca4d1689": "Your Sled user ID:",
-  "7085b8a9cc5b9a32": "Changing relays reconnects this app. Background push notifications are not available yet.",
+  "f8e256bf08065197": "Changing relays reconnects this app.",
   "ec80c18e670f359d": "Checking relay…",
   "d582fc1100a9a01a": "Save and reconnect",
   "305873990baf4738": "Agrupa as threads da barra lateral em pastas de projeto. As threads fixadas ficam no topo, e Adiadas e Concluídas ficam abaixo das pastas.",
@@ -14863,6 +14869,7 @@
   "7a34d58dae2f21a6": "Inicie o Sled Code lá e reconecte para vincular sem um código de pareamento.",
   "652e3e4292197762": "Só quando uma thread precisar de você",
   "c484a6192b725afd": "Aprovações, perguntas e falhas. Turnos concluídos ficam em silêncio.",
+  "ef5d4446b0c2a1f2": ["Turn on for ", ["environment"]],
   "733b1f24386eec96": "Não foi possível atualizar as notificações",
   "4c4d9a8e710982ea": [
     "Sua escolha foi salva, mas este dispositivo não conseguiu acessar o ",

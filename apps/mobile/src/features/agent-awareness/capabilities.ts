@@ -8,7 +8,14 @@ export function isAgentAwarenessEnabled() {
 
 export function supportsAgentAwarenessPush() {
   if (!isAgentAwarenessEnabled()) return false;
-  return Platform.OS === "android"
-    ? supportsAndroidAgentNotifications()
-    : Platform.OS === "ios" && Constants.expoConfig?.extra?.iosPersonalTeamBuild !== true;
+  return Platform.OS === "android" ? supportsAndroidAgentNotifications() : Platform.OS === "ios";
+}
+
+/** Personal-team builds ship without the widget extension that draws Live Activities. */
+export function supportsRemoteLiveActivities() {
+  return (
+    isAgentAwarenessEnabled() &&
+    Platform.OS === "ios" &&
+    Constants.expoConfig?.extra?.iosPersonalTeamBuild !== true
+  );
 }

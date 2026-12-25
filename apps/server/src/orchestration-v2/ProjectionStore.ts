@@ -879,6 +879,16 @@ export interface ProjectionStoreV2Shape {
     { readonly threads: ReadonlyArray<AgentAwarenessThread> },
     ProjectionStoreV2Error
   >;
+  /** The item a wait or result notification quotes: the open request, or a run's last word. */
+  readonly getAgentAlertItem: (
+    threadId: ThreadId,
+    alert:
+      | { readonly type: "wait"; readonly requestId: string }
+      | {
+          readonly type: "assistant_message" | "proposed_plan" | "error";
+          readonly runId: RunId;
+        },
+  ) => Effect.Effect<OrchestrationV2TurnItem | null, ProjectionStoreV2Error>;
   readonly getShellSnapshot: (
     options?: ShellSnapshotOptions,
   ) => Effect.Effect<OrchestrationV2ThreadShellSnapshot, ProjectionStoreV2Error>;
@@ -13691,6 +13701,31 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, ProjectionStoreService
       Effect.mapError(shellSnapshotReadError),
     );
 
+    const getAgentAlertItem: ProjectionStoreV2Shape["getAgentAlertItem"] = Effect.fn(
+      "ProjectionStore.getAgentAlertItem",
+    )(function* (threadId, alert) {
+      const rows = yield* alert.type === "wait"
+        ? sql<PayloadRow>`
+            SELECT payload_json FROM orchestration_v2_projection_turn_items
+            WHERE thread_id = ${threadId}
+              AND type IN ('approval_request', 'user_input_request', 'secret_request', 'link_request')
+              AND (
+                turn_item_id = ${alert.requestId}
+                OR json_extract(payload_json, '$.requestId') = ${alert.requestId}
+              )
+            LIMIT 1
+          `
+        : sql<PayloadRow>`
+            SELECT payload_json FROM orchestration_v2_projection_turn_items
+            WHERE run_id = ${alert.runId} AND thread_id = ${threadId} AND type = ${alert.type}
+              AND json_extract(payload_json, '$.text') IS NOT ''
+              AND json_extract(payload_json, '$.delivery') IS NOT 'async'
+            ORDER BY ordinal DESC LIMIT 1
+          `;
+      const row = rows[0];
+      return row === undefined ? null : yield* decodeTurnItemPayload(row.payload_json);
+    }, Effect.mapError(shellSnapshotReadError));
+
     const getShellSnapshot: ProjectionStoreV2Shape["getShellSnapshot"] = (options) =>
       sql
         .withTransaction(readShellSnapshotRows(options))
@@ -14065,6 +14100,7 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, ProjectionStoreService
       }),
       applyStoredEvents,
       getAgentAwarenessSnapshot: readOnReader(getAgentAwarenessSnapshot),
+      getAgentAlertItem: readOnReader(getAgentAlertItem),
       getShellSnapshot: readOnReader(getShellSnapshot),
       getLiveSessionCwds: readOnReader(getLiveSessionCwds),
       getPullRequestSnapshot: readOnReader(getPullRequestSnapshot),

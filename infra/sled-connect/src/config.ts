@@ -12,6 +12,10 @@ export interface RelayBindings {
   readonly CLOUDFLARE_API_TOKEN: string;
   readonly MINT_PRIVATE_KEY: string;
   readonly MINT_PUBLIC_KEY: string;
+  /** Apple push key. Without all three the relay works but sends no notifications. */
+  readonly APNS_KEY?: string;
+  readonly APNS_KEY_ID?: string;
+  readonly APNS_TEAM_ID?: string;
 }
 
 // oxlint-disable-next-line effecttsgo/extends-native-error -- The Worker maps thrown HTTP errors outside Effect.

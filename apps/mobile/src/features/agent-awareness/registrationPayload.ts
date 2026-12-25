@@ -2,7 +2,7 @@ import { resolveThreadAlertKinds } from "@t3tools/client-runtime/state/thread-al
 import type { RelayDeviceRegistrationRequest } from "@t3tools/contracts/relay";
 
 import type { Preferences } from "../../persistence/mobile-preferences";
-import { supportsAgentAwarenessPush } from "./capabilities";
+import { supportsAgentAwarenessPush, supportsRemoteLiveActivities } from "./capabilities";
 
 // Development builds use sandbox APNs; distribution builds use production APNs.
 export function resolveApsEnvironment(appVariant: unknown): "sandbox" | "production" {
@@ -31,10 +31,10 @@ export function makeRelayDeviceRegistrationRequest(
 ): RelayDeviceRegistrationRequest {
   const pushAvailable = supportsAgentAwarenessPush();
   const liveActivitiesEnabled =
-    pushAvailable &&
     input.preferences.liveActivitiesEnabled !== false &&
-    (input.platform !== "android" ||
-      (input.notificationPermissionGranted && Boolean(input.pushToken)));
+    (input.platform === "android"
+      ? pushAvailable && input.notificationPermissionGranted && Boolean(input.pushToken)
+      : supportsRemoteLiveActivities());
   return {
     deviceId: input.deviceId,
     label: input.label,

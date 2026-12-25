@@ -17,9 +17,11 @@ import {
 } from "@t3tools/contracts/relay";
 import {
   type SubagentRequestAwareness,
+  describeAgentAlertItem,
   projectThreadAwarenessV2,
   subagentUserWait,
   turnItemCanChangeUserWait,
+  userActionTaskWait,
 } from "@t3tools/shared/agentAwareness";
 import { turnItemUpdateCanEndBackgroundWork } from "@t3tools/shared/orchestrationV2PendingBackgroundWork";
 import { makeDrainableWorker } from "@t3tools/shared/DrainableWorker";
@@ -223,9 +225,12 @@ function isWaitingPhase(phase: RelayAgentActivityState["phase"] | undefined): bo
   return phase === "waiting_for_approval" || phase === "waiting_for_input";
 }
 
-// The same wait reads the same apart from the project title, which a rename changes.
+// The same wait reads the same apart from the project's title and icon, which someone can change.
 function waitIdentity(state: RelayAgentActivityState, waitRequestId: string | null): string {
-  return agentAwarenessPublishIdentity({ ...state, projectTitle: "" }, waitRequestId);
+  return agentAwarenessPublishIdentity(
+    { ...state, projectTitle: "", projectIcon: null },
+    waitRequestId,
+  );
 }
 
 const RELAY_AGENT_ACTIVITY_DETAIL_MAX_LENGTH = 160;
@@ -345,6 +350,7 @@ interface WaitingChild {
 
 interface SubagentWait extends SubagentRequestAwareness {
   readonly child: WaitingChild;
+  readonly thread: AgentAwarenessThread;
 }
 
 const waitingUser = (thread: AgentAwarenessThread | null) =>
@@ -462,7 +468,7 @@ export function resolveAgentAwarenessRelayActiveThreadIds(input: {
 export interface AgentAwarenessSource {
   readonly threads: Pick<
     ThreadManagement.ThreadManagementService["Service"],
-    "getAgentAwarenessSnapshot" | "streamReactorEvents"
+    "getAgentAlertItem" | "getAgentAwarenessSnapshot" | "streamReactorEvents"
   >;
   readonly projects: Pick<ProjectService.ProjectService["Service"], "getById" | "snapshot">;
 }
@@ -862,7 +868,7 @@ export const makeWithSource = Effect.fn("AgentAwarenessRelay.makeWithSource")(fu
         yield* setPendingRemoval(threadId, true);
         yield* publishState({
           projectId: unsettled.projectId,
-          state: completion,
+          state: yield* describeAlert(completion, threadShell, null, null),
           reason: unsettled.reason,
         }).pipe(withRelayClientTracing);
         heldCompletions.delete(threadId);
@@ -915,7 +921,7 @@ export const makeWithSource = Effect.fn("AgentAwarenessRelay.makeWithSource")(fu
         : projectedState;
     yield* publishState({
       projectId: snapshot.projectId,
-      state,
+      state: yield* describeAlert(state, threadShell, childWait, snapshot.waitRequestId),
       reason: snapshot.reason,
     }).pipe(withRelayClientTracing);
     if (state !== null && childWait !== null) {
@@ -940,6 +946,68 @@ export const makeWithSource = Effect.fn("AgentAwarenessRelay.makeWithSource")(fu
       new Map(publishedStates).set(threadId, publishIdentity),
     );
     yield* setPendingRemoval(threadId, false);
+  });
+
+  // Read only once a publish is due, so quoting the agent never adds work to an unchanged event.
+  const describeAlert = Effect.fnUntraced(function* (
+    state: RelayAgentActivityState | null,
+    thread: AgentAwarenessThread | null,
+    subagentWait: SubagentWait | null,
+    waitRequestId: string | null,
+  ) {
+    if (state === null || thread === null || isHeartbeatPhase(state.phase)) return state;
+    const quote = Effect.fnUntraced(
+      function* (...args: Parameters<typeof threads.getAgentAlertItem>) {
+        const item = yield* threads.getAgentAlertItem(...args);
+        return item === null ? null : { detail: describeAgentAlertItem(item) };
+      },
+      Effect.catch((error) =>
+        Effect.logWarning("could not read what an agent notification should quote", {
+          error,
+        }).pipe(Effect.as(null)),
+      ),
+    );
+    const withAlert = (
+      alertId: string | null,
+      detail: string | undefined,
+      headline = state.headline,
+    ): RelayAgentActivityState => ({
+      ...state,
+      headline,
+      ...(detail === undefined ? {} : { detail }),
+      ...(alertId === null ? {} : { alertId }),
+    });
+    if (isWaitingPhase(state.phase)) {
+      const waiting = subagentWait?.thread ?? thread;
+      const task = userActionTaskWait(waiting);
+      const alertId = waitRequestId ?? task?.id ?? null;
+      if (alertId !== null && alertId === task?.id) return withAlert(alertId, task.description);
+      return withAlert(
+        alertId,
+        alertId === null
+          ? undefined
+          : (yield* quote(waiting.id, { type: "wait", requestId: alertId }))?.detail,
+      );
+    }
+    const runId = thread.latestRunId;
+    if (runId === null) return state;
+    if (state.phase === "failed") {
+      return withAlert(runId, (yield* quote(thread.id, { type: "error", runId }))?.detail);
+    }
+    const plan = thread.hasActionableProposedPlan
+      ? yield* quote(thread.id, { type: "proposed_plan", runId })
+      : null;
+    if (plan !== null) {
+      // The run is over, but the agent goes no further until someone answers the plan.
+      return {
+        ...withAlert(`plan:${runId}`, plan.detail, "Plan ready to review"),
+        phase: "waiting_for_input" as const,
+      };
+    }
+    return withAlert(
+      runId,
+      (yield* quote(thread.id, { type: "assistant_message", runId }))?.detail,
+    );
   });
 
   const readAwarenessThread = (threadId: ThreadId) =>
@@ -1000,6 +1068,7 @@ export const makeWithSource = Effect.fn("AgentAwarenessRelay.makeWithSource")(fu
       if (pending === null || DateTime.isGreaterThan(child.updatedAt, pending.updatedAt)) {
         pending = {
           child: entry,
+          thread: child,
           requestId: wait.id,
           updatedAt: child.updatedAt,
           waitsForInput: wait.waitsForInput,

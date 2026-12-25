@@ -2445,6 +2445,12 @@
   "4679260d9418bfce": ["Tab ", ["position"]],
   "f60ebe9531017bac": "In Settings",
   "efc1c9bd6297535c": "Reset tabs",
+  "b3160975caf50e0f": ["Couldn't turn on notifications for ", ["environment"]],
+  "c83d333adc1bd1fc": [
+    "On that computer, open Settings → Sharing & access and turn on ",
+    ["product"],
+    " and Publish agent activity."
+  ],
   "5489739014bd2a51": [
     "Live Activity updates require ",
     ["product"],
@@ -13981,7 +13987,7 @@
   "6fb9bf7cdb1700d9": "Your Sled Connect relay",
   "d7e2b5fbe95350b7": "Sled Connect relay address",
   "2cfd53a9ca4d1689": "Your Sled user ID:",
-  "7085b8a9cc5b9a32": "Changing relays reconnects this app. Background push notifications are not available yet.",
+  "f8e256bf08065197": "Changing relays reconnects this app.",
   "ec80c18e670f359d": "Checking relay…",
   "d582fc1100a9a01a": "Save and reconnect",
   "305873990baf4738": "Group sidebar threads into project folders. Pinned threads stay on top, and Snoozed and Settled stay below the folders.",
@@ -14640,6 +14646,7 @@
   "7a34d58dae2f21a6": "Start Sled Code there, then reconnect to link without a pairing code.",
   "652e3e4292197762": "Only when a thread needs you",
   "c484a6192b725afd": "Approvals, questions and failures. Finished turns stay quiet.",
+  "ef5d4446b0c2a1f2": ["Turn on for ", ["environment"]],
   "733b1f24386eec96": "Couldn't update notifications",
   "4c4d9a8e710982ea": [
     "Your choice is saved, but this device could not reach ",

@@ -2441,6 +2441,12 @@
   "4679260d9418bfce": ["Tab ", ["position"]],
   "f60ebe9531017bac": "In den Einstellungen",
   "efc1c9bd6297535c": "Tabs zurücksetzen",
+  "b3160975caf50e0f": ["Couldn't turn on notifications for ", ["environment"]],
+  "c83d333adc1bd1fc": [
+    "On that computer, open Settings → Sharing & access and turn on ",
+    ["product"],
+    " and Publish agent activity."
+  ],
   "5489739014bd2a51": [
     "Live-Aktivitäten-Updates erfordern ",
     ["product"],
@@ -14249,7 +14255,7 @@
   "6fb9bf7cdb1700d9": "Your Sled Connect relay",
   "d7e2b5fbe95350b7": "Sled Connect relay address",
   "2cfd53a9ca4d1689": "Your Sled user ID:",
-  "7085b8a9cc5b9a32": "Changing relays reconnects this app. Background push notifications are not available yet.",
+  "f8e256bf08065197": "Changing relays reconnects this app.",
   "ec80c18e670f359d": "Checking relay…",
   "d582fc1100a9a01a": "Save and reconnect",
   "305873990baf4738": "Threads in der Seitenleiste in Projektordnern gruppieren. Angeheftete Threads bleiben oben, Zurückgestellte und Erledigte bleiben unter den Ordnern.",
@@ -14920,6 +14926,7 @@
   "7a34d58dae2f21a6": "Starte Sled Code dort und verbinde dich neu, um ohne Kopplungscode zu verknüpfen.",
   "652e3e4292197762": "Nur wenn ein Thread dich braucht",
   "c484a6192b725afd": "Genehmigungen, Fragen und Fehler. Fertige Durchläufe bleiben still.",
+  "ef5d4446b0c2a1f2": ["Turn on for ", ["environment"]],
   "733b1f24386eec96": "Benachrichtigungen konnten nicht aktualisiert werden",
   "4c4d9a8e710982ea": [
     "Deine Auswahl ist gespeichert, aber dieses Gerät konnte ",

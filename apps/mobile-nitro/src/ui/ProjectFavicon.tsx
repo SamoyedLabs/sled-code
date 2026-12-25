@@ -45,12 +45,20 @@ async function loadFavicon(url: string, scheme: FaviconColorScheme, signal: Abor
 
 // One fetch and one native loader per URL and scheme, however many rows show the project.
 // Plain-object keys compare structurally.
-const faviconLoader = Atom.family(({ url, scheme }: { url: string; scheme: FaviconColorScheme }) =>
+const faviconBytes = Atom.family(({ url, scheme }: { url: string; scheme: FaviconColorScheme }) =>
   Atom.make(
     Effect.tryPromise({
       try: (signal) => loadFavicon(url, scheme, signal),
       catch: (cause) => new FaviconLoadError({ cause }),
-    }).pipe(Effect.map((bytes) => new ImageLoader(async () => bytes, { allowCaching: true }))),
+    }),
+  ).pipe(Atom.setIdleTTL(IDLE_TTL_MS), Atom.withLabel("project-favicon-bytes")),
+);
+const faviconLoader = Atom.family((key: { url: string; scheme: FaviconColorScheme }) =>
+  Atom.make((get) =>
+    AsyncResult.map(
+      get(faviconBytes(key)),
+      (bytes) => new ImageLoader(async () => bytes, { allowCaching: true }),
+    ),
   ).pipe(Atom.setIdleTTL(IDLE_TTL_MS), Atom.withLabel("project-favicon-loader")),
 );
 
@@ -59,6 +67,17 @@ interface FaviconTarget {
   readonly cwd: string;
   readonly faviconPath: string | null;
   readonly scheme: FaviconColorScheme;
+}
+
+/** The project's favicon, null when it has none, undefined while it loads or after it failed. */
+export function readProjectFavicon(
+  read: <A>(atom: Atom.Atom<A>) => A,
+  { scheme, ...target }: FaviconTarget,
+): ArrayBuffer | null | undefined {
+  const url = read(projectFaviconUrlAtom(target));
+  if (url === null) return undefined;
+  if (isProjectFaviconFallbackUrl(url)) return null;
+  return Option.getOrUndefined(AsyncResult.value(read(faviconBytes({ url, scheme }))));
 }
 
 /** The project has no favicon to load, so a row may show another checkout's. */

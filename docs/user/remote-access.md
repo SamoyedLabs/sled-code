@@ -62,8 +62,8 @@ removes its old relay routes; direct and LAN connections stay available. You can
 remove a machine from the Sled Connect account page or run `t3 connect unlink`
 on that host.
 
-Background push notifications and remote Live Activity updates are unavailable
-in this version. Remote terminal and agent streaming work while the app is open.
+A relay with an Apple push key also sends [iPhone notifications](./mobile-notifications.md)
+while the app is closed. Remote Live Activity updates are not available.
 
 ### Sound from a Windows host
 

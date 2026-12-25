@@ -42,8 +42,9 @@ export const decodeConfirmedOrigin = Schema.decodeUnknownOption(
   Schema.fromJsonString(ManagedEndpointConfirmedOrigin),
 );
 
+/** On unless turned off: a linked host that stays silent looks like notifications are broken. */
 export function isAgentActivityPublishingEnabledValue(value: string | null): boolean {
-  return value === "true";
+  return value !== "false";
 }
 
 /**

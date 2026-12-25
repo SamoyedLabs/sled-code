@@ -14,6 +14,8 @@ process.env.EXPO_NO_TYPESCRIPT_SETUP = "1";
 
 const APP_VARIANT = resolveAppVariant(repoEnv.APP_VARIANT);
 const isIosPersonalTeamBuild = repoEnv.T3CODE_IOS_PERSONAL_TEAM === "1";
+// Needs an App ID and provisioning profile with push, and a relay with an APNs key.
+const isIosPushEnabled = repoEnv.SLED_IOS_PUSH_ENABLED === "1";
 const runtimeVersionPolicy =
   process.env.MOBILE_VERSION_POLICY ??
   (APP_VARIANT === "development" ? "appVersion" : "fingerprint");
@@ -151,9 +153,18 @@ const variant = {
   },
 };
 const HOSTED_APP_HOST = "app.samoyedlabs.com";
+const withoutPersonalTeamCapabilities: [string, { push: boolean }] = [
+  "./plugins/withoutIosPersonalTeamCapabilities.cjs",
+  { push: isIosPushEnabled },
+];
+
 const iosBundleIdentifier = isIosPersonalTeamBuild
   ? personalTeamBundleIdentifier!
   : variant.iosBundleIdentifier;
+
+// The notification extension reads the project icons that the app keeps in the group's folder.
+const notificationAppGroup = `group.${iosBundleIdentifier}`;
+const iosDeploymentTarget = "18.0";
 
 const dmSansFonts = {
   regular: "@expo-google-fonts/dm-sans/400Regular/DMSans_400Regular.ttf",
@@ -425,7 +436,7 @@ const config: ExpoConfig = {
       {
         icon: variant.assets.androidNotificationIcon,
         color: variant.assets.androidNotificationColor,
-        enableRemoteNotifications: !isIosPersonalTeamBuild,
+        enableRemoteNotifications: !isIosPersonalTeamBuild || isIosPushEnabled,
         mode: APP_VARIANT === "development" ? "development" : "production",
       },
     ],
@@ -504,7 +515,7 @@ const config: ExpoConfig = {
           ].join("\n"),
         },
         ios: {
-          deploymentTarget: "18.0",
+          deploymentTarget: iosDeploymentTarget,
           // AppCheckCore 11.3+ includes Swift and needs module maps for these Objective-C dependencies.
           extraPods: [
             { name: "GoogleUtilities", modular_headers: true },
@@ -513,6 +524,18 @@ const config: ExpoConfig = {
         },
       },
     ],
+    ...(isIosPushEnabled
+      ? [
+          [
+            "./plugins/withNotificationProjectIcons.cjs",
+            {
+              bundleIdentifier: `${iosBundleIdentifier}.notifications`,
+              appGroup: notificationAppGroup,
+              deploymentTarget: iosDeploymentTarget,
+            },
+          ] satisfies [string, object],
+        ]
+      : []),
     "./plugins/withIosCocoaPodsUuidCache.cjs",
     // Compile out the unused pedometer to avoid an iOS motion purpose string.
     ["expo-sensors", { motionPermission: false }],
@@ -528,10 +551,11 @@ const config: ExpoConfig = {
     "./plugins/withAndroidWindowDisplayMetrics.cjs",
     "./plugins/withAndroidTabletOrientation.cjs",
     "./plugins/withAndroidFreshLaunchIntent.cjs",
-    ...(isIosPersonalTeamBuild ? ["./plugins/withoutIosPersonalTeamCapabilities.cjs"] : []),
+    ...(isIosPersonalTeamBuild ? [withoutPersonalTeamCapabilities] : []),
   ],
   extra: {
-    sledConnectNotifications: false,
+    sledConnectNotifications: isIosPushEnabled,
+    ...(isIosPushEnabled ? { notificationAppGroup } : {}),
     appVariant: APP_VARIANT,
     iosPersonalTeamBuild: isIosPersonalTeamBuild,
     relay: {

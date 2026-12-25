@@ -1,11 +1,15 @@
 const { withEntitlementsPlist } = require("expo/config-plugins");
 
-module.exports = function withoutIosPersonalTeamCapabilities(config) {
+module.exports = function withoutIosPersonalTeamCapabilities(config, { push = false } = {}) {
   return withEntitlementsPlist(config, (modConfig) => {
     delete modConfig.modResults["com.apple.developer.associated-domains"];
-    delete modConfig.modResults["aps-environment"];
     delete modConfig.modResults["com.apple.developer.applesignin"];
-    delete modConfig.modResults["com.apple.security.application-groups"];
+    if (push) {
+      modConfig.modResults["com.apple.developer.usernotifications.time-sensitive"] = true;
+    } else {
+      delete modConfig.modResults["com.apple.security.application-groups"];
+      delete modConfig.modResults["aps-environment"];
+    }
     return modConfig;
   });
 };
