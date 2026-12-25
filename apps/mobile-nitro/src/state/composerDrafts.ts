@@ -19,6 +19,7 @@ import * as Schema from "effect/Schema";
 
 import { t3Platform } from "../platform/native.ts";
 import { discardAttachmentFiles, SavedDraftAttachment } from "./attachmentCache.ts";
+import { decodeExpoDrafts } from "./expoDrafts.ts";
 import { appAtomRegistry } from "./registry.ts";
 import { clearWhenEnvironmentRemoved } from "../connection/environmentOwnedData.ts";
 
@@ -29,6 +30,8 @@ import { clearWhenEnvironmentRemoved } from "../connection/environmentOwnedData.
  * saved with its picks so the unsent thread reopens whole after a relaunch.
  */
 const DRAFTS_FILE = "composer-drafts.json";
+/** What `T3ExpoUpgrade.swift` found of apps/mobile's, read until this app saves drafts of its own. */
+const EXPO_DRAFTS_FILE = "expo-drafts.json";
 const SAVE_DELAY_MS = 300;
 
 const NewChat = Schema.Struct({
@@ -103,9 +106,17 @@ function load() {
   loading ??= t3Platform()
     .readCacheFile(DRAFTS_FILE)
     .catch(() => undefined)
-    .then((raw) => {
+    .then(async (raw) => {
       const document = raw === undefined ? undefined : decodeDocument(raw);
-      const saved: Record<string, ComposerDraft> = {};
+      const imported =
+        raw === undefined
+          ? decodeExpoDrafts(
+              await t3Platform()
+                .readCacheFile(EXPO_DRAFTS_FILE)
+                .catch(() => undefined),
+            )
+          : {};
+      const saved: Record<string, ComposerDraft> = { ...imported };
       if (document?._tag === "Some") {
         for (const [key, draft] of Object.entries(document.value.drafts)) {
           saved[key] = {
@@ -137,6 +148,7 @@ function load() {
         if (isEmptyComposerDraft(drafts[threadKey])) drafts[threadKey] = { ...draft, text };
       }
       appAtomRegistry.set(state, { drafts, ready: true });
+      if (Object.keys(imported).length > 0) scheduleSave();
     });
   return loading;
 }

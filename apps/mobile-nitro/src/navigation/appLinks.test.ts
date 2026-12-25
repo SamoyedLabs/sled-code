@@ -4,7 +4,19 @@ import { parseAppLink } from "./appLinks.ts";
 import { notificationLinkFromBody } from "./notificationLinks.ts";
 
 describe("parseAppLink", () => {
-  it("maps apps/mobile paths across t3nitro, t3code, and https://app.t3.codes", () => {
+  it("maps apps/mobile paths across Sled's and T3 Code's schemes and hosts", () => {
+    for (const link of [
+      "sled://threads/env-1/thread-2",
+      "sled-nitro-dev://threads/env-1/thread-2",
+      "https://app.samoyedlabs.com/threads/env-1/thread-2",
+    ]) {
+      expect(parseAppLink(link)).toEqual({
+        kind: "thread",
+        environmentId: "env-1",
+        threadId: "thread-2",
+      });
+    }
+    expect(parseAppLink("https://app.samoyedlabs.com.evil.example/threads/a/b")).toBeNull();
     expect(parseAppLink("t3nitro://threads/env%201/thread-1")).toEqual({
       kind: "thread",
       environmentId: "env 1",

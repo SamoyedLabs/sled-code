@@ -126,6 +126,54 @@ export function markdownStyleJson(
   return json;
 }
 
+/** Overrides of the thread's text, for prose drawn on another surface at its own size. */
+export interface MarkdownTextStyle {
+  readonly color: string;
+  readonly strongColor: string;
+  readonly linkColor: string;
+  readonly fontSize: number;
+  readonly lineHeight: number;
+  /** Native font names, as registered with the system. */
+  readonly fontFamily: string;
+  readonly boldFontFamily: string;
+}
+
+const PROSE_GROUPS = ["paragraph", "listStyle", "blockquote", "table"];
+const HEADINGS = ["h1", "h2", "h3", "h4", "h5", "h6"];
+const restyledJsons = new Map<string, string>();
+
+/** `styleJson` with `text`'s colors, fonts and size. */
+export function withMarkdownTextStyle(styleJson: string, text: MarkdownTextStyle): string {
+  const key = `${JSON.stringify(text)}${styleJson}`;
+  let restyled = restyledJsons.get(key);
+  if (restyled === undefined) {
+    const flat = JSON.parse(styleJson) as Record<string, unknown>;
+    const scale = text.fontSize / Number(flat["paragraphFontSize"]);
+    for (const group of PROSE_GROUPS) {
+      flat[`${group}Color`] = text.color;
+      flat[`${group}FontFamily`] = text.fontFamily;
+      flat[`${group}FontSize`] = text.fontSize;
+      flat[`${group}LineHeight`] = text.lineHeight;
+    }
+    for (const heading of HEADINGS) {
+      flat[`${heading}Color`] = text.strongColor;
+      flat[`${heading}FontFamily`] = text.boldFontFamily;
+      flat[`${heading}FontSize`] = Math.round(Number(flat[`${heading}FontSize`]) * scale);
+      flat[`${heading}LineHeight`] = Number(flat[`${heading}LineHeight`]) * scale;
+    }
+    flat["strongColor"] = text.strongColor;
+    flat["strongFontFamily"] = text.boldFontFamily;
+    flat["linkColor"] = text.linkColor;
+    flat["listStyleBulletColor"] = text.color;
+    flat["listStyleMarkerColor"] = text.color;
+    flat["tableHeaderTextColor"] = text.strongColor;
+    restyled = JSON.stringify(flat);
+    if (restyledJsons.size >= 8) restyledJsons.clear();
+    restyledJsons.set(key, restyled);
+  }
+  return restyled;
+}
+
 function buildStyleJson(
   theme: Theme,
   resolve: MessageResolver,

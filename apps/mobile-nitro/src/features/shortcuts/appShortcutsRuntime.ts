@@ -2,8 +2,10 @@ import { EnvironmentId, ThreadId } from "@t3tools/contracts";
 import * as Schema from "effect/Schema";
 import { Atom } from "effect/reactivity";
 
-import { parseAppLink } from "../../navigation/appLinks.ts";
+import { type AppLink, parseAppLink } from "../../navigation/appLinks.ts";
 import { activeNavigationRouteAtom, openAppLink } from "../../navigation/rootNavigation.ts";
+import type { AppShortcutItem } from "app-t3platform";
+
 import { t3Platform } from "../../platform/native.ts";
 import { environmentCatalog } from "../../state/environments.ts";
 import { appAtomRegistry } from "../../state/registry.ts";
@@ -43,6 +45,20 @@ async function saveRecentThreadShortcuts(
   await t3Platform().writeCacheFile(SHORTCUTS_FILE, encodeFile({ version: 1, recents }));
 }
 
+let botItems: ReadonlyArray<AppShortcutItem> = [];
+let botListener: ((href: string) => void) | null = null;
+
+/** The Bots actions of the home screen's menu, which share its places with recent threads. */
+export function setBotShortcutItems(items: ReadonlyArray<AppShortcutItem>): void {
+  botItems = items;
+  republishAppShortcuts();
+}
+
+/** Receives the href of a chosen Bots action. Set it before `installAppShortcuts`. */
+export function setBotShortcutListener(listener: ((href: string) => void) | null): void {
+  botListener = listener;
+}
+
 let installedRecents: ReturnType<typeof createRecentThreadShortcuts> | null = null;
 
 /** Republishes current quick actions so localized titles follow the UI language. */
@@ -72,14 +88,14 @@ const activeThreadShortcutAtom = Atom.make((get): RecentThreadShortcut | null =>
  * Installs app-lifetime quick action handling (cold & warm start) and deferred dynamic shortcut
  * publishing for both iOS and Android.
  */
-export function installAppShortcuts(): () => void {
+export function installAppShortcuts(open: (link: AppLink) => void = openAppLink): () => void {
   const platform = t3Platform();
   try {
     platform.setAppShortcutListener((rawHref) => {
       const href = shortcutHref(rawHref);
-      if (href === null) return;
+      if (href === null) return botListener?.(rawHref);
       const link = parseAppLink(href);
-      if (link !== null) openAppLink(link);
+      if (link !== null) open(link);
     });
   } catch {}
 
@@ -94,7 +110,7 @@ export function installAppShortcuts(): () => void {
       save: saveRecentThreadShortcuts,
       publish: (list) => {
         try {
-          platform.setAppShortcuts(buildAppShortcutItems(list));
+          platform.setAppShortcuts(buildAppShortcutItems(list, undefined, botItems));
         } catch {}
       },
     });

@@ -10,7 +10,7 @@ internal import UIKit
 internal import UserNotifications
 
 final class HybridT3Platform: HybridT3PlatformSpec {
-  private static let launchLog = OSLog(subsystem: "com.t3tools.nitrotrial", category: .pointsOfInterest)
+  private static let launchLog = OSLog(subsystem: "com.samoyedlabs.sled", category: .pointsOfInterest)
 
   func markStartupPhase(phase: String) throws {
     os_signpost(.event, log: Self.launchLog, name: "Startup phase", "%{public}@", phase)
@@ -46,7 +46,6 @@ final class HybridT3Platform: HybridT3PlatformSpec {
     DeviceSignals.shared.networkPathListener = listener
   }
 
-  private static let keychainService = "com.t3tools.nitrotrial.secure-store"
 
   func randomBytes(length: Double) throws -> ArrayBuffer {
     var bytes = Data(count: Int(length))
@@ -90,14 +89,14 @@ final class HybridT3Platform: HybridT3PlatformSpec {
 
   func setSecureItem(key: String, value: String) throws {
     T3StartupPrefetch.shared.invalidateSecureItem(for: key)
-    let data = Data(value.utf8)
-    let update = [kSecValueData as String: data] as CFDictionary
-    var status = SecItemUpdate(Self.query(key) as CFDictionary, update)
+    let attributes: [String: Any] = [
+      kSecValueData as String: Data(value.utf8),
+      kSecAttrAccessible as String: kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly,
+    ]
+    let query = Self.query(key)
+    var status = SecItemUpdate(query as CFDictionary, attributes as CFDictionary)
     if status == errSecItemNotFound {
-      var insert = Self.query(key)
-      insert[kSecValueData as String] = data
-      insert[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
-      status = SecItemAdd(insert as CFDictionary, nil)
+      status = SecItemAdd(query.merging(attributes) { $1 } as CFDictionary, nil)
     }
     guard status == errSecSuccess else {
       throw RuntimeError("Keychain write failed with status \(status)")
@@ -461,23 +460,32 @@ final class HybridT3Platform: HybridT3PlatformSpec {
     }
   }
 
-  /// Caches/t3code/<path>. The system may purge it, which only costs a refetch.
-  private static func cacheURL(_ path: String) throws -> URL {
+  /// Caches/t3code/<path>, which the system may purge at the cost of a refetch. A top-level JSON
+  /// file is instead what only this device has (preferences, drafts, unsent chats), so it lives in
+  /// Application Support.
+  static func cacheURL(_ path: String) throws -> URL {
     let components = path.split(separator: "/")
     guard !components.isEmpty, !components.contains(where: { $0 == ".." || $0 == "." }) else {
       throw RuntimeError("Invalid cache path \(path)")
     }
+    let kept = components.count == 1 && path.hasSuffix(".json")
     let base = try FileManager.default
-      .url(for: .cachesDirectory, in: .userDomainMask, appropriateFor: nil, create: true)
+      .url(
+        for: kept ? .applicationSupportDirectory : .cachesDirectory, in: .userDomainMask,
+        appropriateFor: nil, create: true
+      )
       .appendingPathComponent("t3code", isDirectory: true)
     return components.reduce(base) { $0.appendingPathComponent(String($1)) }
   }
 
-  private static func query(_ key: String) -> [String: Any] {
+  /// Items exactly as `expo-secure-store` files them, so `apps/mobile`'s servers and keys stay
+  /// readable after this app replaces it.
+  static func query(_ key: String) -> [String: Any] {
     [
       kSecClass as String: kSecClassGenericPassword,
-      kSecAttrService as String: keychainService,
-      kSecAttrAccount as String: key,
+      kSecAttrService as String: "app:no-auth",
+      kSecAttrGeneric as String: Data(key.utf8),
+      kSecAttrAccount as String: Data(key.utf8),
     ]
   }
 }

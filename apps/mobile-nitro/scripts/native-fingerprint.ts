@@ -27,7 +27,8 @@ const sharedInputs = [
   "apps/mobile/assets/file-icons",
 ];
 const platformInputs: Record<NativePlatform, ReadonlyArray<string>> = {
-  ios: [`${app}/ios`],
+  // Modules/SledKit/scripts/vendor.sh takes the pinned WebRTC framework from sources.lock.json.
+  ios: [`${app}/ios`, "sources.lock.json"],
   android: [
     `${app}/android`,
     // android/app/build.gradle.kts and Modules/T3Terminal/android/nitro-ui.cmake.

@@ -317,7 +317,21 @@ export type DetailRoutes = AddProjectRoutes & {
 
 export type ServerSettingsPage = "threads" | "source-control" | "worktrees" | "maintenance";
 
-export type SettingsRoutes = {
+/** The Settings pages of apps/mobile's Bots and App Lock, which this app runs as they are. */
+export type SharedSettingsRoutes = {
+  SettingsBots: { readonly environmentId?: EnvironmentId; readonly page?: string } | undefined;
+  SettingsBotNew: object | undefined;
+  SettingsBotDetail: object | undefined;
+  SettingsBotProviders: object | undefined;
+  SettingsBotVoice: undefined;
+  SettingsBotConversations: undefined;
+  SettingsBotQuickActions: undefined;
+  SettingsBotMotion: undefined;
+  SettingsBotHaptics: undefined;
+  SettingsAppLock: undefined;
+};
+
+export type SettingsRoutes = SharedSettingsRoutes & {
   Settings: undefined;
   Environments: undefined;
   Environment: { readonly environmentId: EnvironmentId };

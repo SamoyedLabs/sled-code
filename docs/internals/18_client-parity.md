@@ -6,7 +6,7 @@ T3 Code is one product on every client. The most common defect in this repo is a
 
 - **Web** (`apps/web`), which **desktop** (`apps/desktop`) wraps and extends through Electron IPC.
 - **`apps/mobile`**, the React Native app shipping today.
-- **`apps/mobile-nitro`**, the Nitro UI client that will supersede `apps/mobile`. Every mobile change lands there too, not only in `apps/mobile`.
+- **`apps/mobile-nitro`**, the Nitro UI client that will supersede `apps/mobile`. Every mobile change lands there too, not only in `apps/mobile`. Bots and Sled's other own screens run there from `apps/mobile`'s source ([how](../../apps/mobile-nitro/README.md#screens-shared-with-appsmobile)), so change them once and check them in both apps.
 
 A new feature, or a change to something a user does or sees, ships on every client in the same PR. A follow-up, "deferred", "later", "separate PR", "next PR in the stack" or "out of scope" is not a way to leave a client out: if the work is too large for one PR, the PR is too large, not the client optional.
 

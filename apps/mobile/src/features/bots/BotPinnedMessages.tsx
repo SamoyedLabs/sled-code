@@ -107,7 +107,10 @@ export function BotPinnedMessagesRoute({ route }: StaticScreenProps<Scope>) {
       ]
     : null;
   return (
-    <ScreenScrollView contentContainerClassName="gap-4 px-4 py-5">
+    <ScreenScrollView
+      contentInsetAdjustmentBehavior="automatic"
+      contentContainerClassName="gap-4 px-4 py-5"
+    >
       {Platform.OS === "ios" && (
         <NativeStackScreenOptions
           options={{

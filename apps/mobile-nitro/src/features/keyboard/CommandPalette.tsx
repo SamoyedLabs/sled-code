@@ -452,6 +452,13 @@ function OpenCommandPaletteContent() {
         run: () => openAppLink({ kind: "settings", screen: { name: "Environments" } }),
       },
       {
+        key: "bots",
+        kind: "action",
+        title: m(msg("Bots")),
+        searchTerms: ["openbot", "persistent", "teammates"],
+        run: () => openAppLink({ kind: "bots", route: { name: "Bots" } }),
+      },
+      {
         key: "scheduledTasks",
         kind: "action",
         title: m(msg("Scheduled tasks")),

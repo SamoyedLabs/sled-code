@@ -48,6 +48,8 @@ interface SettingsListRow {
   readonly detail?: string;
   /** Greyed out and inert, like apps/mobile's server pages while no environment is connected. */
   readonly disabled?: boolean;
+  /** Listed only while searching, for a page that opens from another one. */
+  readonly searchOnly?: boolean;
   /** Unset for a page that needs native work the trial does not have yet. */
   readonly open?: (navigation: Navigation, role: SplitRole | null) => void;
 }
@@ -98,6 +100,19 @@ function selectedSettingsRowId(detail: SelectedSplitDetail | null): string | nul
       return "chat";
     case "Keyboard":
       return "keyboard";
+    case "SettingsBots":
+    case "SettingsBotNew":
+    case "SettingsBotDetail":
+    case "SettingsBotProviders":
+    case "SettingsBotVoice":
+    case "SettingsBotConversations":
+    case "SettingsBotMotion":
+    case "SettingsBotHaptics":
+      return "bots";
+    case "SettingsBotQuickActions":
+      return "quick-actions";
+    case "SettingsAppLock":
+      return "app-lock";
     case "Voice":
     case "VoiceModels":
     case "CloudVoice":
@@ -362,6 +377,20 @@ function settingsSections(input: {
           ],
           open: openPage("Voice"),
         },
+        {
+          id: "quick-actions",
+          icon: "clock",
+          title: m(msg("Quick actions")),
+          terms: ["home screen", "app icon", "launcher", "bot shortcuts"],
+          open: openPage("SettingsBotQuickActions"),
+        },
+        {
+          id: "app-lock",
+          icon: "lock",
+          title: m(msg("App Lock")),
+          terms: ["privacy", "pin", "passcode", "face id", "touch id", "biometrics"],
+          open: openPage("SettingsAppLock"),
+        },
       ],
     },
     {
@@ -400,6 +429,45 @@ function settingsSections(input: {
             msg({ context: "settings search keyword" })`auto-settle`,
           ],
           open: serverPage("threads"),
+        },
+        {
+          id: "bots",
+          icon: "bubble.left.and.bubble.right",
+          title: m(msg("Bots")),
+          terms: ["openbot", "persistent", "teammates", "tasks", "memory", "routines"],
+          open: openPage("SettingsBots"),
+        },
+        {
+          id: "bot-conversations",
+          icon: "text.bubble",
+          title: m(msg("Bot conversations")),
+          terms: ["swipe", "pull up", "chat info", "photo quality", "media", "browser"],
+          searchOnly: true,
+          open: openPage("SettingsBotConversations"),
+        },
+        {
+          id: "bot-voice",
+          icon: "headphones",
+          title: m(msg("Bot voice")),
+          terms: ["read aloud", "reply voice", "supertonic", "speech"],
+          searchOnly: true,
+          open: openPage("SettingsBotVoice"),
+        },
+        {
+          id: "bot-animations",
+          icon: "paintbrush",
+          title: m(msg("Bot animations")),
+          terms: ["animations", "reduce motion", "bot faces", "text reveal", "search transitions"],
+          searchOnly: true,
+          open: openPage("SettingsBotMotion"),
+        },
+        {
+          id: "bot-haptics",
+          icon: "bell.badge",
+          title: m(msg("Bot haptics")),
+          terms: ["vibration", "reply feedback", "touch feedback"],
+          searchOnly: true,
+          open: openPage("SettingsBotHaptics"),
         },
         {
           id: "scheduled-tasks",
@@ -589,7 +657,13 @@ export function SettingsScreen() {
     ],
   );
   const sections = useMemo(
-    () => (query.trim() === "" ? allSections : filterSettingsSections(allSections, query, m)),
+    () =>
+      query.trim() === ""
+        ? allSections.map((section) => ({
+            ...section,
+            rows: section.rows.filter((row) => row.searchOnly !== true),
+          }))
+        : filterSettingsSections(allSections, query, m),
     [allSections, query, m],
   );
 

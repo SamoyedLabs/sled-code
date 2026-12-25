@@ -10,6 +10,8 @@ export interface RecentThreadShortcut {
   readonly title: string;
 }
 
+/** What iOS shows; more would push the Bots actions the user chose off the list. */
+const MAX_SHORTCUTS = 4;
 const MAX_RECENT_THREAD_SHORTCUTS = 3;
 const NEW_TASK_SHORTCUT_ID = "new-task";
 const NEW_TASK_SHORTCUT_HREF = "/new";
@@ -53,11 +55,14 @@ export function withRecentThreadShortcut(
   ].slice(0, MAX_RECENT_THREAD_SHORTCUTS);
 }
 
+/** The user's Bots actions first, then New task and recent threads in the places left. */
 export function buildAppShortcutItems(
   recents: ReadonlyArray<RecentThreadShortcut>,
   resolve: MessageResolver = m,
+  botItems: ReadonlyArray<AppShortcutItem> = [],
 ): AppShortcutItem[] {
   return [
+    ...botItems,
     {
       id: NEW_TASK_SHORTCUT_ID,
       title: resolve(msg("New task")),
@@ -75,7 +80,7 @@ export function buildAppShortcutItems(
         icon: "text.bubble",
       };
     }),
-  ];
+  ].slice(0, MAX_SHORTCUTS);
 }
 
 export interface RecentThreadShortcutsDependencies {

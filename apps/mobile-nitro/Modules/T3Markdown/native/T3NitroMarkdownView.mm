@@ -49,7 +49,7 @@ static os_log_t T3MarkdownPerformanceLog()
   static os_log_t log;
   static dispatch_once_t once;
   dispatch_once(&once, ^{
-    log = os_log_create("com.t3tools.nitrotrial", "markdown");
+    log = os_log_create("com.samoyedlabs.sled", "markdown");
   });
   return log;
 }
@@ -667,6 +667,7 @@ static void T3UpdateNestedViewports(UIView *view, ENRMVisibleArea *area, BOOL fo
     _markdown = @"";
     _linksJSON = @"";
     _linkMenusJSON = @"";
+    _selectable = YES;
     _linkMenuItemIds = @{};
     _blockSlotsJSON = @"";
     _parser = [[ENRMMarkdownParser alloc] init];
@@ -1176,7 +1177,7 @@ static void T3VisitQuoteText(NSArray<UIView *> *views, id<UITextViewDelegate> de
   view.allowTrailingMargin = NO;
   view.lastElementMarginBottom = result.lastElementMarginBottom;
   view.accessibilityInfo = result.accessibilityInfo;
-  view.textView.selectable = YES;
+  view.textView.selectable = _selectable;
   [view applyAttributedText:result.attributedText context:result.context];
   view.renderedRevision = result.revision;
 }
@@ -1520,6 +1521,19 @@ static void T3AppendCitationText(NSArray<UIView *> *views, NSMutableString *text
     _streamEnding = NO;
   }
   [self setNeedsRender];
+}
+
+- (void)setSelectable:(BOOL)selectable
+{
+  if (_selectable == selectable) {
+    return;
+  }
+  _selectable = selectable;
+  for (UIView *segment in _segmentViews) {
+    if ([segment isKindOfClass:EnrichedMarkdownInternalText.class]) {
+      ((EnrichedMarkdownInternalText *)segment).textView.selectable = selectable;
+    }
+  }
 }
 
 - (void)setPreserveSoftBreaks:(BOOL)preserveSoftBreaks

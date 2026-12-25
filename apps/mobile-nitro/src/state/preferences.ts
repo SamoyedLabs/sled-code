@@ -14,8 +14,8 @@ import {
 import { appAtomRegistry } from "./registry.ts";
 
 /**
- * The RN app keeps these in its own SQLite store, not in client-runtime, so the trial keeps them as
- * a file beside its environment caches. Clearing client storage leaves it alone.
+ * apps/mobile keeps these in SQLite; here they are one file, written from that database on the first
+ * launch after an update (`T3ExpoUpgrade.swift`). Clearing client storage leaves it alone.
  */
 const PREFERENCES_FILE = "preferences.json";
 

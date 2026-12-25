@@ -14,6 +14,7 @@ import {
 import { selectBotRecognition, useBotRecognition } from "../bots/upstream/voice/botRecognition";
 import { SPEECH_MODELS, elevenLabsVoiceParts } from "../bots/upstream/voice/elevenlabs";
 import { useBotMessageReading } from "../bots/upstream/voice/BotMessageReading";
+import { speechNative } from "../bots/upstream/voice/speech-native";
 import { SettingsSection } from "./components/SettingsSection";
 import { T, Var, useGT } from "gt-react-native";
 
@@ -159,7 +160,7 @@ export function BotElevenLabsSettings({ disabled }: { disabled: boolean }) {
           </Menu>
           <ListActionRow
             label={sample.messageId === SAMPLE ? gt`Stop preview` : gt`Listen to ElevenLabs`}
-            disabled={locked || !settings.voice || !sample.available}
+            disabled={locked || !settings.voice || !speechNative}
             onPress={() => sample.previewElevenLabs(SAMPLE, "Hi. This is what I sound like.")}
           />
           <ListActionRow

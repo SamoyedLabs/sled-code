@@ -987,6 +987,9 @@ importers:
       '@formatjs/intl-pluralrules':
         specifier: 'catalog:'
         version: 5.4.6
+      '@noble/hashes':
+        specifier: 'catalog:'
+        version: 1.8.0
       '@pierre/diffs':
         specifier: 1.7.0-beta.4
         version: 1.7.0-beta.4(patch_hash=5eae399aa4f300d5c757e3bb1a3d17bb2425f338aafcd71f21cfe34cb5e63389)(@shikijs/themes@4.6.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
@@ -999,6 +1002,9 @@ importers:
       '@t3tools/shared':
         specifier: workspace:*
         version: link:../../packages/shared
+      app-sledkit:
+        specifier: workspace:*
+        version: link:Modules/SledKit
       app-t3clerk:
         specifier: workspace:*
         version: link:Modules/T3Clerk
@@ -1023,6 +1029,9 @@ importers:
       app-t3voice:
         specifier: workspace:*
         version: link:Modules/T3Voice
+      clsx:
+        specifier: ^2.1.1
+        version: 2.1.1
       diff:
         specifier: 8.0.3
         version: 8.0.3
@@ -1056,6 +1065,18 @@ importers:
       react:
         specifier: 'catalog:'
         version: 19.3.0
+      remark-gfm:
+        specifier: 'catalog:'
+        version: 4.0.1(supports-color@8.1.1)
+      remark-parse:
+        specifier: 'catalog:'
+        version: 11.0.0(supports-color@8.1.1)
+      tailwind-merge:
+        specifier: ^3.5.0
+        version: 3.6.0
+      unified:
+        specifier: 'catalog:'
+        version: 11.0.5
     devDependencies:
       '@effect/vitest':
         specifier: 4.2.0
@@ -1066,9 +1087,30 @@ importers:
       '@types/react':
         specifier: 'catalog:'
         version: 19.3.0
+      mermaid:
+        specifier: 12.2.0
+        version: 12.2.0
       vite-plus:
         specifier: 1.9.0
         version: 1.9.0(@astrojs/compiler-rs@0.5.1)(@types/node@24.12.4)(@vitest/browser-playwright@5.1.2)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@6.0.3))(esbuild@0.28.2)(jiti@2.7.0)(jsdom@30.1.0(@noble/hashes@1.8.0))(playwright@1.64.1)(terser@5.48.0)(typescript@6.0.3)(yaml@2.9.0)
+
+  apps/mobile-nitro/Modules/SledKit:
+    dependencies:
+      app-sledviews:
+        specifier: workspace:*
+        version: link:../SledViews
+      nitro-core:
+        specifier: 1.0.0-alpha.nightly.137.gd4793c40b8b8
+        version: 1.0.0-alpha.nightly.137.gd4793c40b8b8
+
+  apps/mobile-nitro/Modules/SledViews:
+    dependencies:
+      nitro-core:
+        specifier: 1.0.0-alpha.nightly.137.gd4793c40b8b8
+        version: 1.0.0-alpha.nightly.137.gd4793c40b8b8
+      nitro-ui-renderer:
+        specifier: 0.6.1
+        version: 0.6.1(patch_hash=f1541042f3fb24507959d4ba0db1e55d659c295439f4c2dede0c7ef7f79f2861)(@types/react@19.3.0)
 
   apps/mobile-nitro/Modules/T3Clerk:
     dependencies:

@@ -14854,11 +14854,6 @@
     },
     "% błędu)"
   ],
-  "572e534f82375b78": [
-    "(() => '{'\n    const '{'sessionId, command'}' = ",
-    ["data"],
-    ";\n    let ok = false;\n    try '{'\n      const app = window.app;\n      const input = app?.getStream?.()?.getInput?.();\n      if (!input?.connected) throw new Error(\"Input not connected\");\n      if (command.kind === \"mode\") app.setInputConfig('{'touchMode: command.mode'}');\n      else if (command.kind === \"text\") input.sendText(command.text);\n      else if (command.kind === \"keys\") '{'\n        for (const key of command.text) '{'\n          const code = key === \" \" ? \"Space\" : /[0-9]/.test(key) ? \"Digit\" + key : \"Key\" + key.toUpperCase();\n          const event = '{'code, key, shiftKey: /[A-Z]/.test(key), ctrlKey:false, altKey:false, metaKey:false'}';\n          input.onKeyDown(event); input.onKeyUp(event);\n        '}'\n      '}'\n      else '{'\n        const event = '{'code: command.key, key: command.key, shiftKey:false, ctrlKey:false, altKey:false, metaKey:false'}';\n        input.onKeyDown(event); input.onKeyUp(event);\n      '}'\n      ok = true;\n    '}' catch '{''}'\n    window.ReactNativeWebView?.postMessage(JSON.stringify('{'source:\"sled-computer-input\", sessionId, kind:command.kind, ok'}'));\n  '}')(); true;"
-  ],
   "ac6e291d0364e865": ["Nie udało się sprawdzić wydań (", ["status"], "). Spróbuj ponownie."],
   "fd5639b545281ae6": "Nie udało się sprawdzić aktualizacji.",
   "caa740edef55246a": "Sprawdzanie aktualizacji przekroczyło czas. Spróbuj ponownie.",

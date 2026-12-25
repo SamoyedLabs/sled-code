@@ -8,7 +8,7 @@ import os
 
 @main
 final class AppDelegate: NitroUIAppDelegate {
-  private static let startupLog = OSLog(subsystem: "com.t3tools.nitrotrial", category: .pointsOfInterest)
+  private static let startupLog = OSLog(subsystem: "com.samoyedlabs.sled", category: .pointsOfInterest)
 
   static func markStartupPhase(_ phase: String) {
     os_signpost(.event, log: startupLog, name: "Startup phase", "%{public}@", phase)
@@ -19,6 +19,7 @@ final class AppDelegate: NitroUIAppDelegate {
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
   ) -> Bool {
     Self.markStartupPhase("App delegate entered")
+    T3ExpoUpgrade.run()
     T3StartupPrefetch.shared.start()
     T3RenderWarmup.start()
     nitroUIRegisterAppModules()

@@ -14,6 +14,11 @@ final class SceneDelegate: NitroUISceneDelegate {
     let background = UIColor(named: "LaunchBackground")
     window?.backgroundColor = background
     window?.rootViewController?.view.backgroundColor = background
+    if let window {
+      let splash = StartupSplash(frame: window.bounds, background: background)
+      splash.layer.zPosition = 1
+      window.addSubview(splash)
+    }
     // A link or quick action that launched the app arrives here rather than in runtime callbacks.
     for context in connectionOptions.urlContexts { T3AppEvents.shared.open(context.url) }
     for activity in connectionOptions.userActivities { openUniversalLink(activity) }

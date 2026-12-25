@@ -83,6 +83,9 @@ private constructor(
       }
     }
 
+  override var brandActivity: String? = null
+  override var brandAccessibilityLabel: String? = null
+  override var brandCompletionKey: String? = null
   override var leadingTitleBrand: Boolean = false
     set(value) {
       if (field != value) {

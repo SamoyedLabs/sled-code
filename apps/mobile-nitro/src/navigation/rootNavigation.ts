@@ -24,6 +24,7 @@ import {
   takeThreadPromptLink,
 } from "../features/prompt-links/threadPromptLink.ts";
 import { t3Platform } from "../platform/native.ts";
+import { closeBots, openBots } from "../features/bots/botsLayer.ts";
 import { selectForgeList } from "../features/forge/forgeList.tsx";
 import type { TabRoutes } from "../routes.ts";
 import { environmentCatalog, environmentPresentations } from "../state/environments.ts";
@@ -59,6 +60,11 @@ export const activeNavigationRouteAtom = Atom.make<ActiveNavigationRoute>({
   name: null,
   threadRef: null,
 }).pipe(Atom.keepAlive, Atom.withLabel("nitro:active-navigation-route"));
+
+export const settingsTabActiveAtom = Atom.make(false).pipe(
+  Atom.keepAlive,
+  Atom.withLabel("nitro:settings-tab-active"),
+);
 
 const selectedSplitDetailsAtom = Atom.make<
   Readonly<Partial<Record<keyof TabRoutes, SelectedSplitDetail>>>
@@ -404,6 +410,8 @@ export function openAppLink(link: AppLink): void {
     queued = link;
     return;
   }
+  if (link.kind === "bots") return openBots(link.route);
+  closeBots();
   switch (link.kind) {
     case "chats":
       container.navigate("Tabs", { screen: hasTab("Chats") ? "Chats" : "SettingsTab" });
@@ -674,6 +682,8 @@ export function recordRootNavigationState(): void {
   // Record each tab's root detail route (route index 1) for expanded split sidebar highlighting.
   const tabs = tabsState();
   if (tabs !== undefined) {
+    const activeTab = tabs.routes[tabs.index ?? 0]?.name;
+    appAtomRegistry.set(settingsTabActiveAtom, activeTab === "SettingsTab");
     const prevMap = appAtomRegistry.get(selectedSplitDetailsAtom);
     let changed = false;
     const nextMap: Partial<Record<keyof TabRoutes, SelectedSplitDetail>> = {};
@@ -705,7 +715,7 @@ export function recordRootNavigationState(): void {
 let installed = false;
 
 /** Opens deep links, universal links, and tapped notifications, including cold-start ones. */
-export function installAppLinks(): void {
+export function installAppLinks(open: (link: AppLink) => void = openAppLink): void {
   if (installed) return;
   installed = true;
   const platform = t3Platform();
@@ -715,6 +725,6 @@ export function installAppLinks(): void {
   });
   platform.setNotificationResponseListener((body) => {
     const link = notificationLinkFromBody(body);
-    if (link !== null) openAppLink(link);
+    if (link !== null) open(link);
   });
 }

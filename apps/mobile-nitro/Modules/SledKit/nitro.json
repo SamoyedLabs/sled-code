@@ -1,0 +1,12 @@
+{
+  "environment": "bare",
+  "cxxNamespace": ["app", "sledkit"],
+  "apple": {
+    "moduleName": "SledKit"
+  },
+  "android": {
+    "namespace": ["app", "sledkit"],
+    "cxxLibName": "SledKit"
+  },
+  "ignorePaths": ["**/node_modules", "**/.build", "**/.swiftpm"]
+}

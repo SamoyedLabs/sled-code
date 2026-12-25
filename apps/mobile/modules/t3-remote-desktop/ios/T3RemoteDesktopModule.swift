@@ -403,6 +403,7 @@ private final class T3BotVoicePeer: NSObject, LKRTCDataChannelDelegate {
     private var answering: Promise?
     private let onState: (String) -> Void
     private let previousAudio: (AVAudioSession.Category, AVAudioSession.Mode, AVAudioSession.CategoryOptions)
+    private let previousCallAudio = LKRTCAudioSessionConfiguration.webRTC()
     private var closed = false
     private var currentReply: String?
     private var silencedReply: String?
@@ -432,7 +433,14 @@ private final class T3BotVoicePeer: NSObject, LKRTCDataChannelDelegate {
         channel.delegate = self
 
         do {
-            try session.setCategory(.playAndRecord, mode: .voiceChat, options: [.defaultToSpeaker, .allowBluetoothHFP])
+            let options: AVAudioSession.CategoryOptions = [.defaultToSpeaker, .allowBluetoothHFP]
+            // WebRTC applies its own configuration when the call starts, and its default turns input off.
+            let callAudio = LKRTCAudioSessionConfiguration()
+            callAudio.category = AVAudioSession.Category.playAndRecord.rawValue
+            callAudio.mode = AVAudioSession.Mode.voiceChat.rawValue
+            callAudio.categoryOptions = options
+            LKRTCAudioSessionConfiguration.setWebRTC(callAudio)
+            try session.setCategory(.playAndRecord, mode: .voiceChat, options: options)
             try session.setActive(true)
         } catch {
             close()
@@ -483,6 +491,7 @@ private final class T3BotVoicePeer: NSObject, LKRTCDataChannelDelegate {
         events = nil
         microphone = nil
         if peer.connection != nil { peer.close() }
+        LKRTCAudioSessionConfiguration.setWebRTC(previousCallAudio)
         let error = Self.failure("The audio connection closed.")
         offering?.reject(error)
         answering?.reject(error)

@@ -572,6 +572,7 @@ export function SettingsBotNewRouteScreen({
     <SettingsScreen title={gt`Create bot`}>
       <ScreenScrollView
         keyboardShouldPersistTaps="handled"
+        automaticallyAdjustKeyboardInsets
         contentInsetAdjustmentBehavior="automatic"
         contentContainerClassName="gap-5 px-5 py-4"
       >

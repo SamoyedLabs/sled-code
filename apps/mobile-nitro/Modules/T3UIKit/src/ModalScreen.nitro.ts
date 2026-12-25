@@ -14,10 +14,15 @@ export declare class ModalScreen extends View {
   public constructor();
   /** The presented controller whose view holds the children. */
   readonly viewController: ViewController;
-  /** `formSheet`, `pageSheet` or `fullScreenModal`; read when it presents. Sheets show a grabber. */
+  /**
+   * `formSheet`, `pageSheet`, `fullScreenModal`, `overlay` (clear, over the screens below) or
+   * `cover` (a window over everything); read when it presents. Sheets show a grabber.
+   */
   presentation: string;
   /** Sheet heights as fractions of the largest; 1 is the large detent. Empty is large only. */
   detents: number[];
+  /** Keeps a sheet up through swipes and its close button, such as while a submit is in flight. */
+  dismissDisabled: boolean;
   /** The user closed it: swiped it down or pressed the close button. It stays up until unmounted. */
   setOnDismiss(listener: (() => void) | undefined): void;
   /** Dismisses it showing a snapshot of its content, which React is about to unmount. */
