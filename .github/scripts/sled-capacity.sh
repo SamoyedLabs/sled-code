@@ -55,6 +55,9 @@ if [[ "$GITHUB_REPOSITORY" == SamoyedLabs/sled-code ]] &&
       trusted_ci=true
     elif [[ "$GITHUB_EVENT_NAME" == workflow_run || "$GITHUB_EVENT_NAME" == schedule ]]; then
       trusted_release=true
+    elif [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]] &&
+      is_allowed_actor "${GITHUB_ACTOR:-}" && is_allowed_actor "${GITHUB_TRIGGERING_ACTOR:-}"; then
+      trusted_release=true
     fi
   elif [[ "$GITHUB_EVENT_NAME" == pull_request && "${SLED_LOCAL_PR_READY:-false}" == true ]]; then
     if [[ -n "${GITHUB_EVENT_PATH:-}" && -f "${GITHUB_EVENT_PATH}" ]] &&

@@ -101,6 +101,8 @@ jobs:
       - name: Set the last job's packages aside
         if: runner.environment == 'self-hosted'
         run: &set_packages_aside |
+          # Checkout appends to this list, so files the last job skipped would stay skipped.
+          rm -f .git/info/sparse-checkout
           # Checkout spends 20 seconds deleting node_modules file by file before it can start.
           # Renaming takes none, and the deletion then runs beside the job. The runner stops
           # processes that carry its tracking ID when the job ends.
