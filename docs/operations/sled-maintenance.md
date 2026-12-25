@@ -141,16 +141,18 @@ releases. A TestFlight build is also made when the last one is 60 days old, beca
 builds after 90.
 
 An extension without a distribution profile is left out of the app, and the settings that need it are
-hidden. The notifications extension has one. To ship Home Screen widgets and Live Activities, or the
-share sheet, register the App ID with the `group.com.samoyedlabs.sled` App Group, create an App Store
-profile for it, and store the profile base64-encoded:
+hidden. Each profile is a base64-encoded repository secret:
 
-| Extension                | App ID                         | Secret                                  |
-| ------------------------ | ------------------------------ | --------------------------------------- |
-| Widgets, Live Activities | `com.samoyedlabs.sled.widgets` | `SLED_IOS_WIDGETS_PROVISIONING_PROFILE` |
-| Share sheet              | `com.samoyedlabs.sled.sharing` | `SLED_IOS_SHARING_PROVISIONING_PROFILE` |
+| Extension                | App ID                               | Secret                                        |
+| ------------------------ | ------------------------------------ | --------------------------------------------- |
+| Notifications            | `com.samoyedlabs.sled.notifications` | `SLED_IOS_NOTIFICATIONS_PROVISIONING_PROFILE` |
+| Widgets, Live Activities | `com.samoyedlabs.sled.widgets`       | `SLED_IOS_WIDGETS_PROVISIONING_PROFILE`       |
+| Share sheet              | `com.samoyedlabs.sled.sharing`       | `SLED_IOS_SHARING_PROVISIONING_PROFILE`       |
 
-The next release is then a TestFlight build that contains it.
+The profiles expire with their distribution certificate. The App Store Connect API can create an App ID
+and its profile, but Apple refuses App Groups to API keys: assign `group.com.samoyedlabs.sled` to a new
+App ID on developer.apple.com before creating its profile, and recreate the profile after any later
+capability change. Adding a profile makes the next release a TestFlight build.
 
 ### Reconciling interrupted hosted mobile releases
 
