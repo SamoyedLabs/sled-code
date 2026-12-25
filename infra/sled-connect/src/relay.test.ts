@@ -14,15 +14,17 @@ import { describe, expect, it, vi } from "vite-plus/test";
 import { PersonalRelay } from "./relay.ts";
 import { RelayStore } from "./store.ts";
 import { RelayHooks } from "./hooks.ts";
+import { hash } from "./security.ts";
 import { type RelayBindings } from "./config.ts";
 import { validateOrigin } from "./tunnels.ts";
 import worker from "./worker.ts";
 
 function sqliteD1() {
   const sqlite = new NodeSqlite.DatabaseSync(":memory:");
-  sqlite.exec(
-    NodeFS.readFileSync(new URL("../migrations/0001_connect.sql", import.meta.url), "utf8"),
-  );
+  for (const migration of ["0001_connect.sql", "0002_machine_sync.sql"])
+    sqlite.exec(
+      NodeFS.readFileSync(new URL(`../migrations/${migration}`, import.meta.url), "utf8"),
+    );
   const prepare = (sql: string) => {
     let bindings: Array<string | number | null | Uint8Array> = [];
     const statement = {
@@ -155,6 +157,69 @@ function cloudflareFetch(jwk: object) {
     return Response.json({ success: true, result });
   });
 }
+
+describe("machine sync", () => {
+  it("shares encrypted items only between machines an owner's machine added", async () => {
+    using sql = sqliteD1();
+    const f = await fixture(sql.db);
+    for (const id of ["mac", "studio"])
+      await sql.db
+        .prepare(
+          "INSERT INTO environments(id,user_id,public_key,label,hostname,tunnel_name,origin_json,credential_hash,linked_at) VALUES (?,'user_owner','key',?,?,?,'{}',?,'2026-01-01')",
+        )
+        .bind(id, id, id, id, await hash(`${id}-credential`))
+        .run();
+    const call = async (machine: string, action: string, body: object, credential = machine) => {
+      const response = await worker.fetch(
+        new Request(`https://relay.example.test/v1/environments/${machine}/sync/${action}`, {
+          method: "POST",
+          headers: { authorization: `Bearer ${credential}-credential` },
+          body: JSON.stringify(body),
+        }),
+        f.env,
+        { waitUntil() {} } as unknown as ExecutionContext,
+      );
+      const result = (await response.json()) as { error?: string; [key: string]: unknown };
+      return result.error ?? result;
+    };
+    const pull = (machine: string, since = 0, publicKey = `${machine}-key`) =>
+      call(machine, "pull", { publicKey, since });
+    const add = (by: string, machine: string, publicKey = `${machine}-key`) =>
+      call(by, "member", { environmentId: machine, sealedKey: `sealed-${machine}`, publicKey });
+    const item = { id: "a".repeat(64), data: "x".repeat(3_100_000) };
+
+    expect(await pull("mac")).toMatchObject({ sealedKey: null, items: [] });
+    expect(await call("mac", "pull", {}, "studio")).toBe("invalid_environment_credential");
+    expect(await call("mac", "push", { item })).toBe("machine_not_synced");
+    await pull("studio");
+    expect(await add("studio", "mac")).toBe("sync_membership_changed");
+    expect(await add("mac", "mac")).toEqual({ ok: true });
+    expect(await add("studio", "studio")).toBe("sync_membership_changed");
+
+    expect(await call("mac", "push", { item })).toEqual({ ok: true });
+    expect(await pull("studio")).toMatchObject({ sealedKey: null, items: [] });
+    expect(await add("mac", "studio", "swapped-key")).toBe("sync_membership_changed");
+    expect(await add("mac", "studio")).toEqual({ ok: true });
+    expect(await pull("studio")).toMatchObject({
+      sealedKey: "sealed-studio",
+      items: [item],
+      revision: 1,
+      more: false,
+      machines: [{ environmentId: "mac", synced: true }, { synced: true }],
+    });
+    await call("studio", "push", { item: { ...item, data: null } });
+    expect(await pull("mac", 1)).toMatchObject({
+      items: [{ id: item.id, data: null }],
+      revision: 2,
+    });
+
+    // A machine that lost its key, and one removed from Sled Connect, stop syncing.
+    expect(await pull("studio", 0, "new-key")).toMatchObject({ sealedKey: null });
+    await sql.db.prepare("UPDATE environments SET revoked=1 WHERE id='mac'").run();
+    expect(await add("studio", "studio", "new-key")).toEqual({ ok: true });
+    expect(await pull("studio", 0, "new-key")).toMatchObject({ items: [] });
+  });
+});
 
 describe("personal relay authorization and lifecycle", () => {
   it("verifies the owner using public Clerk keys and rejects other users and audiences", async () => {

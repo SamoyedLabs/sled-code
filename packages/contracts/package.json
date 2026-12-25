@@ -17,6 +17,10 @@
       "types": "./src/settings.ts",
       "import": "./src/settings.ts"
     },
+    "./machineSync": {
+      "types": "./src/machineSync.ts",
+      "import": "./src/machineSync.ts"
+    },
     "./relay": {
       "types": "./src/relay.ts",
       "import": "./src/relay.ts"

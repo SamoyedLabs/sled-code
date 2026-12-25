@@ -4,6 +4,7 @@ import { RelayError, validateConfiguration, type RelayBindings } from "./config.
 import { RelayHooks } from "./hooks.ts";
 import { PersonalRelay } from "./relay.ts";
 import { bearer } from "./security.ts";
+import { RelaySync } from "./sync.ts";
 
 const json = (value: unknown) => Response.json(value, { headers: { "cache-control": "no-store" } });
 
@@ -69,6 +70,9 @@ async function dispatch(
     }
     return json({ deliveries: [] });
   }
+  const sync = path.match(/^\/v1\/environments\/([^/]+)\/sync\/(pull|push|member)$/u);
+  if (sync?.[1] && sync[2] && request.method === "POST")
+    return json(await new RelaySync(relay).handle(request, decodeURIComponent(sync[1]), sync[2]));
   const connection = path.match(/^\/v1\/environments\/([^/]+)\/(connect|status)$/u);
   if (connection?.[1] && request.method === "POST")
     return json(

@@ -439,6 +439,10 @@ export class PersonalRelay {
           .prepare("UPDATE environments SET revoked=1,credential_hash=NULL WHERE id=?")
           .bind(id)
           .run();
+        await this.store.db
+          .prepare("UPDATE sync_machines SET sealed_key=NULL WHERE environment_id=?")
+          .bind(id)
+          .run();
       }
       await this.tunnels.release(row, !releaseOnly);
       return { ok: true };
