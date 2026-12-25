@@ -94,6 +94,7 @@ export function BotGroupsRoute({
       <ScreenScrollView
         keyboardShouldPersistTaps="always"
         keyboardDismissMode="interactive"
+        automaticallyAdjustKeyboardInsets
         contentInsetAdjustmentBehavior="automatic"
         contentContainerClassName="px-5 py-4"
       >

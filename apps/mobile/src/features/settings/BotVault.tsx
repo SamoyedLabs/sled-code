@@ -63,6 +63,7 @@ export function BotVaultEntry(scope: { environmentId: EnvironmentId; hostId: str
             contentInsetAdjustmentBehavior="automatic"
             keyboardShouldPersistTaps="always"
             keyboardDismissMode="interactive"
+            automaticallyAdjustKeyboardInsets
             contentContainerClassName="px-5 pb-6 pt-4"
           >
             <BotVault {...scope} />

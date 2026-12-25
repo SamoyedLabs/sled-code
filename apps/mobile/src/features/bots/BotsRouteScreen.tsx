@@ -281,6 +281,8 @@ function BotSettingsScreen({
     >
       <ScreenScrollView
         keyboardShouldPersistTaps="always"
+        keyboardDismissMode="interactive"
+        automaticallyAdjustKeyboardInsets
         contentInsetAdjustmentBehavior="automatic"
         contentContainerClassName="gap-6 px-5 py-4"
       >
@@ -335,6 +337,8 @@ function BotWorkspaceScreen() {
     <SettingsScreen title={gt`Bots`} menus={[environmentMenu]}>
       <ScreenScrollView
         keyboardShouldPersistTaps="always"
+        keyboardDismissMode="interactive"
+        automaticallyAdjustKeyboardInsets
         contentInsetAdjustmentBehavior="automatic"
         contentContainerClassName="gap-5 px-5 py-4"
       >
@@ -572,6 +576,8 @@ export function SettingsBotNewRouteScreen({
     <SettingsScreen title={gt`Create bot`}>
       <ScreenScrollView
         keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="interactive"
+        automaticallyAdjustKeyboardInsets
         contentInsetAdjustmentBehavior="automatic"
         contentContainerClassName="gap-5 px-5 py-4"
       >
@@ -681,6 +687,8 @@ export function SettingsBotProvidersRouteScreen({
     <SettingsScreen title={gt`Models and accounts`}>
       <ScreenScrollView
         keyboardShouldPersistTaps="always"
+        keyboardDismissMode="interactive"
+        automaticallyAdjustKeyboardInsets
         contentInsetAdjustmentBehavior="automatic"
         contentContainerClassName="gap-6 px-5 py-4"
       >
