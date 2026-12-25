@@ -11,7 +11,7 @@ Install and sign in to the [1Password CLI](https://developer.1password.com/docs/
 
 ## Connect Bitwarden
 
-Works with bitwarden.com and self-hosted Bitwarden-compatible servers. Make a **separate account for your agents**, not your own: an agent that can run commands on the server can read everything in it.
+Works with bitwarden.com and self-hosted Bitwarden-compatible servers. To run your own on Cloudflare, use the [vault setup](../../infra/sled-vault/README.md), which also makes the agents' account and logs in to it, so you can skip to step 3. Make a **separate account for your agents**, not your own: an agent that can run commands on the server can read everything in it.
 
 1. On the T3 Code server machine, install the [Bitwarden CLI](https://bitwarden.com/help/cli/) (`bw`) and log in to the agents' account in a folder of its own:
 
