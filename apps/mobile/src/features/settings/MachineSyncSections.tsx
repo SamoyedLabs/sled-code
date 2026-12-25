@@ -183,7 +183,7 @@ function AddSavedKeySheet(props: {
     <Sheet title={gt`Add a saved key`} onClose={props.onClose} dismissDisabled={saving}>
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
-        keyboardShouldPersistTaps="always"
+        keyboardShouldPersistTaps="handled"
         contentContainerClassName="gap-4 px-5 pt-2 pb-8"
       >
         <Text className="font-sans text-sm leading-5 text-foreground-muted">

@@ -15,6 +15,9 @@ export function ScreenScrollView(props: ComponentProps<typeof ScrollView>) {
   const surface = use(ScreenScrollViewSurface);
   return (
     <ScrollView
+      // React Native's default swallows the first tap while the keyboard is open, also in sheets a
+      // screen opens: those are its React children.
+      keyboardShouldPersistTaps="handled"
       {...props}
       // iOS renders the refresh control as the first child; an empty slot keeps the content
       // from remounting (and interrupting native animations) when a screen toggles refresh.

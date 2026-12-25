@@ -213,8 +213,6 @@ function EnvironmentDetail({ environmentId }: { readonly environmentId: Environm
     <SettingsScreen title={environment?.environmentLabel ?? gt`Environment`}>
       <ScreenScrollView
         contentInsetAdjustmentBehavior="automatic"
-        // Sheets opened from here are its React children: without this their first tap only closes the keyboard.
-        keyboardShouldPersistTaps="always"
         className="flex-1"
         contentContainerClassName="gap-6 px-5 pt-4"
         contentContainerStyle={{ paddingBottom: Math.max(insets.bottom, 18) + 18 }}
