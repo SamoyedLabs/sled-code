@@ -207,6 +207,8 @@ function AddProjectShell(props: { readonly children: ReactNode; readonly title: 
     <SettingsScreen title={props.title}>
       <ScrollView
         keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="interactive"
+        automaticallyAdjustKeyboardInsets
         contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={{
           paddingHorizontal: Platform.OS === "android" ? 16 : 20,

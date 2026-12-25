@@ -351,6 +351,11 @@ class GitHubFailure extends Schema.TaggedError<GitHubFailure>()("GitHubFailure",
   cause: Schema.Defect(),
 }) {}
 
+class GitHubRepositoryNameTakenError extends Schema.TaggedError<GitHubRepositoryNameTakenError>()(
+  "GitHubRepositoryNameTakenError",
+  { userFacingDetail: Schema.String, cause: Schema.Defect() },
+) {}
+
 class GitHubRepositoryLookupError extends Schema.TaggedError<GitHubRepositoryLookupError>()(
   "GitHubRepositoryLookupError",
   {
@@ -392,6 +397,11 @@ const REPOSITORY_NOT_FOUND = "Repository not found. Check the owner and name and
 const repositoryUnreadable = (locator: GitHubRepositoryLocator) =>
   `GitHub could not find the repository ${locator.owner}/${locator.name} on ${locator.host}, or the credential cannot see it.`;
 const isGitHubApiNotFoundError = Schema.is(GitHubRequestPolicy.GitHubApiNotFoundError);
+const isGitHubApiResponseError = Schema.is(GitHubRequestPolicy.GitHubApiResponseError);
+const isRepositoryNameTaken = (cause: unknown) =>
+  isGitHubApiResponseError(cause) &&
+  cause.status === 422 &&
+  (cause.githubErrors ?? []).some((message) => /name already exists/i.test(message));
 
 function rateLimitReset(retryAt: number | undefined): string {
   return Option.match(Option.flatMap(Option.fromNullishOr(retryAt), DateTime.make), {
@@ -1368,6 +1378,15 @@ export const make = Effect.gen(function* () {
             },
             `No organization named ${owner ?? "that"} that this account can create repositories in.`,
           ),
+        ).pipe(
+          Effect.mapError((error) => {
+            if (!isRepositoryNameTaken(error.cause)) return error;
+            const detail = `${owner === null ? name : `${owner}/${name}`} already exists on GitHub.`;
+            return failure(
+              detail,
+              new GitHubRepositoryNameTakenError({ userFacingDetail: detail, cause: error.cause }),
+            );
+          }),
         );
         const decoded = decodeRawRepository(response.body);
         if (Result.isFailure(decoded)) {
