@@ -278,7 +278,7 @@
 
   .settings-modal :where(.ui-button-variant-default) {
     background: var(--openbot-accent);
-    color: var(--openbot-text-primary);
+    color: var(--openbot-text-on-light);
   }
 
   .settings-modal :where(.ui-button-variant-outline, .ui-button-variant-secondary) {

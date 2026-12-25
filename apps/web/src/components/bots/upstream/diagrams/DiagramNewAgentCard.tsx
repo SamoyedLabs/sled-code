@@ -87,7 +87,7 @@ function Card({ form, at }: { form: Form; at: DiagramPoint }) {
     <form
       ref={element}
       className="diagram-new-agent"
-      aria-label={gt`New agent`}
+      aria-label={gt`New bot`}
       data-diagram-overlay=""
       style={
         {
@@ -111,13 +111,13 @@ function Card({ form, at }: { form: Form; at: DiagramPoint }) {
       <header className="diagram-new-agent-header">
         <BotAvatar seed={draft.avatarSeed} hue={draft.avatarHue} size={28} />
         <span>
-          <T>New agent</T>
+          <T>New bot</T>
         </span>
       </header>
       <input
         ref={name}
         className="ui-input"
-        aria-label={gt`Agent name`}
+        aria-label={gt`Bot name`}
         placeholder={gt`Name`}
         maxLength={120}
         value={draft.name}
@@ -126,8 +126,8 @@ function Card({ form, at }: { form: Form; at: DiagramPoint }) {
       />
       <input
         className="ui-input"
-        aria-label={gt`What the agent does`}
-        placeholder={gt`What should this agent do?`}
+        aria-label={gt`What the bot does`}
+        placeholder={gt`What should this bot do?`}
         value={draft.purpose}
         disabled={busy}
         aria-invalid={draft.purpose.length > 2000}
@@ -139,7 +139,7 @@ function Card({ form, at }: { form: Form; at: DiagramPoint }) {
       {form.modelSupported && data?.status && (
         <BotModelPicker
           variant="field"
-          ariaLabel={gt`Agent model`}
+          ariaLabel={gt`Bot model`}
           provider={draft.provider}
           value={draft.model}
           modelOptions={data.modelOptions}
@@ -164,7 +164,7 @@ function Card({ form, at }: { form: Form; at: DiagramPoint }) {
         </SourceButton>
         {form.onOpenCreated ? (
           <SourceButton size="xs" disabled={form.busy} onClick={() => void form.onOpenCreated?.()}>
-            <T>Place created agent</T>
+            <T>Place created bot</T>
           </SourceButton>
         ) : (
           <SourceButton

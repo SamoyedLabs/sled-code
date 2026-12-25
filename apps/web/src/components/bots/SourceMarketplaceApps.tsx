@@ -88,13 +88,15 @@ const catalogRequest = {
 export function useSourceMarketplaceApps({
   environmentId,
   hostId,
-  hostName = "Host",
+  hostName,
   onPrompt,
+  onSignIn,
 }: {
   environmentId: EnvironmentId;
   hostId: string;
-  hostName?: string;
+  hostName: string;
   onPrompt?: ((prompt: string) => void) | undefined;
+  onSignIn?: (() => void) | undefined;
 }) {
   const gt = useGT();
   const registry = useContext(RegistryContext),
@@ -164,6 +166,7 @@ export function useSourceMarketplaceApps({
     execute,
     allowed: canManage,
     revision,
+    onSignIn,
   });
   const refresh = async () => {
     try {
@@ -227,16 +230,15 @@ export function useSourceMarketplaceApps({
       needsAttention = plugin.apps.some((app) =>
         current?.connections[app.id]?.some((row) => !row.enabled || row.needsSignIn),
       );
-    const status: MarketplaceApp["status"] =
-      !current || error
-        ? "attention"
-        : target?.scope === scope && plugin.apps.some((app) => app.id === target.app.id)
-          ? "connecting"
-          : needsAttention
-            ? "attention"
-            : connected
-              ? "connected"
-              : "idle";
+    const status: MarketplaceApp["status"] = !current
+      ? "idle"
+      : target?.scope === scope && plugin.apps.some((app) => app.id === target.app.id)
+        ? "connecting"
+        : needsAttention || (connected && error)
+          ? "attention"
+          : connected
+            ? "connected"
+            : "idle";
     const connect = async (appId?: string, id?: string) => {
       const app =
         plugin.apps.find((app) => app.id === appId) ??
@@ -362,9 +364,7 @@ export function useSourceMarketplaceApps({
           ? "connected"
           : vault[connector] === "connecting"
             ? "connecting"
-            : vault[connector]
-              ? "idle"
-              : "attention",
+            : "idle",
       detail: (
         <VaultConnectorEnvironment
           environmentId={environmentId}

@@ -1,8 +1,10 @@
-import { OpenbotContinuity } from "./OpenbotContinuity";
+import { BotSheetRow } from "./BotSheetRow";
 import { openbotMaintenanceProgress } from "@t3tools/client-runtime/openbot/presentation";
 import { useState } from "react";
 import { StackActions, useNavigation } from "@react-navigation/native";
-import { View, Switch } from "react-native";
+import { View } from "react-native";
+import { SettingsSection } from "./components/SettingsSection";
+import { SettingsSwitchRow } from "./components/SettingsSwitchRow";
 import { useAtomValue } from "@effect/atom-react";
 import {
   type EnvironmentId,
@@ -15,7 +17,7 @@ import * as Result from "effect/Result";
 import { openbot } from "../../state/openbot";
 import { useEnvironmentQuery } from "../../state/query";
 import { useAtomCommand } from "../../state/use-atom-command";
-import { squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
+import { atomCommandFailureMessage } from "@t3tools/client-runtime/state/runtime";
 import { useProjects } from "../../state/entities";
 import { serverEnvironment } from "../../state/server";
 import { Button } from "../../components/ui/Button";
@@ -27,15 +29,10 @@ const decodePolicy = Schema.decodeUnknownResult(OpenbotMaintenancePolicy);
 
 export function OpenbotMaintenance({ environmentId }: { environmentId: EnvironmentId }) {
   const gt = useGT();
-  const [expanded, setExpanded] = useState(false);
   return (
-    <View className="gap-3">
-      <Button
-        label={expanded ? gt`Close upstream maintenance` : gt`Upstream maintenance`}
-        onPress={() => setExpanded(!expanded)}
-      />
-      {expanded && <MaintenancePanel key={environmentId} environmentId={environmentId} />}
-    </View>
+    <BotSheetRow icon="arrow.clockwise" label={gt`Engine update checks`}>
+      <MaintenancePanel environmentId={environmentId} />
+    </BotSheetRow>
   );
 }
 function MaintenancePanel({ environmentId }: { environmentId: EnvironmentId }) {
@@ -43,18 +40,18 @@ function MaintenancePanel({ environmentId }: { environmentId: EnvironmentId }) {
   const query = useEnvironmentQuery(openbot.maintenance({ environmentId, input: {} }));
   return (
     <View className="gap-3">
-      <Text className="font-semibold">
-        <T>Upstream maintenance</T>
-      </Text>
-      <OpenbotContinuity environmentId={environmentId} />
       <Text>
         <T>
-          Review new bot engine releases in a separate workspace. Your decision is required before
-          staging; activation is separate.
+          Sled can look for new bot engine releases and have an agent review them. Nothing is
+          installed until you decide.
         </T>
       </Text>
-      <Button label={gt`Refresh maintenance`} onPress={query.refresh} disabled={query.isPending} />
-      {query.error && <Text accessibilityRole="alert">{query.error}</Text>}
+      {query.error && (
+        <>
+          <Text accessibilityRole="alert">{query.error}</Text>
+          <Button label={gt`Try again`} onPress={query.refresh} disabled={query.isPending} />
+        </>
+      )}
       {query.data && (
         <MaintenanceForm
           key={`${environmentId}:${query.data.revision}`}
@@ -97,7 +94,7 @@ function MaintenanceForm({
     setBusy(true);
     setError(null);
     const result = await command({ environmentId, input });
-    if (result._tag === "Failure") setError(String(squashAtomCommandFailure(result)));
+    if (result._tag === "Failure") setError(atomCommandFailureMessage(result));
     setBusy(false);
   }
   function save() {
@@ -128,23 +125,22 @@ function MaintenanceForm({
   );
   return (
     <View className="gap-3">
-      <Text>
-        <T>Enable maintenance</T>
-      </Text>
-      <Switch
-        accessibilityLabel={gt`Enable maintenance`}
-        value={enabled}
-        onValueChange={setEnabled}
-        disabled={locked}
-      />
+      <SettingsSection>
+        <SettingsSwitchRow
+          label={gt`Check for new releases`}
+          value={enabled}
+          onValueChange={setEnabled}
+          disabled={locked}
+        />
+      </SettingsSection>
       {pick(
-        "Integration project",
+        gt`Project to work in`,
         projectId,
         projects.map((p) => ({ id: p.id, name: p.title })),
         setProjectId,
       )}
       {pick(
-        "Review provider",
+        gt`Provider for the review`,
         providerId,
         providers
           .filter((p) => p.enabled && p.installed && p.showInteractionModeToggle)
@@ -155,7 +151,7 @@ function MaintenanceForm({
         },
       )}
       {pick(
-        "Review model",
+        gt`Model for the review`,
         model,
         providers
           .find((p) => p.instanceId === providerId)
@@ -163,10 +159,10 @@ function MaintenanceForm({
         setModel,
       )}
       <Text>
-        <T>Integration base branch</T>
+        <T>Start from branch</T>
       </Text>
       <AppTextInput
-        accessibilityLabel={gt`Integration base branch`}
+        accessibilityLabel={gt`Start from branch`}
         value={baseRef}
         onChangeText={setBaseRef}
         editable={!locked}
@@ -182,17 +178,17 @@ function MaintenanceForm({
         editable={!locked}
       />
       {pick(
-        "Allowed work",
+        gt`What Sled may do`,
         authority,
         [
-          { id: "check", name: "Check releases" },
-          { id: "review", name: "Check and review source" },
-          { id: "stage", name: "Stage after my decision" },
+          { id: "check", name: gt`Look for releases` },
+          { id: "review", name: gt`Look and review the code` },
+          { id: "stage", name: gt`Prepare it after I decide` },
         ],
         setAuthority,
       )}
       {pick(
-        "Target platform",
+        gt`Computer type`,
         platform,
         ["darwin-arm64", "darwin-x64", "linux-arm64", "linux-x64", "win32-x64"].map((id) => ({
           id,
@@ -201,12 +197,9 @@ function MaintenanceForm({
         setPlatform,
       )}
       <Text>
-        <T>
-          Reviews use plan mode and ask before actions. Source patches need a separate
-          implementation step. Reviews cannot authorize activation or profile changes.
-        </T>
+        <T>Reviews only plan and ask before doing anything. They can’t switch versions.</T>
       </Text>
-      <Button label={gt`Save policy`} onPress={save} disabled={locked} />
+      <Button label={gt`Save`} onPress={save} disabled={locked} />
       <Button
         label={gt`Check now`}
         disabled={locked || !state.policy?.enabled}
@@ -214,7 +207,7 @@ function MaintenanceForm({
       />
       {state.policy && (
         <Button
-          label={gt`Disable and clear policy`}
+          label={gt`Turn off and clear these settings`}
           disabled={locked}
           onPress={() =>
             void send({ action: "configure", expectedRevision: state.revision, policy: null })

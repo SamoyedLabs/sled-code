@@ -94,6 +94,14 @@ export class TeamClientError extends Schema.TaggedError<TeamClientError>()(
 }
 
 const Identifier = Schema.String.check(Schema.isMinLength(1), Schema.isMaxLength(512));
+type ConversationPageRequest = Extract<OpenbotReadRequest, { operation: "conversation.page" }>;
+const StockThreadPage = Schema.Struct({
+  conversation: OpenbotConversationSnapshot,
+  hasOlder: Schema.Boolean,
+});
+const decodeCompatibility = Schema.decodeUnknownEffect(
+  Schema.Struct({ capabilities: Schema.Array(Schema.String) }),
+);
 const decodeConnectWebhookConfiguration = Schema.decodeUnknownEffect(
   Schema.Struct({ routeId: Identifier }),
 );
@@ -385,6 +393,17 @@ const decodeReadRequest = Schema.decodeUnknownEffect(OpenbotReadRequest);
 const decodeWriteRequest = Schema.decodeUnknownEffect(OpenbotWriteRequest);
 const decodeAdminRequest = Schema.decodeUnknownEffect(OpenbotAdminRequest);
 
+/** Connector steps the bot engine answers only after another company's server has. */
+export const isOutsideSignIn = (input: { readonly operation: string }) =>
+  input.operation === "connector.github.connect" ||
+  input.operation === "connector.messaging.connect" ||
+  input.operation === "connector.messaging.reconnect" ||
+  input.operation === "connector.messaging.complete";
+function requestTimeout(input: { readonly operation: string }) {
+  // The first setup check starts the whole screen sharing service before it answers.
+  if (input.operation === "computer.setup") return "45 seconds";
+  return isOutsideSignIn(input) ? "20 seconds" : "10 seconds";
+}
 type ApiRequest =
   | Exclude<OpenbotReadRequest, { operation: "context.read" }>
   | OpenbotWriteRequest
@@ -1158,7 +1177,7 @@ const make = Effect.gen(function* () {
             "OpenBot-Protocol-Version": "9",
             "OpenBot-App-Version": "0.60.0",
             "OpenBot-Capabilities":
-              "sled-public-catalog-v1,sled-connect-webhooks-v1,sled-connect-workflow-webhooks-v1,sled-once-routines-v1,sled-conversation-paging-v1,sled-channel-presentation-v1,sled-channel-trace-v1,instance-transfer-v1,installed-skills,host-account-v1,mcp-accounts-v1,provider-usage-reset-v1,host-analytics,agent-analytics,sled-privileged-responses-v1,sled-queue-attachments-v1,sled-agent-import-v1,sled-files-identity-v1,sled-files-upload-recovery-v1,storage-v1,storage-disk-v1,sidebar-folders-v1,side-question-v1,workflows-github-v1,routine-results-v1,local-skill-catalog-v1,agent-access-v1,agent-backup-models-v1,agent-fast-mode-v1,agent-folders-v1,agent-hidden-v1,agent-hidden-work,agent-host-settings-v1,agent-defaults-v1,background-processes-v1,agent-memories-v1,agent-memory-limit-v1,agent-new-chat-v1,agent-notification-levels-v1,agent-plan-card-v1,agent-session-settings-v1,agent-task-limit-v1,context-compact-v1,context-reset-v1,discord-access-v1,host-timezone-v1,memory-review-v1,prompt-cache-ttl-v1,sidebar-pins-v1,sled-channel-coding-assignment-v1,agent-review-v1,agent-adoption-v1,live-voice-v1,ui-blocks-v1,agent-task-ui-blocks-v1,subagents-v1,memory-changes-v1,queue-edit-v1,queue-window-v1,conversation-unread,agent-threads-v1,agent-thread-reads-v1,agent-thread-branches-v1,agent-thread-replies-v1,agent-tasks-v1,agent-create-model,agent-admin-v1,agent-instructions-v1,skills-admin-v1,mcp-servers-v1,mcp-sign-in-v1,browser-navigation,browser-user-control,browser-page-state,browser-profiles-v1,browser-proxies-v1,connectors-v1,channel-chats-v1,providers-v8,provider-accounts-v1,provider-default-v1,provider-host-sign-in-v1,provider-sign-out-v1,custom-provider-harness-v1,custom-agents-v1,model-visibility-v1,claude-api-key-v1,sign-in-relay-v1,provider-account-relay-v1,provider-account-relay-v2,workspace-directory-v1,conversation-file-search-v1,agent-thread-files-v1,message-client-id-v1,workflows-v1,events-v1,routine-recovery-v1,webhook-tests-v1,routine-flows-v1,channel-delete-v1,channel-task-cancel-v1,channel-attention-v1,vault-v1,vault-v2,vault-v3,vault-v4,vault-import-v1,onepassword-connector-v1,bitwarden-connector-v1,remote-desktop-setup,shared-tables-v1,hosted-sites-v1,acp-registry-v1,agent-install-v1,agent-update-v1,agent-publish-v1" +
+              "sled-public-catalog-v1,agent-thread-pages-v1,sled-connect-webhooks-v1,sled-connect-workflow-webhooks-v1,sled-once-routines-v1,sled-conversation-paging-v1,sled-channel-presentation-v1,sled-channel-trace-v1,instance-transfer-v1,installed-skills,host-account-v1,mcp-accounts-v1,provider-usage-reset-v1,host-analytics,agent-analytics,sled-privileged-responses-v1,sled-queue-attachments-v1,sled-agent-import-v1,sled-files-identity-v1,sled-files-upload-recovery-v1,storage-v1,storage-disk-v1,sidebar-folders-v1,side-question-v1,workflows-github-v1,routine-results-v1,local-skill-catalog-v1,agent-access-v1,agent-backup-models-v1,agent-fast-mode-v1,agent-folders-v1,agent-hidden-v1,agent-hidden-work,agent-host-settings-v1,agent-defaults-v1,background-processes-v1,agent-memories-v1,agent-memory-limit-v1,agent-new-chat-v1,agent-notification-levels-v1,agent-plan-card-v1,agent-session-settings-v1,agent-task-limit-v1,context-compact-v1,context-reset-v1,discord-access-v1,host-timezone-v1,memory-review-v1,prompt-cache-ttl-v1,sidebar-pins-v1,sled-channel-coding-assignment-v1,agent-review-v1,agent-adoption-v1,live-voice-v1,ui-blocks-v1,agent-task-ui-blocks-v1,subagents-v1,memory-changes-v1,queue-edit-v1,queue-window-v1,conversation-unread,agent-threads-v1,agent-thread-reads-v1,agent-thread-branches-v1,agent-thread-replies-v1,agent-tasks-v1,agent-create-model,agent-admin-v1,agent-instructions-v1,skills-admin-v1,mcp-servers-v1,mcp-sign-in-v1,browser-navigation,browser-user-control,browser-page-state,browser-profiles-v1,browser-proxies-v1,connectors-v1,channel-chats-v1,providers-v8,provider-accounts-v1,provider-default-v1,provider-host-sign-in-v1,provider-sign-out-v1,custom-provider-harness-v1,custom-agents-v1,model-visibility-v1,claude-api-key-v1,sign-in-relay-v1,provider-account-relay-v1,provider-account-relay-v2,workspace-directory-v1,conversation-file-search-v1,agent-thread-files-v1,message-client-id-v1,workflows-v1,events-v1,routine-recovery-v1,webhook-tests-v1,routine-flows-v1,channel-delete-v1,channel-task-cancel-v1,channel-attention-v1,vault-v1,vault-v2,vault-v3,vault-v4,vault-import-v1,onepassword-connector-v1,bitwarden-connector-v1,remote-desktop-setup,shared-tables-v1,hosted-sites-v1,acp-registry-v1,agent-install-v1,agent-update-v1,agent-publish-v1" +
               "," +
               [
                 OPENBOT_MESSAGE_DELETE_CAPABILITY,
@@ -1360,8 +1379,91 @@ const make = Effect.gen(function* () {
         url: config.url,
       });
     });
-    const execute = Effect.fn("OpenbotTeamClient.execute")(function* (input: ApiRequest) {
+    let engineCapabilities: ReadonlySet<string> | undefined;
+    const supports = Effect.fn("OpenbotTeamClient.supports")(function* (capability: string) {
+      if (!engineCapabilities) {
+        const value = yield* send(authenticated("/v1/compatibility", "GET")).pipe(
+          Effect.flatMap(readJson),
+          Effect.flatMap(decodeCompatibility),
+          Effect.mapError((cause) =>
+            isTeamClientError(cause) ? cause : new TeamClientError({ reason: "decode", cause }),
+          ),
+        );
+        engineCapabilities = new Set(value.capabilities);
+      }
+      return engineCapabilities.has(capability);
+    });
+    const postJson = Effect.fn("OpenbotTeamClient.postJson")(function* <A>(
+      path: string,
+      body: Schema.Json,
+      schema: Schema.Codec<A>,
+    ) {
+      const request = yield* HttpClientRequest.bodyJson(body)(authenticated(path, "POST")).pipe(
+        Effect.mapError((cause) => new TeamClientError({ reason: "decode", cause })),
+      );
+      return yield* send(request).pipe(
+        Effect.flatMap(readJson),
+        Effect.flatMap(Schema.decodeUnknownEffect(schema)),
+        Effect.mapError((cause) =>
+          isTeamClientError(cause) ? cause : new TeamClientError({ reason: "decode", cause }),
+        ),
+      );
+    });
+    // The released engine has no combined task page route; its thread routes page by message ID.
+    const stockTaskPage = Effect.fn("OpenbotTeamClient.stockTaskPage")(function* (
+      request: ConversationPageRequest,
+      taskId: string,
+    ) {
+      const { agentId, anchor, limit } = request;
+      const older = (beforeMessageId: string, count: number) =>
+        postJson(
+          "/v1/agent-threads/read-older",
+          { agentId, taskId, beforeMessageId, limit: count },
+          StockThreadPage,
+        );
+      const page =
+        anchor.type === "before"
+          ? yield* older(anchor.cursor, limit)
+          : anchor.type === "around"
+            ? yield* postJson(
+                "/v1/message-pins/read-thread",
+                { agentId, taskId, messageId: anchor.messageId, limit },
+                StockThreadPage,
+              )
+            : {
+                conversation: yield* postJson(
+                  "/v1/agent-tasks/read",
+                  { agentId, taskId },
+                  OpenbotConversationSnapshot,
+                ),
+                hasOlder: undefined,
+              };
+      const oldest = page.conversation.messages[0]?.id;
+      const hasOlder =
+        oldest !== undefined && (page.hasOlder ?? (yield* older(oldest, 0)).hasOlder);
+      return yield* ConversationProtocol.project("conversation.page", {
+        ...page.conversation,
+        references: {},
+        pageInfo: { hasOlder, olderCursor: hasOlder ? oldest : null },
+      }).pipe(Effect.mapError((cause) => new TeamClientError({ reason: "decode", cause })));
+    });
+    const execute = Effect.fn("OpenbotTeamClient.execute")(function* (requested: ApiRequest) {
       if (closed) return yield* new TeamClientError({ reason: "closed" });
+      let input = requested;
+      if (
+        input.operation === "conversation.page" &&
+        (input.deferDetails || input.taskId !== undefined) &&
+        !(yield* supports("sled-conversation-paging-v1"))
+      ) {
+        if (typeof input.taskId === "string") return yield* stockTaskPage(input, input.taskId);
+        const { agentId, anchor, limit } = input;
+        input = { operation: "conversation.page", agentId, anchor, limit };
+      }
+      if (
+        input.operation === "channel.presentation" &&
+        !(yield* supports("sled-channel-presentation-v1"))
+      )
+        return [];
       if (input.operation === "library.files.preview")
         return yield* new TeamClientError({ reason: "invalid-configuration" });
       if (input.operation === "conversation.blockRespond") {
@@ -1612,7 +1714,7 @@ const make = Effect.gen(function* () {
     });
     const timedExecute = (input: ApiRequest) =>
       execute(input).pipe(
-        Effect.timeout("10 seconds"),
+        Effect.timeout(requestTimeout(input)),
         Effect.mapError((cause) =>
           isTeamClientError(cause) ? cause : new TeamClientError({ reason: "transport", cause }),
         ),

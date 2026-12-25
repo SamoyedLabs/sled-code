@@ -5,7 +5,7 @@ import { randomUUID } from "expo-crypto";
 import * as Schema from "effect/Schema";
 import { useRef, useState } from "react";
 import type { EnvironmentId } from "@t3tools/contracts";
-import { taskViews } from "@t3tools/client-runtime/openbot/presentation";
+import { taskStatusLabel, taskViews } from "@t3tools/client-runtime/openbot/presentation";
 import { Keyboard, Platform, Pressable, View } from "react-native";
 import ReanimatedSwipeable from "react-native-gesture-handler/ReanimatedSwipeable";
 import Animated from "react-native-reanimated";
@@ -27,10 +27,11 @@ import { useBotMessagePinsCapability } from "./BotPinnedMessages";
 import { withNativeGlassHeaderItem } from "../layout/native-glass-header-items";
 import { BotOfflineHistory } from "./BotOfflineHistory";
 import { useBotEnvironmentOnline } from "./botOfflineCache";
+import { useBarOverlap } from "../../components/ui/useBarInset";
 import { BotIconButton } from "./upstream/BotChrome";
 import { OpenBotTypography } from "./upstream/OpenBotTypography";
 import { BotMessageComposer, useBotKeyboardAvoidance } from "./upstream/BotMessageComposer";
-import { T, useGT } from "gt-react-native";
+import { T, useGT, useMessages } from "gt-react-native";
 
 type Agent = {
   environmentId: EnvironmentId;
@@ -40,7 +41,7 @@ type Agent = {
   avatarSeed?: string;
   avatarHue?: number | null;
 };
-type AgentThread = Agent & { taskId: string | null; title: string; initialMessageId?: string };
+type AgentThread = Agent & { taskId: string | null; title?: string; initialMessageId?: string };
 const decodeCreated = Schema.decodeUnknownOption(
   Schema.Struct({
     id: Schema.String.check(Schema.isMinLength(1), Schema.isMaxLength(128)),
@@ -116,6 +117,7 @@ function BotThreadRenameSheet({
 
 export function BotThreadsRoute({ route }: StaticScreenProps<Agent>) {
   const gt = useGT();
+  const messages = useMessages();
   const navigation = useNavigation();
   const { environmentId, hostId, agentId } = route.params;
   const insets = useSafeAreaInsets();
@@ -165,6 +167,20 @@ export function BotThreadsRoute({ route }: StaticScreenProps<Agent>) {
       .finally(() => {
         setManageBusy(false);
       });
+  };
+  const changeThread = async (
+    operation: "task.stop" | "task.close" | "task.reopen",
+    taskId: string,
+  ) => {
+    if (manageBusy || !canWrite) return;
+    setManageBusy(true);
+    const response = await write({
+      environmentId,
+      input: { hostId, request: { operation, agentId, taskId } },
+    });
+    setManageBusy(false);
+    if (response._tag === "Success") result.refresh();
+    else Dialog.alert(gt`Could not change this thread`, gt`The host refused the request.`);
   };
   const deleteThread = (taskId: string) => {
     if (manageBusy || !canWrite) return;
@@ -295,7 +311,7 @@ export function BotThreadsRoute({ route }: StaticScreenProps<Agent>) {
       {rows?.length ? (
         <SettingsSection>
           {rows.map((row) => {
-            const label = row.title || "Untitled thread";
+            const label = row.title || gt`Untitled thread`;
             return (
               <ReanimatedSwipeable
                 key={row.id}
@@ -317,14 +333,19 @@ export function BotThreadsRoute({ route }: StaticScreenProps<Agent>) {
                     <ListActionRow
                       icon="text.bubble"
                       label={label}
-                      detail={row.state}
+                      detail={messages(taskStatusLabel(row))}
                       onPress={() => openThread(row.id, row.title || "Thread")}
                     />
                   </View>
                   {canWrite ? (
                     <Menu
                       actions={[
+                        ...(row.state === "running" ? [{ id: "stop", title: gt`Stop` }] : []),
                         { id: "rename", title: gt`Rename thread` },
+                        {
+                          id: "archive",
+                          title: row.state === "closed" ? gt`Reopen thread` : gt`Archive thread`,
+                        },
                         {
                           id: "delete",
                           title: gt`Delete thread`,
@@ -336,6 +357,12 @@ export function BotThreadsRoute({ route }: StaticScreenProps<Agent>) {
                           setManageError(null);
                           setRenaming({ id: row.id, title: row.title });
                         }
+                        if (nativeEvent.event === "stop") void changeThread("task.stop", row.id);
+                        if (nativeEvent.event === "archive")
+                          void changeThread(
+                            row.state === "closed" ? "task.reopen" : "task.close",
+                            row.id,
+                          );
                         if (nativeEvent.event === "delete") deleteThread(row.id);
                       }}
                     >
@@ -381,7 +408,7 @@ export function BotAgentThreadRoute({ route }: StaticScreenProps<AgentThread>) {
     initialMessageId,
   } = route.params;
   const navigation = useNavigation();
-  const [title, setTitle] = useState(initialTitle);
+  const [chosenTitle, setTitle] = useState(initialTitle);
   const [renaming, setRenaming] = useState(false);
   const [manageBusy, setManageBusy] = useState(false);
   const [manageError, setManageError] = useState<string | null>(null);
@@ -392,6 +419,17 @@ export function BotAgentThreadRoute({ route }: StaticScreenProps<AgentThread>) {
   const status = useEnvironmentQuery(online ? openbot.status({ environmentId, input: {} }) : null);
   const ready = status.data?.state === "ready" && status.data.hostId === hostId;
   const canManageThread = Boolean(taskId && ready && canWrite);
+  const tasks = useEnvironmentQuery(
+    ready && taskId && !chosenTitle
+      ? openbot.readFromHost({
+          environmentId,
+          input: { hostId, request: { operation: "task.list", agentId } },
+        })
+      : null,
+  );
+  const title =
+    chosenTitle || taskViews(tasks.data)?.find((task) => task.id === taskId)?.title || gt`Thread`;
+  const topInset = useBarOverlap();
 
   const renameThread = async (nextTitle: string) => {
     if (!taskId || manageBusy || !canWrite) return;
@@ -527,16 +565,18 @@ export function BotAgentThreadRoute({ route }: StaticScreenProps<AgentThread>) {
             name={name}
             taskId={taskId}
             initialMessageId={initialMessageId}
+            topInset={topInset}
             avatarSeed={avatarSeed}
             avatarHue={avatarHue}
           />
         </OpenBotTypography>
       ) : status.data?.state === "ready" ? (
-        <Text className="p-4 text-foreground-muted">
+        <Text className="p-4 text-foreground-muted" style={{ paddingTop: topInset + 16 }}>
           <T>Reconnect to this bot’s computer to see the thread.</T>
         </Text>
       ) : (
         <OpenBotTypography>
+          <View style={{ height: topInset }} />
           <BotOfflineHistory
             environmentId={environmentId}
             hostId={hostId}

@@ -55,6 +55,17 @@ export const EMPTY_TEMPLATES: TemplateState = {
   notice: null,
   uncertain: false,
 };
+/** Accepts a pasted share link or the bare ID that ends it. */
+export function templateSourceId(input: string) {
+  return (
+    input
+      .trim()
+      .replace(/[?#].*$/, "")
+      .replace(/\/+$/, "")
+      .split("/")
+      .at(-1) ?? ""
+  );
+}
 export function templateInstall(
   state: TemplateState,
   timezone: string,
@@ -131,8 +142,8 @@ export function templateResult(
           ...state,
           publication: { agentId: request.agentId, value: result.success.publication },
           notice: result.success.publication
-            ? mSource(msg("Published. This status was checked with the host account."))
-            : mSource(msg("Not published. This status was checked with the host account.")),
+            ? mSource(msg("This bot is shared."))
+            : mSource(msg("This bot is not shared.")),
         };
   }
   if (request.operation === "templates.adoptions") {
@@ -153,9 +164,7 @@ export function templateResult(
       return {
         ...state,
         notice: mSource(
-          msg(
-            "Operation not found on this host for the connected member. The unknown result remains unresolved.",
-          ),
+          msg("This computer has no record of that change, so its result is still unknown."),
         ),
       };
     const result = decodeAdoption(value);
@@ -188,13 +197,7 @@ export function templateResult(
     return {
       ...state,
       preview: decoded.success,
-      notice: decoded.success.publication
-        ? mSource(msg("Host reports this publication. A preview does not publish."))
-        : mSource(
-            msg(
-              "Publication status unavailable or not published. Signed-out or offline hosts also return no publication. A preview does not publish.",
-            ),
-          ),
+      notice: null,
     };
   }
   if (request.operation === "templates.updateMarketplace") {
@@ -217,16 +220,10 @@ export function templateResult(
     uncertain: false,
     notice:
       request.operation === "templates.unpublish"
-        ? mSource(msg("Host confirmed unpublish. Refresh the preview before further changes."))
+        ? mSource(msg("Stopped sharing. The link no longer works."))
         : request.operation === "templates.publish"
-          ? mSource(
-              msg("Host confirmed publication. Refresh the preview to read the publication link."),
-            )
-          : mSource(
-              msg(
-                "Host confirmed the agent change. Refresh the destination agent list. Coding and approval settings remain host-owned.",
-              ),
-            ),
+          ? mSource(msg("Shared. Preview the bot again to see its link."))
+          : mSource(msg("The bot was changed.")),
   };
 }
 function matchesAdoption(
@@ -268,11 +265,7 @@ export function templateAcknowledge(state: TemplateState, operationId: string): 
         ? null
         : state.pending,
     review: null,
-    notice: mSource(
-      msg(
-        "The retained agent stays on the host. Review a source again before starting a new request.",
-      ),
-    ),
+    notice: mSource(msg("The bot stays. Open a template again to add another one.")),
   });
 }
 export function templateHistoryRequest(state: TemplateState): TemplateRequest {
@@ -297,34 +290,26 @@ function adoptionResult(state: TemplateState, result: TemplateAdoption): Templat
     pending: settled && ownsPending ? null : state.pending,
     review: settled && ownsPending ? null : state.review,
     notice: complete
-      ? mSource(
-          msg`Saved ${{ value: result.name ?? "agent" }}. The host saved its identity and outcome.`,
-        )
+      ? mSource(msg`Added ${{ value: result.name ?? "bot" }}.`)
       : result.state === "interrupted"
         ? mSource(
-            msg`Installation was interrupted. ${{
-              value: result.agentId
-                ? `The host retained ${result.name ?? result.agentId} and its work. Inspect this agent before deciding how to continue.`
-                : "The host created no agent.",
-            }} This request will not run again.`,
+            result.agentId
+              ? msg`Adding was interrupted. ${{ value: result.name ?? result.agentId }} and its work were kept. Look at the bot before you continue.`
+              : msg("Adding was interrupted. No bot was added."),
           )
         : result.state === "failed"
           ? result.agentId
             ? mSource(
                 msg(
-                  "The change did not finish. The host retained its agent; inspect it before starting another request.",
+                  "The change did not finish. The bot was kept. Look at it before you try again.",
                 ),
               )
             : mSource(
                 msg(
-                  "The change did not finish and no agent remains. Check the host and source, then review again to start a new request.",
+                  "The change did not finish and no bot was added. Open the template again to retry.",
                 ),
               )
-          : mSource(
-              msg(
-                "The change is still running. Refresh installation history to check its outcome.",
-              ),
-            ),
+          : mSource(msg("Still working. Check again in a moment.")),
   });
 }
 export function templateStarted(state: TemplateState, request: TemplateRequest): TemplateState {
@@ -343,13 +328,11 @@ export function templateFailed(state: TemplateState, request: TemplateRequest): 
         notice:
           request.operation === "templates.adopt"
             ? mSource(
-                msg(
-                  "Connection interrupted. Refresh installation history to recover the original host outcome. Starting the same request again will not create another agent.",
-                ),
+                msg("The connection was interrupted. Check again to see if the bot was added."),
               )
             : mSource(
                 msg(
-                  "Host outcome unknown. Check the destination host before another change. A publication preview alone cannot establish an unpublished state while offline.",
+                  "The connection was interrupted, so the result is unknown. Check the bot on its computer before you change it again.",
                 ),
               ),
       };

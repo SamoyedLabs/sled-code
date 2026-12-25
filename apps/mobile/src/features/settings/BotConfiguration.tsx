@@ -2,174 +2,145 @@ import { useState } from "react";
 import { useAtomValue } from "@effect/atom-react";
 import type { EnvironmentId, OpenbotAdminRequest } from "@t3tools/contracts";
 import { permissionView, instructionView } from "@t3tools/client-runtime/openbot/presentation";
-import { squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
+import { atomCommandFailureMessage } from "@t3tools/client-runtime/state/runtime";
+import { T, useGT } from "gt-react-native";
 import { openbot } from "../../state/openbot";
 import { useAtomCommand } from "../../state/use-atom-command";
 import { Button } from "../../components/ui/Button";
-import { View } from "react-native";
 import { AppText as Text, AppTextInput } from "../../components/ui/AppText";
-import { T, Var, useGT } from "gt-react-native";
-export function BotConfiguration({
-  environmentId,
-  agentId,
-  hostId,
-}: {
-  environmentId: EnvironmentId;
-  agentId: string;
-  hostId: string;
-}) {
+import { BotMenuRow, useLoadOnOpen } from "./BotSheetRow";
+
+type Scope = { environmentId: EnvironmentId; hostId: string; agentId: string };
+
+function useAgentAdmin<View>(
+  { environmentId, hostId }: Scope,
+  view: (value: unknown) => View | null,
+  read: OpenbotAdminRequest,
+) {
   const gt = useGT();
   const canAdmin = useAtomValue(openbot.adminToHost.permissionAtom(environmentId));
   const admin = useAtomCommand(openbot.adminToHost, { reportFailure: false });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [permissions, setPermissions] = useState<ReturnType<typeof permissionView>>(null);
-  const [instructions, setInstructions] = useState<ReturnType<typeof instructionView>>(null);
-  const [text, setText] = useState("");
-  const [revision, setRevision] = useState(0);
-  const load = async () => {
+  const [value, setValue] = useState<View | null>(null);
+  const run = async (request: OpenbotAdminRequest) => {
     if (busy) return;
     setBusy(true);
     setError(null);
-    const permissionResult = await admin({
-      environmentId,
-      input: { hostId, request: { operation: "agent.permissions.read", agentId } },
-    });
-    const instructionResult = await admin({
-      environmentId,
-      input: { hostId, request: { operation: "agent.instructions.read", agentId } },
-    });
-    if (permissionResult._tag === "Failure")
-      setError(String(squashAtomCommandFailure(permissionResult)));
+    const result = await admin({ environmentId, input: { hostId, request } });
+    if (result._tag === "Failure") setError(atomCommandFailureMessage(result));
     else {
-      const value = permissionView(permissionResult.value);
-      setPermissions(value);
-      if (value === null) setError(gt`This host returned unsupported permission settings.`);
-    }
-    if (instructionResult._tag === "Failure")
-      setError(String(squashAtomCommandFailure(instructionResult)));
-    else {
-      const value = instructionView(instructionResult.value);
-      setInstructions(value);
-      if (value === null) setError(gt`This host returned unsupported instructions.`);
-      else {
-        setText(value.text);
-        setRevision((value) => value + 1);
-      }
+      const next = view(result.value);
+      setValue(next);
+      if (next === null) setError(gt`This computer’s bots need an update before this can show.`);
     }
     setBusy(false);
   };
-  const update = async (input: OpenbotAdminRequest) => {
-    if (busy) return;
-    setBusy(true);
-    setError(null);
-    const result = await admin({ environmentId, input: { hostId, request: input } });
-    if (result._tag === "Failure") setError(String(squashAtomCommandFailure(result)));
-    else if (input.operation === "agent.permissions.update") {
-      const value = permissionView(result.value);
-      setPermissions(value);
-      if (value === null) setError(gt`Reload settings before making another change.`);
-    } else if (input.operation === "agent.instructions.save") {
-      const value = instructionView(result.value);
-      setInstructions(value);
-      if (value === null) setError(gt`Reload instructions before making another change.`);
-    }
-    setBusy(false);
-  };
+  const load = () => void run(read);
+  useLoadOnOpen(canAdmin, load);
+  return { canAdmin, busy, error, value, run, load };
+}
 
+/** What a bot may do without asking. */
+export function BotAccessRow(scope: Scope) {
+  const gt = useGT();
+  const { agentId } = scope;
+  const { canAdmin, busy, error, value, run } = useAgentAdmin(scope, permissionView, {
+    operation: "agent.permissions.read",
+    agentId,
+  });
+  const level = value
+    ? value.access === "workspace"
+      ? "workspace"
+      : value.autoApprove
+        ? "full"
+        : "ask"
+    : null;
   return (
-    <View className="gap-3 rounded-xl bg-grouped-card p-3">
-      <Text>
-        <T>Permissions and instructions</T>
+    <BotMenuRow
+      icon="lock"
+      label={gt`Access`}
+      {...(error
+        ? { description: error }
+        : value?.autoApproveLocked
+          ? { description: gt`This computer decides what its bots may do.` }
+          : {})}
+      value={level}
+      options={[
+        { id: "workspace", name: gt`Workspace only` },
+        { id: "ask", name: gt`Ask first` },
+        { id: "full", name: gt`Full access` },
+      ]}
+      disabled={busy || !canAdmin || !value || value.autoApproveLocked}
+      onChange={(next) =>
+        void run({
+          operation: "agent.permissions.update",
+          agentId,
+          ...(next === "workspace"
+            ? { access: "workspace" as const }
+            : { access: "full" as const, autoApprove: next === "full" }),
+        })
+      }
+    />
+  );
+}
+
+export function BotInstructions(scope: Scope) {
+  const gt = useGT();
+  const { agentId } = scope;
+  const { canAdmin, busy, error, value, run, load } = useAgentAdmin(scope, instructionView, {
+    operation: "agent.instructions.read",
+    agentId,
+  });
+  const [draft, setDraft] = useState<string | null>(null);
+  const text = draft ?? value?.text ?? "";
+  return (
+    <>
+      <Text className="text-foreground-muted">
+        <T>What this bot is for and how it should work.</T>
       </Text>
-      <Button
-        label={gt`Load settings`}
-        size="compact"
-        disabled={busy || !canAdmin}
-        onPress={() => void load()}
-      />
       {error && (
-        <Text accessibilityRole="alert" className="text-danger">
+        <Text accessibilityRole="alert" className="text-danger-foreground">
           {error}
         </Text>
       )}
-      {permissions && (
-        <View className="gap-2">
-          <Text>
-            <T>
-              Access:<Var> </Var>
-              <Var>
-                {permissions.access === "workspace"
-                  ? gt`Workspace only`
-                  : permissions.autoApprove
-                    ? gt`Full access`
-                    : gt`Ask first`}
-              </Var>
-            </T>
-          </Text>
-          {permissions.autoApproveLocked && (
-            <Text>
-              <T>Approval settings are locked by this host.</T>
-            </Text>
-          )}
-          <View className="flex-row flex-wrap gap-2">
-            {(["workspace", "ask", "full"] as const).map((level) => (
-              <Button
-                key={level}
-                label={
-                  level === "workspace"
-                    ? gt`Workspace only`
-                    : level === "ask"
-                      ? gt`Ask first`
-                      : gt`Full access`
-                }
-                size="compact"
-                tone="secondary"
-                disabled={busy || !canAdmin || permissions.autoApproveLocked}
-                onPress={() =>
-                  void update({
-                    operation: "agent.permissions.update",
-                    agentId,
-                    ...(level === "workspace"
-                      ? { access: "workspace" as const }
-                      : { access: "full" as const, autoApprove: level === "full" }),
-                  })
-                }
-              />
-            ))}
-          </View>
-        </View>
-      )}
-      {instructions && (
-        <View className="gap-2">
-          <Text>
-            <T>Instructions</T>
-          </Text>
+      {!canAdmin ? (
+        <Text className="text-foreground-muted">
+          <T>You need permission to see these settings.</T>
+        </Text>
+      ) : value ? (
+        <>
           <AppTextInput
-            key={revision}
             accessibilityLabel={gt`Bot instructions`}
-            defaultValue={text}
-            onChangeText={setText}
+            value={text}
+            onChangeText={setDraft}
             multiline
             textAlignVertical="top"
             maxLength={32000}
-            editable={!busy && canAdmin}
-            className="min-h-32 rounded-xl bg-grouped-card p-3"
+            editable={!busy}
+            className="min-h-48 rounded-xl bg-grouped-card p-3"
           />
           <Button
             label={gt`Save instructions`}
-            disabled={busy || !canAdmin || text === instructions.text}
+            loading={busy}
+            disabled={text === value.text}
             onPress={() =>
-              void update({
+              void run({
                 operation: "agent.instructions.save",
                 agentId,
                 text,
-                expected: instructions.text,
+                expected: value.text,
               })
             }
           />
-        </View>
+        </>
+      ) : busy ? (
+        <Text className="text-foreground-muted">
+          <T>Loading…</T>
+        </Text>
+      ) : (
+        <Button label={gt`Try again`} tone="secondary" onPress={load} />
       )}
-    </View>
+    </>
   );
 }

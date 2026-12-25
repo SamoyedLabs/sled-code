@@ -15,6 +15,11 @@ export function useBotCatalog(actions: CatalogActions) {
   const [error, setError] = useState<string | null>(null);
   const [uncertain, setUncertain] = useState(false);
   const lock = useRef(false);
+  const latest = useRef(state);
+  const store = (next: typeof state) => {
+    latest.current = next;
+    setState(next);
+  };
   const run = async (request: OpenbotCatalogRequest) => {
     if (lock.current || !catalogRequestValid(request) || !actions.can(request)) return;
     const mutation =
@@ -27,20 +32,20 @@ export function useBotCatalog(actions: CatalogActions) {
     setError(null);
     const next = await actions
       .execute(request)
-      .then((value) => catalogResult(state, request, value))
+      .then((value) => catalogResult(latest.current, request, value))
       .catch(() => null);
     if (next) {
-      setState(next);
+      store(next);
       setUncertain(mutation || (uncertain && !catalogRecovered(next)));
     } else {
       if (mutation) {
         setUncertain(true);
-        setState({ ...state, installed: null, status: null, notice: null });
+        store({ ...latest.current, installed: null, status: null, notice: null });
       }
       setError(
         mutation
-          ? gt`Host outcome unknown. Refresh host status and installed agents before deciding whether to retry.`
-          : gt`Registry unavailable. Check host support for acp-registry-v1, host admin role and Sled permissions, then refresh.`,
+          ? gt`The bot computer didn’t confirm this change. Check again before retrying.`
+          : gt`The registry didn’t load. This bot engine may not support it, or you may need permission.`,
       );
     }
     lock.current = false;

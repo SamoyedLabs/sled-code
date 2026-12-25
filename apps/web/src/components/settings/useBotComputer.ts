@@ -44,7 +44,7 @@ export function useBotComputer(actions: ComputerActions) {
       setBusy(false);
       void current
         ?.close()
-        .catch(() => setError(m(msg("The viewer could not stop. Its server lease will expire."))));
+        .catch(() => setError(m(msg("The view did not close. It ends by itself soon."))));
     };
     const changed = () => suspend(!document.hidden);
     changed();
@@ -82,7 +82,7 @@ export function useBotComputer(actions: ComputerActions) {
     if (result._tag === "Failure" || !result.value) {
       setCapabilities(null);
       setSetup(null);
-      setError(gt`The computer request failed. Refresh host capabilities before retrying.`);
+      setError(gt`Could not check this computer. Try again.`);
     }
     lock.current = false;
     setBusy(false);
@@ -101,7 +101,7 @@ export function useBotComputer(actions: ComputerActions) {
     if (result._tag === "Success") {
       owned.current = result.value;
       setViewer(result.value);
-    } else setError(gt`The computer viewer could not start. Check host setup and retry.`);
+    } else setError(gt`Could not show this computer. Check the setup and try again.`);
     lock.current = false;
     setBusy(false);
   };
@@ -114,7 +114,7 @@ export function useBotComputer(actions: ComputerActions) {
     if (result._tag === "Success") {
       owned.current = null;
       setViewer(null);
-    } else setError(gt`The viewer could not stop. Retry to close your session.`);
+    } else setError(gt`The view did not close. Try again.`);
     lock.current = false;
     setBusy(false);
   };

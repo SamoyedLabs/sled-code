@@ -27,6 +27,7 @@ import { SourceConfirmDialog } from "../data/SourceConfirmDialog";
 import { t } from "../vault/connector-text";
 import { GitHubMark, SlackMark, DiscordMark, TelegramMark, WhatsAppMark } from "./BrandMarks";
 import type { McpExecute } from "./SourceMcpRelay";
+import "../OpenbotSidebarDeleteDialog.css";
 import "./github-connector.css";
 import "./slack-integration.css";
 import "./integration-layout.css";
@@ -38,6 +39,7 @@ type Props = {
   execute: McpExecute;
   allowed: boolean;
   revision: unknown;
+  onSignIn?: (() => void) | undefined;
 };
 type Controller = ReturnType<typeof useBotConnections>;
 function useController(execute: McpExecute) {
@@ -53,11 +55,19 @@ function useController(execute: McpExecute) {
     }
   });
 }
-function Link({ url, children }: { url: string | null | undefined; children: ReactNode }) {
+function Link({
+  url,
+  variant = "outline",
+  children,
+}: {
+  url: string | null | undefined;
+  variant?: "outline" | "default";
+  children: ReactNode;
+}) {
   const safe = botConnectionUrl(url ?? null);
   return safe ? (
     <a
-      className="ui-button ui-button-variant-outline ui-button-size-sm"
+      className={`ui-button ui-button-variant-${variant} ui-button-size-sm`}
       href={safe}
       target="_blank"
       rel="noopener noreferrer"
@@ -67,15 +77,24 @@ function Link({ url, children }: { url: string | null | undefined; children: Rea
     </a>
   ) : null;
 }
-function Failure({ error, retry }: { error: string | null; retry: () => void }) {
+function Failure({
+  error,
+  retry,
+  onSignIn,
+}: {
+  error: string | null;
+  retry: () => void;
+  onSignIn?: (() => void) | undefined;
+}) {
+  const signIn = error?.startsWith("Sign in to OpenBot") ? onSignIn : undefined;
   return error ? (
     <div className="ui-alert" data-tone="warning" role="alert">
       <div className="ui-alert-content">
         <p className="ui-alert-description">{error}</p>
       </div>
       <div className="ui-alert-actions">
-        <SourceButton onClick={retry}>
-          <T>Retry</T>
+        <SourceButton onClick={signIn ?? retry}>
+          {signIn ? <T>Sign in</T> : <T>Retry</T>}
         </SourceButton>
       </div>
     </div>
@@ -86,12 +105,14 @@ export function Wizard({
   description,
   children,
   close,
+  closeLabel,
   busy = false,
 }: {
   title: string;
   description: string;
   children: ReactNode;
   close: () => void;
+  closeLabel?: string;
   busy?: boolean;
 }) {
   return (
@@ -103,17 +124,21 @@ export function Wizard({
     >
       <Dialog.Portal>
         <div className="openbot-react">
-          <Dialog.Viewport className="integration-dialog-backdrop">
+          <Dialog.Viewport className="ui-dialog-overlay integration-dialog-backdrop">
             <Dialog.Popup className="integration-wizard-dialog">
               <div className="integration-wizard">
                 <header className="integration-wizard-head">
-                  <Dialog.Title>{title}</Dialog.Title>
-                  <Dialog.Description>{description}</Dialog.Description>
+                  <Dialog.Title className="ui-heading" data-size="md">
+                    {title}
+                  </Dialog.Title>
+                  <Dialog.Description className="ui-text" data-variant="caption" data-tone="muted">
+                    {description}
+                  </Dialog.Description>
                 </header>
                 <div className="integration-wizard-body">{children}</div>
                 <footer className="integration-wizard-foot">
                   <SourceButton variant="ghost" disabled={busy} onClick={close}>
-                    <T>Close</T>
+                    {closeLabel ?? <T>Close</T>}
                   </SourceButton>
                 </footer>
               </div>
@@ -144,24 +169,31 @@ function useGithub(props: Props) {
   const gt = useGT();
   const c = useController(props.execute),
     [dialog, setDialog] = useState(false),
+    [copied, setCopied] = useState(false),
     [confirm, setConfirm] = useState(false);
+  const state = c.state.github,
+    connected = state?.state === "connected",
+    pending = state?.state === "pending";
+  const readRepositories = async () => {
+    await c.run([{ operation: "connector.github.repositories" }]);
+  };
   const refresh = async () => {
-    await c.run([
-      { operation: "connector.github.status" },
-      { operation: "connector.github.repositories" },
-    ]);
+    await c.run([{ operation: "connector.github.status" }]);
+    if (connected) await readRepositories();
   };
   const read = useEffectEvent(refresh);
+  const readConnected = useEffectEvent(readRepositories);
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Read the host's current GitHub state; no sign-in starts on mount.
   useEffect(() => {
     void props.revision;
     if (props.allowed) void read();
     // oxlint-disable-next-line react/exhaustive-effect-dependencies -- A configuration notification invalidates this external host read.
   }, [props.allowed, props.revision]);
-  const pending = c.state.github?.state === "pending",
-    poll = useEffectEvent(async () => {
-      await c.run([{ operation: "connector.github.status" }]);
-    });
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- GitHub's repositories are readable only once the host reports a connected account.
+  useEffect(() => {
+    if (connected) void readConnected();
+  }, [connected]);
+  const poll = useEffectEvent(() => c.poll({ operation: "connector.github.status" }));
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- A pending host device sign-in needs status reads until it ends.
   useEffect(() => {
     if (!pending) return;
@@ -170,29 +202,30 @@ function useGithub(props: Props) {
   }, [pending]);
   const connect = async () => {
     setDialog(true);
-    await c.run([{ operation: "connector.github.connect" }]);
+    setCopied(false);
+    if (!pending) await c.run([{ operation: "connector.github.connect" }]);
   };
   const close = async () => {
-    if (c.busy) return;
-    if (
-      c.state.github?.state === "pending" &&
-      !(await c.run([{ operation: "connector.github.cancel" }]))
-    )
-      return;
     setDialog(false);
+    if (!connected && (pending || c.busy)) await c.run([{ operation: "connector.github.cancel" }]);
     await refresh();
   };
-  const state = c.state.github,
-    status: MarketplaceApp["status"] =
-      !state || c.error
+  const status: MarketplaceApp["status"] =
+    state?.state === "pending"
+      ? "connecting"
+      : state?.state === "expired" || (connected && c.error)
         ? "attention"
-        : state.state === "pending"
-          ? "connecting"
-          : state.state === "expired"
-            ? "attention"
-            : state.state === "connected"
-              ? "connected"
-              : "idle";
+        : connected
+          ? "connected"
+          : "idle";
+  const copy = async (code: string) => {
+    try {
+      await navigator.clipboard.writeText(code);
+      setCopied(true);
+    } catch {
+      c.setError(gt`Could not copy the code.`);
+    }
+  };
   const app: MarketplaceApp = {
     id: "github",
     name: "GitHub",
@@ -209,66 +242,82 @@ function useGithub(props: Props) {
         status={status}
         connect={connect}
         refresh={refresh}
+        dialogOpen={dialog}
         disconnect={() => setConfirm(true)}
       />
     ),
   };
   const overlay = (
     <>
-      {(dialog || pending) && (
+      {dialog && (
         <Wizard
           title={t("connector.github.connect")}
-          description={t("connector.github.pendingDescription")}
-          busy={c.busy}
+          description={
+            connected
+              ? t("connector.github.repositoriesDescription")
+              : t("connector.github.pendingDescription")
+          }
+          closeLabel={connected ? t("connector.github.done") : t("connector.github.cancel")}
           close={() => void close()}
         >
           <Stepper
             labels={[t("connector.github.stepSignIn"), t("connector.github.stepConnected")]}
             current={state?.state === "connected" ? 1 : 0}
           />
-          {state?.state === "connected" ? (
-            <div className="integration-card-body">
+          {connected ? (
+            <div className="github-connector-done">
               <GitHubMark />
-              <h4>{t("connector.github.connectedAs", { login: state.login ?? "" })}</h4>
+              <div>
+                <strong>{t("connector.github.connectedAs", { login: state.login ?? "" })}</strong>
+              </div>
               <Link url={state.installUrl}>{t("connector.github.chooseRepositories")}</Link>
             </div>
-          ) : (
-            <div className="github-connector-connect">
-              {state?.userCode ? (
-                <>
-                  <p>{t("connector.github.pendingTitle")}</p>
-                  <output className="github-connector-code" aria-label={state.userCode}>
-                    {Array.from(state.userCode, (character, index) => (
-                      <span
-                        className="github-connector-code-char"
-                        data-separator={character === "-" ? "true" : undefined}
-                        key={`${index}:${character}`}
-                      >
-                        {character}
-                      </span>
-                    ))}
-                  </output>
-                  <SourceButton
-                    aria-label={gt`Copy code`}
-                    onClick={() =>
-                      void navigator.clipboard
-                        .writeText(state.userCode ?? "")
-                        .catch(() => c.setError(gt`Could not copy the code.`))
-                    }
-                  >
-                    <Copy />
-                  </SourceButton>
-                  <Link url={state.verificationUri}>{t("connector.github.openGitHub")}</Link>
-                  <p role="status">{t("connector.github.waiting")}</p>
-                </>
-              ) : (
-                <p role="status">
-                  {c.busy
-                    ? gt`Requesting a code…`
-                    : (state?.error ?? c.error ?? gt`Sign-in has ended.`)}
-                </p>
-              )}
+          ) : pending && state.userCode ? (
+            <>
+              <div className="github-connector-center">
+                <output className="github-connector-code" aria-label={state.userCode}>
+                  {Array.from(state.userCode, (character, index) => (
+                    <span
+                      className="github-connector-code-char"
+                      data-separator={character === "-" ? "true" : undefined}
+                      key={`${index}:${character}`}
+                    >
+                      {character}
+                    </span>
+                  ))}
+                </output>
+              </div>
+              <div className="github-connector-waiting">
+                <SourceButton onClick={() => void copy(state.userCode ?? "")}>
+                  {copied ? <Check /> : <Copy />}
+                  {copied ? t("connector.github.codeCopied") : t("connector.github.copyCode")}
+                </SourceButton>
+                <Link variant="default" url={state.verificationUri}>
+                  {t("connector.github.openGitHub")}
+                </Link>
+              </div>
+              <p
+                className="ui-text github-connector-waiting"
+                data-variant="caption"
+                data-tone="muted"
+                role="status"
+              >
+                {t("connector.github.waiting")}…
+              </p>
+            </>
+          ) : c.busy ? (
+            <div className="github-connector-center">
+              <p className="ui-text" data-variant="caption" data-tone="muted" role="status">
+                <T>Getting a code from GitHub…</T>
+              </p>
             </div>
+          ) : (
+            !c.error && (
+              <Failure
+                error={state?.error ?? gt`This code has expired.`}
+                retry={() => void connect()}
+              />
+            )
           )}
           <Failure error={c.error} retry={() => void connect()} />
         </Wizard>
@@ -296,6 +345,7 @@ function GithubPage({
   status,
   connect,
   refresh,
+  dialogOpen,
   disconnect,
 }: {
   c: Controller;
@@ -304,6 +354,7 @@ function GithubPage({
   status: MarketplaceApp["status"];
   connect: () => Promise<void>;
   refresh: () => Promise<void>;
+  dialogOpen: boolean;
   disconnect: () => void;
 }) {
   const gt = useGT();
@@ -321,7 +372,9 @@ function GithubPage({
         status={state && !state.available ? "unavailable" : status}
         statusLabel={
           !state
-            ? gt`Loading connection…`
+            ? c.error
+              ? gt`Connection unknown`
+              : gt`Loading connection…`
             : !state.available
               ? gt`Unavailable`
               : status === "connected"
@@ -334,19 +387,33 @@ function GithubPage({
         }
         actions={
           allowed && state?.available && state.state !== "connected" ? (
-            <SourceButton variant="default" disabled={c.busy} onClick={() => void connect()}>
-              {state.state === "expired" ? gt`Reconnect` : gt`Connect GitHub`}
+            <SourceButton
+              variant="default"
+              disabled={c.busy && status !== "connecting"}
+              onClick={() => void connect()}
+            >
+              {status === "connecting"
+                ? gt`Show code`
+                : state.state === "expired"
+                  ? gt`Reconnect`
+                  : gt`Connect GitHub`}
             </SourceButton>
           ) : null
         }
       />
       <Failure
-        error={!allowed ? gt`You do not have permission to manage this connection.` : c.error}
+        error={
+          !allowed
+            ? gt`You do not have permission to manage this connection.`
+            : dialogOpen
+              ? null
+              : c.error
+        }
         retry={() => void refresh()}
       />
       {state && !state.available && (
         <p className="integration-card-note">
-          <T>This host has no GitHub App configured.</T>
+          <T>GitHub isn’t set up on this computer.</T>
         </p>
       )}
       {state?.state === "expired" && (
@@ -432,6 +499,9 @@ function useMessaging(props: Props, platform: BotMessagingPlatform) {
   const c = useController(props.execute),
     [dialog, setDialog] = useState(false),
     [callback, setCallback] = useState(""),
+    [callbackRefused, setCallbackRefused] = useState(false),
+    [place, setPlace] = useState<"group" | "direct" | null>(null),
+    [known, setKnown] = useState<readonly string[]>([]),
     [removing, setRemoving] = useState<readonly string[] | null>(null);
   const query = useEnvironmentQuery(
     openbot.readFromHost({
@@ -453,7 +523,9 @@ function useMessaging(props: Props, platform: BotMessagingPlatform) {
     if (props.allowed) void read();
     // oxlint-disable-next-line react/exhaustive-effect-dependencies -- A configuration notification invalidates this external host read.
   }, [props.allowed, props.revision]);
-  const poll = useEffectEvent(refresh);
+  const poll = useEffectEvent(() =>
+    c.poll({ operation: "connector.messaging.overview", platform }),
+  );
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- The explicitly opened connect wizard follows host-side completion.
   useEffect(() => {
     if (!dialog) return;
@@ -470,14 +542,26 @@ function useMessaging(props: Props, platform: BotMessagingPlatform) {
     attention = assignments.filter(
       (entry) => !["connected", "paused"].includes(entry.row.state) || !entry.agent,
     ).length;
-  const status: MarketplaceApp["status"] =
-    !rows || c.error || attention ? "attention" : rows.length ? "connected" : "idle";
+  const status: MarketplaceApp["status"] = !rows?.length
+    ? "idle"
+    : c.error || attention
+      ? "attention"
+      : "connected";
+  const linked =
+    rows?.some((row) => !known.includes(row.workspaceId) && row.state === "connected") ?? false;
   const prefix = `connector.${platform}`;
+  const start = async (next: "group" | "direct") => {
+    setPlace(next);
+    await c.run([{ operation: "connector.messaging.connect", platform, place: next }]);
+  };
   const connect = async () => {
     setDialog(true);
     setCallback("");
-    if (platform !== "telegram")
-      await c.run([{ operation: "connector.messaging.connect", platform, place: "group" }]);
+    setCallbackRefused(false);
+    setPlace(null);
+    setKnown(rows?.map((row) => row.workspaceId) ?? []);
+    c.clearFeedback();
+    if (platform !== "telegram") await start("group");
   };
   const addAgent = async () => {
     if (!missing) return;
@@ -495,8 +579,30 @@ function useMessaging(props: Props, platform: BotMessagingPlatform) {
     ]);
   };
   const reconnect = async (id: string) => {
-    if (await c.run([{ operation: "connector.messaging.reconnect", platform, workspaceId: id }]))
-      setDialog(true);
+    if (!(await c.run([{ operation: "connector.messaging.reconnect", platform, workspaceId: id }])))
+      return;
+    setKnown(rows?.flatMap((row) => (row.workspaceId === id ? [] : [row.workspaceId])) ?? []);
+    setPlace("group");
+    setDialog(true);
+  };
+  const stateLabel = (state: string) => {
+    switch (state) {
+      case "connected":
+        return gt`Connected`;
+      case "reconnecting":
+        return gt`Reconnecting…`;
+      case "paused":
+        return gt`Paused`;
+      case "invalid_token":
+      case "removed":
+      case "not_linked":
+        return gt`No longer linked. Connect it again.`;
+      case "relay_unavailable":
+      case "rate_limited":
+        return gt`Can’t reach ${{ name }} right now. It keeps trying.`;
+      default:
+        return gt`Not working. Try Reconnect.`;
+    }
   };
   const app: MarketplaceApp = {
     id: platform,
@@ -520,7 +626,9 @@ function useMessaging(props: Props, platform: BotMessagingPlatform) {
           status={status}
           statusLabel={
             !rows
-              ? gt`Connection unknown`
+              ? c.error
+                ? gt`Connection unknown`
+                : gt`Loading connection…`
               : status === "attention"
                 ? gt`Needs attention`
                 : status === "connected"
@@ -528,7 +636,7 @@ function useMessaging(props: Props, platform: BotMessagingPlatform) {
                   : gt`Not connected`
           }
           actions={
-            rows && props.allowed ? (
+            rows?.length === 0 && props.allowed ? (
               <SourceButton variant="default" disabled={c.busy} onClick={() => void connect()}>
                 {t(`${prefix}.connect`)}
               </SourceButton>
@@ -537,7 +645,11 @@ function useMessaging(props: Props, platform: BotMessagingPlatform) {
         />
         <Failure
           error={
-            !props.allowed ? gt`You do not have permission to manage this connection.` : c.error
+            !props.allowed
+              ? gt`You do not have permission to manage this connection.`
+              : dialog
+                ? null
+                : c.error
           }
           retry={() => void refresh()}
         />
@@ -577,11 +689,11 @@ function useMessaging(props: Props, platform: BotMessagingPlatform) {
                         ? gt`Missing permissions: ${{ value: row.missingScopes.join(", ") }}`
                         : row.retryAt
                           ? gt`Retry at ${{ value: new Date(row.retryAt).toLocaleTimeString() }}`
-                          : platform === "telegram"
+                          : platform === "telegram" && row.state === "connected"
                             ? row.workspaceId.startsWith("-")
                               ? t("connector.telegram.groupDescription")
                               : t("connector.telegram.directDescription")
-                            : row.state
+                            : stateLabel(row.state)
                     }
                   >
                     <SourceButton
@@ -621,11 +733,7 @@ function useMessaging(props: Props, platform: BotMessagingPlatform) {
                       list.findIndex((other) => other.agent?.id === entry.agent?.id) === index,
                   )
                   .map((entry) => (
-                    <SettingsRow
-                      key={entry.agent!.id}
-                      title={entry.agent!.name}
-                      description={gt`${{ name }} Orchestrator`}
-                    />
+                    <SettingsRow key={entry.agent!.id} title={entry.agent!.name} />
                   ))}
                 {missing && (
                   <SettingsRow
@@ -683,7 +791,7 @@ function useMessaging(props: Props, platform: BotMessagingPlatform) {
     if (!page?.nonce || platform === "telegram") return;
     const request = botMessagingGrant(platform, callback, page.nonce);
     if (!request) {
-      c.setError(gt`Paste the return link for this pending connection.`);
+      setCallbackRefused(true);
       return;
     }
     setCallback("");
@@ -695,64 +803,83 @@ function useMessaging(props: Props, platform: BotMessagingPlatform) {
         <Wizard
           title={t(`${prefix}.connect`)}
           description={t(`${prefix}.description`)}
+          closeLabel={linked ? gt`Done` : gt`Cancel`}
           close={() => setDialog(false)}
-          busy={c.busy}
         >
           <Stepper
             labels={[
-              platform === "telegram" ? "Chat" : platform === "discord" ? "Server" : "Workspace",
-              "Orchestrator",
+              platform === "telegram"
+                ? gt`Chat`
+                : platform === "discord"
+                  ? gt`Server`
+                  : gt`Workspace`,
+              gt`Orchestrator`,
             ]}
-            current={rows?.length ? 1 : 0}
+            current={linked ? (missing ? 1 : 2) : 0}
           />
-          {platform === "telegram" && !page && (
-            <div className="telegram-connect-places">
-              <SourceButton
-                disabled={c.busy}
-                onClick={() =>
-                  void c.run([
-                    { operation: "connector.messaging.connect", platform, place: "group" },
-                  ])
-                }
-              >
-                <T>Connect group chat</T>
-              </SourceButton>
-              <SourceButton
-                disabled={c.busy}
-                onClick={() =>
-                  void c.run([
-                    { operation: "connector.messaging.connect", platform, place: "direct" },
-                  ])
-                }
-              >
-                <T>Connect direct chat</T>
-              </SourceButton>
+          {linked && !missing && (
+            <div className="github-connector-done">
+              <Mark />
+              <div>
+                <strong>
+                  <T>
+                    <Var>{name}</Var> is connected
+                  </T>
+                </strong>
+              </div>
             </div>
           )}
-          {page && (
+          {platform === "telegram" && !place && !linked && (
+            <SettingsCard>
+              <SettingsRow title={gt`Group`} description={t("connector.telegram.groupDescription")}>
+                <SourceButton onClick={() => void start("group")}>
+                  <T>Add to group</T>
+                </SourceButton>
+              </SettingsRow>
+              <SettingsRow title={gt`Direct chat`} description={gt`Every message goes to the bot.`}>
+                <SourceButton onClick={() => void start("direct")}>
+                  <T>Open chat</T>
+                </SourceButton>
+              </SettingsRow>
+            </SettingsCard>
+          )}
+          {place && !linked && c.busy && (
+            <div className="github-connector-center">
+              <p className="ui-text" data-variant="caption" data-tone="muted" role="status">
+                <T>
+                  Contacting <Var>{name}</Var>…
+                </T>
+              </p>
+            </div>
+          )}
+          {place && page && !linked && !c.busy && !c.error && (
             <>
               <ol className="channel-checklist">
-                <li>
-                  <T>
-                    Open <Var>{name}</Var>.
-                  </T>
-                </li>
-                <li>
-                  {platform === "telegram"
-                    ? gt`Choose the chat and add OpenBot.`
-                    : gt`Allow OpenBot to join your workspace.`}
-                </li>
-                <li>
-                  <T>Return here to finish the connection.</T>
-                </li>
+                {[
+                  gt`Open ${{ name }}`,
+                  platform === "telegram"
+                    ? place === "direct"
+                      ? gt`Press Start in the chat`
+                      : gt`Select the group`
+                    : t(`${prefix}.connectStepAllow`),
+                  gt`Come back here to finish`,
+                ].map((step, index) => (
+                  <li key={step}>
+                    <span className="whatsapp-link-step-index">{index + 1}</span>
+                    {step}
+                  </li>
+                ))}
               </ol>
-              <Link url={page.url}>
-                <T>
-                  Open <Var>{name}</Var>
-                </T>
-              </Link>
+              <div className="github-connector-waiting">
+                <Link variant="default" url={page.url}>
+                  <T>
+                    Open <Var>{name}</Var>
+                  </T>
+                </Link>
+              </div>
               {page.nonce && platform !== "telegram" && (
                 <form
+                  className="integration-wizard-form"
                   onSubmit={(event) => {
                     event.preventDefault();
                     void complete();
@@ -760,7 +887,7 @@ function useMessaging(props: Props, platform: BotMessagingPlatform) {
                 >
                   <label className="ui-field">
                     <span className="ui-label">
-                      <T>Paste the OpenBot return link</T>
+                      <T>If this doesn’t continue, paste the link that starts with openbot://</T>
                     </span>
                     <input
                       className="ui-input"
@@ -768,17 +895,31 @@ function useMessaging(props: Props, platform: BotMessagingPlatform) {
                       autoComplete="off"
                       spellCheck={false}
                       value={callback}
-                      onChange={(event) => setCallback(event.target.value)}
+                      aria-invalid={callbackRefused || undefined}
+                      onChange={(event) => {
+                        setCallback(event.target.value);
+                        setCallbackRefused(false);
+                      }}
                     />
+                    {callbackRefused && (
+                      <span className="ui-field-error" role="alert">
+                        <T>
+                          That isn’t the link for this connection. Copy the one that starts with
+                          openbot:// and try again.
+                        </T>
+                      </span>
+                    )}
                   </label>
-                  <SourceButton type="submit" disabled={c.busy || !callback.trim()}>
-                    <T>Complete connection</T>
-                  </SourceButton>
+                  {callback.trim() && (
+                    <SourceButton type="submit">
+                      <T>Finish connecting</T>
+                    </SourceButton>
+                  )}
                 </form>
               )}
             </>
           )}
-          {missing && (
+          {linked && missing && (
             <div className="channel-orchestrator-card">
               <h4>{t(`${prefix}.orchestratorName`)}</h4>
               <p>{t(`${prefix}.orchestratorRole`)}</p>
@@ -796,13 +937,17 @@ function useMessaging(props: Props, platform: BotMessagingPlatform) {
               </SourceButton>
             </div>
           )}
-          <Failure error={c.error} retry={() => void refresh()} />
+          <Failure
+            error={c.error}
+            onSignIn={props.onSignIn}
+            retry={() => void (place && !linked ? start(place) : refresh())}
+          />
         </Wizard>
       )}
       <SourceConfirmDialog
         open={removing !== null}
         title={gt`Disconnect ${{ name }}?`}
-        description={gt`This removes the selected connections from ${{ hostName: props.hostName }}. If no other linked place uses an orchestrator, that agent is also deleted. Active work may need to finish first.`}
+        description={gt`This removes the selected connections from ${{ hostName: props.hostName }}. If no other linked place uses an orchestrator, that bot is also deleted. Active work may need to finish first.`}
         confirmLabel={gt`Disconnect`}
         pending={c.busy}
         error={c.error}
@@ -836,26 +981,25 @@ export function useBuiltinApps(props: Props) {
     tagline: "Your own chat and the people you allow in WhatsApp",
     category: "productivity",
     icon: <WhatsAppMark />,
-    status: "attention",
+    status: "idle",
     detail: (
       <div className="integration-page channel-page">
         <DetailHeader
           name="WhatsApp"
           logo={<WhatsAppMark />}
           status="unavailable"
-          statusLabel={gt`Unavailable on a joined host`}
+          statusLabel={gt`Not available here`}
           subtitle={t("connector.whatsapp.description")}
         />
         <div className="ui-alert" data-tone="warning" role="status">
           <div className="ui-alert-content">
             <strong>
-              <T>Open WhatsApp settings on the host</T>
+              <T>Set up WhatsApp in the OpenBot app</T>
             </strong>
             <p className="ui-alert-description">
               <T>
-                This host’s remote interface does not support linking WhatsApp numbers, scanning
-                pairing codes, or managing allowed senders. Open OpenBot on{" "}
-                <Var>{props.hostName}</Var> to manage this connection.
+                WhatsApp links by scanning a code, which only the OpenBot app can show. Open OpenBot
+                on <Var>{props.hostName}</Var> to connect it.
               </T>
             </p>
           </div>

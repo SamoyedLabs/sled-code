@@ -31,14 +31,15 @@ import {
 import { squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
 import { AppText as Text } from "../../components/ui/AppText";
 import { Button } from "../../components/ui/Button";
-import { ScreenScrollView } from "../../components/ui/ScreenScrollView";
-import { Sheet } from "../../components/ui/Sheet";
 import { SegmentedControl } from "../../components/ui/SegmentedControl";
 import { openbot } from "../../state/openbot";
 import { useAtomQueryRunner } from "../../state/use-atom-query-runner";
 import { SettingsRow } from "../settings/components/SettingsRow";
 import { SettingsSection } from "../settings/components/SettingsSection";
-import { EventPanel } from "./BotEvents";
+import { BotIconButton } from "./upstream/BotChrome";
+import { BotRoutineSheet } from "./BotRoutineEditor";
+import { BotRoutineTools } from "./BotRoutineTools";
+import { runStatusText } from "@t3tools/client-runtime/openbot/presentation";
 import type { BotRoutineEditTarget } from "./useBotRoutines";
 import { m } from "../../i18n/messages";
 import { T, Var, msg, useGT } from "gt-react-native";
@@ -218,7 +219,6 @@ export function BotRoutineCalendar({ environmentId, hostId }: Host) {
     minute: "2-digit",
     timeZone: zone,
   });
-  const shownDays = view === "day" ? [day] : days;
   const entriesByDay = new Map<string, Entry[]>();
   for (const entry of selected?.entries ?? []) {
     const date = calendarDayOf(new Date(entry.run.at), zone);
@@ -226,6 +226,7 @@ export function BotRoutineCalendar({ environmentId, hostId }: Host) {
     if (entries) entries.push(entry);
     else entriesByDay.set(date, [entry]);
   }
+  const shownDays = view === "day" ? [day] : days.filter((date) => entriesByDay.has(date));
   const upcoming =
     view === "day" && day === today && selected
       ? selected.entries
@@ -245,7 +246,7 @@ export function BotRoutineCalendar({ environmentId, hostId }: Host) {
     const status = calendarStatus(run.status, routine.active);
     const at = new Date(run.at);
     const when = includeDate
-      ? `${dateName.format(calendarDayDate(calendarDayOf(at, zone)))} at ${time.format(at)}`
+      ? `${dateName.format(calendarDayDate(calendarDayOf(at, zone)))}, ${time.format(at)}`
       : time.format(at);
     const ownerId =
       routine.owner.kind === "agent" ? routine.owner.agentId : routine.owner.channelId;
@@ -254,7 +255,7 @@ export function BotRoutineCalendar({ environmentId, hostId }: Host) {
         key={`${routine.owner.kind}:${ownerId}:${routine.id}:${run.id}`}
         icon={statusIcon[status]}
         label={routine.name}
-        value={`${owner} · ${when} · ${status}`}
+        value={`${owner} · ${when} · ${routine.active ? runStatusText(run.status) : gt`Off`}`}
         valuePosition="below"
         onPress={() =>
           setEditing({
@@ -268,17 +269,41 @@ export function BotRoutineCalendar({ environmentId, hostId }: Host) {
 
   return (
     <View className="gap-4">
+      <BotRoutineTools
+        environmentId={environmentId}
+        hostId={hostId}
+        onChanged={() => setRetry((count) => count + 1)}
+      />
       <SegmentedControl options={modes} selected={view} onSelect={setView} />
       <View className="flex-row items-center justify-between gap-2">
-        <Button
-          label={gt`Previous`}
-          tone="secondary"
+        <BotIconButton
+          label={view === "week" ? gt`Previous week` : gt`Previous day`}
+          icon="chevron.left"
           onPress={() => setDay(addCalendarDays(day, view === "week" ? -7 : -1))}
         />
-        <Button label={gt`Today`} tone="secondary" onPress={() => setDay(today)} />
-        <Button
-          label={gt`Next`}
-          tone="secondary"
+        <Pressable
+          accessibilityRole="button"
+          accessibilityHint={gt`Goes to today`}
+          disabled={day === today}
+          onPress={() => setDay(today)}
+          className="min-h-11 flex-1 items-center justify-center active:opacity-60"
+        >
+          <Text className="font-t3-semibold">
+            {view === "week"
+              ? `${dateName.format(calendarDayDate(start))} – ${dateName.format(calendarDayDate(addCalendarDays(start, 6)))}`
+              : day === today
+                ? gt`Today`
+                : `${dayName.format(calendarDayDate(day))}, ${dateName.format(calendarDayDate(day))}`}
+          </Text>
+          {day !== today && (
+            <Text className="text-xs text-primary-text">
+              <T>Back to today</T>
+            </Text>
+          )}
+        </Pressable>
+        <BotIconButton
+          label={view === "week" ? gt`Next week` : gt`Next day`}
+          icon="chevron.right"
           onPress={() => setDay(addCalendarDays(day, view === "week" ? 7 : 1))}
         />
       </View>
@@ -292,10 +317,18 @@ export function BotRoutineCalendar({ environmentId, hostId }: Host) {
               accessibilityState={{ selected: date === day }}
               accessibilityLabel={`${dayName.format(value)}, ${dateName.format(value)}`}
               onPress={() => selectDay(date)}
-              className={`min-h-12 flex-1 items-center justify-center gap-0.5 rounded-xl ${date === day ? "bg-card" : "bg-subtle"}`}
+              className={`min-h-12 flex-1 items-center justify-center gap-0.5 rounded-xl active:opacity-70 ${date === day ? "bg-primary" : "bg-subtle"}`}
             >
-              <Text className="text-xs text-foreground-muted">{dayName.format(value)}</Text>
-              <Text className="font-t3-semibold">{value.getUTCDate()}</Text>
+              <Text
+                className={`text-xs ${date === day ? "text-primary-foreground" : "text-foreground-muted"}`}
+              >
+                {dayName.format(value)}
+              </Text>
+              <Text
+                className={`font-t3-semibold ${date === day ? "text-primary-foreground" : "text-foreground"}`}
+              >
+                {value.getUTCDate()}
+              </Text>
             </Pressable>
           );
         })}
@@ -306,11 +339,18 @@ export function BotRoutineCalendar({ environmentId, hostId }: Host) {
         </Text>
       ) : selected.error ? (
         <View className="gap-2">
-          <Text accessibilityRole="alert">{selected.error}</Text>
-          <Button label={gt`Retry`} onPress={() => setRetry((count) => count + 1)} />
+          <Text accessibilityRole="alert" className="px-2 text-danger-foreground">
+            {selected.error}
+          </Text>
+          <Button label={gt`Try again`} fullWidth onPress={() => setRetry((count) => count + 1)} />
         </View>
       ) : (
         <>
+          {shownDays.length === 0 && (
+            <Text className="px-2 text-foreground-muted">
+              <T>Nothing runs this week.</T>
+            </Text>
+          )}
           {shownDays.map((date) => {
             const entries = entriesByDay.get(date) ?? [];
             const shown = view === "week" ? entries.slice(0, weekDayLimit) : entries;
@@ -328,31 +368,25 @@ export function BotRoutineCalendar({ environmentId, hostId }: Host) {
                   shown.map((entry) => renderEntry(entry))
                 ) : (
                   <Text className="px-4 py-3 text-foreground-muted">
-                    <T>No scheduled runs.</T>
+                    <T>Nothing runs this day.</T>
                   </Text>
                 )}
                 {hidden > 0 && (
                   <SettingsRow
                     icon="calendar.badge.clock"
-                    label={`${hidden} more`}
+                    label={gt`${{ count: String(hidden) }} more`}
                     onPress={() => selectDay(date)}
                   />
                 )}
               </SettingsSection>
             );
           })}
-          {upcoming && (
-            <SettingsSection title={gt`Upcoming`}>
-              {upcoming.length > 0 ? (
-                upcoming.map((entry) => renderEntry(entry, true))
-              ) : (
-                <Text className="px-4 py-3 text-foreground-muted">
-                  <T>No upcoming runs.</T>
-                </Text>
-              )}
+          {upcoming && upcoming.length > 0 && (
+            <SettingsSection title={gt`Coming up`}>
+              {upcoming.map((entry) => renderEntry(entry, true))}
             </SettingsSection>
           )}
-          <Text className="px-1 text-xs text-foreground-muted">
+          <Text className="px-2 text-xs text-foreground-muted">
             <T>
               Times in <Var>{zone.replaceAll("_", " ")}</Var>
             </T>
@@ -360,20 +394,17 @@ export function BotRoutineCalendar({ environmentId, hostId }: Host) {
         </>
       )}
       {editing && (
-        <Sheet
+        <BotRoutineSheet
+          environmentId={environmentId}
+          hostId={hostId}
+          owner={editing.target.owner}
+          routineId={editing.target.routineId}
           title={editing.name}
           onClose={() => {
             setEditing(null);
             setRetry((count) => count + 1);
           }}
-        >
-          <ScreenScrollView
-            contentInsetAdjustmentBehavior="automatic"
-            contentContainerClassName="gap-4 px-5 py-4"
-          >
-            <EventPanel environmentId={environmentId} hostId={hostId} initial={editing.target} />
-          </ScreenScrollView>
-        </Sheet>
+        />
       )}
     </View>
   );

@@ -7,18 +7,21 @@ import * as NodeOS from "node:os";
 import * as NodePath from "node:path";
 import * as NodeURL from "node:url";
 import * as NodeUtil from "node:util";
+import { EXTERNAL_PACKAGES, SHIPPED_PACKAGES } from "./openbot-slim-packages.mjs";
 
 const UPSTREAM_REPO = "https://github.com/openbot-hub/openbot";
 // Older Bun releases cannot read the lockfile format used by upstream OpenBot (1.3.14 fails).
 const MIN_BUN = { major: 1, minor: 5 };
 // Bump when repacking changes so cached runtimes from an older script are rebuilt.
-const RUNTIME_LAYOUT = 2;
+const RUNTIME_LAYOUT = 3;
 
 const TARGETS = {
   v2: {
     manifestRelative: "apps/server/src/openbot/upstream/integration/sled-integration-v2.json",
     patchRelative: "apps/server/src/openbot/upstream/integration/sled-integration-v2.patch",
     entry: "main/start.js",
+    // The managed engine bundles its dependencies and leaves out pages only OpenBot's own window uses.
+    slim: true,
     tagFallback: null,
     baseArchive: {
       darwin: {
@@ -43,6 +46,7 @@ const TARGETS = {
     manifestRelative: "apps/server/src/openbot/upstream/integration/sled-integration-v1.json",
     patchRelative: "apps/server/src/openbot/upstream/integration/sled-integration-v1.patch",
     entry: "main/index.js",
+    slim: false,
     tagFallback: "7377448ea6a1f3b0bcee8987f73680ed8d49c891",
     baseArchive: {
       darwin: {
@@ -128,6 +132,11 @@ const cacheDir = NodePath.resolve(
 );
 const outputBundle = NodePath.join(outputDir, platform === "darwin" ? "OpenBot.app" : "OpenBot");
 const outputManifest = NodePath.join(outputDir, "runtime-manifest.json");
+// The GPL asks us to offer this source next to the app. Releases publish it as its own download.
+const outputSources = NodePath.join(
+  outputDir,
+  `openbot-remote-desktop-sources-${platform === "darwin" ? "mac" : "windows"}.tar`,
+);
 const executableRelative =
   platform === "darwin" ? NodePath.join("Contents", "MacOS", "OpenBot") : "OpenBot.exe";
 const asarRelative =
@@ -229,6 +238,85 @@ const packAsar = async (payloadDir, asarPath, unpackedLayout) => {
   );
   if (changed.length > 0 || actual.size !== unpackedLayout.size) {
     throw new Error("Repacked OpenBot does not match the upstream unpacked file layout.");
+  }
+};
+
+const LICENSE_FILE = /^(licen[cs]e|notice|copying|copyright)/i;
+
+/** Keep only packages the slim build loads from disk, and the license text of every other package. */
+const slimPackages = (payloadDir) => {
+  const root = NodePath.join(payloadDir, "node_modules");
+  const names = NodeFS.readdirSync(root).flatMap((name) => {
+    if (name.startsWith(".")) return [];
+    return name.startsWith("@")
+      ? NodeFS.readdirSync(NodePath.join(root, name)).map((child) => `${name}/${child}`)
+      : [name];
+  });
+  const packagesByLicense = new Map();
+  for (const name of names) {
+    if (SHIPPED_PACKAGES.some((kept) => name === kept || name.startsWith(`${kept}/`))) continue;
+    const directory = NodePath.join(root, name);
+    const { version: packageVersion, license } = JSON.parse(
+      NodeFS.readFileSync(NodePath.join(directory, "package.json"), "utf8"),
+    );
+    const files = NodeFS.readdirSync(directory, { withFileTypes: true })
+      .filter((entry) => entry.isFile() && LICENSE_FILE.test(entry.name))
+      .map((entry) => NodeFS.readFileSync(NodePath.join(directory, entry.name), "utf8").trim());
+    const text = files.length > 0 ? files.join("\n\n") : `License: ${JSON.stringify(license)}`;
+    packagesByLicense.set(text, [
+      ...(packagesByLicense.get(text) ?? []),
+      `${name}@${packageVersion}`,
+    ]);
+    NodeFS.rmSync(directory, { recursive: true });
+  }
+  // Each kept package must load without the ones just removed.
+  for (const name of EXTERNAL_PACKAGES)
+    run(process.execPath, ["--input-type=module", "-e", `await import(${JSON.stringify(name)})`], {
+      cwd: payloadDir,
+    });
+  return [...packagesByLicense]
+    .map(([text, packages]) => `${packages.join(", ")}\n\n${text}\n`)
+    .join(`\n${"-".repeat(80)}\n\n`);
+};
+
+/** Drop resources that Sled already ships or that this computer cannot run. */
+const slimResources = (resourcesDir, bundledLicenses) => {
+  NodeFS.writeFileSync(
+    NodePath.join(resourcesDir, "licenses", "bundled-packages.txt"),
+    bundledLicenses,
+  );
+  // Sled ships the notices for the one Electron both apps use.
+  NodeFS.rmSync(NodePath.join(resourcesDir, "licenses", "LICENSES.chromium.html"));
+  if (platform === "darwin")
+    NodeFS.rmSync(NodePath.join(resourcesDir, "LICENSES.chromium.html"), { force: true });
+
+  const remoteDesktop = NodePath.join(resourcesDir, "remote-desktop-runtime");
+  const sources = NodePath.join(remoteDesktop, "sources");
+  // A relative name, because GNU tar on Windows reads the colon in C:\\ as a remote host.
+  run("tar", ["-cf", NodePath.basename(outputSources), "sources", "licenses"], {
+    cwd: remoteDesktop,
+  });
+  NodeFS.copyFileSync(
+    NodePath.join(remoteDesktop, NodePath.basename(outputSources)),
+    outputSources,
+  );
+  NodeFS.rmSync(NodePath.join(remoteDesktop, NodePath.basename(outputSources)));
+  NodeFS.rmSync(sources, { recursive: true });
+  NodeFS.mkdirSync(sources);
+  NodeFS.writeFileSync(
+    NodePath.join(sources, "README.txt"),
+    [
+      "The bundled Sunshine and Moonlight Web programs are licensed under the GPL-3.0.",
+      `Their complete source is ${NodePath.basename(outputSources)}, a download on the same page as this app:`,
+      "https://github.com/SamoyedLabs/sled-code/releases",
+      "",
+    ].join("\n"),
+  );
+
+  if (platform === "darwin") {
+    const driver = NodePath.join(resourcesDir, "cua-driver", platform, arch, "cua-driver");
+    if (run("/usr/bin/lipo", ["-archs", driver]).includes(" "))
+      run("/usr/bin/lipo", [driver, "-thin", arch === "x64" ? "x86_64" : arch, "-output", driver]);
   }
 };
 
@@ -358,7 +446,11 @@ const verifyStagedBundle = () => {
     }
     const asarPath = NodePath.join(outputBundle, asarRelative);
     const execPath = NodePath.join(outputBundle, executableRelative);
-    if (!NodeFS.existsSync(asarPath) || !NodeFS.existsSync(execPath)) {
+    if (
+      !NodeFS.existsSync(asarPath) ||
+      !NodeFS.existsSync(execPath) ||
+      (target.slim && !NodeFS.existsSync(outputSources))
+    ) {
       return null;
     }
     const actualAsarSha256 = sha256File(asarPath);
@@ -391,6 +483,7 @@ const emitResult = (saved) => {
     bundlePath: outputBundle,
     executablePath: NodePath.join(outputBundle, executableRelative),
     manifestPath: outputManifest,
+    sourcesPath: target.slim ? outputSources : null,
     version: saved.version,
     platform: saved.platform ?? platform,
     arch: saved.arch,
@@ -403,7 +496,9 @@ const emitResult = (saved) => {
   if (values["github-env"] && process.env.GITHUB_ENV) {
     NodeFS.appendFileSync(
       process.env.GITHUB_ENV,
-      `T3CODE_DESKTOP_OPENBOT_BUNDLE=${payload.bundlePath}\nT3CODE_DESKTOP_OPENBOT_ASAR_SHA256=${payload.asarSha256}\n`,
+      `T3CODE_DESKTOP_OPENBOT_BUNDLE=${payload.bundlePath}\nT3CODE_DESKTOP_OPENBOT_ASAR_SHA256=${payload.asarSha256}\n${
+        payload.sourcesPath ? `SLED_OPENBOT_SOURCES=${payload.sourcesPath}\n` : ""
+      }`,
     );
   }
   if (values.json) {
@@ -453,6 +548,7 @@ if (!values.force) {
 }
 
 const bun = resolveBunExecutable();
+NodeFS.mkdirSync(outputDir, { recursive: true });
 const sevenZip = platform === "win32" ? resolve7zExecutable() : null;
 NodeFS.mkdirSync(cacheDir, { recursive: true });
 
@@ -517,8 +613,31 @@ try {
   log("Installing patched OpenBot build dependencies with bun...");
   run(bun, ["install", "--frozen-lockfile"], { cwd: sourceDir, env: buildEnv, timeout: 900_000 });
 
+  // Past this limit the engine answers no compatibility read, so bot chats and settings never load.
+  if (target.slim)
+    run(
+      bun,
+      [
+        "-e",
+        `import { TEAM_CURRENT_CAPABILITIES as all } from "./packages/contracts/src/team-protocol/current.ts";
+import { teamProtocolCapabilityLimit } from "./packages/contracts/src/team-protocol/capability-limits.ts";
+const limit = teamProtocolCapabilityLimit(9);
+if (all.length > limit) throw new Error(\`OpenBot has \${all.length} capabilities, over its limit of \${limit}. Raise it in capability-limits.ts.\`);`,
+      ],
+      { cwd: sourceDir, env: buildEnv },
+    );
+
   log("Building patched OpenBot out/ with electron-vite...");
-  run(bun, ["node_modules/electron-vite/bin/electron-vite.js", "build"], {
+  const electronVite = ["node_modules/electron-vite/bin/electron-vite.js", "build"];
+  if (target.slim) {
+    for (const name of ["openbot-slim.config.mjs", "openbot-slim-packages.mjs"])
+      NodeFS.copyFileSync(
+        NodeURL.fileURLToPath(new URL(name, import.meta.url)),
+        NodePath.join(sourceDir, name),
+      );
+    electronVite.push("--config", "openbot-slim.config.mjs");
+  }
+  run(target.slim ? process.execPath : bun, electronVite, {
     cwd: sourceDir,
     env: buildEnv,
     timeout: 900_000,
@@ -529,7 +648,9 @@ try {
     target.entry,
     ...(targetKey === "v2" ? ["main/index.js"] : []),
     "preload/index.cjs",
-    "renderer/index.html",
+    ...(target.slim
+      ? ["renderer/helper.html", "renderer/team-webrtc.html"]
+      : ["renderer/index.html"]),
   ]) {
     if (!NodeFS.existsSync(NodePath.join(builtOut, requiredRel))) {
       throw new Error(`Expected built output file missing: out/${requiredRel}`);
@@ -556,7 +677,7 @@ try {
   const appAsar = NodePath.join(appDir, asarRelative);
   const payloadDir = NodePath.join(workspace, "payload");
 
-  const unpackedLayout = readUnpackedLayout(appAsar);
+  let unpackedLayout = readUnpackedLayout(appAsar);
   resolveAsar().extractAll(appAsar, payloadDir);
   const pkgMeta = JSON.parse(
     NodeFS.readFileSync(NodePath.join(payloadDir, "package.json"), "utf8"),
@@ -573,6 +694,16 @@ try {
 
   NodeFS.rmSync(NodePath.join(payloadDir, "out"), { recursive: true, force: true });
   NodeFS.cpSync(builtOut, NodePath.join(payloadDir, "out"), { recursive: true });
+
+  if (target.slim) {
+    slimResources(NodePath.dirname(appAsar), slimPackages(payloadDir));
+    unpackedLayout = new Map(
+      [...unpackedLayout].filter(
+        ([name]) =>
+          !name.startsWith("node_modules/") || NodeFS.existsSync(NodePath.join(payloadDir, name)),
+      ),
+    );
+  }
 
   NodeFS.rmSync(appAsar, { force: true });
   NodeFS.rmSync(`${appAsar}.unpacked`, { recursive: true, force: true });
@@ -625,7 +756,6 @@ try {
     NodeFS.rmSync(NodePath.join(appDir, "resources", "app-update.yml"), { force: true });
   }
 
-  NodeFS.mkdirSync(outputDir, { recursive: true });
   const stagedTemp = NodePath.join(
     outputDir,
     `.${NodePath.basename(outputBundle)}.${process.pid}.tmp`,

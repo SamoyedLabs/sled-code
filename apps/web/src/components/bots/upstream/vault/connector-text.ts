@@ -5,12 +5,10 @@ const messages: Record<string, string | { one: string; other: string }> = {
   // Marketplace > Apps > GitHub: the built-in GitHub connection.
   "connector.github.title": "GitHub",
   "connector.github.description":
-    "Every agent on this computer can use your GitHub repositories, issues and pull requests, and gh and git.",
+    "Every bot on this computer can use your GitHub repositories, issues and pull requests, and gh and git.",
   "connector.github.connect": "Connect GitHub",
   "connector.github.pendingTitle": m(msg("Type this code on GitHub")),
-  "connector.github.pendingDescription": m(
-    msg("GitHub opened in your browser. Type the code there to connect."),
-  ),
+  "connector.github.pendingDescription": m(msg("Open GitHub and type this code to connect.")),
   "connector.github.waiting": "Waiting for GitHub",
   "connector.github.copyCode": "Copy code",
   "connector.github.codeCopied": "Copied",
@@ -19,7 +17,7 @@ const messages: Record<string, string | { one: string; other: string }> = {
   "connector.github.connectedAs": "Connected as @{login}",
   "connector.github.repositoriesTitle": m(msg("Repositories")),
   "connector.github.repositoriesDescription": m(
-    msg("Agents can use only the repositories where the OpenBot GitHub App is installed."),
+    msg("Bots can use only the repositories where the OpenBot GitHub App is installed."),
   ),
   "connector.github.chooseRepositories": "Choose repositories",
   "connector.github.repositoriesLoading": "Reading the repositories from GitHub",
@@ -34,10 +32,10 @@ const messages: Record<string, string | { one: string; other: string }> = {
   "connector.github.private": "Private",
   "connector.github.disconnect": "Disconnect",
   "connector.github.disconnectTitle": m(msg("Disconnect GitHub")),
-  "connector.github.disconnectSummary": "Every agent loses GitHub. Your chats and files stay.",
+  "connector.github.disconnectSummary": "Every bot loses GitHub. Your chats and files stay.",
   "connector.github.expiredTitle": m(msg("The GitHub connection expired")),
   "connector.github.expiredDescription": m(
-    msg("Connect again as @{login} to give agents GitHub again."),
+    msg("Connect again as @{login} to give bots GitHub again."),
   ),
   "connector.github.reconnect": "Reconnect",
   "connector.github.actionFailed": "OpenBot could not change the GitHub connection.",
@@ -64,8 +62,8 @@ const messages: Record<string, string | { one: string; other: string }> = {
   "connector.github.cancelConnecting": "Cancel connecting GitHub",
   // {count} is the number of repositories that agents can use.
   "connector.github.connectedSummary": {
-    one: "{count} repository · every agent on this computer",
-    other: "{count} repositories · every agent on this computer",
+    one: "{count} repository · every bot on this computer",
+    other: "{count} repositories · every bot on this computer",
   },
   "connector.github.done": "Done",
   "connector.github.later": "Later",
@@ -74,19 +72,19 @@ const messages: Record<string, string | { one: string; other: string }> = {
   "connector.github.disconnectConfirmDescription": m(
     msg("Disconnect removes the sign-in of @{login} from this computer."),
   ),
-  "connector.github.disconnectEffectTools": "Every agent loses the GitHub tools, gh and git.",
+  "connector.github.disconnectEffectTools": "Every bot loses the GitHub tools, gh and git.",
   "connector.github.disconnectEffectRevoke": "Then GitHub opens, where you can revoke OpenBot.",
-  "connector.github.disconnectEffectKept": "Chats, files and agent memory stay on this computer.",
+  "connector.github.disconnectEffectKept": "Chats, files and bot memory stay on this computer.",
   // The same text for the connection of a joined server. {host} is the server name, such as Studio.
   "connector.github.descriptionHost":
-    "Every agent on {host} can use your GitHub repositories, issues and pull requests, and gh and git.",
+    "Every bot on {host} can use your GitHub repositories, issues and pull requests, and gh and git.",
   "connector.github.connectedSummaryHost": {
-    one: "{count} repository · every agent on {host}",
-    other: "{count} repositories · every agent on {host}",
+    one: "{count} repository · every bot on {host}",
+    other: "{count} repositories · every bot on {host}",
   },
   "connector.github.disconnectConfirmDescriptionHost":
     "Disconnect removes the sign-in of @{login} from {host}.",
-  "connector.github.disconnectEffectKeptHost": "Chats, files and agent memory stay on {host}.",
+  "connector.github.disconnectEffectKeptHost": "Chats, files and bot memory stay on {host}.",
   "connector.github.keepConnected": "Keep connected",
   "connector.github.close": "Close",
   // The last section of an integration page, with the action that removes it.
@@ -98,19 +96,19 @@ const messages: Record<string, string | { one: string; other: string }> = {
   // Orchestrator agent receives each request, asks the team and answers.
   "connector.slack.title": "Slack",
   "connector.slack.description":
-    "People mention @OpenBot in Slack or send it a direct message. The Slack Orchestrator asks the right agent and answers.",
+    "People mention @OpenBot in Slack or send it a direct message. The Slack Orchestrator asks the right bot and answers.",
   "connector.slack.statusConnected": "Connected",
   "connector.slack.statusAttention": "Needs attention",
   // {workspace} is the Slack workspace name.
   "connector.slack.summaryConnected": "{workspace} · Slack Orchestrator answers",
-  "connector.slack.summaryNoAgent": "{workspace} · No agent answers yet",
+  "connector.slack.summaryNoAgent": "{workspace} · No bot answers yet",
   "connector.slack.attentionTitle": {
     one: "{count} workspace needs attention",
     other: "{count} workspaces need attention",
   },
   "connector.slack.attentionDescription": m(msg("The status below says what to do.")),
   "connector.slack.connect": "Connect Slack",
-  "connector.slack.addAgent": "Add agent",
+  "connector.slack.addAgent": "Add bot",
   "connector.slack.actionFailed": "Slack did not accept the change",
   "connector.slack.workspaceTitle": m(msg("Workspaces")),
   "connector.slack.workspaceDescription": m(
@@ -119,7 +117,7 @@ const messages: Record<string, string | { one: string; other: string }> = {
   "connector.slack.disconnectWorkspace": "Disconnect",
   "connector.slack.disconnectAllTitle": m(msg("Disconnect Slack")),
   "connector.slack.disconnectAllSummary":
-    "Every workspace disconnects. People can no longer reach your agents through @OpenBot.",
+    "Every workspace disconnects. People can no longer reach your bots through @OpenBot.",
   "connector.slack.disconnectAllSummaryOrchestrator":
     "Every workspace disconnects. The Slack Orchestrator and its conversations are deleted from OpenBot.",
   "connector.slack.missingScopes":
@@ -133,10 +131,10 @@ const messages: Record<string, string | { one: string; other: string }> = {
   "connector.slack.orchestratorTitle": m(msg("Slack Orchestrator")),
   "connector.slack.orchestratorDescription": m(
     msg(
-      "This agent receives every request from Slack. It answers short ones itself, gives other work to the right agent, and posts the answer in the thread.",
+      "This bot receives every request from Slack. It answers short ones itself, gives other work to the right bot, and posts the answer in the thread.",
     ),
   ),
-  "connector.slack.orchestratorNone": "No agent answers yet",
+  "connector.slack.orchestratorNone": "No bot answers yet",
   "connector.slack.orchestratorNoneDescription": m(
     msg("Add the Slack Orchestrator, or Slack gets no answer."),
   ),
@@ -144,7 +142,7 @@ const messages: Record<string, string | { one: string; other: string }> = {
     "OpenBot joins every public channel by itself, and each new one. For a private channel, invite it: /invite @OpenBot.",
   // The connect dialog. The steps show as numbers; screen readers read the names.
   "connector.slack.stepWorkspace": "Workspace",
-  "connector.slack.stepAgent": "Agent",
+  "connector.slack.stepAgent": "Bot",
   "connector.slack.connectTitle": m(msg("Connect a Slack workspace")),
   "connector.slack.connectDescription": m(
     msg(
@@ -159,12 +157,12 @@ const messages: Record<string, string | { one: string; other: string }> = {
   "connector.slack.agentStepTitle": m(msg("Add the Slack Orchestrator")),
   // {workspace} is the Slack workspace name.
   "connector.slack.agentStepDescription": m(
-    msg("This new agent answers everything that people send to @OpenBot in {workspace}."),
+    msg("This new bot answers everything that people send to @OpenBot in {workspace}."),
   ),
   "connector.slack.orchestratorName": "Slack Orchestrator",
   "connector.slack.orchestratorRole": "Answers in Slack and asks the team",
   "connector.slack.orchestratorDoesReceive": "Receives every Slack request first",
-  "connector.slack.orchestratorDoesDelegate": "Gives each task to the agent that fits best",
+  "connector.slack.orchestratorDoesDelegate": "Gives each task to the bot that fits best",
   "connector.slack.orchestratorDoesAnswer": "Posts the answer in the Slack thread",
   "connector.slack.orchestratorModel": "Model",
   "connector.slack.doneTitle": m(msg("OpenBot is in {workspace}")),
@@ -179,7 +177,7 @@ const messages: Record<string, string | { one: string; other: string }> = {
   "connector.slack.disconnectDescriptionHost":
     "OpenBot stops answering in {workspace} and removes its Slack token from {host}.",
   "connector.slack.disconnectEffect":
-    "People in {workspace} can no longer reach your agents through @OpenBot.",
+    "People in {workspace} can no longer reach your bots through @OpenBot.",
   "connector.slack.removeEffectKept":
     "The conversations and the Slack Orchestrator stay in OpenBot.",
   "connector.slack.removeEffectDeleted":
@@ -203,19 +201,19 @@ const messages: Record<string, string | { one: string; other: string }> = {
   // "Discord server": "server" alone is an OpenBot server.
   "connector.discord.title": "Discord",
   "connector.discord.description":
-    "People mention @OpenBot in a channel of a Discord server. The Discord Orchestrator asks the right agent and answers.",
+    "People mention @OpenBot in a channel of a Discord server. The Discord Orchestrator asks the right bot and answers.",
   "connector.discord.statusConnected": "Connected",
   "connector.discord.statusAttention": "Needs attention",
   // {workspace} is the Discord server name.
   "connector.discord.summaryConnected": "{workspace} · Discord Orchestrator answers",
-  "connector.discord.summaryNoAgent": "{workspace} · No agent answers yet",
+  "connector.discord.summaryNoAgent": "{workspace} · No bot answers yet",
   "connector.discord.attentionTitle": {
     one: "{count} Discord server needs attention",
     other: "{count} Discord servers need attention",
   },
   "connector.discord.attentionDescription": m(msg("The status below says what to do.")),
   "connector.discord.connect": "Connect Discord",
-  "connector.discord.addAgent": "Add agent",
+  "connector.discord.addAgent": "Add bot",
   "connector.discord.actionFailed": "Discord did not accept the change",
   "connector.discord.workspaceTitle": m(msg("Discord servers")),
   "connector.discord.workspaceDescription": m(
@@ -224,7 +222,7 @@ const messages: Record<string, string | { one: string; other: string }> = {
   "connector.discord.disconnectWorkspace": "Disconnect",
   "connector.discord.disconnectAllTitle": m(msg("Disconnect Discord")),
   "connector.discord.disconnectAllSummary":
-    "Every server disconnects. People can no longer reach your agents through @OpenBot.",
+    "Every server disconnects. People can no longer reach your bots through @OpenBot.",
   "connector.discord.disconnectAllSummaryOrchestrator":
     "Every server disconnects. The Discord Orchestrator and its conversations are deleted from OpenBot.",
   "connector.discord.missingScopes":
@@ -238,17 +236,17 @@ const messages: Record<string, string | { one: string; other: string }> = {
   "connector.discord.orchestratorTitle": m(msg("Discord Orchestrator")),
   "connector.discord.orchestratorDescription": m(
     msg(
-      "This agent receives every request from Discord. It answers short ones itself, gives other work to the right agent, and replies with the answer in the channel.",
+      "This bot receives every request from Discord. It answers short ones itself, gives other work to the right bot, and replies with the answer in the channel.",
     ),
   ),
-  "connector.discord.orchestratorNone": "No agent answers yet",
+  "connector.discord.orchestratorNone": "No bot answers yet",
   "connector.discord.orchestratorNoneDescription": m(
     msg("Add the Discord Orchestrator, or Discord gets no answer."),
   ),
   "connector.discord.channelsNote": "OpenBot sees the channels that its role can view.",
   // The connect dialog. The steps show as numbers; screen readers read the names.
   "connector.discord.stepWorkspace": "Discord server",
-  "connector.discord.stepAgent": "Agent",
+  "connector.discord.stepAgent": "Bot",
   "connector.discord.connectTitle": m(msg("Connect a Discord server")),
   "connector.discord.connectDescription": m(
     msg("OpenBot adds one bot, named OpenBot, to the Discord server."),
@@ -262,12 +260,12 @@ const messages: Record<string, string | { one: string; other: string }> = {
   "connector.discord.agentStepTitle": m(msg("Add the Discord Orchestrator")),
   // {workspace} is the Discord server name.
   "connector.discord.agentStepDescription": m(
-    msg("This new agent answers everything that people send to @OpenBot in {workspace}."),
+    msg("This new bot answers everything that people send to @OpenBot in {workspace}."),
   ),
   "connector.discord.orchestratorName": "Discord Orchestrator",
   "connector.discord.orchestratorRole": "Answers in Discord and asks the team",
   "connector.discord.orchestratorDoesReceive": "Receives every Discord request first",
-  "connector.discord.orchestratorDoesDelegate": "Gives each task to the agent that fits best",
+  "connector.discord.orchestratorDoesDelegate": "Gives each task to the bot that fits best",
   "connector.discord.orchestratorDoesAnswer": "Replies with the answer in the Discord channel",
   "connector.discord.orchestratorModel": "Model",
   "connector.discord.doneTitle": m(msg("OpenBot is in {workspace}")),
@@ -284,7 +282,7 @@ const messages: Record<string, string | { one: string; other: string }> = {
   "connector.discord.disconnectDescriptionHost":
     "OpenBot stops answering in {workspace} and removes the Discord connection from {host}.",
   "connector.discord.disconnectEffect":
-    "People in {workspace} can no longer reach your agents through @OpenBot.",
+    "People in {workspace} can no longer reach your bots through @OpenBot.",
   "connector.discord.removeEffectKept":
     "The conversations and the Discord Orchestrator stay in OpenBot.",
   "connector.discord.removeEffectDeleted":
@@ -331,7 +329,7 @@ const messages: Record<string, string | { one: string; other: string }> = {
   // Orchestrator agent receives the messages of all chats, asks the team and answers.
   "connector.telegram.title": "Telegram",
   "connector.telegram.description":
-    "Add the OpenBot bot to a Telegram group or open a direct chat with it. The Telegram Orchestrator asks the right agent and answers.",
+    "Add the OpenBot bot to a Telegram group or open a direct chat with it. The Telegram Orchestrator asks the right bot and answers.",
   "connector.telegram.statusConnected": "Connected",
   "connector.telegram.statusAttention": "Needs attention",
   // {count} is the number of linked Telegram chats.
@@ -340,8 +338,8 @@ const messages: Record<string, string | { one: string; other: string }> = {
     other: "{count} chats · Telegram Orchestrator answers",
   },
   "connector.telegram.summaryNoAgent": {
-    one: "{count} chat · No agent answers yet",
-    other: "{count} chats · No agent answers yet",
+    one: "{count} chat · No bot answers yet",
+    other: "{count} chats · No bot answers yet",
   },
   "connector.telegram.attentionTitle": {
     one: "{count} chat needs attention",
@@ -349,7 +347,7 @@ const messages: Record<string, string | { one: string; other: string }> = {
   },
   "connector.telegram.attentionDescription": m(msg("The status below says what to do.")),
   "connector.telegram.connect": "Connect Telegram",
-  "connector.telegram.addAgent": "Add agent",
+  "connector.telegram.addAgent": "Add bot",
   "connector.telegram.actionFailed": "Telegram did not accept the change",
   "connector.telegram.chatsTitle": m(msg("Chats")),
   "connector.telegram.groupDescription": m(msg("People mention the bot or reply to its messages.")),
@@ -371,7 +369,7 @@ const messages: Record<string, string | { one: string; other: string }> = {
   "connector.telegram.disconnectChat": "Disconnect",
   "connector.telegram.disconnectAllTitle": m(msg("Disconnect Telegram")),
   "connector.telegram.disconnectAllSummary":
-    "Every chat disconnects. People can no longer reach your agents through the OpenBot bot.",
+    "Every chat disconnects. People can no longer reach your bots through the OpenBot bot.",
   "connector.telegram.disconnectAllSummaryOrchestrator":
     "Every chat disconnects. The Telegram Orchestrator and its conversations are deleted from OpenBot.",
   // {action} is a button, such as Pause; {name} is the chat name.
@@ -382,10 +380,10 @@ const messages: Record<string, string | { one: string; other: string }> = {
   "connector.telegram.orchestratorTitle": m(msg("Telegram Orchestrator")),
   "connector.telegram.orchestratorDescription": m(
     msg(
-      "This agent receives the messages for OpenBot from all your Telegram chats. It answers short ones itself, gives other work to the right agent, and posts the answer in the chat.",
+      "This bot receives the messages for OpenBot from all your Telegram chats. It answers short ones itself, gives other work to the right bot, and posts the answer in the chat.",
     ),
   ),
-  "connector.telegram.orchestratorNone": "No agent answers yet",
+  "connector.telegram.orchestratorNone": "No bot answers yet",
   "connector.telegram.orchestratorNoneDescription": m(
     msg("Add the Telegram Orchestrator, or Telegram gets no answer."),
   ),
@@ -393,7 +391,7 @@ const messages: Record<string, string | { one: string; other: string }> = {
     "In a group, mention the bot or reply to its messages. In a direct chat, every message goes to the bot.",
   // The connect dialog. The steps show as numbers; screen readers read the names.
   "connector.telegram.stepChat": "Chat",
-  "connector.telegram.stepAgent": "Agent",
+  "connector.telegram.stepAgent": "Bot",
   "connector.telegram.connectTitle": m(msg("Link a Telegram chat")),
   "connector.telegram.connectDescription": m(
     msg(
@@ -408,13 +406,13 @@ const messages: Record<string, string | { one: string; other: string }> = {
   // {chat} is the Telegram chat name.
   "connector.telegram.agentStepDescription": m(
     msg(
-      "This new agent answers the messages for OpenBot in {chat} and in each chat that you link later.",
+      "This new bot answers the messages for OpenBot in {chat} and in each chat that you link later.",
     ),
   ),
   "connector.telegram.orchestratorName": "Telegram Orchestrator",
   "connector.telegram.orchestratorRole": "Answers in Telegram and asks the team",
   "connector.telegram.orchestratorDoesReceive": "Receives every Telegram message for OpenBot first",
-  "connector.telegram.orchestratorDoesDelegate": "Gives each task to the agent that fits best",
+  "connector.telegram.orchestratorDoesDelegate": "Gives each task to the bot that fits best",
   "connector.telegram.orchestratorDoesAnswer": "Posts the answer in the Telegram chat",
   "connector.telegram.orchestratorModel": "Model",
   "connector.telegram.doneTitle": m(msg("OpenBot is in {chat}")),
@@ -424,7 +422,7 @@ const messages: Record<string, string | { one: string; other: string }> = {
     msg("The OpenBot bot leaves {chat}, and OpenBot stops answering there."),
   ),
   "connector.telegram.disconnectEffect":
-    "People in {chat} can no longer reach your agents through the OpenBot bot.",
+    "People in {chat} can no longer reach your bots through the OpenBot bot.",
   "connector.telegram.removeEffectKept":
     "The conversations and the Telegram Orchestrator stay in OpenBot.",
   "connector.telegram.removeEffectDeleted":
@@ -435,7 +433,7 @@ const messages: Record<string, string | { one: string; other: string }> = {
   // WhatsApp Orchestrator agent receives the messages of all numbers, asks the team and answers.
   "connector.whatsapp.title": "WhatsApp",
   "connector.whatsapp.description":
-    "Link a WhatsApp number to this computer. The WhatsApp Orchestrator asks the right agent and answers.",
+    "Link a WhatsApp number to this computer. The WhatsApp Orchestrator asks the right bot and answers.",
   "connector.whatsapp.statusConnected": "Connected",
   "connector.whatsapp.statusAttention": "Needs attention",
   // {count} is the number of linked WhatsApp numbers.
@@ -444,8 +442,8 @@ const messages: Record<string, string | { one: string; other: string }> = {
     other: "{count} numbers · WhatsApp Orchestrator answers",
   },
   "connector.whatsapp.summaryNoAgent": {
-    one: "{count} number · No agent answers yet",
-    other: "{count} numbers · No agent answers yet",
+    one: "{count} number · No bot answers yet",
+    other: "{count} numbers · No bot answers yet",
   },
   "connector.whatsapp.attentionTitle": {
     one: "{count} number needs attention",
@@ -453,7 +451,7 @@ const messages: Record<string, string | { one: string; other: string }> = {
   },
   "connector.whatsapp.attentionDescription": m(msg("The status below says what to do.")),
   "connector.whatsapp.connect": "Link WhatsApp",
-  "connector.whatsapp.addAgent": "Add agent",
+  "connector.whatsapp.addAgent": "Add bot",
   "connector.whatsapp.actionFailed": "WhatsApp did not accept the change",
   "connector.whatsapp.numbersTitle": m(msg("Numbers")),
   "connector.whatsapp.linkNumber": "Link a number",
@@ -473,7 +471,7 @@ const messages: Record<string, string | { one: string; other: string }> = {
   "connector.whatsapp.disconnect": "Disconnect",
   "connector.whatsapp.disconnectAllTitle": m(msg("Disconnect WhatsApp")),
   "connector.whatsapp.disconnectAllSummary":
-    "Every number disconnects. People can no longer reach your agents through WhatsApp.",
+    "Every number disconnects. People can no longer reach your bots through WhatsApp.",
   "connector.whatsapp.disconnectAllSummaryOrchestrator":
     "Every number disconnects. The WhatsApp Orchestrator and its conversations are deleted from OpenBot.",
   // {action} is a button, such as Pause; {name} is the WhatsApp number or a person's name.
@@ -487,10 +485,10 @@ const messages: Record<string, string | { one: string; other: string }> = {
   "connector.whatsapp.orchestratorTitle": m(msg("WhatsApp Orchestrator")),
   "connector.whatsapp.orchestratorDescription": m(
     msg(
-      "This agent receives the messages for OpenBot from all your linked numbers. It answers short ones itself, gives other work to the right agent, and answers in WhatsApp.",
+      "This bot receives the messages for OpenBot from all your linked numbers. It answers short ones itself, gives other work to the right bot, and answers in WhatsApp.",
     ),
   ),
-  "connector.whatsapp.orchestratorNone": "No agent answers yet",
+  "connector.whatsapp.orchestratorNone": "No bot answers yet",
   "connector.whatsapp.orchestratorNoneDescription": m(
     msg("Add the WhatsApp Orchestrator, or WhatsApp gets no answer."),
   ),
@@ -498,7 +496,7 @@ const messages: Record<string, string | { one: string; other: string }> = {
     "On your personal number, write in your “Message yourself” chat. The people you allow write to the number.",
   // The link dialog. The steps show as numbers; screen readers read the names.
   "connector.whatsapp.stepNumber": "Number",
-  "connector.whatsapp.stepAgent": "Agent",
+  "connector.whatsapp.stepAgent": "Bot",
   "connector.whatsapp.connectTitle": m(msg("Link WhatsApp")),
   "connector.whatsapp.connectDescription": m(
     msg("Select the number, then link this computer from WhatsApp on your phone."),
@@ -546,13 +544,13 @@ const messages: Record<string, string | { one: string; other: string }> = {
   // {number} is the WhatsApp number or its name.
   "connector.whatsapp.agentStepDescription": m(
     msg(
-      "This new agent answers the messages for OpenBot on {number} and on each number that you link later.",
+      "This new bot answers the messages for OpenBot on {number} and on each number that you link later.",
     ),
   ),
   "connector.whatsapp.orchestratorName": "WhatsApp Orchestrator",
   "connector.whatsapp.orchestratorRole": "Answers in WhatsApp and asks the team",
   "connector.whatsapp.orchestratorDoesReceive": "Receives every WhatsApp message for OpenBot first",
-  "connector.whatsapp.orchestratorDoesDelegate": "Gives each task to the agent that fits best",
+  "connector.whatsapp.orchestratorDoesDelegate": "Gives each task to the bot that fits best",
   "connector.whatsapp.orchestratorDoesAnswer": "Answers in the WhatsApp chat",
   "connector.whatsapp.orchestratorModel": "Model",
   "connector.whatsapp.doneTitle": m(msg("OpenBot is linked to {number}")),
@@ -563,7 +561,7 @@ const messages: Record<string, string | { one: string; other: string }> = {
       "OpenBot logs out of WhatsApp on {number}. If OpenBot was off, also remove the device in WhatsApp > Linked devices.",
     ),
   ),
-  "connector.whatsapp.disconnectEffect": "People can no longer reach your agents through {number}.",
+  "connector.whatsapp.disconnectEffect": "People can no longer reach your bots through {number}.",
   "connector.whatsapp.removeEffectKept":
     "The conversations and the WhatsApp Orchestrator stay in OpenBot.",
   "connector.whatsapp.removeEffectDeleted":
@@ -573,7 +571,7 @@ const messages: Record<string, string | { one: string; other: string }> = {
   // Who can give work through one number: contacts by phone number, and groups.
   "connector.whatsapp.sendersTitle": m(msg("Who can write to {number}")),
   "connector.whatsapp.sendersDescription": m(
-    msg("These contacts and groups can give work to your agents."),
+    msg("These contacts and groups can give work to your bots."),
   ),
   "connector.whatsapp.sendersEmpty": "Only you can write. Add a contact or a group.",
   "connector.whatsapp.sendersLimit": "A number can allow up to {count} contacts and groups.",
@@ -583,7 +581,7 @@ const messages: Record<string, string | { one: string; other: string }> = {
   "connector.whatsapp.addGroup": "Add group",
   "connector.whatsapp.contactTitle": m(msg("Add a contact")),
   "connector.whatsapp.contactDescription": m(
-    msg("This person can give work to your agents from WhatsApp."),
+    msg("This person can give work to your bots from WhatsApp."),
   ),
   "connector.whatsapp.contactName": "Name",
   "connector.whatsapp.contactNameDescription": m(
@@ -591,9 +589,7 @@ const messages: Record<string, string | { one: string; other: string }> = {
   ),
   "connector.whatsapp.add": "Add",
   "connector.whatsapp.groupTitle": m(msg("Add a group")),
-  "connector.whatsapp.groupDescription": m(
-    msg("People in this group can give work to your agents."),
-  ),
+  "connector.whatsapp.groupDescription": m(msg("People in this group can give work to your bots.")),
   "connector.whatsapp.groupSearch": "Search groups",
   "connector.whatsapp.groupsLoading": "Reading the groups…",
   "connector.whatsapp.groupsLoadFailed": "OpenBot could not read the groups",
@@ -615,9 +611,9 @@ const messages: Record<string, string | { one: string; other: string }> = {
   // Marketplace > 1Password: a vault that the user shares with OpenBot through a service account.
   "connector.onePassword.title": "1Password",
   "connector.onePassword.description":
-    "Share a dedicated 1Password vault with OpenBot through a service account, so agents can sign in to sites in the OpenBot browser.",
+    "Share a dedicated 1Password vault with OpenBot through a service account, so bots can sign in to sites in the OpenBot browser.",
   "connector.onePassword.howItWorks":
-    "Connecting sets up a “Shared with OpenBot” vault in your 1Password account and a service account that can read only that vault. OpenBot fills saved logins in its browser on this computer, so only the items you move into that vault are ever shared. Agents never see a password.",
+    "Connecting sets up a “Shared with OpenBot” vault in your 1Password account and a service account that can read only that vault. OpenBot fills saved logins in its browser on this computer, so only the items you move into that vault are ever shared. Bots never see a password.",
   "connector.onePassword.connect": "Connect 1Password",
   // The three setup steps before a connection, each with the one button it needs.
   "connector.onePassword.setupTitle": m(msg("Set up")),
@@ -665,7 +661,7 @@ const messages: Record<string, string | { one: string; other: string }> = {
   "connector.onePassword.vaultTitle": m(msg("Shared vault")),
   "connector.onePassword.vaultDescription": m(
     msg(
-      "Move a login into this vault in 1Password to let agents sign in with it. Remove it to stop.",
+      "Move a login into this vault in 1Password to let bots sign in with it. Remove it to stop.",
     ),
   ),
   "connector.onePassword.loginsLoading": "Reading the logins from 1Password",
@@ -680,17 +676,17 @@ const messages: Record<string, string | { one: string; other: string }> = {
   "connector.onePassword.statusConnecting": "Connecting",
   // The same page for the connection of a joined server. {host} is the server name, such as Studio.
   "connector.onePassword.descriptionHost":
-    "Share a dedicated 1Password vault with OpenBot on {host} through a service account, so agents on {host} can sign in to sites in its browser.",
+    "Share a dedicated 1Password vault with OpenBot on {host} through a service account, so bots on {host} can sign in to sites in its browser.",
   "connector.onePassword.howItWorksHost":
-    "{host} connects with a service account token. On 1Password.com, create a service account that can read only the vault you share with OpenBot, then paste its token here. {host} checks the token and keeps it; this computer does not. Agents never see a password.",
+    "{host} connects with a service account token. On 1Password.com, create a service account that can read only the vault you share with OpenBot, then paste its token here. {host} checks the token and keeps it; this computer does not. Bots never see a password.",
   "connector.onePassword.disconnectSummaryHost":
     "{host} forgets the token. The vault and the service account stay in 1Password; remove them there if you no longer need them.",
   "connector.bitwarden.title": "Bitwarden",
   "connector.bitwarden.description": "Fill browser logins from Bitwarden.",
   "connector.bitwarden.setup":
-    "Install the Bitwarden CLI and sign in with bw login. Create a folder named Shared with OpenBot and put only the logins that agents may use in it. Run bw unlock --raw and paste the session key below. Do not paste your master password.",
+    "Install the Bitwarden CLI and sign in with bw login. Create a folder named Shared with OpenBot and put only the logins that bots may use in it. Run bw unlock --raw and paste the session key below. Do not paste your master password.",
   "connector.bitwarden.scope":
-    "All agents on this computer can use matching logins in Shared with OpenBot. OpenBot uses exact HTTPS origins. It does not use items that require a master password prompt or a custom URI match rule.",
+    "All bots on this computer can use matching logins in Shared with OpenBot. OpenBot uses exact HTTPS origins. It does not use items that require a master password prompt or a custom URI match rule.",
   "connector.bitwarden.session":
     "The session key stays in memory. Connect again after 8 hours without vault use or after OpenBot exits. Disconnect stops OpenBot access; it does not lock other Bitwarden clients.",
   "connector.bitwarden.sessionKey": "Bitwarden session key",
@@ -698,24 +694,24 @@ const messages: Record<string, string | { one: string; other: string }> = {
   "connector.bitwarden.disconnect": "Disconnect Bitwarden",
   "connector.bitwarden.disconnectAction": "Disconnect",
   "connector.bitwarden.disconnectSummary":
-    "OpenBot forgets the session key. Agents can no longer fill logins from Bitwarden. Other Bitwarden clients stay unlocked.",
+    "OpenBot forgets the session key. Bots can no longer fill logins from Bitwarden. Other Bitwarden clients stay unlocked.",
   "connector.bitwarden.disconnectSummaryHost":
-    "{host} removes the API key and the master password. Agents on {host} can no longer fill logins from Bitwarden.",
+    "{host} removes the API key and the master password. Bots on {host} can no longer fill logins from Bitwarden.",
   "connector.bitwarden.connected": "Connected",
   "connector.bitwarden.actionFailed": "OpenBot could not change the Bitwarden connection.",
   "connector.bitwarden.descriptionHost":
     "Fill browser logins on {host} from Bitwarden or Vaultwarden.",
   "connector.bitwarden.setupHost":
-    "{host} signs in with its own Bitwarden CLI. In your vault, create a folder named Shared with OpenBot and put only the logins that agents may use in it. In the web vault, open Settings › Security › Keys and view your API key. Enter the server address, client_id, client_secret and your master password below.",
+    "{host} signs in with its own Bitwarden CLI. In your vault, create a folder named Shared with OpenBot and put only the logins that bots may use in it. In the web vault, open Settings › Security › Keys and view your API key. Enter the server address, client_id, client_secret and your master password below.",
   "connector.bitwarden.scopeHost":
-    "All agents on {host} can use matching logins in Shared with OpenBot. OpenBot uses exact HTTPS origins. It does not use items that require a master password prompt or a custom URI match rule.",
+    "All bots on {host} can use matching logins in Shared with OpenBot. OpenBot uses exact HTTPS origins. It does not use items that require a master password prompt or a custom URI match rule.",
   "connector.bitwarden.sessionHost":
     "{host} keeps the API key and the master password encrypted, so it can unlock again after a restart. This computer does not keep them. Disconnect removes them from {host}. {host} must reach the server address over HTTPS.",
   "connector.bitwarden.serverUrl": "Server address",
   "connector.bitwarden.folderTitle": m(msg("Shared folder")),
   "connector.bitwarden.folderDescription": m(
     msg(
-      "Move a login into this folder in Bitwarden to let agents sign in with it. Remove it to stop.",
+      "Move a login into this folder in Bitwarden to let bots sign in with it. Remove it to stop.",
     ),
   ),
   // The exact folder name that OpenBot looks for in the vault. Keep it in English.

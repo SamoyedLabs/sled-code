@@ -126,6 +126,21 @@ try {
   }
   wrangler(["secret", "put", "MINT_PRIVATE_KEY", "--config", configPath], keys.privateKey);
   wrangler(["secret", "put", "MINT_PUBLIC_KEY", "--config", configPath], keys.publicKey);
+  const apnsKeyPath = await ask(
+    "SLED_APNS_KEY_PATH",
+    "Apple push key file for phone notifications (.p8, leave blank to skip): ",
+  );
+  if (apnsKeyPath) {
+    const keyId = await ask("SLED_APNS_KEY_ID", "Apple push key ID: ");
+    const teamId = await ask("SLED_APNS_TEAM_ID", "Apple team ID: ");
+    if (!/^[A-Z0-9]{10}$/u.test(keyId) || !/^[A-Z0-9]{10}$/u.test(teamId))
+      throw new Error("Apple key and team IDs are ten letters and digits.");
+    const key = NodeFS.readFileSync(NodePath.resolve(apnsKeyPath), "utf8");
+    NodeCrypto.createPrivateKey(key);
+    wrangler(["secret", "put", "APNS_KEY", "--config", configPath], key);
+    wrangler(["secret", "put", "APNS_KEY_ID", "--config", configPath], keyId);
+    wrangler(["secret", "put", "APNS_TEAM_ID", "--config", configPath], teamId);
+  }
   let deployed = wrangler(["deploy", "--config", configPath]);
   if (deployment.vars.RELAY_URL === "https://setup.invalid") {
     const workerUrl = /https:\/\/[a-z0-9.-]+\.workers\.dev/u.exec(deployed)?.[0];

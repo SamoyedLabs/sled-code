@@ -15,22 +15,21 @@ import {
   botModelVisibility,
 } from "@t3tools/client-runtime/openbot/presentation";
 import { settingsCapabilities } from "@t3tools/client-runtime/openbot/settings";
-import { settlePromise, squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
+import {
+  atomCommandFailureMessage,
+  settlePromise,
+  squashAtomCommandFailure,
+} from "@t3tools/client-runtime/state/runtime";
 import { openbot } from "../../../../state/openbot";
 import { usePreparedConnection, readPreparedConnection } from "../../../../state/session";
 import { useAtomCommand } from "../../../../state/use-atom-command";
 import { useAtomQueryRunner } from "../../../../state/use-atom-query-runner";
 import { useEnvironmentQuery } from "../../../../state/query";
 import { useSourceProviderData } from "../../SourceProviderEnvironment";
-import {
-  ProviderSettingsPage,
-  type ProviderSettingsActions,
-  type ProviderSettingsPageProps,
-} from "./ProviderSettingsPage";
+import { ProviderSettingsPage, type ProviderSettingsActions } from "./ProviderSettingsPage";
 import {
   ProviderCodeLoginDialog,
   ProviderKeyDialog,
-  ProviderUseAppDialog,
   type ProviderCodeState,
 } from "./ProviderSignInDialogs";
 import { agentProviderName, isAgentProvider } from "./identity";
@@ -48,7 +47,7 @@ import {
   SourceButton,
 } from "../settings/SettingsParts";
 import { SourceSelect } from "./SourceSelect";
-import { SourceSwitch } from "./SourceSwitch";
+import { SourceSwitch } from "../settings/SourceSwitch";
 import { currentText } from "./text";
 import { readAgentStatus } from "./types";
 import { useGT } from "gt-react";
@@ -80,7 +79,6 @@ type Props = {
   environmentId: EnvironmentId;
   hostId: string;
   hostName: string;
-  onDetailChange?: ProviderSettingsPageProps["onDetailChange"];
   renderHostSignInPage?: ((tabId: string) => ReactNode) | undefined;
 };
 export type ProviderSettingsExecute = (input: unknown) => Promise<unknown>;
@@ -106,7 +104,7 @@ function Host(props: Props) {
   );
   const [keyRevision, setKeyRevision] = useState(0);
   const [dialog, setDialog] = useState<{
-    kind: "key" | "connect" | "use-app";
+    kind: "key" | "connect";
     method?: ProviderLoginMethod;
     provider: string;
     accountId?: string | null;
@@ -149,7 +147,7 @@ function Host(props: Props) {
   };
   const execute: ProviderSettingsExecute = async (input) => {
     const request = providerAdminRequest(input);
-    if (!request) throw new Error("This host cannot accept that provider action.");
+    if (!request) throw new Error("This computer cannot make that change.");
     if (
       (!alive.current && !request.operation.endsWith(".cancel")) ||
       !connection ||
@@ -265,7 +263,7 @@ function Host(props: Props) {
       capabilities.includes("provider-host-sign-in-v1") &&
       Boolean(props.renderHostSignInPage);
     const route = providerWebConnectRoute(provider, capabilities, hostPage);
-    const allowedMethod = (method: ProviderLoginMethod | "use-app" | null) =>
+    const allowedMethod = (method: ProviderLoginMethod | null) =>
       Boolean(
         method &&
         accepts({
@@ -278,11 +276,11 @@ function Host(props: Props) {
           provider,
         }),
       );
-    const openSignIn = (method: ProviderLoginMethod | "use-app", accountId?: string | null) =>
+    const openSignIn = (method: ProviderLoginMethod, accountId?: string | null) =>
       setDialog({
-        kind: method === "use-app" ? "use-app" : "connect",
+        kind: "connect",
         provider,
-        ...(method !== "use-app" ? { method } : {}),
+        method,
         ...(accountId !== undefined ? { accountId } : {}),
       });
     const multiple =
@@ -397,7 +395,7 @@ function Host(props: Props) {
   if (!data?.status)
     return (
       <p role={data?.error ? "alert" : "status"}>
-        {data?.error ? gt`Could not read this host’s providers.` : gt`Loading providers…`}
+        {data?.error ? gt`Could not load the models.` : gt`Loading providers…`}
       </p>
     );
   const modelsSlot = (provider: string) =>
@@ -413,7 +411,6 @@ function Host(props: Props) {
         actions={actions}
         disabled={busy}
         error={error}
-        onDetailChange={props.onDetailChange}
         modelVisibility={modelsSlot}
         custom={
           capabilities.includes("providers-v1") && accepts({ operation: "provider.custom.list" })
@@ -454,14 +451,6 @@ function Host(props: Props) {
             setKeyRevision((value) => value + 1);
             data.refresh();
           }}
-        />
-      )}
-      {dialog?.kind === "use-app" && (
-        <ProviderUseAppDialog
-          name={
-            isAgentProvider(dialog.provider) ? agentProviderName(dialog.provider) : dialog.provider
-          }
-          onClose={() => setDialog(null)}
         />
       )}
       {dialog?.kind === "connect" && (
@@ -508,7 +497,7 @@ function KeyConnection({
           if (active) setStatus(state);
         },
         (cause) => {
-          if (active) setError(String(cause));
+          if (active) setError(cause instanceof Error ? cause.message : String(cause));
         },
       )
       .finally(() => {
@@ -818,7 +807,7 @@ function ProviderModels({
         );
       },
       (cause) => {
-        if (active) setError(String(cause));
+        if (active) setError(cause instanceof Error ? cause.message : String(cause));
       },
     );
     return () => {
@@ -843,7 +832,7 @@ function ProviderModels({
     });
     if (settled._tag === "Failure") {
       setList(previous);
-      setError(String(squashAtomCommandFailure(settled)));
+      setError(atomCommandFailureMessage(settled));
     }
     lock.current = false;
     setBusy(false);
@@ -980,7 +969,7 @@ function PromptCache({
         if (active) setValue(ttl);
       },
       (cause) => {
-        if (active) setError(String(cause));
+        if (active) setError(cause instanceof Error ? cause.message : String(cause));
       },
     );
     return () => {
@@ -999,7 +988,7 @@ function PromptCache({
       );
     });
     if (settled._tag === "Failure") {
-      setError(String(squashAtomCommandFailure(settled)));
+      setError(atomCommandFailureMessage(settled));
     }
     setBusy(false);
   };

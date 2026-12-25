@@ -30,7 +30,7 @@ const sections = [
     id: "vault",
     title: m(msg("Vault")),
     description: m(
-      msg("Save logins, cards and contact info that every agent on this server can fill in."),
+      msg("Save logins, cards and contact info that every bot on this server can fill in."),
     ),
     icon: KeyRound,
   },
@@ -45,7 +45,7 @@ const sections = [
     title: m(msg("Roles")),
     description: m(
       msg(
-        "Choose the agents that members can use. A member gets the highest access of Everyone and of their roles. Owners and admins can use all agents.",
+        "Choose the bots that members can use. A member gets the highest access of Everyone and of their roles. Owners and admins can use all bots.",
       ),
     ),
     icon: ShieldCheck,
@@ -55,7 +55,7 @@ const sections = [
     title: m(msg("Audit log")),
     description: m(
       msg(
-        "Changes to the members, roles and agent access of this server, newest first. The host keeps the newest 500 changes.",
+        "Changes to the members, roles and bot access of this server, newest first. The host keeps the newest 500 changes.",
       ),
     ),
     icon: History,
@@ -69,7 +69,7 @@ const sections = [
   {
     id: "mcp",
     title: "MCP",
-    description: m(msg("Connect MCP servers and choose which ones this server’s agents can use.")),
+    description: m(msg("Connect MCP servers and choose which ones this server’s bots can use.")),
     icon: Blocks,
   },
   {
@@ -81,7 +81,7 @@ const sections = [
   {
     id: "sites",
     title: m(msg("Sites")),
-    description: m(msg("The static sites that agents on this server published to openbot.site.")),
+    description: m(msg("The static sites that bots on this server published to openbot.site.")),
     icon: Globe2,
   },
   {
@@ -99,13 +99,13 @@ const sections = [
   {
     id: "import",
     title: m(msg("Import")),
-    description: m(msg("Move your agents from Grok Bot or Hermes Agent to this server.")),
+    description: m(msg("Move your bots from Grok Bot or Hermes Agent to this server.")),
     icon: Download,
   },
   {
     id: "transfer",
     title: m(msg("Transfer")),
-    description: m(msg("Move this server's agents and server settings to or from a file.")),
+    description: m(msg("Move this server's bots and server settings to or from a file.")),
     icon: ArrowLeftRight,
   },
   {
@@ -117,7 +117,7 @@ const sections = [
   {
     id: "browser-profiles",
     title: m(msg("Browser profiles")),
-    description: m(msg("Manage browser profiles for agents on this server.")),
+    description: m(msg("Manage browser profiles for bots on this server.")),
     icon: AppWindow,
   },
 ] as const;

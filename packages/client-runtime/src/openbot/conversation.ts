@@ -1,3 +1,4 @@
+import { msg } from "gt-i18n";
 import * as Schema from "effect/Schema";
 import * as Result from "effect/Result";
 import {
@@ -31,6 +32,26 @@ export function boundedBotMessages(
     if (page.agentId === agentId && page.threadId === threadId)
       for (const message of page.messages) messages.set(message.id, message);
   return [...messages.values()].slice(-500);
+}
+const SECTION_LABELS: Readonly<Record<string, string>> = {
+  tool: msg("Tool"),
+  toolCall: msg("Tool"),
+  toolResult: msg("Tool result"),
+  artifact: msg("File"),
+  plan: msg("Plan"),
+  subagents: msg("Helpers"),
+  attachments: msg("Files"),
+  imageGeneration: msg("Image"),
+  questionPrompt: msg("Question"),
+  uiBlock: msg("Form"),
+  exchange: msg("Message between bots"),
+  memoryChanges: msg("Memory changes"),
+  instructionsChange: msg("Instruction changes"),
+  reaction: msg("Reactions"),
+  reactions: msg("Reactions"),
+};
+export function botMessageSectionLabel(kind: string) {
+  return SECTION_LABELS[kind] ?? msg("Details");
 }
 export function botMessageSections(message: OpenbotConversationMessage) {
   return [

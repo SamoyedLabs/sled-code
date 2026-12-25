@@ -62,6 +62,7 @@ type Props = {
   onSubmit: () => void;
   disabled: boolean;
   placeholder: string;
+  autoFocus?: boolean;
   allowedAgentIds?: readonly string[];
   includeSelf?: boolean;
   skillsEnabled?: boolean;
@@ -178,6 +179,7 @@ export function BotComposerEditor({
   onSubmit,
   disabled,
   placeholder,
+  autoFocus = false,
   attachments,
   allowedAgentIds,
   includeSelf = false,
@@ -259,7 +261,7 @@ export function BotComposerEditor({
           id: agent.id,
           name: agent.name,
           description: agent.title,
-          badge: "Agent",
+          badge: "Bot",
           seed: agent.avatarSeed ?? agent.id,
           hue: agent.avatarHue,
         }))
@@ -309,7 +311,7 @@ export function BotComposerEditor({
           ? "Loading skills…"
           : skillsQuery.error || (skillsQuery.data !== null && !installed)
             ? "Could not load installed skills."
-            : "No skills installed for this agent."
+            : "No skills installed for this bot."
       : null;
   const pickerOpen = mention !== null && (options.length > 0 || skillStatus !== null);
   const updateMention = useStableCallback((editor: Editor) => {
@@ -383,6 +385,7 @@ export function BotComposerEditor({
     extensions,
     content: botComposerContent(value),
     editable: !disabled,
+    autofocus: autoFocus ? "end" : false,
     immediatelyRender: true,
     editorProps: {
       attributes: {
@@ -427,9 +430,6 @@ export function BotComposerEditor({
     },
     onCreate: ({ editor }) => {
       editorInstance.current = editor;
-    },
-    onDestroy: () => {
-      editorInstance.current = null;
     },
     onUpdate: ({ editor }) => changed(editor),
     onSelectionUpdate: ({ editor }) => {

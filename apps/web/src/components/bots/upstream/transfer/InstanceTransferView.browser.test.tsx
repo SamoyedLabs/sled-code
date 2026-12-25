@@ -73,7 +73,7 @@ it("supports importing only server settings and blocks an uncertain attempt from
       <InstanceTransferView {...input} />
     </div>,
   );
-  const submit = screen.getByRole("button", { name: "Import server settings", exact: true });
+  const submit = screen.getByRole("button", { name: "Import shared settings", exact: true });
   await submit.click();
   expect(input.onImport).toHaveBeenCalledExactlyOnceWith([], true);
   await screen.rerender(

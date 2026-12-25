@@ -14,12 +14,12 @@ import * as Semaphore from "effect/Semaphore";
 import * as PubSub from "effect/PubSub";
 import * as Stream from "effect/Stream";
 import * as HostProcess from "@t3tools/shared/HostProcess";
-import * as BundledRuntime from "./BundledRuntime.ts";
+import { OPENBOT_ENGINE_ARGUMENT } from "@t3tools/shared/openbotEngine";
 
 export interface ManagedHostConfig {
   readonly executablePath?: string;
-  /** Unpacked on start when `executablePath` is the executable inside it. */
-  readonly bundledArchive?: BundledRuntime.BundledRuntimeArchive;
+  /** This app's own executable, when it also runs the bundled engine. */
+  readonly sharedExecutablePath?: string;
   readonly allowExecutableSwitch?: boolean;
   readonly args?: ReadonlyArray<string>;
   readonly userDataDirectory: string;
@@ -214,10 +214,6 @@ const make = Effect.fn("ManagedHost.make")(function* (config: ManagedHostConfig 
     yield* Effect.forEach([config.userDataDirectory, config.agentRoot], (path) =>
       fileSystem.makeDirectory(path, { recursive: true, mode: 0o700 }),
     ).pipe(Effect.mapError((cause) => new ManagedHostError({ reason: "filesystem", cause })));
-    if (config.bundledArchive && command === config.bundledArchive.executablePath)
-      yield* BundledRuntime.ensure(config.bundledArchive).pipe(
-        Effect.mapError((cause) => new ManagedHostError({ reason: "filesystem", cause })),
-      );
     const childEnvironment: NodeJS.ProcessEnv = {};
     for (const [name, value] of Object.entries(environment)) {
       if (
@@ -242,7 +238,11 @@ const make = Effect.fn("ManagedHost.make")(function* (config: ManagedHostConfig 
       try: () =>
         NodeChildProcess.spawn(
           command,
-          [...(config.args ?? []), `--user-data-dir=${config.userDataDirectory}`],
+          [
+            ...(command === config.sharedExecutablePath ? [OPENBOT_ENGINE_ARGUMENT] : []),
+            ...(config.args ?? []),
+            `--user-data-dir=${config.userDataDirectory}`,
+          ],
           {
             env: childEnvironment,
             // OpenBot 0.92 on Windows watches fd 3. Older versions still watch stdin.

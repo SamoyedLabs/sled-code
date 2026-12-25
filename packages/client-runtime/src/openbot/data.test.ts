@@ -25,9 +25,9 @@ it("opens only actual active HTTPS links without credentials or host mismatch", 
   expect(hostedSiteLink({ ...site, status: "blocked" })).toBeNull();
 });
 it("does not misattribute absent/deleted creators or treat failed reads as empty lists", () => {
-  expect(tableOwner(null, [])).toBe("Created outside an agent");
-  expect(tableOwner("gone", [])).toContain("Creator unavailable");
-  expect(tableOwner("a", [{ id: "a", name: "Ada" }])).toBe("Created by Ada");
-  expect(dataFailure({ dataError: "unsupported" })).toContain("does not support");
-  expect(dataFailure({ dataError: "account-or-conflict" })).toContain("signed-in host account");
+  expect(tableOwner(null, [])).toBe("Not made by a bot");
+  expect(tableOwner("gone", [])).toContain("deleted bot");
+  expect(tableOwner("a", [{ id: "a", name: "Ada" }])).toBe("Made by Ada");
+  expect(dataFailure({ dataError: "unsupported" })).toContain("need an update");
+  expect(dataFailure({ dataError: "account-or-conflict" })).toContain("Sign in to OpenBot");
 });

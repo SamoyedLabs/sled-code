@@ -1,7 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { useAtomValue } from "@effect/atom-react";
 import type { EnvironmentId, OpenbotPerson, OpenbotDirectPage } from "@t3tools/contracts";
-import { settlePromise, squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
+import {
+  atomCommandFailureMessage,
+  settlePromise,
+  squashAtomCommandFailure,
+} from "@t3tools/client-runtime/state/runtime";
 import { openbot } from "../../../state/openbot";
 import { useEnvironmentQuery } from "../../../state/query";
 import { useAtomCommand } from "../../../state/use-atom-command";
@@ -124,7 +128,7 @@ export function ReactBotDirectConversation({
         },
       });
       if (!current(connection)) return;
-      if (result._tag === "Failure") throw Error(String(squashAtomCommandFailure(result)));
+      if (result._tag === "Failure") throw Error(atomCommandFailureMessage(result));
       const receipt = decodeDirectMessage(result.value);
       if (
         receipt._tag !== "Some" ||
@@ -241,7 +245,7 @@ export function ReactBotDirectConversation({
         },
       });
       if (!current(connection)) return;
-      if (result._tag === "Failure") throw Error(String(squashAtomCommandFailure(result)));
+      if (result._tag === "Failure") throw Error(atomCommandFailureMessage(result));
       const readState = decodeDirectReadState(result.value);
       if (readState._tag !== "Some") throw Error("The host returned an unsupported read boundary.");
       setWindow((current) => (current ? { ...current, readState: readState.value } : null));

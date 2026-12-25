@@ -102,7 +102,7 @@ const CANVA: MarketplacePluginDetail = {
   tagline: "Designs, assets and exports",
   description: m(
     msg(
-      "Canva lets users create and edit designs in words, search their own design library, upload and organize assets, export in the format a channel needs, and leave comments where the work is. Each user signs in to their own Canva account, and the agent can do what that account can do.",
+      "Canva lets users create and edit designs in words, search their own design library, upload and organize assets, export in the format a channel needs, and leave comments where the work is. Each user signs in to their own Canva account, and the bot can do what that account can do.",
     ),
   ),
   category: "design",
@@ -155,7 +155,7 @@ const LINEAR: MarketplacePluginDetail = {
   tagline: "Issues and project triage",
   description: m(
     msg(
-      "Linear lets agents list assigned issues, triage the backlog, update statuses, and draft new issues in the workspace the signed-in account belongs to. Each user signs in to their own Linear account through the browser.",
+      "Linear lets bots list assigned issues, triage the backlog, update statuses, and draft new issues in the workspace the signed-in account belongs to. Each user signs in to their own Linear account through the browser.",
     ),
   ),
   category: "coding",
@@ -208,7 +208,7 @@ const NOTION: MarketplacePluginDetail = {
   tagline: "Docs and knowledge base",
   description: m(
     msg(
-      "Notion lets agents read and write pages, search the workspace, and keep meeting notes and specs where the team already works. Each user signs in to their own Notion account through the browser.",
+      "Notion lets bots read and write pages, search the workspace, and keep meeting notes and specs where the team already works. Each user signs in to their own Notion account through the browser.",
     ),
   ),
   category: "productivity",
@@ -264,7 +264,7 @@ const OBSIDIAN: MarketplacePluginDetail = {
   tagline: "Notes in your vault",
   description: m(
     msg(
-      "Obsidian lets agents search, read and write the notes in your vault, so the vault can be their memory. The local server connects to the Local REST API plugin in the Obsidian app on this computer. The plugin's API key is passed to the local server as one environment variable. Keep Obsidian open while agents use it.",
+      "Obsidian lets bots search, read and write the notes in your vault, so the vault can be their memory. The local server connects to the Local REST API plugin in the Obsidian app on this computer. The plugin's API key is passed to the local server as one environment variable. Keep Obsidian open while bots use it.",
     ),
   ),
   category: "productivity",
@@ -335,7 +335,7 @@ const ATLASSIAN: MarketplacePluginDetail = {
   tagline: "Jira work items and Confluence pages",
   description: m(
     msg(
-      "Atlassian lets agents search and read Jira work items, Confluence pages and Bitbucket pull requests, and create or update work items, pages and comments. Each user signs in to their own Atlassian account through the browser and approves the access on a consent screen. Agents get the same permissions as the user: they can change work items and pages, change page permissions, and merge pull requests. Tools that delete Jira data stay off until an organization admin turns them on. Each tool call uses Rovo credits.",
+      "Atlassian lets bots search and read Jira work items, Confluence pages and Bitbucket pull requests, and create or update work items, pages and comments. Each user signs in to their own Atlassian account through the browser and approves the access on a consent screen. Bots get the same permissions as the user: they can change work items and pages, change page permissions, and merge pull requests. Tools that delete Jira data stay off until an organization admin turns them on. Each tool call uses Rovo credits.",
     ),
   ),
   category: "productivity",
@@ -386,7 +386,7 @@ const TODOIST: MarketplacePluginDetail = {
   tagline: "Tasks, projects and reminders",
   description: m(
     msg(
-      "Todoist lets agents find tasks by date, text, label or filter, add and reschedule tasks, and manage projects, sections, labels, comments and reminders. Each user signs in to their own Todoist account through the browser. Agents get read and write access: they can change, complete and delete tasks, projects and other items.",
+      "Todoist lets bots find tasks by date, text, label or filter, add and reschedule tasks, and manage projects, sections, labels, comments and reminders. Each user signs in to their own Todoist account through the browser. Bots get read and write access: they can change, complete and delete tasks, projects and other items.",
     ),
   ),
   category: "productivity",
@@ -431,7 +431,7 @@ const TRELLO: MarketplacePluginDetail = {
   tagline: "Boards, lists and cards",
   description: m(
     msg(
-      "Trello lets agents search and read boards, lists, cards, checklists and comments, create boards and cards, move lists and cards, mark cards done, and add checklists, comments and labels. Agents can also read and add cards in the user's Trello Inbox, and read Planner events, which can come from a connected Google or Outlook calendar. Each user signs in to their own Trello account through the browser and chooses the workspaces on a consent screen. Agents get the same permissions as the user in those workspaces. They can archive cards and lists, but the server cannot delete anything permanently.",
+      "Trello lets bots search and read boards, lists, cards, checklists and comments, create boards and cards, move lists and cards, mark cards done, and add checklists, comments and labels. Bots can also read and add cards in the user's Trello Inbox, and read Planner events, which can come from a connected Google or Outlook calendar. Each user signs in to their own Trello account through the browser and chooses the workspaces on a consent screen. Bots get the same permissions as the user in those workspaces. They can archive cards and lists, but the server cannot delete anything permanently.",
     ),
   ),
   category: "productivity",
@@ -473,10 +473,10 @@ const COBRAIN: MarketplacePluginDetail = {
   id: "plugin-cobrain",
   slug: "cobrain",
   name: "Cobrain",
-  tagline: "Shared memory for your AI agents",
+  tagline: "Shared memory for your AI bots",
   description: m(
     msg(
-      "Cobrain is a Markdown memory that every AI you connect can read and write. Agents load the context of a client or project before working, search past notes and decisions, and save what they learn so the next thread starts where the last one ended. Each user signs in to their own Cobrain account.",
+      "Cobrain is a Markdown memory that every AI you connect can read and write. Bots load the context of a client or project before working, search past notes and decisions, and save what they learn so the next thread starts where the last one ended. Each user signs in to their own Cobrain account.",
     ),
   ),
   category: "productivity",
@@ -530,7 +530,7 @@ const FIGMA: MarketplacePluginDetail = {
   tagline: "Designs and prototypes",
   description: m(
     msg(
-      "Figma lets agents read design files, inspect components, styles and variables, and hand production specs to engineers. It connects to the MCP server in the Figma desktop app, on this computer. The server can read designs only; write support is in progress.",
+      "Figma lets bots read design files, inspect components, styles and variables, and hand production specs to engineers. It connects to the MCP server in the Figma desktop app, on this computer. The server can read designs only; write support is in progress.",
     ),
   ),
   category: "design",
@@ -568,7 +568,7 @@ const FIGMA: MarketplacePluginDetail = {
               "Open the Figma desktop app and sign in. The server needs a Dev or Full seat on a paid plan.",
               "Open a design file from a team project, not from Drafts.",
               'Press ⌘K (Ctrl+K on Windows), search for "MCP", and turn on "Enable desktop MCP server".',
-              "Keep Figma open while agents use it.",
+              "Keep Figma open while bots use it.",
             ],
             note: "The local server can only read designs: layout, code context, variables and screenshots. It cannot draw or edit yet. We are working on write support.",
             docsUrl:
@@ -595,7 +595,7 @@ const PAPER: MarketplacePluginDetail = {
   tagline: "Design canvas built on HTML and CSS",
   description: m(
     msg(
-      "Paper lets agents read and write the design file that is open in Paper Desktop: inspect artboards, selections, computed styles, JSX and tokens, and create or change frames, text and styles. Install Paper Desktop, open it once, and open a file before you start. OpenBot starts the Paper CLI that Paper Desktop installs. Paper needs no key. Write tools change the open file, so review each write before you approve it.",
+      "Paper lets bots read and write the design file that is open in Paper Desktop: inspect artboards, selections, computed styles, JSX and tokens, and create or change frames, text and styles. Install Paper Desktop, open it once, and open a file before you start. OpenBot starts the Paper CLI that Paper Desktop installs. Paper needs no key. Write tools change the open file, so review each write before you approve it.",
     ),
   ),
   category: "design",
@@ -650,7 +650,7 @@ const APPLE_APPS: MarketplacePluginDetail = {
   tagline: "Mail, Calendar and more on your Mac",
   description: m(
     msg(
-      "Apple apps lets agents use Mail, Calendar, Contacts, Reminders, Notes, Messages and Safari on this Mac. It works on macOS only. OpenBot starts mcp-icloud, a community server that is not made by Apple or OpenBot. The server controls the apps through AppleScript, on this computer, and needs no account and no key. When you install it, OpenBot can ask macOS for access to all of these apps at once, with one prompt for each app. If you do not, macOS asks the first time an agent uses an app. To change this later, open System Settings › Privacy & Security › Automation. Agents can send email and iMessages, and change or delete events, contacts and reminders, so review each write before you approve it. What the tools read, such as email text, goes to the model provider of the agent.",
+      "Apple apps lets bots use Mail, Calendar, Contacts, Reminders, Notes, Messages and Safari on this Mac. It works on macOS only. OpenBot starts mcp-icloud, a community server that is not made by Apple or OpenBot. The server controls the apps through AppleScript, on this computer, and needs no account and no key. When you install it, OpenBot can ask macOS for access to all of these apps at once, with one prompt for each app. If you do not, macOS asks the first time a bot uses an app. To change this later, open System Settings › Privacy & Security › Automation. Bots can send email and iMessages, and change or delete events, contacts and reminders, so review each write before you approve it. What the tools read, such as email text, goes to the model provider of the bot.",
     ),
   ),
   category: "productivity",
@@ -703,7 +703,7 @@ const SENTRY: MarketplacePluginDetail = {
   tagline: "Errors and crash triage",
   description: m(
     msg(
-      "Sentry lets agents search recent errors, inspect stack traces and affected releases, and summarize what broke after a deploy. Each user signs in to their own Sentry account through the browser.",
+      "Sentry lets bots search recent errors, inspect stack traces and affected releases, and summarize what broke after a deploy. Each user signs in to their own Sentry account through the browser.",
     ),
   ),
   category: "coding",
@@ -756,7 +756,7 @@ const VERCEL: MarketplacePluginDetail = {
   tagline: "Deployments, build logs and projects",
   description: m(
     msg(
-      "Vercel lets agents list projects and recent deployments, read build and runtime logs, and find why a build failed. Each user signs in to their own Vercel account through the browser and chooses the teams that agents can use. In those teams, agents get the same rights as the user's account. They can also change environment variables, domains, DNS records and deployments, and buy domains.",
+      "Vercel lets bots list projects and recent deployments, read build and runtime logs, and find why a build failed. Each user signs in to their own Vercel account through the browser and chooses the teams that bots can use. In those teams, bots get the same rights as the user's account. They can also change environment variables, domains, DNS records and deployments, and buy domains.",
     ),
   ),
   category: "coding",
@@ -809,7 +809,7 @@ const CLOUDFLARE: MarketplacePluginDetail = {
   tagline: "Workers, DNS, storage and logs",
   description: m(
     msg(
-      "Cloudflare lets agents list and manage Workers, DNS records, R2, D1 and KV through the Cloudflare API, query Workers logs, and search the Cloudflare docs. Each user signs in to their own Cloudflare account through the browser. On Cloudflare's consent page, choose Read only: the default, Minimal, does not let agents see Workers, logs or DNS records. With write permissions, agents can deploy and delete Workers, change DNS records and change other account settings.",
+      "Cloudflare lets bots list and manage Workers, DNS records, R2, D1 and KV through the Cloudflare API, query Workers logs, and search the Cloudflare docs. Each user signs in to their own Cloudflare account through the browser. On Cloudflare's consent page, choose Read only: the default, Minimal, does not let bots see Workers, logs or DNS records. With write permissions, bots can deploy and delete Workers, change DNS records and change other account settings.",
     ),
   ),
   category: "coding",
@@ -862,7 +862,7 @@ const SUPABASE: MarketplacePluginDetail = {
   tagline: "Databases, logs and edge functions",
   description: m(
     msg(
-      "Supabase lets agents list projects, run SQL, read table schemas and logs, check security and performance advisors, manage edge functions and branches, and search the Supabase docs. Each user signs in to their own Supabase account through the browser and chooses an organization. Agents get full access: they can run SQL that changes or deletes data, apply migrations, deploy edge functions, and create or pause projects.",
+      "Supabase lets bots list projects, run SQL, read table schemas and logs, check security and performance advisors, manage edge functions and branches, and search the Supabase docs. Each user signs in to their own Supabase account through the browser and chooses an organization. Bots get full access: they can run SQL that changes or deletes data, apply migrations, deploy edge functions, and create or pause projects.",
     ),
   ),
   category: "coding",
@@ -912,7 +912,7 @@ const NEON: MarketplacePluginDetail = {
   tagline: "Postgres projects, branches and migrations",
   description: m(
     msg(
-      "Neon lets agents list projects and branches, run SQL, read table schemas, test schema changes on a temporary branch, find slow queries, and search the Neon docs. Each user signs in to their own Neon account through the browser and can choose read-only access when they authorize. With full access, agents can run SQL that changes or deletes data, and create, reset or delete branches, databases and projects. Neon recommends its MCP server for development and testing, not for production databases.",
+      "Neon lets bots list projects and branches, run SQL, read table schemas, test schema changes on a temporary branch, find slow queries, and search the Neon docs. Each user signs in to their own Neon account through the browser and can choose read-only access when they authorize. With full access, bots can run SQL that changes or deletes data, and create, reset or delete branches, databases and projects. Neon recommends its MCP server for development and testing, not for production databases.",
     ),
   ),
   category: "coding",
@@ -969,7 +969,7 @@ const PRISMA: MarketplacePluginDetail = {
   tagline: "Postgres databases, backups and Compute apps",
   description: m(
     msg(
-      "Prisma lets agents list and create Prisma Postgres databases, read schemas, run SQL, list backups and restore them to a new database, manage Object Storage buckets, read Compute builds and logs, and search the Prisma docs. Each user signs in to their own Prisma account through the browser and selects a workspace. Agents get full access: they can run SQL that changes or deletes data, update schemas, delete databases and buckets, and stop, roll back or delete Compute deployments.",
+      "Prisma lets bots list and create Prisma Postgres databases, read schemas, run SQL, list backups and restore them to a new database, manage Object Storage buckets, read Compute builds and logs, and search the Prisma docs. Each user signs in to their own Prisma account through the browser and selects a workspace. Bots get full access: they can run SQL that changes or deletes data, update schemas, delete databases and buckets, and stop, roll back or delete Compute deployments.",
     ),
   ),
   category: "coding",
@@ -1016,7 +1016,7 @@ const NETLIFY: MarketplacePluginDetail = {
   tagline: "Projects, deploys and request logs",
   description: m(
     msg(
-      "Netlify lets agents list projects and deploys, read edge request logs, create projects, and deploy code to an existing project. Each user signs in to their own Netlify account through the browser. Agents get the same access as the user's account: they can change environment variables, forms and visitor access, install or remove extensions, and delete form submissions and environment variables.",
+      "Netlify lets bots list projects and deploys, read edge request logs, create projects, and deploy code to an existing project. Each user signs in to their own Netlify account through the browser. Bots get the same access as the user's account: they can change environment variables, forms and visitor access, install or remove extensions, and delete form submissions and environment variables.",
     ),
   ),
   category: "coding",
@@ -1069,7 +1069,7 @@ const RAILWAY: MarketplacePluginDetail = {
   tagline: "Projects, services and deployments",
   description: m(
     msg(
-      "Railway lets agents list projects and services, create projects, redeploy services, and manage feature flags. Agents can also give multi-step work to the Railway Agent, which reads logs, finds why a deploy failed, creates services and sets variables. Each user signs in to their own Railway account through the browser and chooses the workspaces and projects that agents can use. Agents get full access in those projects: they can deploy staged changes, delete feature flags, and change services, variables, databases and networking through the Railway Agent.",
+      "Railway lets bots list projects and services, create projects, redeploy services, and manage feature flags. Bots can also give multi-step work to the Railway Bot, which reads logs, finds why a deploy failed, creates services and sets variables. Each user signs in to their own Railway account through the browser and chooses the workspaces and projects that bots can use. Bots get full access in those projects: they can deploy staged changes, delete feature flags, and change services, variables, databases and networking through the Railway Bot.",
     ),
   ),
   category: "coding",
@@ -1117,7 +1117,7 @@ const RENDER: MarketplacePluginDetail = {
   tagline: "Services, deploys and logs",
   description: m(
     msg(
-      "Render lets agents list workspaces and services, read logs, events and metrics, see the deploy history, trigger deploys, and run read-only SQL on Render Postgres. A Render API key goes into one Authorization header. The key reaches every workspace of the Render account. Agents can create web services, static sites, cron jobs, Postgres databases and Key Value instances, which can cost money, and they can replace the environment variables of a service. The server cannot delete a resource.",
+      "Render lets bots list workspaces and services, read logs, events and metrics, see the deploy history, trigger deploys, and run read-only SQL on Render Postgres. A Render API key goes into one Authorization header. The key reaches every workspace of the Render account. Bots can create web services, static sites, cron jobs, Postgres databases and Key Value instances, which can cost money, and they can replace the environment variables of a service. The server cannot delete a resource.",
     ),
   ),
   category: "coding",
@@ -1229,7 +1229,7 @@ const HUGGINGFACE: MarketplacePluginDetail = {
   tagline: "Models, datasets and papers on the Hub",
   description: m(
     msg(
-      "Hugging Face lets agents search models, datasets, Spaces, collections and papers on the Hugging Face Hub, read model cards and repository files, preview datasets, and search the Hugging Face documentation. It uses public Hub data and needs no account and no key. The tools only read: agents cannot create repositories or run jobs.",
+      "Hugging Face lets bots search models, datasets, Spaces, collections and papers on the Hugging Face Hub, read model cards and repository files, preview datasets, and search the Hugging Face documentation. It uses public Hub data and needs no account and no key. The tools only read: bots cannot create repositories or run jobs.",
     ),
   ),
   category: "research",
@@ -1277,7 +1277,7 @@ const STRIPE: MarketplacePluginDetail = {
   tagline: "Payments and billing review",
   description: m(
     msg(
-      "Stripe lets agents look up payments, customers, and invoices, and draft payment links, in the account the signed-in user can reach. Each user signs in to their own Stripe account through the browser.",
+      "Stripe lets bots look up payments, customers, and invoices, and draft payment links, in the account the signed-in user can reach. Each user signs in to their own Stripe account through the browser.",
     ),
   ),
   category: "other",
@@ -1327,7 +1327,7 @@ const POSTHOG: MarketplacePluginDetail = {
   tagline: "Product analytics and flags",
   description: m(
     msg(
-      "PostHog lets agents query events and funnels, inspect feature flags, and summarize what changed after a release. A personal API key from the project settings goes into one Authorization header.",
+      "PostHog lets bots query events and funnels, inspect feature flags, and summarize what changed after a release. A personal API key from the project settings goes into one Authorization header.",
     ),
   ),
   category: "data-analytics",
@@ -1392,7 +1392,7 @@ const AIRTABLE: MarketplacePluginDetail = {
   tagline: "Bases and records",
   description: m(
     msg(
-      "Airtable lets agents list bases, read and update records, and summarize table contents. An API key from the account page is passed to the local server as one environment variable.",
+      "Airtable lets bots list bases, read and update records, and summarize table contents. An API key from the account page is passed to the local server as one environment variable.",
     ),
   ),
   category: "data-analytics",
@@ -1454,7 +1454,7 @@ const FIRECRAWL: MarketplacePluginDetail = {
   tagline: "Web extraction and search",
   description: m(
     msg(
-      "Firecrawl lets agents scrape pages, extract structured data, and search the web through one API. An API key from the Firecrawl dashboard is passed to the local server as one environment variable.",
+      "Firecrawl lets bots scrape pages, extract structured data, and search the web through one API. An API key from the Firecrawl dashboard is passed to the local server as one environment variable.",
     ),
   ),
   category: "research",
@@ -1525,7 +1525,7 @@ const BRAVE_SEARCH: MarketplacePluginDetail = {
   tagline: "Private web search",
   description: m(
     msg(
-      "Brave Search lets agents search the web and local results without tracking. An API key from the Brave Search API dashboard is passed to the local server as one environment variable.",
+      "Brave Search lets bots search the web and local results without tracking. An API key from the Brave Search API dashboard is passed to the local server as one environment variable.",
     ),
   ),
   category: "research",
@@ -1588,7 +1588,7 @@ const RESEND: MarketplacePluginDetail = {
   tagline: "Transactional email",
   description: m(
     msg(
-      "Resend lets agents send transactional email and check delivery through one API. An API key from the Resend dashboard is passed to the local server as one environment variable.",
+      "Resend lets bots send transactional email and check delivery through one API. An API key from the Resend dashboard is passed to the local server as one environment variable.",
     ),
   ),
   category: "automation",
@@ -1651,7 +1651,7 @@ const COMPOSIO: MarketplacePluginDetail = {
   tagline: "Many apps through your own Composio link",
   description: m(
     msg(
-      "Composio connects agents to Gmail, Slack, GitHub, and hundreds of other apps through one MCP server. Connect the apps you want in your Composio account, then paste its MCP URL and API key here.",
+      "Composio connects bots to Gmail, Slack, GitHub, and hundreds of other apps through one MCP server. Connect the apps you want in your Composio account, then paste its MCP URL and API key here.",
     ),
   ),
   category: "automation",
@@ -1729,7 +1729,7 @@ const CLICKUP: MarketplacePluginDetail = {
   tagline: "Tasks, docs and team updates",
   description: m(
     msg(
-      "ClickUp lets agents search tasks, docs, comments and chat, create and update tasks, lists and docs, post comments, send chat messages and track time. Each user signs in to their own ClickUp account through the browser. Agents get the same permissions as the user. They can move tasks to the trash and delete comments.",
+      "ClickUp lets bots search tasks, docs, comments and chat, create and update tasks, lists and docs, post comments, send chat messages and track time. Each user signs in to their own ClickUp account through the browser. Bots get the same permissions as the user. They can move tasks to the trash and delete comments.",
     ),
   ),
   category: "productivity",

@@ -41,6 +41,7 @@ it("isolates stored layouts by environment, host and agent and tolerates corrupt
   expect(
     parseThreadTabLayout({ open: ["a", "a", null, 45, "b"], side: ["b", "b"], active: "a" }),
   ).toEqual({ open: ["a"], side: ["b"], active: "a" });
+  expect(parseThreadTabLayout({ open: ["a"], side: ["b"], active: "b" })?.active).toBeNull();
   expect(readThreadTabLayout(first, { getItem: () => "malformed", setItem: () => {} })).toBeNull();
   expect(() =>
     writeThreadTabLayout(

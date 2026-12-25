@@ -1,6 +1,6 @@
 import { useEffect, useEffectEvent, useState } from "react";
 import { Pressable, TextInput, View } from "react-native";
-import { useIsFocused, useNavigation, type StaticScreenProps } from "@react-navigation/native";
+import { useIsFocused, type StaticScreenProps } from "@react-navigation/native";
 import { useAtomValue } from "@effect/atom-react";
 import type { EnvironmentId } from "@t3tools/contracts";
 import { Button } from "../../components/ui/Button";
@@ -32,12 +32,6 @@ export function BotBrowserRoute({ route }: StaticScreenProps<Props>) {
       </ScreenScrollView>
     </SettingsScreen>
   );
-}
-
-export function BotBrowser(props: Props) {
-  const gt = useGT();
-  const navigation = useNavigation();
-  return <Button label={gt`Browser`} onPress={() => navigation.navigate("BotBrowser", props)} />;
 }
 
 export function BotBrowserWorkspace(props: Props) {

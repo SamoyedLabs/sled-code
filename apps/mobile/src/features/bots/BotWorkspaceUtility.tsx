@@ -19,9 +19,8 @@ import { useEnvironmentQuery } from "../../state/query";
 import { SettingsScreen } from "../settings/components/SettingsScreen";
 import { SettingsSection } from "../settings/components/SettingsSection";
 import { BotMarketplace } from "./BotMarketplace";
-import { BotEvents } from "./BotEvents";
 import { BotRoutineCalendar } from "./BotRoutineCalendar";
-import { BotRoutineFlows } from "./BotRoutineFlows";
+import { useHeldValue } from "./useHeldValue";
 import { BotUsageLimits } from "./BotUsageLimits";
 import { BotUsageDateRange } from "./BotUsageDateRange";
 import { UsageChart, useUsageSeriesColor } from "./upstream/BotUsageChart";
@@ -44,7 +43,8 @@ export function BotScheduleRoute({ route }: StaticScreenProps<Host>) {
   const gt = useGT();
   const { environmentId, hostId } = route.params;
   const status = useEnvironmentQuery(openbot.status({ environmentId, input: {} }));
-  if (status.data?.state === "ready" && status.data.hostId === hostId)
+  const last = useHeldValue(status.data);
+  if (last?.state === "ready" && last.hostId === hostId)
     return <BotWorkspaceUtility page="routines" environmentId={environmentId} hostId={hostId} />;
   return (
     <SettingsScreen title={gt`Routines`}>
@@ -82,11 +82,7 @@ function BotWorkspaceUtility({ page, environmentId, hostId, agent }: Utility) {
         {page === "marketplace" ? (
           <BotMarketplace environmentId={environmentId} hostId={hostId} />
         ) : page === "routines" ? (
-          <>
-            <BotRoutineCalendar environmentId={environmentId} hostId={hostId} />
-            <BotEvents environmentId={environmentId} hostId={hostId} />
-            <BotRoutineFlows environmentId={environmentId} hostId={hostId} />
-          </>
+          <BotRoutineCalendar environmentId={environmentId} hostId={hostId} />
         ) : (
           <BotWorkspaceUsage environmentId={environmentId} hostId={hostId} agent={agent} />
         )}

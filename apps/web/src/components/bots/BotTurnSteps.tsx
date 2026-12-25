@@ -107,7 +107,7 @@ export function BotTurnSteps({
   const stepList = stepsOpen ? (
     <section
       id={panelId}
-      aria-label={gt`Agent steps`}
+      aria-label={gt`Bot steps`}
       tabIndex={0}
       className="max-h-[220px] overflow-y-auto border-l border-border pl-3"
     >
@@ -168,7 +168,7 @@ export function BotTurnSteps({
               <Button
                 variant="ghost-muted"
                 size="icon-xs"
-                aria-label={stepsOpen ? gt`Hide agent steps` : gt`Show agent steps`}
+                aria-label={stepsOpen ? gt`Hide bot steps` : gt`Show bot steps`}
                 aria-expanded={stepsOpen}
                 aria-controls={stepsOpen ? panelId : undefined}
                 onClick={() => setStepsOpen(!stepsOpen)}
@@ -187,7 +187,7 @@ export function BotTurnSteps({
               size="xs"
               className="-ml-2"
               ref={opener}
-              aria-label={stepsOpen ? gt`Collapse agent steps` : gt`Open turn trace`}
+              aria-label={stepsOpen ? gt`Collapse bot steps` : gt`Open turn trace`}
               aria-controls={stepsOpen ? panelId : undefined}
               aria-haspopup={stepsOpen ? undefined : "dialog"}
               aria-expanded={stepsOpen ? true : undefined}

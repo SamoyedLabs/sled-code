@@ -146,6 +146,7 @@ describe("releaseManagedTunnelOnShutdown", () => {
     readonly respond?: () => Response;
     readonly address?: HttpServer.HttpServer["Service"]["address"];
     readonly respondEffect?: Effect.Effect<Response>;
+    readonly mode?: ServerConfigModule.RuntimeMode;
   }
 
   const writeLauncherState = (update: ServiceUpdateRecord) =>
@@ -213,7 +214,14 @@ describe("releaseManagedTunnelOnShutdown", () => {
         }),
       );
       const layerPlatform = Layer.mergeAll(
-        ServerConfigModule.layerTest("/", { prefix: "t3-http-release-test-" }).pipe(
+        Layer.effect(
+          ServerConfigModule.ServerConfig,
+          Effect.map(ServerConfigModule.ServerConfig, (config) => ({
+            ...config,
+            mode: harness.mode ?? config.mode,
+          })),
+        ).pipe(
+          Layer.provide(ServerConfigModule.layerTest("/", { prefix: "t3-http-release-test-" })),
           Layer.provideMerge(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer)),
         ),
         ConfigProvider.layer(
@@ -389,6 +397,25 @@ describe("releaseManagedTunnelOnShutdown", () => {
       expect(values.has(CLOUD_ENDPOINT_RUNTIME_CONFIG)).toBe(true);
     }).pipe(provideReleaseHarness({ store, applyConfigCalls, requests }));
   });
+
+  it.effect(
+    "keeps the tunnel when the desktop app quits, so reopening it reconnects at once",
+    () => {
+      const { store, values } = makeMemorySecretStore(managedLinkSecrets);
+      const applyConfigCalls: Array<unknown> = [];
+      const requests: Array<HttpClientRequest.HttpClientRequest> = [];
+
+      return Effect.gen(function* () {
+        const link = yield* CloudLink.CloudLink;
+        const released = yield* link.releaseManagedTunnelOnShutdown();
+
+        expect(released).toBe(false);
+        expect(requests).toEqual([]);
+        expect(values.has(CLOUD_ENDPOINT_RUNTIME_CONFIG)).toBe(true);
+        expect(values.has(CLOUD_ENDPOINT_CONFIRMED_ORIGIN)).toBe(true);
+      }).pipe(provideReleaseHarness({ store, applyConfigCalls, requests, mode: "desktop" }));
+    },
+  );
 
   it.effect("keeps the tunnel when shutdown hands off to a pending update", () => {
     const { store, values } = makeMemorySecretStore(managedLinkSecrets);

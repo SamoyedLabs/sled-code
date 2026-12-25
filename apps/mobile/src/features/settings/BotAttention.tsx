@@ -7,7 +7,7 @@ import type {
   OpenbotAttentionRequest,
 } from "@t3tools/contracts";
 import { promptAnswerRequest } from "@t3tools/client-runtime/openbot/presentation";
-import { squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
+import { atomCommandFailureMessage } from "@t3tools/client-runtime/state/runtime";
 import { AppText as Text, AppTextInput } from "../../components/ui/AppText";
 import { Button } from "../../components/ui/Button";
 import { ThemedSwitch } from "../../components/ui/ThemedSwitch";
@@ -19,9 +19,12 @@ import { T, Var, useGT } from "gt-react-native";
 export function BotAttention({
   environmentId,
   agentId,
+  onlyWaiting = false,
 }: {
   environmentId: EnvironmentId;
   agentId?: string;
+  /** Shows nothing until a request is waiting. */
+  onlyWaiting?: boolean;
 }) {
   const gt = useGT();
   const query = useEnvironmentQuery(openbot.attention({ environmentId, input: {} }));
@@ -32,6 +35,7 @@ export function BotAttention({
   const requests =
     snapshot?.requests.filter((request) => !agentId || request.agentId === agentId) ?? [];
   const ready = snapshot?.state === "ready" && !query.error && !changes.error && !query.isPending;
+  if (onlyWaiting && requests.length === 0) return null;
   return (
     <View className="gap-3">
       <Text textRole="headline">
@@ -120,7 +124,7 @@ function AttentionRequest({
     const result = isResponse
       ? await answerRequest({ environmentId, input: { hostId, request: input } })
       : await admin({ environmentId, input });
-    if (result._tag === "Failure") setError(String(squashAtomCommandFailure(result)));
+    if (result._tag === "Failure") setError(atomCommandFailureMessage(result));
     else {
       setAnswers({});
       setInputRevision((revision) => revision + 1);

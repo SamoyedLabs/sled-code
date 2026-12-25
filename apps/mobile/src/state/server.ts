@@ -1,3 +1,4 @@
+import { createAgentActivityPublishing } from "@t3tools/client-runtime/state/agent-activity-publishing";
 import { createServerEnvironmentAtoms } from "@t3tools/client-runtime/state/server";
 import {
   createOutdatedServerDescriptionCommand,
@@ -19,3 +20,7 @@ export const environmentServerConfigsAtom = createEnvironmentServerConfigsAtom({
   catalogValueAtom: environmentCatalog.catalogValueAtom,
   serverConfigValueAtom: serverEnvironment.configValueAtom,
 });
+export const agentActivityPublishing = createAgentActivityPublishing(
+  connectionAtomRuntime,
+  environmentServerConfigsAtom,
+);

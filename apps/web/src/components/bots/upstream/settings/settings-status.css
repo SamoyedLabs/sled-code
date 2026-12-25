@@ -151,6 +151,10 @@
     color: var(--openbot-text-muted);
   }
 
+  .ui-alert:not(:has(.ui-alert-icon)):has(.ui-alert-content) {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
   .ui-alert[data-tone="success"] {
     border-color: var(--openbot-success-soft);
     background: var(--openbot-success-wash);

@@ -43,9 +43,9 @@ export const appSettingsSections: readonly {
   },
   {
     id: "agents",
-    title: m(msg("Agents")),
+    title: m(msg("Bots")),
     description: m(
-      msg("Choose what the agents on this computer can do when you do not set it for an agent."),
+      msg("Choose what the bots on this computer can do when you do not set it for a bot."),
     ),
     icon: Bot,
   },
@@ -82,7 +82,7 @@ export const appSettingsSections: readonly {
     title: m(msg("Computer Use")),
     description: m(
       msg(
-        "Let agents on this computer's OpenBot see and use its apps. Agents on another server use that server's computer.",
+        "Let bots on this computer's OpenBot see and use its apps. Bots on another server use that server's computer.",
       ),
     ),
     icon: MousePointer2,

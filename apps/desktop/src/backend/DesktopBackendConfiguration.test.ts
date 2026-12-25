@@ -748,20 +748,19 @@ it.effect(
     }).pipe(Effect.scoped, Effect.provide(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))),
 );
 
-it.effect("exposes the bundled Windows OpenBot archive to the packaged backend", () =>
+it.effect("starts the bundled Windows engine from the app executable", () =>
   Effect.gen(function* () {
     const fileSystem = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;
     const baseDir = yield* fileSystem.makeTempDirectoryScoped({ prefix: "sled-bundled-win-" });
     const resourcesPath = path.join(baseDir, "resources");
-    const archive = path.join(resourcesPath, "openbot", "OpenBot.zip");
+    const archive = path.join(resourcesPath, "openbot", "app.asar");
     yield* fileSystem.makeDirectory(path.dirname(archive), { recursive: true });
     yield* fileSystem.writeFileString(archive, "owned windows engine fixture");
     yield* Effect.gen(function* () {
       const configuration = yield* DesktopBackendConfiguration.DesktopBackendConfiguration;
       const config = yield* configuration.resolvePrimary;
-      assert.equal(config.env.T3CODE_BUNDLED_OPENBOT_ARCHIVE, archive);
-      assert.isUndefined(config.env.T3CODE_BUNDLED_OPENBOT_EXECUTABLE);
+      assert.equal(config.env.T3CODE_BUNDLED_OPENBOT_EXECUTABLE, process.execPath);
       assert.isUndefined(config.env.T3CODE_OPENBOT_EXECUTABLE);
     }).pipe(
       Effect.provide(

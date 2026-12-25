@@ -14,7 +14,7 @@ import {
   workflowSaveOutcome,
   type WorkflowDraft,
 } from "@t3tools/client-runtime/openbot/presentation";
-import { squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
+import { atomCommandFailureMessage } from "@t3tools/client-runtime/state/runtime";
 import { openbot } from "../../state/openbot";
 import { useEnvironmentQuery } from "../../state/query";
 import { useAtomCommand } from "../../state/use-atom-command";
@@ -128,7 +128,7 @@ export function useBotWorkflows(environmentId: EnvironmentId, hostId: string, ne
     setNotice(null);
     const result = await admin({ environmentId, input: { hostId, request } }).catch(() => null);
     if (!result) setError(gt`The workflow request could not complete. Retry the same action.`);
-    else if (result._tag === "Failure") setError(String(squashAtomCommandFailure(result)));
+    else if (result._tag === "Failure") setError(atomCommandFailureMessage(result));
     else {
       if ("requestId" in request)
         receipts.current.delete(

@@ -878,10 +878,7 @@ const RootStackConfig = createWorkspaceStackNavigator({
     Thread: createNativeStackScreen({
       screen: ThreadRouteScreen,
       linking: { path: "threads/:environmentId?/:threadId?", alias: ["new/draft"] },
-      options: {
-        ...pageRoute({ duoMinimize: "onScrollUp" }),
-        ...(Platform.OS === "ios" ? { gestureEnabled: false } : {}),
-      },
+      options: pageRoute({ duoMinimize: "onScrollUp" }),
     }),
     NewTaskProject: createNativeStackScreen({
       screen: NewTaskRouteScreen,

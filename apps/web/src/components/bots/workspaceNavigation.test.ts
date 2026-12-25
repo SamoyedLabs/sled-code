@@ -31,5 +31,6 @@ it("resolves host and individual bot preferences inside the same Settings page",
   expect(botHostSettingsSection("bot-host-providers")).toBe("providers");
   expect(botHostSettingsSection("bot-host-account")).toBe("account");
   expect(botHostSettingsSection("bot-agent-a1")).toBe("agents");
+  expect(botHostSettingsSection("bot-host-import")).toBe("transfer");
   expect(botHostSettingsSection("unknown")).toBe("general");
 });

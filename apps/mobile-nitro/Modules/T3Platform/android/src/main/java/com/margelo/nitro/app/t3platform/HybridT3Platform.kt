@@ -512,6 +512,8 @@ class HybridT3Platform : HybridT3PlatformSpec() {
     T3AndroidWidgetStore.setWidgetSnapshot(AndroidHost.context, kind, json, expiryTimestampsMs)
   }
 
+  override fun writeAppGroupFile(path: String, contents: String): Promise<Unit> = Promise.resolved(Unit)
+
   override fun hasInstalledWidget(kind: String): Promise<Boolean> =
     Promise.async { T3AndroidWidgetStore.hasInstalledWidget(AndroidHost.context, kind) }
 

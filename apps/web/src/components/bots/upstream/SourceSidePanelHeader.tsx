@@ -17,6 +17,7 @@ import { Menu, MenuItem, MenuTrigger } from "../../ui/menu";
 import { MenuPopup } from "./OpenbotMenu";
 import { OpenbotSideThreadTabs, type OpenbotSideThreadTabsProps } from "./OpenbotSideThreadTabs";
 import type { BotWorkspaceView } from "../BotWorkspaceChrome";
+import { useBotToolLabels } from "../useBotToolLabels";
 import { useGT } from "gt-react";
 export type SourcePane = Exclude<BotWorkspaceView, "Chat" | "Tasks">;
 const panes: readonly SourcePane[] = [
@@ -59,6 +60,7 @@ export function SourceSidePanelHeader({
   threads: Omit<OpenbotSideThreadTabsProps, "children" | "actions" | "maximized">;
 }) {
   const gt = useGT();
+  const labels = useBotToolLabels();
   const closed = panes.filter((pane) => !openPanes.includes(pane));
   return (
     <OpenbotSideThreadTabs
@@ -85,7 +87,7 @@ export function SourceSidePanelHeader({
                   return (
                     <MenuItem key={pane} onClick={() => onSelect(pane)}>
                       <Icon />
-                      {pane}
+                      {labels[pane]}
                     </MenuItem>
                   );
                 })}
@@ -94,23 +96,22 @@ export function SourceSidePanelHeader({
           )}
           <button
             type="button"
-            className="sidebar-icon-button"
+            className="sidebar-icon-button ob-side-panel-maximize"
             aria-label={maximized ? gt`Restore side panel` : gt`Maximize side panel`}
             aria-pressed={maximized}
             onClick={onMaximize}
           >
             {maximized ? <Minimize2 /> : <Maximize2 />}
           </button>
-          {maximized && (
-            <button
-              type="button"
-              className="sidebar-icon-button"
-              aria-label={gt`Close side panel`}
-              onClick={onCollapse}
-            >
-              <PanelRight />
-            </button>
-          )}
+          <button
+            type="button"
+            className="sidebar-icon-button ob-side-panel-close"
+            data-maximized={maximized ? "" : undefined}
+            aria-label={gt`Close side panel`}
+            onClick={onCollapse}
+          >
+            <PanelRight />
+          </button>
         </div>
       }
     >
@@ -128,7 +129,6 @@ export function SourceSidePanelHeader({
               className="side-panel-tab-close"
               tabIndex={-1}
               aria-hidden="true"
-
               onClick={() => onClose(pane)}
             >
               <span className="side-panel-tab-icon">
@@ -163,7 +163,7 @@ export function SourceSidePanelHeader({
                 }
               }}
             >
-              <span className="side-panel-tab-label">{pane}</span>
+              <span className="side-panel-tab-label">{labels[pane]}</span>
             </button>
           </div>
         );

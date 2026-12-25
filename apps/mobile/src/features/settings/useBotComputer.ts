@@ -45,7 +45,7 @@ export function useBotComputer(actions: ComputerActions) {
       setBusy(false);
       void current
         ?.close()
-        .catch(() => setError(m(msg("The viewer could not stop. Its server lease will expire."))));
+        .catch(() => setError(m(msg("The view did not close. It ends by itself soon."))));
     };
     suspend(AppState.currentState === "active");
     const subscription = AppState.addEventListener("change", (state) =>
@@ -53,38 +53,28 @@ export function useBotComputer(actions: ComputerActions) {
     );
     return () => subscription.remove();
   }, []);
-  const run = async (operation: "capabilities" | "setup" | "display", displayId?: string) => {
-    if (
-      lock.current ||
-      (operation === "setup" && !actions.canCheckSetup) ||
-      (operation === "display" && (!displayId || !actions.canSelectDisplay(displayId)))
-    )
-      return;
+  const run = async (displayId?: string) => {
+    if (lock.current || (displayId !== undefined && !actions.canSelectDisplay(displayId))) return;
     lock.current = true;
     setBusy(true);
     setError(null);
     const result = await settlePromise(async () => {
-      if (operation === "setup") {
-        setSetup(null);
-        const next = computerSetup(await actions.execute({ operation: "computer.setup" }));
-        if (!next) return false;
-        setSetup(next);
-      } else {
-        setCapabilities(null);
-        if (operation === "display" && displayId) {
-          setSetup(null);
-          await actions.execute({ operation: "computer.display", displayId });
-        }
-        const next = computerCapabilities(await actions.capabilities());
-        if (!next) return false;
-        setCapabilities(next);
+      if (displayId !== undefined)
+        await actions.execute({ operation: "computer.display", displayId });
+      const nextCapabilities = computerCapabilities(await actions.capabilities());
+      if (!nextCapabilities) return false;
+      setCapabilities(nextCapabilities);
+      if (actions.canCheckSetup) {
+        const nextSetup = computerSetup(await actions.execute({ operation: "computer.setup" }));
+        if (!nextSetup) return false;
+        setSetup(nextSetup);
       }
       return true;
     });
     if (result._tag === "Failure" || !result.value) {
       setCapabilities(null);
       setSetup(null);
-      setError(gt`The computer request failed. Refresh host capabilities before retrying.`);
+      setError(gt`Could not check this computer. Try again.`);
     }
     lock.current = false;
     setBusy(false);
@@ -103,7 +93,7 @@ export function useBotComputer(actions: ComputerActions) {
     if (result._tag === "Success") {
       owned.current = result.value;
       setViewer(result.value);
-    } else setError(gt`The computer viewer could not start. Check host setup and retry.`);
+    } else setError(gt`Could not show this computer. Check the setup and try again.`);
     lock.current = false;
     setBusy(false);
   };
@@ -116,7 +106,7 @@ export function useBotComputer(actions: ComputerActions) {
     if (result._tag === "Success") {
       owned.current = null;
       setViewer(null);
-    } else setError(gt`The viewer could not stop. Retry to close your session.`);
+    } else setError(gt`The view did not close. Try again.`);
     lock.current = false;
     setBusy(false);
   };
@@ -128,8 +118,7 @@ export function useBotComputer(actions: ComputerActions) {
     setup,
     busy,
     error,
-    refresh: () => void run("capabilities"),
-    checkSetup: () => void run("setup"),
-    selectDisplay: (displayId: string) => void run("display", displayId),
+    check: () => void run(),
+    selectDisplay: (displayId: string) => void run(displayId),
   };
 }

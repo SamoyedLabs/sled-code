@@ -52,6 +52,7 @@
         "setup-worktree.ts",
         "sign-macos.ts",
         "prepare-server-compile-cache.cjs",
+        "share-openbot-electron.cjs",
         "smoke-desktop-app.ts",
         "verify-windows-desktop-artifact.ts",
         // Python desktop packaging invokes these directly.
@@ -123,6 +124,7 @@
         "src/snapShot/RegionSnapShotWorker.ts!",
         "src/snapShot/SnapShotAccessibilityWorker.ts!",
         "src/boot.ts!",
+        "src/windowsEntry.ts!",
         "src/compileCache.ts!",
         "src/serverCompileCache.ts!",
         "src/main.ts!",
@@ -135,6 +137,8 @@
         "scripts/stage-simslim.mjs",
         // Release CI and scripts/build-desktop.py run this to stage the patched macOS OpenBot.app.
         "scripts/stage-openbot.mjs",
+        // Copied into the OpenBot source, which imports it as its Vite config.
+        "scripts/openbot-slim.config.mjs",
       ],
       // The injected runtime resolves Playwright by string; release tooling runs
       // electron-builder from this workspace, outside its package scripts.

@@ -131,14 +131,14 @@ export function useRoutineAssistant(environmentId: EnvironmentId, hostId: string
       });
       if (result._tag === "Failure") throw squashAtomCommandFailure(result);
       const receipt = assistantReceipt(result.value, agentId, clientMessageId);
-      if (!receipt) throw new Error("The host did not return this agent’s delivery receipt.");
+      if (!receipt) throw new Error("The host did not return this bot’s delivery receipt.");
       if (current()) setPending(receipt);
     });
     if (settled._tag === "Failure" && current()) {
       const cause = squashAtomCommandFailure(settled);
       setUncertain(true);
       setError(
-        gt`The request outcome could not be confirmed. Open the agent conversation before sending again. ${{ value: cause instanceof Error ? cause.message : "" }}`,
+        gt`The request outcome could not be confirmed. Open the bot conversation before sending again. ${{ value: cause instanceof Error ? cause.message : "" }}`,
       );
     }
     if (alive.current) setSending(false);

@@ -29,6 +29,9 @@ export const OpenbotNotification = Schema.Struct({
     "stale",
   ]),
   updatedAt: IsoDateTime,
+  /** Who is asking and what about. Read at delivery, so the outbox never stores them. */
+  title: Schema.optional(Schema.String.check(Schema.isMinLength(1), Schema.isMaxLength(200))),
+  detail: Schema.optional(Schema.String.check(Schema.isMinLength(1), Schema.isMaxLength(300))),
 });
 export type OpenbotNotification = typeof OpenbotNotification.Type;
 export const OpenbotContinuityCommand = Schema.Union([

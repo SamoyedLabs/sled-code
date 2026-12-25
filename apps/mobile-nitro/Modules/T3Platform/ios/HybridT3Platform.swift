@@ -348,6 +348,10 @@ final class HybridT3Platform: HybridT3PlatformSpec {
       kind: kind, json: json, expiryTimestampsMs: expiryTimestampsMs)
   }
 
+  func writeAppGroupFile(path: String, contents: String) throws -> any Promise<Void> {
+    return .async { try T3AppGroupStore.writeFile(path: path, contents: contents) }
+  }
+
   func hasInstalledWidget(kind: String) throws -> any Promise<Bool> {
     return .async { await T3AppGroupStore.hasInstalledWidget(kind: kind) }
   }

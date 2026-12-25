@@ -1,5 +1,6 @@
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import * as NodeModule from "node:module";
+import * as Config from "effect/Config";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Path from "effect/Path";
@@ -7,11 +8,26 @@ import * as Schema from "effect/Schema";
 
 interface AfterPackContext {
   readonly appOutDir: string;
-  readonly packager: { readonly appInfo: { readonly productFilename: string } };
+  readonly arch: number;
+  readonly packager: {
+    readonly appInfo: { readonly macBundleIdentifier: string; readonly productFilename: string };
+  };
 }
 
-const prepareServerCompileCache: (context: AfterPackContext) => Promise<void> =
-  NodeModule.createRequire(import.meta.url)("./prepare-server-compile-cache.cjs");
+const require = NodeModule.createRequire(import.meta.url);
+const prepareServerCompileCache: (
+  context: AfterPackContext,
+) => Promise<void> = require("./prepare-server-compile-cache.cjs");
+const shareOpenbotElectron: (
+  app: string,
+  options: { readonly arch: string },
+) => boolean = require("./share-openbot-electron.cjs");
+const {
+  setAppUuids,
+}: { setAppUuids: (app: string, appId: string) => void } = require("./macos-app-uuid.cjs");
+
+// electron-builder's Arch enum.
+const ARCH_NAMES = ["ia32", "x64", "armv7l", "arm64", "universal"] as const;
 
 // A fixed mtime keeps an unchanged loose asset's ZIP entry byte-identical across builds,
 // so the Mac updater can reuse it instead of downloading it again.
@@ -33,6 +49,23 @@ class ServerCompileCacheError extends Schema.TaggedError<ServerCompileCacheError
 ) {
   override get message() {
     return "Preparing the server compile cache failed";
+  }
+}
+
+class ShareOpenbotElectronError extends Schema.TaggedError<ShareOpenbotElectronError>()(
+  "ShareOpenbotElectronError",
+  { cause: Schema.Defect() },
+) {
+  override get message() {
+    return "Moving OpenBot onto the app's Electron failed";
+  }
+}
+
+class AppUuidError extends Schema.TaggedError<AppUuidError>()("AppUuidError", {
+  cause: Schema.Defect(),
+}) {
+  override get message() {
+    return "Giving the app its own executable UUIDs failed";
   }
 }
 
@@ -70,6 +103,22 @@ const afterPackEffect = Effect.fn("macosAfterPack")(function* (context: AfterPac
     try: () => prepareServerCompileCache(context),
     catch: (cause) => new ServerCompileCacheError({ cause }),
   });
+  const path = yield* Path.Path;
+  const { macBundleIdentifier, productFilename } = context.packager.appInfo;
+  const app = path.join(context.appOutDir, `${productFilename}.app`);
+  // Before the UUIDs: this copies Sled's executables, and OpenBot must not get Sled's UUIDs.
+  yield* Effect.try({
+    try: () => shareOpenbotElectron(app, { arch: ARCH_NAMES[context.arch] ?? "arm64" }),
+    catch: (cause) => new ShareOpenbotElectronError({ cause }),
+  });
+  // Last, because macOS kills the edited executables until they are signed again. Only private
+  // builds always are.
+  if (yield* Config.Boolean("T3CODE_DESKTOP_PRIVATE_BUILD").pipe(Config.withDefault(false))) {
+    yield* Effect.try({
+      try: () => setAppUuids(app, macBundleIdentifier),
+      catch: (cause) => new AppUuidError({ cause }),
+    });
+  }
 });
 
 export default function afterPack(context: AfterPackContext): Promise<void> {

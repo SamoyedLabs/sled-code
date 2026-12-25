@@ -6,13 +6,14 @@ import { settingRequest } from "@t3tools/client-runtime/openbot/settings";
 import { settlePromise, squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
 import { readPreparedConnection, usePreparedConnection } from "../../state/session";
 import * as Option from "effect/Option";
+import * as Result from "effect/Result";
 import type * as Schema from "effect/Schema";
 import { useStableCallback } from "../../hooks/useStableCallback";
 import { useSourceSettingsActions } from "./SourceSettingsActions";
 import { AccountLogo } from "./upstream/settings/AccountLogo";
 import { AccountOtpInput } from "./upstream/settings/AccountOtpInput";
 import { SettingsProfile } from "./upstream/settings/SettingsProfile";
-import { SourceButton, SettingsSection } from "./upstream/settings/SettingsParts";
+import { SourceButton } from "./upstream/settings/SettingsParts";
 import { accountText as t } from "./upstream/settings/account-text";
 import {
   accountCallbackQuery,
@@ -20,7 +21,7 @@ import {
   normalizeAccountCode,
   normalizeAccountEmail,
   type HostAccountView,
-} from "./upstream/settings/account-model";
+} from "@t3tools/client-runtime/openbot/host-account";
 import "./upstream/settings/account-auth.css";
 import { T, Var, useGT } from "gt-react";
 
@@ -84,19 +85,20 @@ function HostAccount({
         !mounted.current ||
         connection.current !== readPreparedConnection(environmentId)
       )
-        return;
+        return null;
       const request = settingRequest(`settings.host-account.${action}`, parameters);
       if (!request || !actions.can(request)) {
-        setError(gt`Account-management permission is required on this host.`);
-        return;
+        setError(gt`You need permission to manage the account on this computer.`);
+        return null;
       }
       lock.current = true;
       setPending(action);
       setError(null);
       const settled = await settlePromise(async () => {
-        const value = decodeHostAccount(await actions.execute(request));
+        const value = Result.getOrThrow(decodeHostAccount(await actions.execute(request)));
         if (mounted.current && connection.current === readPreparedConnection(environmentId))
           setView(value);
+        return value;
       });
       if (
         settled._tag === "Failure" &&
@@ -112,6 +114,7 @@ function HostAccount({
       }
       lock.current = false;
       if (mounted.current) setPending(null);
+      return settled._tag === "Success" ? settled.value : null;
     },
   );
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Read the selected host's account through its guarded bridge; discard replies after unmount or connection replacement.
@@ -145,16 +148,17 @@ function HostAccount({
   }, [state?.status, run]);
   if (!canRead)
     return (
-      <SettingsSection title={gt`OpenBot account`}>
-        <p>
-          <T>
-            This host does not expose account settings, or account-management permission is missing.
-          </T>
-        </p>
-      </SettingsSection>
+      <p className="text-pretty text-sm text-muted-foreground">
+        <T>
+          You can’t sign in to OpenBot here yet. Update OpenBot on this computer, or ask its owner
+          for permission to manage the account.
+        </T>
+      </p>
     );
   if (state?.status === "signed_in")
-    return <SettingsProfile account={state.user} onSignOut={() => run("logout")} />;
+    return (
+      <SettingsProfile account={state.user} onSignOut={async () => void (await run("logout"))} />
+    );
   const company = state?.status === "company_sign_in";
   const issue = state && "issue" in state ? state.issue : undefined;
   const unavailable = state?.status === "error" && issue?.code === "auth_api_unavailable";
@@ -175,6 +179,9 @@ function HostAccount({
       flowId: flow.id,
       challengeId: challenge.challengeId,
       code: normalized,
+    }).then((next) => {
+      // A full field sends itself, so a refused code must go before the next one is typed.
+      if (next?.state.status === "code_sent") setCode("");
     });
   };
   const reset = () => {
@@ -222,7 +229,7 @@ function HostAccount({
                 {error}
               </p>
             )}
-            {issue && (
+            {issue && !challenge && (
               <p className="account-login-error" role="alert">
                 {issue.message}
               </p>
@@ -242,11 +249,7 @@ function HostAccount({
               </SourceButton>
             ) : company ? (
               <div className="account-login-form" data-auth-panel="company">
-                <div className="account-login-loader" role="status">
-                  <span className="account-login-spinner" />
-                  {t("account.login.companyWaiting")}
-                </div>
-                {flow?.authorizeUrl && (
+                {flow?.authorizeUrl && !issue && (
                   <a
                     className="ui-button ui-button-variant-default account-login-primary"
                     href={flow.authorizeUrl}
@@ -256,16 +259,18 @@ function HostAccount({
                     <T>Open sign-in page</T>
                   </a>
                 )}
-                {flow && (
+                {flow && issue && (
                   <SourceButton
+                    className="account-login-primary"
                     disabled={!!pending}
                     onClick={() => void run("companyOpen", { flowId: flow.id })}
                   >
-                    {t("account.login.companyOpenAgain")}
+                    <T>Try again</T>
                   </SourceButton>
                 )}
-                {flow?.callback && (
+                {flow?.callback && !issue && (
                   <form
+                    className="account-login-callback"
                     onSubmit={(event) => {
                       event.preventDefault();
                       const query = accountCallbackQuery(callbackAddress, flow.callback!);
@@ -276,23 +281,25 @@ function HostAccount({
                       void run("companyComplete", { flowId: flow.id, callbackQuery: query });
                     }}
                   >
-                    <label htmlFor="account-callback">
-                      <T>Return address</T>
+                    <label className="ui-field" htmlFor="account-callback">
+                      <span className="ui-label">
+                        <T>Browser address</T>
+                      </span>
+                      <span className="ui-field-description">
+                        <T>
+                          If this page doesn’t update after you sign in, copy the address from your
+                          browser and paste it here.
+                        </T>
+                      </span>
+                      <input
+                        id="account-callback"
+                        className="ui-input"
+                        type="url"
+                        value={callbackAddress}
+                        onChange={(event) => setCallbackAddress(event.target.value)}
+                        autoComplete="off"
+                      />
                     </label>
-                    <input
-                      id="account-callback"
-                      className="ui-input"
-                      type="url"
-                      value={callbackAddress}
-                      onChange={(event) => setCallbackAddress(event.target.value)}
-                      autoComplete="off"
-                    />
-                    <p className="ui-text" data-variant="caption">
-                      <T>
-                        If this host is on another device, paste the final localhost address here
-                        after signing in.
-                      </T>
-                    </p>
                     <SourceButton type="submit" disabled={!!pending || !callbackAddress}>
                       <T>Complete sign-in</T>
                     </SourceButton>

@@ -281,7 +281,7 @@ export function PluginAppPage(props: {
       <SourceConfirmDialog
         open={removeAccount !== null}
         title={gt`Remove account?`}
-        description={gt`Agents will no longer have access to this account.`}
+        description={gt`Bots will no longer have access to this account.`}
         confirmLabel={gt`Remove account`}
         pending={busy}
         error={error}
@@ -306,7 +306,7 @@ export function PluginAppPage(props: {
           <SettingsCard>
             <SettingsRow
               title={gt`Disconnect ${{ name: p.name }}`}
-              description={gt`Remove this app’s connections from the host. Agents will no longer have access.`}
+              description={gt`Remove this app’s connections from the host. Bots will no longer have access.`}
             >
               <SourceButton
                 variant="destructive-ghost"

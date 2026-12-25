@@ -214,7 +214,7 @@ function TransferEnvironment({
     <section aria-label={gt`Server transfer`}>
       {!permission && (
         <p role="status">
-          <T>Host settings permission is required to transfer agents and settings.</T>
+          <T>Host settings permission is required to transfer bots and settings.</T>
         </p>
       )}
       {error && (
@@ -230,8 +230,8 @@ function TransferEnvironment({
       {receipt?.state === "uncertain" && (
         <p role="status">
           <T>
-            The original attempt was not confirmed. No agents will be imported again automatically.
-            Check the destination’s agents before starting a separate transfer.
+            The original attempt was not confirmed. No bots will be imported again automatically.
+            Check the destination’s bots before starting a separate transfer.
           </T>
         </p>
       )}

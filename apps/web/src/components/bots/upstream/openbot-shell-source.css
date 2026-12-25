@@ -100,7 +100,7 @@
     height: var(--openbot-icon-lg);
   }
   .sidebar-server-name-mark[data-entering] {
-    animation: sidebar-server-mark-in 420ms cubic-bezier(0.34, 1.36, 0.64, 1) both;
+    animation: sidebar-server-mark-in 220ms cubic-bezier(0.23, 1, 0.32, 1) both;
   }
   .sidebar-server-name-label {
     min-width: 0;

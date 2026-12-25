@@ -4,10 +4,9 @@ const path = require("node:path");
 const fs = require("node:fs");
 const os = require("node:os");
 const restoreBundledRuntime = require("./restore-bundled-runtime.cjs");
-const archiveBundledOpenbot = require("./archive-bundled-openbot.cjs");
 
 // afterPack runs before the app is signed and the installer is created, against the final ASAR
-// layout. electron-builder has already signed the Windows executables in extraResources by then.
+// layout.
 module.exports = async ({ appOutDir, electronPlatformName, arch, packager }) => {
   if (!["darwin", "win32", "linux"].includes(electronPlatformName)) {
     console.log(`[server-compile-cache] Skipping unsupported target ${electronPlatformName}`);
@@ -30,11 +29,6 @@ module.exports = async ({ appOutDir, electronPlatformName, arch, packager }) => 
       console.log("[openbot-runtime] Restored relative framework links before signing");
     }
   }
-  if (
-    electronPlatformName === "win32" &&
-    (await archiveBundledOpenbot(path.join(appOutDir, "resources", "openbot")))
-  )
-    console.log("[openbot-runtime] Archived the signed runtime into one file");
   // Generating the cache runs the bundle, and a PR preview's bundle must never run next to signing secrets.
   if (process.env.T3CODE_DESKTOP_UNTRUSTED_BUNDLE === "true") {
     console.log("[server-compile-cache] Skipping untrusted bundle");

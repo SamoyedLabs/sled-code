@@ -1,5 +1,10 @@
 import { useBotReducedMotion } from "./botFeedback";
-import { workflowNodeTitle } from "@t3tools/client-runtime/openbot/presentation";
+import {
+  channelScheduleParse,
+  routineScheduleText,
+  workflowNodeTitle,
+  workflowStartText,
+} from "@t3tools/client-runtime/openbot/presentation";
 import type { OpenbotWorkflowGraph, OpenbotWorkflowStep } from "@t3tools/contracts";
 import { useEffect, useMemo } from "react";
 import { Pressable, ScrollView, View } from "react-native";
@@ -14,35 +19,39 @@ import Animated, {
 import Svg, { Rect } from "react-native-svg";
 import { SymbolView, type AppSymbolName } from "../../components/ui/AppSymbol";
 import { Menu } from "../../components/ui/Menu";
+import { runStatusText } from "@t3tools/client-runtime/openbot/presentation";
 import { useBotPalette } from "./upstream/BotChrome";
 import { OpenBotText as Text } from "./upstream/OpenBotTypography";
 import { type FlowItem, type GraphPlace, workflowFlowTree } from "./upstream/workflow-flow-tree";
-import { T, useGT } from "gt-react-native";
+import { msg, mSource, T, useGT } from "gt-react-native";
 
 const cardWidth = 174;
 const cardHeight = 74;
 const AnimatedRect = Animated.createAnimatedComponent(Rect);
-const facet = (kind: string): { icon: AppSymbolName; name: string } => {
-  switch (kind) {
-    case "trigger":
-      return { icon: "bolt.circle", name: "Trigger" };
-    case "agent":
-      return { icon: "person.crop.circle", name: "Bot" };
-    case "llm":
-      return { icon: "brain", name: "Model" };
-    case "approval":
-      return { icon: "checkmark.circle", name: "Approval" };
-    case "condition":
-      return { icon: "arrow.triangle.branch", name: "Condition" };
-    case "output":
-      return { icon: "arrow.up.right", name: "Output" };
-    default:
-      return {
-        icon: "text.bubble",
-        name: kind.length ? kind[0]!.toUpperCase() + kind.slice(1) : "Step",
-      };
-  }
+const icons: Readonly<Record<string, AppSymbolName>> = {
+  trigger: "bolt.circle",
+  agent: "person.crop.circle",
+  llm: "brain",
+  approval: "checkmark.circle",
+  condition: "arrow.triangle.branch",
+  output: "arrow.up.right",
 };
+
+/** The first words of what a step does. */
+function stepSummary(node: OpenbotWorkflowGraph["nodes"][number]) {
+  for (const key of ["task", "prompt", "question", "rule", "text", "title"]) {
+    const value = node.fields[key];
+    if (typeof value === "string" && value.trim()) return value.trim();
+  }
+  if (node.kind === "trigger") {
+    const schedule = node.fields.trigger === "schedule" && channelScheduleParse(node.schedule);
+    return schedule
+      ? routineScheduleText(schedule)
+      : workflowStartText(String(node.fields.trigger ?? "manual"));
+  }
+  if (node.kind === "output" && node.fields.target === "notify") return mSource(msg("Notify you"));
+  return node.kind === "output" ? String(node.fields.target ?? "") : "";
+}
 
 function RunningArc({ color }: { color: string }) {
   const reduced = useBotReducedMotion();
@@ -112,7 +121,7 @@ export function BotWorkflowFlow({
   const card = (id: string) => {
     const node = nodes.get(id);
     if (!node) return null;
-    const { icon, name } = facet(node.kind);
+    const icon = icons[node.kind] ?? "text.bubble";
     const title = workflowNodeTitle(graph, id);
     const status = runSteps.get(id)?.status;
     const running = status === "running";
@@ -122,7 +131,7 @@ export function BotWorkflowFlow({
     const body = (
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={status ? `${title}, ${status}` : title}
+        accessibilityLabel={status ? `${title}, ${runStatusText(status)}` : title}
         accessibilityState={{ selected: active }}
         onPress={() => onSelect(id)}
         style={{
@@ -141,10 +150,12 @@ export function BotWorkflowFlow({
         {running && <RunningArc color="#7dc4ff" />}
         <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
           <SymbolView name={icon} size={14} tintColor={waiting ? "#f59e0b" : palette.muted} />
-          <Text style={{ color: palette.muted, fontSize: 11 }}>{status ?? name}</Text>
+          <Text style={{ color: palette.muted, fontSize: 11 }}>
+            {status ? `${title} · ${runStatusText(status)}` : title}
+          </Text>
         </View>
         <Text numberOfLines={1} style={{ color: palette.text, fontSize: 15, fontWeight: "600" }}>
-          {title}
+          {stepSummary(node) || gt`Tap to set up`}
         </Text>
       </Pressable>
     );
@@ -267,7 +278,7 @@ export function BotWorkflowFlow({
         horizontal
         accessibilityLabel={steps ? gt`Workflow run flow` : gt`Workflow flow`}
         contentContainerStyle={{ gap: 18, padding: 14, minHeight: 132 }}
-        keyboardShouldPersistTaps="handled"
+        keyboardShouldPersistTaps="always"
       >
         {tree.items.length > 0 && (
           <View style={{ flexDirection: "row", alignItems: "center" }}>
@@ -277,7 +288,7 @@ export function BotWorkflowFlow({
         {tree.loose.length > 0 && (
           <View style={{ alignSelf: "center", gap: 8 }}>
             <Text style={{ color: palette.muted, fontSize: 12 }}>
-              <T>Unconnected steps</T>
+              <T>Not connected, won’t run</T>
             </Text>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
               {tree.loose.map((id) => (

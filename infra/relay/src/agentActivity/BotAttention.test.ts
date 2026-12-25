@@ -130,8 +130,7 @@ it.effect(
             send++;
             expect(input.request.token).toBe("authored-device-token");
             expect(input.request.payload).toMatchObject({
-              kind: "bot",
-              deepLink: "/bots/env/host/bot/tasks/task",
+              body: { kind: "bot", deepLink: "/bots/env/host/bot/tasks/task" },
             });
             return { ok: true, status: 200, apnsId: "acceptance" };
           }),

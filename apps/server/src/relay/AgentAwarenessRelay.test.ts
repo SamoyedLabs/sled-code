@@ -8,6 +8,7 @@ import {
   NodeId,
   type OrchestrationV2DomainEvent,
   type OrchestrationV2ThreadShell,
+  type OrchestrationV2TurnItem,
   type Project,
   ProjectId,
   ProviderInstanceId,
@@ -168,6 +169,9 @@ const makeTestRelay = Effect.fnUntraced(function* (
     readonly domainEvents?: Stream.Stream<OrchestrationV2DomainEvent>;
     readonly catchUpThreads?: ReadonlyArray<OrchestrationV2ThreadShell>;
     readonly sharedSecrets?: ServerSecretStore.ServerSecretStore["Service"];
+    readonly alertItem?: (
+      ...args: Parameters<AgentAwarenessRelay.AgentAwarenessSource["threads"]["getAgentAlertItem"]>
+    ) => OrchestrationV2TurnItem | null;
   } = {},
 ) {
   const layerPlatform = Layer.mergeAll(NodeServices.layer, NodeCrypto.layer);
@@ -222,6 +226,8 @@ const makeTestRelay = Effect.fnUntraced(function* (
             Effect.map((thread) => ({ threads: thread === null ? [] : [thread] })),
           ),
     streamReactorEvents: () => options.domainEvents ?? Stream.empty,
+    getAgentAlertItem: (threadId, target) =>
+      Effect.succeed(options.alertItem?.(threadId, target) ?? null),
   };
   const publications: Array<{
     readonly url: string;
@@ -325,6 +331,35 @@ describe("AgentAwarenessRelay", () => {
         assert.equal(publications.length, 2);
         assert.equal(publications[1]?.state?.updatedAt, "2026-09-04T12:01:00.000Z");
       }),
+  );
+
+  it.effect("asks for a plan review instead of reporting a planned run as done", () =>
+    Effect.gen(function* () {
+      const runId = RunId.make("run-1");
+      const { relay, currentShell, publications } = yield* makeTestRelay({
+        alertItem: (_threadId, target) =>
+          target.type === "proposed_plan"
+            ? ({
+                type: "proposed_plan",
+                markdown: "# Plan\n\n- Move **checkout** first",
+              } as OrchestrationV2TurnItem)
+            : null,
+      });
+      yield* relay.publishThread(THREAD_ID);
+      yield* Ref.set(
+        currentShell,
+        shell({ status: "completed", latestRunId: runId, hasActionableProposedPlan: true }),
+      );
+      yield* relay.publishThread(THREAD_ID);
+      yield* TestClock.adjust("5 seconds");
+      yield* relay.publishThread(THREAD_ID);
+      assert.deepInclude(publications.at(-1)?.state, {
+        phase: "waiting_for_input",
+        headline: "Plan ready to review",
+        alertId: "plan:run-1",
+        detail: "Plan to review: Plan Move checkout first",
+      });
+    }),
   );
 
   it.effect("publishes the parent as needing approval while its subagent waits", () =>
@@ -1133,6 +1168,7 @@ it.effect("catches up after startup without polling after success", () =>
     assert.equal(publications.length, 1);
     assert.include(publications[0]?.state, {
       threadId: THREAD_ID,
+      projectId: PROJECT_ID,
       projectTitle: "Project",
       threadTitle: "Thread",
       phase: "running",

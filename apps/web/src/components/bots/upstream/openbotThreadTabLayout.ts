@@ -29,16 +29,8 @@ export function parseThreadTabLayout(value: unknown): OpenbotThreadTabLayout | n
   if (!entry) return null;
   const side = ids(entry.side);
   const open = ids(entry.open).filter((id) => !side.includes(id));
-  return {
-    open,
-    side,
-    active:
-      typeof entry.active === "string" &&
-      entry.active.trim().length > 0 &&
-      entry.active.length <= 200
-        ? entry.active
-        : null,
-  };
+  const active = typeof entry.active === "string" ? entry.active.trim() : null;
+  return { open, side, active: active !== null && open.includes(active) ? active : null };
 }
 export function readThreadTabLayout(
   scopeKey: string,

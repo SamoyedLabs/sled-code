@@ -1,121 +1,112 @@
 import { useState } from "react";
+import { View } from "react-native";
 import { useAtomValue } from "@effect/atom-react";
 import type { AuthMcpClientAccess, EnvironmentId } from "@t3tools/contracts";
 import { sledToolAccessOptions } from "@t3tools/client-runtime/openbot/presentation";
-import { squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
+import { atomCommandFailureMessage } from "@t3tools/client-runtime/state/runtime";
+import { useGT } from "gt-react-native";
+import { AppText as Text } from "../../components/ui/AppText";
+import { ListActionRow } from "../../components/ui/ListActionRow";
+import { ListRowLayout } from "../../components/ui/ListRowLayout";
 import { openbot } from "../../state/openbot";
 import { useEnvironmentQuery } from "../../state/query";
 import { useAtomCommand } from "../../state/use-atom-command";
-import { View } from "react-native";
-import { AppText as Text } from "../../components/ui/AppText";
-import { Button } from "../../components/ui/Button";
-import { T, Var, useGT } from "gt-react-native";
+import { BotMenuRow } from "./BotSheetRow";
+import { SettingsSection } from "./components/SettingsSection";
+
 export function SledToolsConnection({ environmentId }: { environmentId: EnvironmentId }) {
   const gt = useGT();
   const query = useEnvironmentQuery(openbot.sledTools({ environmentId, input: {} }));
   const allowed = useAtomValue(openbot.connectSledTools.permissionAtom(environmentId));
   const connect = useAtomCommand(openbot.connectSledTools, { reportFailure: false });
   const disconnect = useAtomCommand(openbot.disconnectSledTools, { reportFailure: false });
-  const [access, setAccess] = useState<AuthMcpClientAccess>("read-only");
+  const [picked, setPicked] = useState<AuthMcpClientAccess | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const act = async (remove: boolean) => {
+  const status = query.data;
+  const state = status?.state;
+  const connected = state === "connected";
+  const access = picked ?? status?.access ?? "read-only";
+  const act = async (run: () => ReturnType<typeof connect | typeof disconnect>) => {
     if (busy || !allowed) return;
     setBusy(true);
     setError(null);
-    const result = remove
-      ? await disconnect({ environmentId, input: {} })
-      : await connect({ environmentId, input: { access } });
-    if (result._tag === "Failure") setError(String(squashAtomCommandFailure(result)));
+    const result = await run();
+    if (result._tag === "Failure") setError(atomCommandFailureMessage(result));
     query.refresh();
+    setPicked(null);
     setBusy(false);
   };
-  const status = query.data;
+  const connectWith = (next: AuthMcpClientAccess) =>
+    void act(() => connect({ environmentId, input: { access: next } }));
+  const removing = state === "revocation-pending" || state === "cleanup-pending";
   return (
-    <View className="gap-3 rounded-xl bg-grouped-card p-3">
-      <Text>
-        <T>Connect bots to Sled</T>
-      </Text>
-      <Text className="text-foreground-muted">
-        <T>
-          Let this bot engine inspect Sled projects and delegate coding work. Choose its maximum
-          authority; each bot keeps its own permissions.
-        </T>
-      </Text>
-      <Text>
-        {query.isPending
-          ? gt`Checking connection…`
-          : status?.state === "connected"
-            ? gt`Connected`
-            : status?.state === "expired"
-              ? gt`Access expired. Reconnect to renew it.`
-              : status?.state === "host-unavailable"
-                ? gt`Start the bot engine to connect.`
-                : status?.state === "revocation-pending"
-                  ? gt`Access revocation is pending. Retry disconnect to complete it.`
-                  : status?.state === "cleanup-pending"
-                    ? gt`Upstream configuration cleanup is pending.`
-                    : gt`Not connected`}
-      </Text>
-      {status?.access && (
-        <Text>
-          <T>
-            Current ceiling:<Var> </Var>
-            <Var>
-              {sledToolAccessOptions.find((item) => item.value === status.access)?.label ??
-                status.access}
-            </Var>
-          </T>
-        </Text>
-      )}
-      {status?.expiresAt && (
-        <Text className="text-foreground-muted">
-          <T>
-            Expires: <Var>{new Date(status.expiresAt).toLocaleString()}</Var>
-          </T>
-        </Text>
-      )}
-      <Text>
-        <T>Authority to grant</T>
-      </Text>
-      <View className="flex-row flex-wrap gap-2">
-        {sledToolAccessOptions.map((item) => (
-          <Button
-            key={item.value}
-            label={item.label}
-            accessibilityLabel={`${item.label}${access === item.value ? ", selected" : ""}`}
-            tone={access === item.value ? "primary" : "secondary"}
-            size="compact"
-            disabled={busy || !allowed}
-            onPress={() => setAccess(item.value)}
-          />
-        ))}
-      </View>
-      {(error || query.error) && (
-        <Text accessibilityRole="alert" className="text-danger">
-          {error ?? query.error}
-        </Text>
-      )}
-      <Button
-        label={status?.state === "connected" ? gt`Update connection` : gt`Connect Sled tools`}
-        loading={busy}
-        disabled={!allowed || status?.state === "host-unavailable" || query.isPending}
-        onPress={() => void act(false)}
+    <SettingsSection
+      title={gt`Sled tools`}
+      footer={gt`Lets bots look at your Sled projects and hand off coding work. Each bot still follows its own permissions.`}
+    >
+      <ListRowLayout
+        icon="hammer"
+        label={gt`Status`}
+        description={
+          connected && status?.expiresAt
+            ? gt`Until ${{ date: new Date(status.expiresAt).toLocaleDateString() }}`
+            : undefined
+        }
+        detail={
+          !state
+            ? query.isPending
+              ? gt`Checking…`
+              : gt`Unknown`
+            : connected
+              ? gt`Connected`
+              : state === "expired"
+                ? gt`Expired`
+                : state === "host-unavailable"
+                  ? gt`Bots are off`
+                  : removing
+                    ? gt`Not fully disconnected`
+                    : gt`Not connected`
+        }
       />
-      {status?.state !== "disconnected" && (
-        <Button
-          label={gt`Disconnect`}
-          disabled={busy || !allowed || !status}
-          onPress={() => void act(true)}
+      <BotMenuRow
+        icon="lock"
+        label={gt`What bots may do`}
+        value={access}
+        options={sledToolAccessOptions.map((item) => ({ id: item.value, name: item.label }))}
+        disabled={!allowed || busy || !state}
+        onChange={(id) => {
+          const next = sledToolAccessOptions.find((item) => item.value === id)?.value;
+          if (!next) return;
+          setPicked(next);
+          if (connected) connectWith(next);
+        }}
+      />
+      {!connected && !removing && (
+        <ListActionRow
+          icon="cable.connector"
+          label={state === "expired" ? gt`Connect again` : gt`Connect`}
+          loading={busy}
+          disabled={!allowed || !state || state === "host-unavailable"}
+          onPress={() => connectWith(access)}
         />
       )}
-      <Button
-        label={gt`Refresh connection`}
-        size="compact"
-        tone="text"
-        onPress={query.refresh}
-        disabled={busy}
-      />
-    </View>
+      {state && state !== "disconnected" && (state !== "host-unavailable" || status?.access) && (
+        <ListActionRow
+          icon="xmark"
+          tone="danger"
+          label={removing ? gt`Finish disconnecting` : gt`Disconnect`}
+          disabled={!allowed || busy}
+          onPress={() => void act(() => disconnect({ environmentId, input: {} }))}
+        />
+      )}
+      {(error || query.error) && (
+        <View className="px-4 pb-3">
+          <Text accessibilityRole="alert" textRole="footnote" className="text-danger-foreground">
+            {error ?? query.error}
+          </Text>
+        </View>
+      )}
+    </SettingsSection>
   );
 }

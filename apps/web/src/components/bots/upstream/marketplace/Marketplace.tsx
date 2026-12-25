@@ -26,13 +26,13 @@ import { m } from "../../../../i18n/messages";
 import { T, Var, msg, useGT } from "gt-react";
 const TABS = [
   { id: "apps", title: m(msg("Apps")), icon: Blocks },
-  { id: "agents", title: m(msg("Agents")), icon: Bot },
+  { id: "agents", title: m(msg("Bots")), icon: Bot },
   { id: "skills", title: m(msg("Skills")), icon: BookOpen },
 ] as const;
 const DESCRIPTION = {
-  apps: "Connect the tools and services that your agents work with.",
-  agents: "Ready-made agents with their own instructions and skills.",
-  skills: "Instructions that teach an agent a task or a tool.",
+  apps: "Connect the tools and services that your bots work with.",
+  agents: "Ready-made bots with their own instructions and skills.",
+  skills: "Instructions that teach a bot a task or a tool.",
 };
 const SOURCES = [
   { value: "all", label: m(msg("All")) },
@@ -332,12 +332,10 @@ export function Marketplace(model: MarketplaceProps) {
                         go({ kind: "app", id: app.id });
                       }}
                     >
-                      {app.iconUrl ? (
-                        <img src={app.iconUrl} alt="" />
-                      ) : (
-                        <Blocks aria-hidden="true" />
-                      )}
-                      <span>{app.name}</span>
+                      <span className="marketplace-nav-mark" aria-hidden="true">
+                        {app.icon ?? (app.iconUrl ? <img src={app.iconUrl} alt="" /> : <Blocks />)}
+                      </span>
+                      <span className="marketplace-nav-name">{app.name}</span>
                     </SourceButton>
                   </li>
                 ))}
@@ -470,7 +468,7 @@ export function Marketplace(model: MarketplaceProps) {
                                   aria-label={gt`Open ${{ name: app.name }}`}
                                   onClick={() => go({ kind: "app", id: app.id })}
                                 />
-                                <span className="marketplace-app-logo">
+                                <span className="integration-logo-tile" aria-hidden="true">
                                   {app.icon ??
                                     (app.iconUrl ? (
                                       <img src={app.iconUrl} alt="" loading="lazy" />
@@ -547,7 +545,7 @@ export function Marketplace(model: MarketplaceProps) {
                     )}
                     {!c.busy && !c.error && (
                       <>
-                        {tab === "agents" && own.length > 0 && group("Your agents", "yours", own)}
+                        {tab === "agents" && own.length > 0 && group("Your bots", "yours", own)}
                         {tab === "skills" &&
                           source === "all" &&
                           (top.kind !== "group" || top.category === "yours") && (
@@ -606,7 +604,7 @@ export function Marketplace(model: MarketplaceProps) {
                                             variant="outline"
                                             onClick={() => void openInstalled(skill)}
                                           >
-                                            <T>Agents</T>
+                                            <T>Bots</T>
                                           </SourceButton>
                                         </span>
                                       </li>
@@ -622,7 +620,7 @@ export function Marketplace(model: MarketplaceProps) {
                                     <SkillMark />
                                     <div>
                                       <p className="ui-text" data-variant="body">
-                                        <T>No agent has a skill yet.</T>
+                                        <T>No bot has a skill yet.</T>
                                       </p>
                                       <p
                                         className="ui-text"
@@ -630,8 +628,8 @@ export function Marketplace(model: MarketplaceProps) {
                                         data-tone="muted"
                                       >
                                         <T>
-                                          A skill teaches an agent one task. Add one below, or
-                                          create your own.
+                                          A skill teaches a bot one task. Add one below, or create
+                                          your own.
                                         </T>
                                       </p>
                                     </div>

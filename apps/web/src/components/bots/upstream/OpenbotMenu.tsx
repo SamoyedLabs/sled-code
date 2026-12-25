@@ -4,6 +4,8 @@ import type { ComponentProps } from "react";
 
 import { renderClosingPositioner } from "~/components/ui/closing-positioner";
 import type { MenuPopup as T3MenuPopup } from "~/components/ui/menu";
+import { SearchIcon } from "lucide-react";
+import { InputGroup, InputGroupAddon, InputGroupInput } from "~/components/ui/input-group";
 import { cn } from "~/lib/utils";
 import { menuMotionRef } from "./openbotMenuMotion";
 
@@ -69,5 +71,36 @@ export function MenuSubPopup({
       data-openbot-submenu=""
       {...props}
     />
+  );
+}
+
+/** A filter for a long menu. Letters stay in the field instead of jumping to a matching row. */
+export function OpenbotMenuSearch({
+  label,
+  value,
+  onChange,
+}: {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  return (
+    <div className="p-1">
+      <InputGroup>
+        <InputGroupAddon>
+          <SearchIcon aria-hidden className="size-4" />
+        </InputGroupAddon>
+        <InputGroupInput
+          aria-label={label}
+          placeholder={label}
+          value={value}
+          onChange={(event) => onChange(event.target.value)}
+          onKeyDown={(event) => {
+            if (!["Escape", "ArrowDown", "ArrowUp", "Tab"].includes(event.key))
+              event.stopPropagation();
+          }}
+        />
+      </InputGroup>
+    </div>
   );
 }

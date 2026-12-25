@@ -170,7 +170,7 @@ it("queues a file-only start, persists changed agent/files before releasing orig
   expect(saved()).toMatchObject({ agentId: "a", fileIds: ["file-a"], phase: "queued" });
   expect(f.files).not.toHaveBeenCalled();
   const chooser = screen
-    .getByRole("combobox", { name: "Pending task agent" })
+    .getByRole("combobox", { name: "Pending task bot" })
     .element() as HTMLSelectElement;
   await act(() => {
     chooser.value = "b";
@@ -183,7 +183,7 @@ it("queues a file-only start, persists changed agent/files before releasing orig
   expect(saved()).toBeNull();
   expect(f.files).not.toHaveBeenCalled();
   await expect
-    .element(screen.getByRole("combobox", { name: "Task agent" }))
+    .element(screen.getByRole("combobox", { name: "Task bot" }))
     .toHaveTextContent("Beta");
   await screen.getByRole("button", { name: "Start task", exact: true }).click();
   await screen.getByRole("button", { name: "Start now", exact: true }).click();

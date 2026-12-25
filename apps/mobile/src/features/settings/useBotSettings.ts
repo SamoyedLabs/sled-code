@@ -41,15 +41,13 @@ export function useBotSettings(actions: SettingsActions) {
         [latestKey]: result,
         [latestParametersKey]: parameters,
       }));
-      if (!settingIsRead(request))
-        setNotice(gt`Saved on the selected host. Refresh to read the current setting.`);
       return result;
     })()
       .catch(() => {
         setNotice(
           settingIsRead(request)
-            ? gt`This setting could not be read. Check host support and access.`
-            : gt`The connection ended before confirmation. Refresh this setting before changing it again.`,
+            ? gt`This setting didn’t load.`
+            : gt`The bot computer didn’t confirm this change. Try again.`,
         );
         return null;
       })

@@ -8,6 +8,7 @@ import "./integration-layout.css";
 import { SettingsGroup } from "../../../settings/SettingsGroup";
 import { SearchIcon } from "lucide-react";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "../../../ui/input-group";
+import { Select, SelectItem, SelectPopup, SelectTrigger, SelectValue } from "../../../ui/select";
 
 export function SettingsSearch({
   label,
@@ -72,8 +73,8 @@ export function SettingsSection({
   const id = useId();
   return (
     <section className="min-w-0 space-y-3" aria-labelledby={id}>
-      <div className="flex min-w-0 flex-wrap items-start justify-between gap-3 px-1">
-        <div className="min-w-0 flex-1 space-y-1">
+      <div className="flex min-w-0 flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0 flex-[1_1_12rem] space-y-1">
           <h3 id={id} className="text-balance text-sm font-medium text-foreground">
             {title}
           </h3>
@@ -87,6 +88,45 @@ export function SettingsSection({
       </div>
       {children}
     </section>
+  );
+}
+export function SettingsSelect({
+  label,
+  value,
+  options,
+  disabled,
+  placeholder,
+  onChange,
+}: {
+  label: string;
+  value: string | null;
+  options: readonly { readonly value: string; readonly label: string }[];
+  disabled?: boolean | undefined;
+  placeholder?: string | undefined;
+  onChange: (value: string) => void;
+}) {
+  return (
+    <div className="w-56 max-w-full">
+      <Select
+        value={value}
+        items={options}
+        disabled={disabled}
+        onValueChange={(next) => {
+          if (next !== null && next !== value) onChange(next);
+        }}
+      >
+        <SelectTrigger aria-label={label}>
+          <SelectValue placeholder={placeholder} />
+        </SelectTrigger>
+        <SelectPopup>
+          {options.map((option) => (
+            <SelectItem key={option.value} value={option.value}>
+              {option.label}
+            </SelectItem>
+          ))}
+        </SelectPopup>
+      </Select>
+    </div>
   );
 }
 export function SettingsCard({ children }: { children: ReactNode }) {

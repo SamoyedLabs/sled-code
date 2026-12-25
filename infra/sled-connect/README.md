@@ -2,8 +2,8 @@
 
 Deploy one relay into your Cloudflare account. Sign in with Sled, then use your own
 Cloudflare tunnels and D1 database. No Clerk secret key, PlanetScale subscription,
-or T3 Chat account is required. Background push and remote Live Activity updates
-are disabled in this version.
+or T3 Chat account is required. With an Apple push key it also sends iPhone
+notifications; remote Live Activity updates are not supported.
 
 ## Deploy
 
@@ -27,14 +27,46 @@ A nested tunnel domain requires a certificate covering its machine hostnames.
 
 The setup creates a D1 database and local `.generated/wrangler.json`. Keep the
 generated signing keys safe; replacing them requires re-enrolling the hosts.
-Rerunning setup reuses the existing database and signing keys.
-
-To update, run these in this directory, in this order:
+For updates, run these in this directory, in this order. The Worker expects the
+newest tables:
 
 ```sh
-npx wrangler d1 migrations apply DB --remote --config .generated/wrangler.json
+npx wrangler d1 migrations apply sled-connect --remote --config .generated/wrangler.json
 npx wrangler deploy --config .generated/wrangler.json
 ```
+
+Use your Worker's name if you changed it. Rerunning setup also does both, and reuses
+the existing database and signing keys.
+
+## iPhone notifications
+
+Apple delivers notifications only for an app signed by the team that owns the push
+key, so both sides have to match.
+
+1. In the Apple Developer portal, open **Certificates, Identifiers & Profiles**.
+   Under **App Groups**, register `group.com.samoyedlabs.sled`. Edit your app's
+   identifier and turn on **Push Notifications**, **Time Sensitive Notifications**,
+   **Communication Notifications**, and **App Groups** with that group. Then
+   regenerate its App Store provisioning profile, because existing profiles become
+   invalid.
+2. Register a second identifier, `com.samoyedlabs.sled.notifications`, with
+   **App Groups** and the same group. Create an App Store provisioning profile for
+   it. This is the part of the app that adds the project's icon to a notification.
+3. Under **Keys**, create a key with **Apple Push Notifications service (APNs)**.
+   Apple lets you download the `.p8` file once. Keep it private.
+4. Rerun setup and give it the `.p8` path, the key ID, and your team ID. They are
+   stored as the Worker secrets `APNS_KEY`, `APNS_KEY_ID`, and `APNS_TEAM_ID`.
+   `/.well-known/sled-connect` then reports `"notifications": true`.
+5. Build the app with `SLED_IOS_PUSH_ENABLED=1` and the new profiles. For the hosted
+   releases, first update the `SLED_IOS_PROVISIONING_PROFILE` secret and add the
+   second profile as `SLED_IOS_NOTIFICATIONS_PROVISIONING_PROFILE`, both as base64.
+   Then set the `SLED_IOS_PUSH_ENABLED` repository variable to `1`. This changes the
+   native app, so it ships as a new build and not as an over-the-air update.
+
+A notification carries the thread title and what the agent said: its question, the
+command it wants to run, its last reply, or the error. That text passes through this
+relay and Apple. The relay keeps the phone's push token and a hash of each alert, not
+the text. Project icons stay on the phone, and the relay never sees them.
 
 ## Behavior
 

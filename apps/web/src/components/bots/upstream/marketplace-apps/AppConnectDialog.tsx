@@ -9,6 +9,7 @@ import { SourceMcpRelay, type McpExecute } from "./SourceMcpRelay";
 import { createPluginAppConfig } from "./plugin-catalog";
 import { applyMcpFlow, isListingUrl, mcpFlowComplete, mcpFlowFields } from "./mcp-connect-flows";
 import type { McpServerConfig, MarketplacePluginApp } from "./plugin-model";
+import "../OpenbotSidebarDeleteDialog.css";
 import "./mcp-connect-dialog.css";
 import "./integration-layout.css";
 import { T, Var, useGT } from "gt-react";
@@ -96,7 +97,7 @@ export function AppConnectDialog(props: {
     >
       <Dialog.Portal>
         <div className="openbot-react">
-          <Dialog.Viewport className="integration-dialog-backdrop">
+          <Dialog.Viewport className="ui-dialog-overlay integration-dialog-backdrop">
             <Dialog.Popup className="integration-wizard-dialog">
               <div className="integration-wizard">
                 <header className="integration-wizard-head">
@@ -112,7 +113,7 @@ export function AppConnectDialog(props: {
                   </Dialog.Title>
                   <Dialog.Description>
                     <T>
-                      Give your agents access to <Var>{props.app.name}</Var> on{" "}
+                      Give your bots access to <Var>{props.app.name}</Var> on{" "}
                       <Var>{props.hostName}</Var>.
                     </T>
                   </Dialog.Description>

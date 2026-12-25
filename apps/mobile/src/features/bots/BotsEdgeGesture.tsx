@@ -1,5 +1,5 @@
 import { useIsFocused } from "@react-navigation/native";
-import { createContext, use, type ReactNode } from "react";
+import { createContext, use, useCallback, useRef, type ReactNode } from "react";
 import { Platform, View } from "react-native";
 import {
   GestureDetector,
@@ -12,9 +12,14 @@ import {
   NativePrimaryColumnContext,
   NativeWorkspaceTabActivityContext,
 } from "../../native/v5-workspace-context";
-import { BOTS_SCREEN_EDGE_WIDTH, isBotsEdgeRoot, shouldOpenBots } from "./bots-edge-gesture";
+import { canStartBotsSwipe, isBotsEdgeRoot, shouldOpenBots } from "./bots-edge-gesture";
 
 export const BotsEdgeGestureContext = createContext<PanGesture | undefined>(undefined);
+
+const RowTouchContext = createContext<(() => void) | undefined>(undefined);
+
+/** For the `onTouchStartCapture` of a row whose own swipes must win over opening Bots. */
+export const useMarkBotsSwipeRowTouch = () => use(RowTouchContext);
 
 export function BotsEdgeGesture({
   routeName,
@@ -26,6 +31,14 @@ export function BotsEdgeGesture({
   const focused = useIsFocused();
   const tabActive = use(NativeWorkspaceTabActivityContext)?.active ?? true;
   const primaryColumn = use(NativePrimaryColumnContext);
+  const startX = useRef(0);
+  const startedOnRow = useRef(false);
+  const resetRowTouch = useCallback(() => {
+    startedOnRow.current = false;
+  }, []);
+  const markRowTouch = useCallback(() => {
+    startedOnRow.current = true;
+  }, []);
   const gesture = usePanGesture({
     enabled:
       Platform.OS === "ios" &&
@@ -33,20 +46,23 @@ export function BotsEdgeGesture({
       tabActive &&
       (primaryColumn?.presented ?? true) &&
       isBotsEdgeRoot(routeName),
-    hitSlop: { left: 0, width: BOTS_SCREEN_EDGE_WIDTH },
     maxPointers: 1,
     activeOffsetX: 16,
     failOffsetX: -8,
     failOffsetY: [-20, 20],
     runOnJS: true,
     onTouchesDown: (event) => {
-      const touch = event.allTouches[0];
-      if (!touch || touch.absoluteX > BOTS_SCREEN_EDGE_WIDTH)
+      startX.current = event.allTouches[0]?.absoluteX ?? 0;
+    },
+    // React's touch start can land after onTouchesDown, so the row check waits for a move.
+    onTouchesMove: (event) => {
+      if (!canStartBotsSwipe(startX.current, startedOnRow.current))
         GestureStateManager.fail(event.handlerTag);
     },
     onDeactivate: (event) => {
       if (
         !event.canceled &&
+        canStartBotsSwipe(startX.current, startedOnRow.current) &&
         shouldOpenBots(routeName, event.translationX, event.translationY, event.velocityX) &&
         rootNavigationRef.isReady()
       ) {
@@ -60,11 +76,13 @@ export function BotsEdgeGesture({
   if (Platform.OS !== "ios") return children;
   return (
     <BotsEdgeGestureContext value={gesture}>
-      <GestureDetector gesture={gesture}>
-        <View collapsable={false} style={{ flex: 1 }}>
-          {children}
-        </View>
-      </GestureDetector>
+      <RowTouchContext value={markRowTouch}>
+        <GestureDetector gesture={gesture}>
+          <View collapsable={false} style={{ flex: 1 }} onTouchStartCapture={resetRowTouch}>
+            {children}
+          </View>
+        </GestureDetector>
+      </RowTouchContext>
     </BotsEdgeGestureContext>
   );
 }

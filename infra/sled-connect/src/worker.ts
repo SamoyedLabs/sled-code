@@ -2,6 +2,7 @@ import { errors as joseErrors } from "jose";
 import * as Schema from "effect/Schema";
 import { RelayError, validateConfiguration, type RelayBindings } from "./config.ts";
 import { RelayHooks } from "./hooks.ts";
+import { apnsConfiguration, RelayNotifications } from "./notifications.ts";
 import { PersonalRelay } from "./relay.ts";
 import { bearer } from "./security.ts";
 import { RelaySync } from "./sync.ts";
@@ -23,7 +24,7 @@ async function dispatch(
       name: "Sled Connect",
       relayUrl: relay.issuer,
       clerkIssuer: env.CLERK_ISSUER,
-      notifications: false,
+      notifications: apnsConfiguration(env) !== null,
     });
   if (request.method === "POST" && path === "/v1/client/dpop-token")
     return json(await relay.exchange(request));
@@ -42,14 +43,15 @@ async function dispatch(
       decodeURIComponent(hooks[3]),
     );
   }
+  const notifications = new RelayNotifications(relay);
   const server = path.match(
-    /^\/v1\/environments\/([^/]+)\/(tunnel(?:\/recovery)?|link-preferences|hooks\/wake|threads\/[^/]+\/agent-activity)$/u,
+    /^\/v1\/environments\/([^/]+)\/(tunnel(?:\/recovery)?|link-preferences|hooks\/wake|bot-attention|threads\/([^/]+)\/agent-activity)$/u,
   );
   if (server?.[1] && server[2] && request.method === "POST") {
     const id = decodeURIComponent(server[1]);
     if (server[2] === "tunnel" || server[2] === "tunnel/recovery")
       return json(await relay.recover(request, id, server[2] === "tunnel/recovery"));
-    await relay.environmentAuthorization(request, id);
+    const environment = await relay.environmentAuthorization(request, id);
     if (server[2] === "link-preferences") {
       const input: unknown = await request.json();
       if (
@@ -68,7 +70,26 @@ async function dispatch(
       context.waitUntil(new RelayHooks(relay).drain(id));
       return json({ pending: true });
     }
-    return json({ deliveries: [] });
+    if (server[2] === "bot-attention")
+      return json(await notifications.publishBot(environment, await request.json()));
+    return json(
+      await notifications.publishThread(
+        environment,
+        decodeURIComponent(server[3] ?? ""),
+        await request.json(),
+      ),
+    );
+  }
+  if (path.startsWith("/v1/mobile/")) {
+    const { userId } = await relay.authorizeConnection(request, "mobile:registration");
+    if (request.method === "POST" && path === "/v1/mobile/devices")
+      return json(await notifications.register(userId, await request.json()));
+    const device = path.match(/^\/v1\/mobile\/devices\/([^/]+)$/u);
+    if (device?.[1] && request.method === "DELETE")
+      return json(await notifications.unregister(userId, decodeURIComponent(device[1])));
+    if (request.method === "GET" && path === "/v1/mobile/agent-activity")
+      return json({ aggregate: null });
+    throw new RelayError(404, "not_found");
   }
   const sync = path.match(/^\/v1\/environments\/([^/]+)\/sync\/(pull|push|member)$/u);
   if (sync?.[1] && sync[2] && request.method === "POST")
@@ -84,7 +105,8 @@ async function dispatch(
   const userId = await relay.security.user(bearer(request));
   if (request.method === "GET") {
     if (path === "/v1/environments") return json(await relay.list(userId));
-    if (["/v1/client/devices", "/v2/client/devices"].includes(path)) return json({ devices: [] });
+    if (["/v1/client/devices", "/v2/client/devices"].includes(path))
+      return json(await notifications.list(userId));
     if (path === "/v1/client/t3chat-link")
       return json({ available: false, link: null, maxTunnelsOverride: 1000 });
   }
@@ -160,6 +182,8 @@ export default {
   },
   async scheduled(_event: ScheduledEvent, env: RelayBindings): Promise<void> {
     validateConfiguration(env);
-    await new RelayHooks(new PersonalRelay(env)).drain();
+    const relay = new PersonalRelay(env);
+    await new RelayHooks(relay).drain();
+    await new RelayNotifications(relay).forgetOldAlerts();
   },
 };

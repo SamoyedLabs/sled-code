@@ -165,8 +165,11 @@
     border-radius: var(--openbot-radius-pill);
     background: var(--openbot-accent);
     content: "";
-    transform: scale(0);
-    transition: transform var(--openbot-duration-normal) var(--openbot-ease-out);
+    opacity: 0;
+    transform: scale(0.6);
+    transition:
+      opacity var(--openbot-duration-normal) var(--openbot-ease-out),
+      transform var(--openbot-duration-normal) var(--openbot-ease-out);
   }
 
   .whatsapp-choice-card[data-checked] .whatsapp-choice-dot {
@@ -174,6 +177,7 @@
   }
 
   .whatsapp-choice-card[data-checked] .whatsapp-choice-dot::after {
+    opacity: 1;
     transform: scale(1);
   }
 

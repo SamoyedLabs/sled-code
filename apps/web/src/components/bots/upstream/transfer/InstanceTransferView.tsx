@@ -207,9 +207,13 @@ export function InstanceTransferView(props: InstanceTransferViewProps) {
   return (
     <div className="instance-transfer" aria-busy={busy() ? "true" : undefined}>
       <Show when={props.screen === "home"}>
-        <header className="agent-import-intro">
-          <h3 className="agent-import-heading">{t("settings.transfer.title")}</h3>
-          <p className="agent-import-lede">{t("settings.transfer.lede")}</p>
+        <header className="space-y-1">
+          <h3 className="text-balance text-sm font-medium text-foreground">
+            {t("settings.transfer.title")}
+          </h3>
+          <p className="text-pretty text-xs leading-relaxed text-muted-foreground">
+            {t("settings.transfer.lede")}
+          </p>
         </header>
         <ol className="instance-transfer-flow" aria-label={t("settings.transfer.flow.label")}>
           <li className="instance-transfer-flow-item">
@@ -293,14 +297,20 @@ function ExportScreen(props: InstanceTransferViewProps) {
         />
       }
     >
-      <h3 className="agent-import-heading">{t("settings.transfer.export.title")}</h3>
+      <h3 className="text-balance px-1 text-sm font-medium text-foreground">
+        {t("settings.transfer.export.title")}
+      </h3>
       {/* Outside the summary, so a summary that fails is shown and not left loading. */}
       <Show when={props.exportError}>
         {(error) => <Alert title={t("settings.transfer.export.failed")} description={error} />}
       </Show>
       <Show
         when={props.summary}
-        fallback={<p className="agent-import-lede">{t("settings.transfer.loading")}</p>}
+        fallback={
+          <p className="text-pretty px-1 text-xs leading-relaxed text-muted-foreground">
+            {t("settings.transfer.loading")}
+          </p>
+        }
       >
         <SetupSummary totals={totals()} label={t("settings.transfer.summary.label")} />
         <ItemGroup className="settings-modal-card">
@@ -438,8 +448,12 @@ function ImportScreen(props: InstanceTransferViewProps) {
       <Show
         when={props.importPhase === "idle" || (props.importPhase === "reading" && !props.preview)}
       >
-        <h3 className="agent-import-heading">{t("settings.transfer.import.title")}</h3>
-        <p className="agent-import-lede">{t("settings.transfer.import.lede")}</p>
+        <h3 className="text-balance px-1 text-sm font-medium text-foreground">
+          {t("settings.transfer.import.title")}
+        </h3>
+        <p className="text-pretty px-1 text-xs leading-relaxed text-muted-foreground">
+          {t("settings.transfer.import.lede")}
+        </p>
         <Show when={props.importError}>
           {(error) => (
             <Alert title={t("settings.transfer.import.openFailed")} description={error} />
@@ -513,7 +527,9 @@ function ImportReview(props: {
 
   return (
     <>
-      <h3 className="agent-import-heading">{t("settings.transfer.import.contains")}</h3>
+      <h3 className="text-balance px-1 text-sm font-medium text-foreground">
+        {t("settings.transfer.import.contains")}
+      </h3>
       <p className="storage-summary-caption">{source()}</p>
       <SetupSummary totals={totals()} label={t("settings.transfer.summary.label")} />
       <Show when={props.error}>
@@ -598,7 +614,9 @@ function ImportResult(props: {
         </Show>
         {t("settings.transfer.result.imported", { count: props.result.agents.length })}
       </p>
-      <p className="agent-import-lede">{t("settings.transfer.result.next")}</p>
+      <p className="text-pretty px-1 text-xs leading-relaxed text-muted-foreground">
+        {t("settings.transfer.result.next")}
+      </p>
       <Show when={props.result.signIn.length > 0}>
         <section className="storage-section" aria-labelledby={`${headingId}-sign-in`}>
           <h3 id={`${headingId}-sign-in`} className="storage-section-heading">

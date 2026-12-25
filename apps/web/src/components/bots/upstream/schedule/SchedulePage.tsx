@@ -1,3 +1,4 @@
+import { runStatusText } from "@t3tools/client-runtime/openbot/presentation";
 /* oxlint-disable shadcn/no-unknown-classes -- RoutineCalendar source selectors are imported below. */
 import { useEffect, useRef, useState } from "react";
 import { useAtomValue } from "@effect/atom-react";
@@ -10,8 +11,30 @@ class ScheduleLoadError extends Schema.TaggedError<ScheduleLoadError>()("Schedul
 }) {}
 import type { EnvironmentId, OpenbotReadRequest } from "@t3tools/contracts";
 import { channelList, workflowAgents } from "@t3tools/client-runtime/openbot/presentation";
-import { settlePromise, squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
-import { ArrowLeft, ChevronLeft, ChevronRight, Check, CirclePause, X } from "lucide-react";
+import {
+  atomCommandFailureMessage,
+  settlePromise,
+  squashAtomCommandFailure,
+} from "@t3tools/client-runtime/state/runtime";
+import {
+  ArrowLeft,
+  ChevronLeft,
+  ChevronRight,
+  Check,
+  CirclePause,
+  PlusIcon,
+  RefreshCwIcon,
+  X,
+} from "lucide-react";
+import { Button } from "../../../ui/button";
+import {
+  Menu,
+  MenuGroup,
+  MenuGroupLabel,
+  MenuItem,
+  MenuPopup,
+  MenuTrigger,
+} from "../../../ui/menu";
 import { openbot } from "../../../../state/openbot";
 import { useAtomQueryRunner } from "../../../../state/use-atom-query-runner";
 import { useStableCallback } from "../../../../hooks/useStableCallback";
@@ -108,7 +131,7 @@ function ScheduleBody(props: SchedulePageProps) {
       environmentId: props.environmentId,
       input: { hostId: props.hostId, request },
     });
-    if (result._tag === "Failure") throw new Error(String(squashAtomCommandFailure(result)));
+    if (result._tag === "Failure") throw new Error(atomCommandFailureMessage(result));
     return result.value;
   });
   const load = useStableCallback(
@@ -300,7 +323,7 @@ function ScheduleBody(props: SchedulePageProps) {
               month: "short",
               day: "numeric",
             })}
-            , {time(entry.run.at)} · {entry.status}
+            , {time(entry.run.at)} · {runStatusText(entry.status)}
           </span>
         </span>
       </button>
@@ -341,15 +364,22 @@ function ScheduleBody(props: SchedulePageProps) {
               )}
             </h2>
           </div>
-          <p>
-            <T>
-              Times in <Var>{zone.replaceAll("_", " ")}</Var>
-            </T>
-          </p>
+          <div className="flex items-center gap-2">
+            <p>
+              <T>
+                Times in <Var>{zone.replaceAll("_", " ")}</Var>
+              </T>
+            </p>
+            <Button
+              variant="ghost-muted"
+              size="icon-sm"
+              aria-label={gt`Refresh`}
+              onClick={() => void load(anchor, view)}
+            >
+              <RefreshCwIcon />
+            </Button>
+          </div>
         </div>
-        <button className="ui-button" onClick={() => void load(anchor, view)}>
-          <T>Refresh</T>
-        </button>
         {!empty && (
           <div className="routine-planner-toolbar">
             <div className="routine-planner-nav">
@@ -436,32 +466,38 @@ function ScheduleBody(props: SchedulePageProps) {
             </h3>
             <p className="routine-planner-empty-lines">
               <span>
-                <T>Your agents keep their own schedule.</T>
+                <T>Your bots keep their own schedule.</T>
               </span>
               <span>
                 <T>Each run leaves a note.</T>
               </span>
             </p>
             {props.onCreateRoutine && (
-              <label>
-                <T>Create routine for</T>{" "}
-                <select
-                  aria-label={gt`Create routine for agent`}
-                  defaultValue=""
-                  onChange={(event) => {
-                    if (event.target.value) props.onCreateRoutine?.(event.target.value);
-                  }}
-                >
-                  <option value="" disabled>
-                    <T>Choose agent</T>
-                  </option>
-                  {props.agents.map((agent) => (
-                    <option key={agent.id} value={agent.id}>
-                      {agent.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
+              <Menu>
+                <MenuTrigger render={<Button disabled={props.agents.length === 0} />}>
+                  <PlusIcon />
+                  <T>Create routine</T>
+                </MenuTrigger>
+                <MenuPopup align="center">
+                  <MenuGroup>
+                    <MenuGroupLabel>
+                      <T>Choose bot</T>
+                    </MenuGroupLabel>
+                    {props.agents.map((agent) => (
+                      <MenuItem key={agent.id} onClick={() => props.onCreateRoutine?.(agent.id)}>
+                        <BotAvatar
+                          seed={agent.avatarSeed ?? agent.id}
+                          hue={agent.avatarHue ?? null}
+                          size={18}
+                        />
+                        <span className="max-w-64 truncate" dir="auto">
+                          {agent.name}
+                        </span>
+                      </MenuItem>
+                    ))}
+                  </MenuGroup>
+                </MenuPopup>
+              </Menu>
             )}
           </div>
         </div>
@@ -527,7 +563,7 @@ function ScheduleBody(props: SchedulePageProps) {
                               <button
                                 className="ui-button routine-planner-run"
                                 data-status={entry.status}
-                                aria-label={`${entry.routine.name}, ${time(entry.run.at)}, ${entry.status}`}
+                                aria-label={`${entry.routine.name}, ${time(entry.run.at)}, ${runStatusText(entry.status)}`}
                                 onClick={() => props.onOpenRoutine(entry.routine)}
                               >
                                 {mark(entry.status)}

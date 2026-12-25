@@ -145,6 +145,7 @@ class MobileReleaseTest(unittest.TestCase):
                 password.write_text('fixture')
                 (credentials / 'distribution-signing.json').write_text(json.dumps(dict(
                     bundleIdentifier=m.BUNDLE, certificateSha1='C' * 40, profileUuid='profile-fixture',
+                    extensionProfiles={m.NOTIFICATIONS_BUNDLE: 'extension-fixture'},
                     passwordFile=str(password), keychainPath=str(credentials / 'signing.keychain'))))
                 public = root / 'public.json'
                 public.write_text(json.dumps({k: 'fixture' for k in m.PUBLIC}))
@@ -294,11 +295,18 @@ class MobileReleaseTest(unittest.TestCase):
 
     def test_planning_does_not_need_native_signing_credentials(self):
         settings = {key: 'fixture' for key in m.PUBLIC}
-        settings['SLED_APPLE_TEAM_ID'] = m.TEAM
+        # An unset repository variable reaches the workflow as an empty string.
+        settings.update(SLED_APPLE_TEAM_ID=m.TEAM, SLED_IOS_PUSH_ENABLED='')
         with patch.dict(os.environ, settings, clear=True):
             m.configure(require_signing=False)
             self.assertEqual(os.environ['APP_VARIANT'], 'preview')
+            self.assertEqual(os.environ['SLED_IOS_PUSH_ENABLED'], '0')
             with self.assertRaisesRegex(ValueError, 'Missing release settings'):
+                m.configure()
+            os.environ.update({key: 'fixture' for key in m.SECRETS})
+            m.configure()
+            os.environ['SLED_IOS_PUSH_ENABLED'] = '1'
+            with self.assertRaisesRegex(ValueError, 'settings: ' + m.NOTIFICATIONS_PROFILE):
                 m.configure()
 
     def test_ota_release_works_without_native_signing_credentials(self):
