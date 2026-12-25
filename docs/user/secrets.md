@@ -51,7 +51,7 @@ Machines connected through your own [Sled Connect relay](../../infra/sled-connec
 - Everything is encrypted before it leaves a machine. Your relay stores it but can't read it.
 - Removing a key, server or skill on one synced machine removes it from all of them. A machine you switch off keeps what it already has, so change any key it shouldn't have.
 - If two machines change the same thing at once, the first change to reach the relay wins. Skills that sync replaces or removes are kept in `replaced-skills` in T3 Code's data folder.
-- Each machine chooses which MCP servers are on. Servers that use a browser sign-in need it once per machine.
+- Each machine chooses which MCP servers are on. Servers that use a browser sign-in need it once per machine. Servers at a `localhost` address stay on their own machine.
 - Personal skills are the folders in `~/.agents/skills`, `~/.claude/skills` and `~/.codex/skills`. Skills over 20 MB stay on their own machine.
 
 ## When an agent asks for a secret

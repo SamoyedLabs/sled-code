@@ -143,6 +143,7 @@ const makeMachine = Effect.fn("MachineSyncTest.makeMachine")(function* (
 
 const github = SavedKeyName.make("github");
 const linear = McpServerName.make("linear");
+const local = McpServerName.make("local");
 const linearServer = (token: string) => ({
   enabled: true,
   transport: {
@@ -161,7 +162,15 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("MachineSync", (i
       const studio = yield* makeMachine("studio", relay.http);
 
       yield* mac.keys.set({ name: github, value: "from-mac" });
-      yield* mac.settings.updateSettings({ mcpServers: { [linear]: linearServer("mcp-token") } });
+      yield* mac.settings.updateSettings({
+        mcpServers: {
+          [linear]: linearServer("mcp-token"),
+          [local]: {
+            enabled: true,
+            transport: { type: "http", url: "http://localhost:3000/mcp", headers: [] },
+          },
+        },
+      });
       yield* mac.write(".agents/skills/deploy/SKILL.md", "v1");
       yield* mac.write(".agents/skills/deploy/run.sh", "echo hi", 0o755);
       yield* mac.write(".agents/skills/deploy/.git/HEAD", "left out");
@@ -184,7 +193,9 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("MachineSync", (i
       yield* mac.sync.syncNow;
 
       assert.deepStrictEqual(yield* studio.keys.all, { github: "from-mac" });
-      const received = (yield* studio.settings.getSettings).mcpServers[linear]?.transport;
+      const shared = (yield* studio.settings.getSettings).mcpServers;
+      assert.deepStrictEqual(Object.keys(shared), [linear]);
+      const received = shared[linear]?.transport;
       assert.strictEqual(received?.type === "stdio" && received.env[0]?.value, "mcp-token");
       assert.strictEqual(yield* studio.read(".claude/skills/deploy/SKILL.md"), "v1");
       assert.strictEqual(yield* studio.read(".claude/skills/other/SKILL.md"), "claude only");

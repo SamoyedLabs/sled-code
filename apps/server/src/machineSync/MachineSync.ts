@@ -18,6 +18,7 @@ import {
   type MachineSyncUnavailableReason,
 } from "@t3tools/contracts";
 import * as HostProcess from "@t3tools/shared/HostProcess";
+import { isLoopbackHost } from "@t3tools/shared/preview";
 import type * as Aead from "effect/crypto/Aead";
 import * as Digest from "effect/crypto/Digest";
 import type * as Kdf from "effect/crypto/Kdf";
@@ -136,6 +137,12 @@ function withStoredValues(transport: McpServerTransport): McpServerTransport | u
         };
   return lost ? undefined : result;
 }
+
+/** An address like `localhost` means another server, or none, on every other machine. */
+const onlyWorksHere = (transport: McpServerTransport) =>
+  transport.type === "http" &&
+  URL.canParse(transport.url) &&
+  isLoopbackHost(new URL(transport.url).hostname);
 
 type CryptoServices =
   | Aead.Aead
@@ -273,7 +280,10 @@ const make = Effect.gen(function* () {
         value: { enabled: value.enabled, transport: transport ?? value.transport },
       };
       entries.set(entryKey(entry), {
-        hash: transport === undefined ? NOT_APPLIED : yield* contentHash(entry),
+        hash:
+          transport === undefined || onlyWorksHere(transport)
+            ? NOT_APPLIED
+            : yield* contentHash(entry),
         load: Effect.succeed(entry),
       });
     }
@@ -504,7 +514,9 @@ const make = Effect.gen(function* () {
         synced: machine.synced,
         ready: machine.publicKey !== null,
       })),
-      mcpServers: Object.keys(mcpServers).toSorted(),
+      mcpServers: Object.entries(mcpServers)
+        .flatMap(([name, { transport }]) => (onlyWorksHere(transport) ? [] : [name]))
+        .toSorted(),
       skills: [...new Set(skillNames)].toSorted(),
       skippedSkills: [...new Set(skippedSkills)].toSorted(),
     };
