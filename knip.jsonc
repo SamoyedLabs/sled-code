@@ -219,6 +219,11 @@
       "entry": ["src/worker.ts!", "scripts/setup.ts"],
       "ignoreDependencies": ["@cloudflare/workers-types"],
     },
+    "infra/sled-vault": {
+      "entry": ["scripts/setup.ts"],
+      // Only resolves inside the NodeWarden checkout that setup copies it into.
+      "project": ["scripts/**"],
+    },
     "infra/state-key": {
       "entry": ["alchemy.run.ts!"],
     },

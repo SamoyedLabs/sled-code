@@ -32,6 +32,7 @@ import * as GitWorkflowService from "../git/GitWorkflowService.ts";
 import * as IssueService from "../issue/IssueService.ts";
 import * as IssueTrackerConnections from "../issue/IssueTrackerConnections.ts";
 import * as IssueTrackerRegistry from "../issue/IssueTrackerRegistry.ts";
+import * as SavedKeys from "../machineSync/SavedKeys.ts";
 import * as McpHttpServer from "../mcp/McpHttpServer.ts";
 import * as McpInvocationContext from "../mcp/McpInvocationContext.ts";
 import * as McpSessionRegistryTestkit from "../mcp/McpSessionRegistry.testkit.ts";
@@ -202,6 +203,7 @@ const layerIdentityAndStores = Layer.mergeAll(
   AssetSigner.layer,
   AnalyticsService.layer,
   DocumentText.layer,
+  SavedKeys.layer,
   EnvironmentThemeService.layer,
   HomeWidgets.layer,
   HostResources.layer,

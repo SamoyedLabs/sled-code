@@ -27,6 +27,7 @@ import {
   waitForPort,
 } from "./mobile-showcase.ts";
 import { SHOWCASE_ENVIRONMENTS } from "./mobile-showcase-environment.ts";
+import { MOBILE_DEV_APP } from "./lib/mobile-dev-app.ts";
 
 const REPO_ROOT = NodePath.resolve(NodePath.dirname(NodeURL.fileURLToPath(import.meta.url)), "..");
 
@@ -220,7 +221,7 @@ async function main() {
         "start",
         "--dev-client",
         "--scheme",
-        "t3code-dev",
+        MOBILE_DEV_APP.scheme,
         "--lan",
         "--port",
         String(metroPort),

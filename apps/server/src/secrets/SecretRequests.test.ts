@@ -15,6 +15,7 @@ import {
   RunAttemptId,
   RunId,
   type OrchestrationV2ServerCommand,
+  SavedKeyName,
   SecretProviderId,
   SecretProviderKind,
   SecretRef,
@@ -129,6 +130,7 @@ const withService = <A, E>(
       readonly label: string;
       readonly optional?: boolean;
     }>;
+    readonly savedAs?: SavedKeyName;
     readonly directory?: string;
     readonly runStatus?: "running" | "completed";
     readonly failedRecords?: number;
@@ -395,6 +397,7 @@ const withService = <A, E>(
           url: "https://github.com/settings/tokens",
           ...(options.delivery === undefined ? {} : { delivery: options.delivery }),
           ...(options.fields === undefined ? {} : { fields: options.fields }),
+          ...(options.savedAs === undefined ? {} : { savedAs: options.savedAs }),
           secretStatus: "pending",
         },
       });
@@ -446,6 +449,47 @@ it.effect("a saved answer becomes a one-use ref, and the thread only learns it w
       const again = yield* service.consume({ ref, projectId }).pipe(Effect.flip);
       assert.include(again.message, "already used");
     }),
+  ),
+);
+
+it.effect("a key saved from a card is handed out again without one", () =>
+  withService(
+    ({ service, storedValues }) =>
+      Effect.gen(function* () {
+        const fileSystem = yield* FileSystem.FileSystem;
+        const use = (name: string, delivery: "secretRef" | "file") =>
+          service.useSavedKey({
+            threadId,
+            projectId,
+            requestNamespace: "session",
+            requestKey: `${name}-${delivery}`,
+            name: SavedKeyName.make(name),
+            delivery,
+          });
+        assert.isTrue(Option.isNone(yield* use("github", "file")));
+        yield* service.answer({
+          threadId,
+          turnItemId,
+          answer: { type: "save", secret: "ghp_kept", remember: true },
+        });
+        const ref = Option.getOrThrow(yield* service.savedRef({ threadId, turnItemId }));
+        assert.equal(yield* service.consume({ ref, projectId }), "ghp_kept");
+
+        const file = Option.getOrThrow(yield* use("GitHub", "file"));
+        assert.isTrue("file" in file);
+        if ("file" in file) assert.equal(yield* fileSystem.readFileString(file.file), "ghp_kept");
+        const again = Option.getOrThrow(yield* use("github", "secretRef"));
+        assert.isTrue("secretRef" in again);
+        if ("secretRef" in again) {
+          assert.equal(yield* service.consume({ ref: again.secretRef, projectId }), "ghp_kept");
+        }
+        // One copy stays: the saved key itself.
+        assert.lengthOf(
+          (yield* storedValues).filter((value) => value.includes("ghp_kept")),
+          1,
+        );
+      }).pipe(Effect.provide(NodeServices.layer)),
+    { savedAs: SavedKeyName.make("github") },
   ),
 );
 

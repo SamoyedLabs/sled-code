@@ -1,0 +1,22 @@
+--- a/ios/legacy/RNSScreen.mm
++++ b/ios/legacy/RNSScreen.mm
+@@ -27,6 +27,7 @@
+ #import "RNSScreenStackHeaderConfig.h"
+ #import "RNSScrollViewFinder.h"
+ #import "RNSScrollViewHelper.h"
++#import "RNSSheetContentView.h"
+ #import "RNSTabBarController.h"
+ 
+ #import "RNSDefines.h"
+@@ -644,7 +645,10 @@
+ {
+ #define RNS_EXPECTED_VIEW RCTRootComponentView
+   for (UIView *parent = self.superview; parent != nil; parent = parent.superview) {
+-    if ([parent isKindOfClass:[RNS_EXPECTED_VIEW class]] || [parent isKindOfClass:[RNSScreenView class]]) {
++    // A form sheet's content view carries the sheet's own touch handler. Attaching a second one here
++    // delivers every touch inside the sheet twice.
++    if ([parent isKindOfClass:[RNS_EXPECTED_VIEW class]] || [parent isKindOfClass:[RNSScreenView class]] ||
++        [parent isKindOfClass:[RNSSheetContentView class]]) {
+       return YES;
+     }
+   }

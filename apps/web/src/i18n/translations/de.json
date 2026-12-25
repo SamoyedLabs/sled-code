@@ -9,6 +9,15 @@
   "ee478f4526b4ca8f": "Thread",
   "e059497cb4d3306a": ["Thread auf ", ["machine"]],
   "921d084f1108785b": "Rechner",
+  "13da38443f241803": "Melde dich einmal bei Gmail, Linear, Notion und anderen Apps an, und jeder Agent kann sie nutzen.",
+  "8bf3d9ffc32cef93": "Benötigt etwa 500 MB Speicherplatz und 1 GB Arbeitsspeicher, solange es eingeschaltet ist.",
+  "0d923042907e4157": "Ein anderes deiner Geräte führt sie aus. Agenten hier nutzen sie ebenfalls.",
+  "3cddaa0b81d30adc": "Sie laufen nicht auf diesem Gerät. Schalte sie auf einem anderen Gerät ein und synchronisiere dann beide.",
+  "e1ffd5d2743bf06f": "Nur dieses Gerät kann sie nutzen. Richte hier Sled Connect ein, um sie zu teilen und von anderen Geräten zu öffnen.",
+  "ae19613f91331063": "Nur dieses Gerät kann sie nutzen. Dein Sled Connect-Relay ist zu alt, um sie zu teilen. Aktualisiere es und komm dann zurück.",
+  "113f40e92b01bd68": "Vorerst kann nur dieses Gerät sie nutzen. Dein Sled Connect-Relay hat nicht geantwortet.",
+  "5388d8d8c87b41ce": "Läuft. Deine synchronisierten Geräte nutzen sie ebenfalls.",
+  "4b32ec60e0922f67": "Wird heruntergeladen. Das kann einige Minuten dauern.",
   "d168aa43f84324d6": "Projekt und Basisbranch prüfen",
   "246f4ced8ab2303e": "Basis-Branch fetchen",
   "3086508951da85a5": "Dateien auschecken",
@@ -319,6 +328,10 @@
   "961568ec31c542e9": [["first"], " und ", ["second"]],
   "ece098da718ddc46": [["first"], " und ", ["last"]],
   "4a6cef2560bb9a7d": [["first"], ", ", ["rest"]],
+  "87ce8e4c20382614": "Verwende Buchstaben, Ziffern, Leerzeichen, Punkte, Bindestriche und Unterstriche. Beginne mit einem Buchstaben oder einer Ziffer.",
+  "32b8f2d9eb22b57c": "Richte Sled Connect auf diesem Gerät ein, um es mit deinen anderen zu synchronisieren.",
+  "76874fc3fad0d7ea": "Dein Sled Connect-Relay ist zu alt zum Synchronisieren. Aktualisiere es und komm dann zurück.",
+  "76cd61bba6283df8": "Dein Sled Connect-Relay ist nicht erreichbar. Deine gespeicherten Schlüssel funktionieren hier weiterhin.",
   "ecc6d3027eee509d": "Normal",
   "4d4fa2e9cff279f9": [["label"], " an"],
   "c3ebf54d06929c29": [["label"], " aus"],
@@ -484,14 +497,21 @@
     ["number"],
     " braucht einen Pfad unter body, headers oder query und einen Wert."
   ],
+  "d5dcdd6ba11b9e7b": "Eine Anmeldung",
+  "444afb86aeccc6e2": "10 Minuten",
   "56bee13ecd65205d": "Sicher gespeichert, dem Agenten nie angezeigt",
   "ae5217891f33d8de": "24 Std. Agentenzugriff",
   "e2e8254c030c566c": "Vor Agent verborgen",
+  "5e3bdafeb4c7d2a8": "Legt deinen gespeicherten Passkey für eine Minute in den Browser-Tab des Agenten, nur für diese Website. Der Agent bleibt angemeldet, bis die Website ihn abmeldet.",
+  "be4a15a0b10b08d1": "Der Agent darf diese Anmeldedaten 10 Minuten lang auf dieser Website ausfüllen, ohne dass sie im Chat erscheinen. Der Agent bleibt angemeldet, bis die Website ihn abmeldet.",
   "8e204ff0a93b163a": "Nicht im Chat, sondern in einer privaten Datei, die die Befehle dieses Agenten 24 Stunden lang lesen können",
   "a378af4be3c2c500": "Nicht im Chat, sondern in privaten Dateien, die die Befehle dieses Agenten 24 Stunden lang lesen können",
+  "c66320604ddf15e1": ["Als ", ["name"], " speichern, damit Agenten nicht erneut fragen"],
   "a5d0450a81e31cfa": "Geheimnis einfügen",
   "5b9acf8a434c232e": "Sicher gespeichert und privat gehalten",
+  "b18e3e588eda37c4": "Genehmigt",
   "383ec0d25615ca90": ["Verwende eine 1Password-Referenz wie ", ["example"], "."],
+  "2b59e04c5b03bc44": ["Verwende eine Bitwarden-Referenz wie ", ["example"], "."],
   "6e0ac92f285866e9": ["Auf diesem Server nicht verfügbar: ", ["hint"]],
   "a033a865a7861bfe": ["Authentifiziert als ", ["account"], " · ", ["detail"]],
   "c0012a8eed24d513": ["Authentifiziert als ", ["account"]],
@@ -4553,6 +4573,34 @@
       }
     ]
   ],
+  "53a97a34f0f17689": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Anmeldung mit einem Passkey angefragt",
+        "declined": "Anmeldung mit einem Passkey abgelehnt",
+        "failed": "Anmeldung mit einem Passkey fehlgeschlagen",
+        "inProgress": "Fragt Anmeldung mit einem Passkey an",
+        "other": "Fragt Anmeldung mit einem Passkey an",
+        "stopped": "Anmeldung mit einem Passkey abgebrochen"
+      }
+    ]
+  ],
+  "147d841467e75ceb": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Gespeicherte Anmeldedaten ausgefüllt",
+        "declined": "Ausfüllen gespeicherter Anmeldedaten abgelehnt",
+        "failed": "Gespeicherte Anmeldedaten konnten nicht ausgefüllt werden",
+        "inProgress": "Gespeicherte Anmeldedaten werden ausgefüllt",
+        "other": "Gespeicherte Anmeldedaten werden ausgefüllt",
+        "stopped": "Ausfüllen gespeicherter Anmeldedaten gestoppt"
+      }
+    ]
+  ],
   "f07ed192005ff2e7": [
     [
       "status",
@@ -6456,6 +6504,26 @@
   "4dab407e4b5bb516": "Wähle einen Ordner auf dem anderen Rechner.",
   "36ece9a6a959f73c": "Das Klonen konnte nicht gestartet werden.",
   "26ae99e654c28a70": "Dieser Rechner",
+  "a7463b0c4b37808d": "Aktualisiere dort zuerst Sled Code.",
+  "7042f813d0d3b532": "Deine anderen Geräte synchronisieren bereits. Öffne diese Seite auf einem davon, um dieses hinzuzufügen.",
+  "11a77af7cf82c821": [
+    "Schlüssel: ",
+    ["keys"],
+    " · MCP-Server: ",
+    ["mcpServers"],
+    " · Skills: ",
+    ["skills"]
+  ],
+  "4a4eb181fdba93df": [
+    "Zu groß zum Synchronisieren: ",
+    ["skills"],
+    ". Skills über 20 MB bleiben auf ihrem eigenen Gerät."
+  ],
+  "dc88e28cb2c5904c": "Ein anderes Gerät synchronisiert bereits. Schalte dieses von einem synchronisierten Gerät aus ein.",
+  "bb3b6d6f371d34ad": "Dieses Gerät braucht eine neuere Version von Sled Code, bevor es synchronisieren kann.",
+  "e72f3b7075d8c87f": "Dein Sled Connect-Relay ist nicht erreichbar. Versuche es erneut.",
+  "948944db19cec69f": "Das konnte auf dem Gerät nicht gespeichert werden. Versuche es erneut.",
+  "5b3a77f186026b04": "Das konnte nicht gespeichert werden. Versuche es erneut.",
   "33571d2ca388952b": "keine Dateien",
   "d5764e8fa31ebfde": [
     [
@@ -6504,6 +6572,9 @@
     ]
   ],
   "3d7a303d3e2151e2": "Wird gestartet…",
+  "a4a8858c0b73e647": "Sie wurden beendet oder konnten nicht starten. Dieses Gerät versucht es weiter.",
+  "54437e9cc069d16f": "Sie laufen noch nicht. Versuche es gleich noch einmal.",
+  "b81ae5cbd52eb820": "Deine Apps konnten nicht geöffnet werden. Versuche es noch einmal.",
   "e49538809b0d2537": ["Auf ", ["machine"], " klonen"],
   "302c4be415537a44": "Auf Rechner klonen",
   "db8a12ebaa37d796": "Über 1 MB",
@@ -10637,6 +10708,7 @@
   "c9d325a10a1fc560": "Aktualisiere den T3-Code-Server dieser Umgebung, um Pull Requests zu durchsuchen.",
   "9d4dd7d1d3c2c1bf": "Issues nicht verfügbar",
   "c9036646186708d6": "Aktualisiere den T3-Code-Server dieser Umgebung, um Issues zu durchsuchen.",
+  "5c9e62d6604e4007": "Anmeldung genehmigen",
   "d11234c744676a1e": [["label"], " anzeigen"],
   "fe7cbb7c366db384": "Der vollständige Schlüssel erscheint im Entwurf und nach dem Senden im Chatverlauf.",
   "993dcd04611f9571": "Sicher speichern",
@@ -16811,6 +16883,8 @@
     }
   ],
   "220872060b083701": "Noch kein Gerät hat sich über Sled Connect verbunden.",
+  "dcdad413c1bc6ac1": "Verbundene Apps nutzen",
+  "099c53f578c35abb": "Apps verwalten",
   "4de11659532e840c": "Fehlgeschlagen",
   "1bd6cbce8aeaade3": "Nicht geprüft",
   "7c40c7c6662797ee": "Die Zwischenablage-API ist beim Kopieren der Verbindungsdiagnose nicht verfügbar.",
@@ -18094,6 +18168,13 @@
   "9d0a75580f52ddc3": "Sled Code startet neu und führt wieder einen Server auf diesem Computer aus.",
   "ad4c0dc7cb149010": "Neu starten und ausschalten",
   "6cf55bab5d92fa90": "Neu starten und einschalten",
+  "482f4d72186ca2ef": "Gespeicherte Schlüssel werden geladen…",
+  "9fef6a7d4fc28bb2": "Keine gespeicherten Schlüssel.",
+  "64bfcf66ddf5bf4e": "Speichere einen API- oder SSH-Schlüssel einmal, und jeder Agent hier kann ihn verwenden, ohne dich zu fragen.",
+  "a22bd0c9e323eef3": [["machine"], " synchronisieren"],
+  "1ca00e7ba1bbdf7d": "API-Schlüssel, Token oder privater SSH-Schlüssel",
+  "c18827d184b19ca5": "Schlüssel hinzufügen",
+  "b86a6cea38f4242d": "Synchronisierte Geräte teilen gespeicherte Schlüssel, MCP-Server und deine persönlichen Skills. Ein Gerät, das du ausschaltest, behält, was es bereits hat.",
   "46d479d1b152442f": [["server"], " gespeichert"],
   "d4a54e392cc7b9aa": [["server"], " hinzugefügt"],
   "f59c4eab59b5c8dd": "MCP-Server hinzufügen",
@@ -19372,11 +19453,21 @@
   "defe064067aaf23a": "Gespeichertes Geheimnis, gib einen neuen Wert ein, um es zu ersetzen",
   "baae238d32303934": "Nicht festgelegt",
   "7b421fa00833aeca": "Gib einen Namen ein.",
+  "ade730bc5ff31eda": "Gib den Bitwarden-Ordner ein.",
   "ee817488b5716bc0": "Gib das 1Password-Konto ein.",
   "75302d75e5939d6a": "Ein Geheimnisanbieter mit diesem Namen existiert bereits.",
   "96f46fc6fb6f61f4": [["label"], " bearbeiten"],
-  "a6163bffd6001d73": "1Password-Anbieter hinzufügen",
+  "7a7f558757613071": "Anbieter für Geheimnisse hinzufügen",
+  "4cd4d0ce28d16b15": "Passwortmanager",
   "bb3d45845cb2f870": "Persönlich",
+  "82bd80ccdd93a17b": [
+    "Einstellungen und Geheimnisanfragen auf ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " können Werte daraus lesen, und Agenten können darum bitten, sich mit den Passkeys daraus anzumelden. Verwende ein eigenes Konto für deine Agenten, nicht dein persönliches."
+  ],
   "bfea440b9c1f4c9d": "Änderungen speichern",
   "8fce5b783b71ed3f": [
     "Anbietervariablen auf ",
@@ -19387,6 +19478,7 @@
     " können Werte daraus per Name lesen. Die Werte werden beim Start eines Anbieters mit der op-CLI auf diesem Server gelesen."
   ],
   "daf8daec701f0863": "Konto",
+  "44da2ea1ac825dab": "Der Ordner auf diesem Server, in dem die bw-CLI angemeldet ist, mit dem Master-Passwort des Tresors in einer Datei namens password.",
   "c3d6c8494c7d4b8f": "Das Konto-Kürzel, die Anmeldeadresse ohne https:// oder die ID, die op account list anzeigt.",
   "455cb08bf8dff9c6": "Wert",
   "d80eb0fbe8db13df": ["Quelle für ", ["label"]],
@@ -19401,7 +19493,7 @@
   "7b4a7b001b62dc5e": [["label"], " prüfen"],
   "5207923ffaa3ba45": ["Spracheingabe · ", ["provider"]],
   "f4c41486b4a774b1": "Keine Geheimnisanbieter konfiguriert.",
-  "64f4418aeb64d5dc": "Füge ein 1Password-Konto hinzu und wähle es dann als Quelle einer Anbietervariable.",
+  "719cf16d7d2b9f0a": "Füge 1Password oder Bitwarden hinzu und wähle es dann als Quelle einer Anbietervariable. Agenten können auch darum bitten, sich mit in Bitwarden gespeicherten Passkeys anzumelden.",
   "89f807b5e63060fe": "Kontosichtbarkeit umschalten",
   "c65abbd37077ac5b": ["Nicht unterstützter Anbieter (", ["kind"], ")"],
   "7cef074bd92029b4": [
@@ -19421,6 +19513,12 @@
     },
     " entfernen?"
   ],
+  "a167bdad5228fa50": "Agenten werden dich wieder danach fragen. Synchronisierte Geräte entfernen ihn ebenfalls.",
+  "bfcbc549cdd995e6": "Gespeicherten Schlüssel hinzufügen",
+  "97b2ec9b4595fe70": "Jeder Agent auf diesem Gerät und auf den damit synchronisierten Geräten kann ihn verwenden.",
+  "5061436dbcd8b9b9": "Das ersetzt den unter diesem Namen gespeicherten Schlüssel.",
+  "4fb1cb70618c4301": "Schlüssel",
+  "cfebf10d05a066bb": "Schlüssel speichern",
   "0d5b3b39f92c04e4": "Anbieter entfernen",
   "7702fc857b2ebb7c": [
     "Nichts liest aus ",
@@ -21944,9 +22042,15 @@
   "71d313d6073a3f20": "automatisch rechner umgebung ressourcen cpu speicher kapazität präferenz gewichtung gemeinsame projekte",
   "27c0cd860622936f": "Pull-Request-Freigabe",
   "f820aa6f07a35735": "Geheimnisanbieter",
-  "59dec694d3e79544": "1password tresor zugangsdaten api-schlüssel",
+  "63f4af61b1ecf2e3": "1password bitwarden passkey tresor zugangsdaten api-schlüssel",
   "1530004d22f67c92": "Geheimnisanbieter hinzufügen",
-  "f1d6eafab620f7a8": "neu 1password tresor op cli konto",
+  "86bb4a82569d6dfe": "neu 1password bitwarden tresor op bw cli konto",
+  "844c78b75a6d162c": "Verbundene Apps",
+  "d69733c23abc1dc2": "gmail linear notion slack google integrationen konten anmelden executor",
+  "c846677d159d8635": "Gespeicherte Schlüssel",
+  "b0943d36623a2036": "api schlüssel token ssh privater schlüssel passwort zugangsdaten agenten",
+  "d0d8d5d99839835d": "Synchronisierte Geräte",
+  "166697cc4fd8bfa6": "synchronisieren skills mcp server schlüssel teilen computer geräte",
   "3ef2f40a87c9dfca": "Archivierte Threads",
   "bdf0ae3b21ae39bf": "wiederherstellen wieder öffnen gelöscht verlauf projekte",
   "848e3a957d60d93d": "Gib dem Host eine Bezeichnung.",

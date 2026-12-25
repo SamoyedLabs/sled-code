@@ -5,6 +5,7 @@ import { RelayHooks } from "./hooks.ts";
 import { apnsConfiguration, RelayNotifications } from "./notifications.ts";
 import { PersonalRelay } from "./relay.ts";
 import { bearer } from "./security.ts";
+import { RelaySync } from "./sync.ts";
 
 const json = (value: unknown) => Response.json(value, { headers: { "cache-control": "no-store" } });
 
@@ -90,6 +91,12 @@ async function dispatch(
       return json({ aggregate: null });
     throw new RelayError(404, "not_found");
   }
+  const sync = path.match(/^\/v1\/environments\/([^/]+)\/sync\/(pull|push|member)$/u);
+  if (sync?.[1] && sync[2] && request.method === "POST")
+    return json(await new RelaySync(relay).handle(request, decodeURIComponent(sync[1]), sync[2]));
+  const apps = path.match(/^\/v1\/environments\/([^/]+)\/apps$/u);
+  if (apps?.[1] && request.method === "POST")
+    return json(await relay.setApps(request, decodeURIComponent(apps[1])));
   const connection = path.match(/^\/v1\/environments\/([^/]+)\/(connect|status)$/u);
   if (connection?.[1] && request.method === "POST")
     return json(
@@ -125,7 +132,10 @@ export default {
     if (request.method === "OPTIONS") response = new Response(null, { status: 204 });
     else {
       try {
-        response = await dispatch(request, env, context);
+        const work = dispatch(request, env, context);
+        // A caller that leaves early would otherwise cancel this and leave its machine's lease held.
+        context.waitUntil(work.catch(() => undefined));
+        response = await work;
       } catch (error) {
         const invalidInput =
           Schema.isSchemaError(error) || error instanceof SyntaxError || error instanceof URIError;

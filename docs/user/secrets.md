@@ -1,8 +1,6 @@
 # Secrets
 
-Keep credentials in 1Password instead of storing raw values in T3 Code, and let agents request one-off secrets in a private card instead of chat history.
-
-> Note: **Settings → Secrets** is in preview and may not appear in every build. In-thread secret request cards from agents work everywhere.
+Keep credentials in 1Password or Bitwarden instead of storing raw values in T3 Code, and let agents request one-off secrets in a private card instead of chat history.
 
 ## Connect 1Password
 
@@ -11,20 +9,73 @@ Install and sign in to the [1Password CLI](https://developer.1password.com/docs/
 1. Open **Settings → Secrets → Add provider** (configured per environment).
 2. Enter a name and the 1Password account shorthand, sign-in address (without `https://`), or ID from `op account list`.
 
+## Connect Bitwarden
+
+Works with bitwarden.com and self-hosted Bitwarden-compatible servers. To run your own on Cloudflare, use the [vault setup](../../infra/sled-vault/README.md), which also makes the agents' account and logs in to it, so you can skip to step 3. Make a **separate account for your agents**, not your own: an agent that can run commands on the server can read everything in it.
+
+1. On the T3 Code server machine, install the [Bitwarden CLI](https://bitwarden.com/help/cli/) (`bw`) and log in to the agents' account in a folder of its own:
+
+   ```sh
+   mkdir -m 700 -p ~/.config/agent-vault
+   export BITWARDENCLI_APPDATA_DIR=~/.config/agent-vault
+   bw config server https://vault.example.com # self-hosted only
+   bw login
+   ```
+
+2. Save the account's master password in a file named `password` in that folder, readable only by you (`chmod 600`). T3 Code unlocks the vault with it.
+3. Open **Settings → Secrets → Add provider**, choose **Bitwarden** and enter the folder.
+
+References look like `bw://item/field`, where `field` is `password`, `username`, `private key` for an SSH key, or the name of a custom field.
+
 ## Use secret references
 
-Credential fields in Settings (provider env vars, source control tokens, usage keys, device host tokens) include a source picker: choose **Value** for a literal value or select your 1Password provider and paste a reference like `op://vault/item/field`.
+Credential fields in Settings (provider env vars, source control tokens, usage keys, device host tokens) include a source picker: choose **Value** for a literal value or select your provider and paste a reference like `op://vault/item/field`.
 
 - Click the check button to verify a reference immediately.
 - T3 Code reads secrets on demand (e.g. when starting a provider). If 1Password is locked, unlock it on the server and click **Refresh** in **Settings → Providers**.
-- Removing a secret provider clears fields referencing it in T3 Code without touching 1Password.
+- Removing a secret provider clears fields referencing it in T3 Code without touching the password manager.
+
+## Save keys for your agents
+
+Under **Settings → Secrets → Saved keys**, save an API key, token or private SSH key once. Any agent on that machine can then use it without asking you.
+
+- When an agent asks for a key that it can use again, its card offers to save the key under a name. Agents that need that key later get it straight away.
+- **Remove** a key to make agents ask again. If a key stops working, an agent can ask you for a new one, which replaces it.
+- An agent that uses a saved key gets it in a private file that it can read. Save only keys you would trust every agent on that machine with.
+
+## Keep your machines in sync
+
+Machines connected through your own [Sled Connect relay](../../infra/sled-connect/README.md) can share saved keys, MCP servers and personal skills. Under **Settings → Secrets → Synced machines**, switch on the machine you're using first, then switch on the others from there.
+
+- A machine you add later gets everything already shared. Changes reach the others within a couple of minutes, or as soon as you open this page there.
+- Everything is encrypted before it leaves a machine. Your relay stores it but can't read it.
+- Removing a key, server or skill on one synced machine removes it from all of them. A machine you switch off keeps what it already has, so change any key it shouldn't have.
+- If two machines change the same thing at once, the first change to reach the relay wins. Skills that sync replaces or removes are kept in `replaced-skills` in T3 Code's data folder.
+- Each machine chooses which MCP servers are on. Servers that use a browser sign-in need it once per machine. Servers at a `localhost` address stay on their own machine.
+- Personal skills are the folders in `~/.agents/skills`, `~/.claude/skills` and `~/.codex/skills`. Skills over 20 MB stay on their own machine.
 
 ## When an agent asks for a secret
 
 When an agent calls `request_secret`, T3 Code displays a private card in the thread (web, desktop, and mobile) instead of asking you to paste into chat.
 
-- Enter a value (or pick a 1Password reference if configured and permitted) and click **Save securely**, or **Decline**.
+- Enter a value (or pick a reference to your password manager if configured and permitted) and click **Save securely**, or **Decline**.
 - Values never appear in conversation history. For T3 tools, the secret is passed directly without exposing it to the agent; for shell commands, the card tells you that the value is written to a private temporary file readable by the agent's commands for ~24 hours.
+
+## When an agent signs in with a passkey
+
+Agents that browse in Ardia can sign in to a site with a passkey saved in Bitwarden. The agent asks, and a card in the thread names the site and account. You can approve from any device, and nobody has to touch the server's screen.
+
+- **Approve sign-in** puts the passkey in the agent's tab for one minute, on that site only. The agent stays signed in after that, until the site signs it out.
+- The conversation shows the site and account, never the passkey.
+- Passkeys that count their uses are refused, because using them here could lock you out elsewhere. Passkeys made in Bitwarden don't count uses.
+
+## When an agent signs in with a password
+
+Agents that browse in Ardia can fill in usernames, passwords and two-step codes saved in Bitwarden. A card in the thread names the site and account, and you approve once for all three.
+
+- **Approve sign-in** lets that thread fill in that login for 10 minutes. The agent stays signed in after that, until the site signs it out.
+- A login only works on the website saved with it and that website's subdomains. If an agent says there is no login for a site, add the site's address to the login in Bitwarden.
+- Values don't appear in the conversation. An agent controls its own tab, though, so it could read back what was filled in. Keep only accounts you would trust an agent with in this vault.
 
 ## When you paste API keys
 

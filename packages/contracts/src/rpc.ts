@@ -595,6 +595,19 @@ import {
   HomeWidgetListResult,
 } from "./homeWidget.ts";
 import {
+  MachineSyncError,
+  MachineSyncSetMachineInput,
+  MachineSyncStatus,
+  SavedKeyRemoveInput,
+  SavedKeySetInput,
+} from "./machineSync.ts";
+import {
+  ConnectedAppsError,
+  ConnectedAppsOpenResult,
+  ConnectedAppsSetEnabledInput,
+  ConnectedAppsStatus,
+} from "./connectedApps.ts";
+import {
   SecretRequestAnswerInput,
   SecretRequestError,
   SecretStorePastedInput,
@@ -776,6 +789,13 @@ export const WS_METHODS = {
   serverUpdateSettings: "server.updateSettings",
   serverDiscoverSourceControl: "server.discoverSourceControl",
   serverCheckSecretSource: "server.checkSecretSource",
+  machineSyncStatus: "machineSync.status",
+  machineSyncSetMachine: "machineSync.setMachine",
+  connectedAppsStatus: "connectedApps.status",
+  connectedAppsSetEnabled: "connectedApps.setEnabled",
+  connectedAppsOpen: "connectedApps.open",
+  savedKeysSet: "savedKeys.set",
+  savedKeysRemove: "savedKeys.remove",
   serverSearchAcpRegistry: "server.searchAcpRegistry",
   serverPrepareAcpRegistryAgent: "server.prepareAcpRegistryAgent",
   serverUninstallAcpRegistryManagedBinary: "server.uninstallAcpRegistryManagedBinary",
@@ -1368,6 +1388,44 @@ const WsServerCheckSecretSourceRpc = Rpc.make(WS_METHODS.serverCheckSecretSource
   payload: Schema.Struct({ source: SecretReference }),
   success: SecretSourceCheckResult,
   error: EnvironmentAuthorizationError,
+});
+
+const WsMachineSyncStatusRpc = Rpc.make(WS_METHODS.machineSyncStatus, {
+  payload: Schema.Struct({}),
+  success: MachineSyncStatus,
+  error: Schema.Union([MachineSyncError, EnvironmentAuthorizationError]),
+});
+
+const WsMachineSyncSetMachineRpc = Rpc.make(WS_METHODS.machineSyncSetMachine, {
+  payload: MachineSyncSetMachineInput,
+  error: Schema.Union([MachineSyncError, EnvironmentAuthorizationError]),
+});
+
+const WsConnectedAppsStatusRpc = Rpc.make(WS_METHODS.connectedAppsStatus, {
+  payload: Schema.Struct({}),
+  success: ConnectedAppsStatus,
+  error: Schema.Union([ConnectedAppsError, EnvironmentAuthorizationError]),
+});
+
+const WsConnectedAppsSetEnabledRpc = Rpc.make(WS_METHODS.connectedAppsSetEnabled, {
+  payload: ConnectedAppsSetEnabledInput,
+  error: Schema.Union([ConnectedAppsError, EnvironmentAuthorizationError]),
+});
+
+const WsConnectedAppsOpenRpc = Rpc.make(WS_METHODS.connectedAppsOpen, {
+  payload: Schema.Struct({}),
+  success: ConnectedAppsOpenResult,
+  error: Schema.Union([ConnectedAppsError, EnvironmentAuthorizationError]),
+});
+
+const WsSavedKeysSetRpc = Rpc.make(WS_METHODS.savedKeysSet, {
+  payload: SavedKeySetInput,
+  error: Schema.Union([MachineSyncError, EnvironmentAuthorizationError]),
+});
+
+const WsSavedKeysRemoveRpc = Rpc.make(WS_METHODS.savedKeysRemove, {
+  payload: SavedKeyRemoveInput,
+  error: Schema.Union([MachineSyncError, EnvironmentAuthorizationError]),
 });
 
 const WsServerSearchAcpRegistryRpc = Rpc.make(WS_METHODS.serverSearchAcpRegistry, {
@@ -3323,6 +3381,13 @@ export const WsRpcGroup = RpcGroup.make(
   WsPeerLinksPairLinkRpc,
   WsServerDiscoverSourceControlRpc,
   WsServerCheckSecretSourceRpc,
+  WsMachineSyncStatusRpc,
+  WsMachineSyncSetMachineRpc,
+  WsConnectedAppsStatusRpc,
+  WsConnectedAppsSetEnabledRpc,
+  WsConnectedAppsOpenRpc,
+  WsSavedKeysSetRpc,
+  WsSavedKeysRemoveRpc,
   WsServerSearchAcpRegistryRpc,
   WsServerPrepareAcpRegistryAgentRpc,
   WsServerUninstallAcpRegistryManagedBinaryRpc,

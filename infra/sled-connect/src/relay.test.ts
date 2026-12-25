@@ -15,13 +15,19 @@ import { PersonalRelay } from "./relay.ts";
 import { RelayNotifications } from "./notifications.ts";
 import { RelayStore } from "./store.ts";
 import { RelayHooks } from "./hooks.ts";
+import { hash } from "./security.ts";
 import { type RelayBindings } from "./config.ts";
 import { validateOrigin } from "./tunnels.ts";
 import worker from "./worker.ts";
 
 function sqliteD1() {
   const sqlite = new NodeSqlite.DatabaseSync(":memory:");
-  for (const migration of ["0001_connect.sql", "0002_notifications.sql"])
+  for (const migration of [
+    "0001_connect.sql",
+    "0002_notifications.sql",
+    "0003_machine_sync.sql",
+    "0004_connected_apps.sql",
+  ])
     sqlite.exec(
       NodeFS.readFileSync(new URL(`../migrations/${migration}`, import.meta.url), "utf8"),
     );
@@ -158,6 +164,69 @@ function cloudflareFetch(jwk: object) {
   });
 }
 
+describe("machine sync", () => {
+  it("shares encrypted items only between machines an owner's machine added", async () => {
+    using sql = sqliteD1();
+    const f = await fixture(sql.db);
+    for (const id of ["mac", "studio"])
+      await sql.db
+        .prepare(
+          "INSERT INTO environments(id,user_id,public_key,label,hostname,tunnel_name,origin_json,credential_hash,linked_at) VALUES (?,'user_owner','key',?,?,?,'{}',?,'2026-01-01')",
+        )
+        .bind(id, id, id, id, await hash(`${id}-credential`))
+        .run();
+    const call = async (machine: string, action: string, body: object, credential = machine) => {
+      const response = await worker.fetch(
+        new Request(`https://relay.example.test/v1/environments/${machine}/sync/${action}`, {
+          method: "POST",
+          headers: { authorization: `Bearer ${credential}-credential` },
+          body: JSON.stringify(body),
+        }),
+        f.env,
+        { waitUntil() {} } as unknown as ExecutionContext,
+      );
+      const result = (await response.json()) as { error?: string; [key: string]: unknown };
+      return result.error ?? result;
+    };
+    const pull = (machine: string, since = 0, publicKey = `${machine}-key`) =>
+      call(machine, "pull", { publicKey, since });
+    const add = (by: string, machine: string, publicKey = `${machine}-key`) =>
+      call(by, "member", { environmentId: machine, sealedKey: `sealed-${machine}`, publicKey });
+    const item = { id: "a".repeat(64), data: "x".repeat(3_100_000) };
+
+    expect(await pull("mac")).toMatchObject({ sealedKey: null, items: [] });
+    expect(await call("mac", "pull", {}, "studio")).toBe("invalid_environment_credential");
+    expect(await call("mac", "push", { item })).toBe("machine_not_synced");
+    await pull("studio");
+    expect(await add("studio", "mac")).toBe("sync_membership_changed");
+    expect(await add("mac", "mac")).toEqual({ ok: true });
+    expect(await add("studio", "studio")).toBe("sync_membership_changed");
+
+    expect(await call("mac", "push", { item })).toEqual({ ok: true });
+    expect(await pull("studio")).toMatchObject({ sealedKey: null, items: [] });
+    expect(await add("mac", "studio", "swapped-key")).toBe("sync_membership_changed");
+    expect(await add("mac", "studio")).toEqual({ ok: true });
+    expect(await pull("studio")).toMatchObject({
+      sealedKey: "sealed-studio",
+      items: [item],
+      revision: 1,
+      more: false,
+      machines: [{ environmentId: "mac", synced: true }, { synced: true }],
+    });
+    await call("studio", "push", { item: { ...item, data: null } });
+    expect(await pull("mac", 1)).toMatchObject({
+      items: [{ id: item.id, data: null }],
+      revision: 2,
+    });
+
+    // A machine that lost its key, and one removed from Sled Connect, stop syncing.
+    expect(await pull("studio", 0, "new-key")).toMatchObject({ sealedKey: null });
+    await sql.db.prepare("UPDATE environments SET revoked=1 WHERE id='mac'").run();
+    expect(await add("studio", "studio", "new-key")).toEqual({ ok: true });
+    expect(await pull("studio", 0, "new-key")).toMatchObject({ items: [] });
+  });
+});
+
 describe("personal relay authorization and lifecycle", () => {
   it("verifies the owner using public Clerk keys and rejects other users and audiences", async () => {
     using sql = sqliteD1();
@@ -216,6 +285,53 @@ describe("personal relay authorization and lifecycle", () => {
     await expect(
       f.relay.store.consumeNonce("recent-proof", expiryWithinClockSkew),
     ).rejects.toMatchObject({ reason: "proof_replayed" });
+  });
+
+  it("publishes connected apps beside the machine until it takes them back or unlinks", async () => {
+    using sql = sqliteD1();
+    const f = await fixture(sql.db);
+    using cloudflare = cloudflareFetch(f.jwk);
+    const { environmentCredential } = await f.relay.link("user_owner", await f.makeLink());
+    const setApps = async (port: unknown, credential = environmentCredential) => {
+      const response = await worker.fetch(
+        new Request("https://relay.example.test/v1/environments/env-test/apps", {
+          method: "POST",
+          headers: { authorization: `Bearer ${credential}` },
+          body: JSON.stringify({ port }),
+        }),
+        f.env,
+        { waitUntil: vi.fn<ExecutionContext["waitUntil"]>() } as unknown as ExecutionContext,
+      );
+      return response.status === 200 ? response.json() : response.status;
+    };
+    const ingress = () => {
+      const call = cloudflare.mock.calls.findLast(([url]) =>
+        String(url).endsWith("/configurations"),
+      );
+      return JSON.parse(String(call![1]!.body)).config.ingress;
+    };
+    const { hostname } = await f.relay.store.environment("env-test", "user_owner");
+    const machine = { hostname, service: "http://127.0.0.1:3773" };
+    const apps = {
+      hostname: hostname.replace("sled-", "apps-"),
+      service: "http://127.0.0.1:47880",
+    };
+    const rest = { service: "http_status:404" };
+
+    expect(await setApps(47880, "someone-else")).toBe(401);
+    expect(await setApps(0)).toBe(400);
+    expect(await setApps(47880)).toEqual({ url: `https://${apps.hostname}` });
+    expect(ingress()).toEqual([machine, apps, rest]);
+    // Linking again rewrites the whole tunnel configuration.
+    await f.relay.link("user_owner", await f.makeLink());
+    expect(ingress()).toEqual([machine, apps, rest]);
+    const { environmentCredential: renewed } = await f.relay.link("user_owner", await f.makeLink());
+    expect(await setApps(null, renewed)).toEqual({ url: null });
+    expect(ingress()).toEqual([machine, rest]);
+    expect(await setApps(47880, renewed)).toEqual({ url: `https://${apps.hostname}` });
+    await f.relay.remove("user_owner", "env-test", false);
+    await f.relay.link("user_owner", await f.makeLink());
+    expect(ingress()).toEqual([machine, rest]);
   });
 
   it("rejects non-loopback origins before making Cloudflare requests", async () => {

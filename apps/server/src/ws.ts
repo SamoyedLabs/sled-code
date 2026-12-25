@@ -259,6 +259,9 @@ import * as ThreadSearch from "./orchestration-v2/ThreadSearch.ts";
 import * as OrchestrationEventStore from "./persistence/OrchestrationEventStore.ts";
 import { userFacingDispatchErrorMessage } from "./orchestration-v2/UserFacingErrors.ts";
 import * as ProviderRegistry from "./provider/ProviderRegistry.ts";
+import * as ConnectedApps from "./connectedApps/ConnectedApps.ts";
+import * as MachineSync from "./machineSync/MachineSync.ts";
+import * as SavedKeys from "./machineSync/SavedKeys.ts";
 import * as SecretCheck from "./secrets/SecretCheck.ts";
 import * as AcpRegistrySessions from "./provider/AcpRegistrySessions.ts";
 import * as ProviderInstanceRegistry from "./provider/ProviderInstanceRegistry.ts";
@@ -3607,6 +3610,9 @@ const layerWsRpc = (
         const usageLimitSources = yield* UsageLimitSources.UsageLimitSources;
         const sourceControlDiscovery = yield* SourceControlDiscovery.SourceControlDiscovery;
         const secretCheck = yield* SecretCheck.SecretCheck;
+        const machineSync = yield* MachineSync.MachineSync;
+        const savedKeys = yield* SavedKeys.SavedKeys;
+        const connectedApps = yield* ConnectedApps.ConnectedApps;
         const otlpEndpointCheck = yield* OtlpEndpointCheck.OtlpEndpointCheck;
         const textGenerators = yield* TextGenerators.TextGenerators;
         const sourceControlRepositories =
@@ -4511,6 +4517,13 @@ const layerWsRpc = (
               Effect.as({}),
             ),
           [WS_METHODS.serverDiscoverSourceControl]: (_input) => sourceControlDiscovery.discover,
+          [WS_METHODS.machineSyncStatus]: () => machineSync.status,
+          [WS_METHODS.machineSyncSetMachine]: (input) => machineSync.setMachine(input),
+          [WS_METHODS.connectedAppsStatus]: () => connectedApps.status,
+          [WS_METHODS.connectedAppsSetEnabled]: ({ enabled }) => connectedApps.setEnabled(enabled),
+          [WS_METHODS.connectedAppsOpen]: () => connectedApps.open,
+          [WS_METHODS.savedKeysSet]: (input) => savedKeys.set(input),
+          [WS_METHODS.savedKeysRemove]: (input) => savedKeys.remove(input.name),
           [WS_METHODS.serverCheckSecretSource]: (input) => secretCheck.check(input.source),
           [WS_METHODS.serverGetTraceDiagnostics]: (_input) =>
             TraceDiagnostics.readTraceDiagnostics({

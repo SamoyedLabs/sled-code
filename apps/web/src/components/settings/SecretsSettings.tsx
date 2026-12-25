@@ -6,7 +6,7 @@ import { T, useGT, useMessages, Var } from "gt-react";
 import { useEnvironmentSettings, useUpdateEnvironmentSettings } from "../../hooks/useSettings";
 import type { EnvironmentPresentation } from "../../state/environments";
 import { useEnvironmentSessionState } from "../../state/session";
-import { OnePasswordIcon, type Icon } from "../Icons";
+import { secretProviderIcon } from "../Icons";
 import {
   AlertDialog,
   AlertDialogClose,
@@ -17,8 +17,10 @@ import {
   AlertDialogTitle,
 } from "../ui/alert-dialog";
 import { Button } from "../ui/button";
+import { ConnectedAppsSettings } from "./ConnectedAppsSettings";
+import { MachineSyncSettings } from "./MachineSyncSettings";
 import { SecretProviderDialog } from "./SecretProviderDialog";
-import { classifySecretProvider } from "./SecretProviderDialog.logic";
+import { classifySecretProvider, SECRET_PROVIDER_NAMES } from "./SecretProviderDialog.logic";
 import { secretProviderUses } from "./SecretsSettings.logic";
 import {
   classifyProviderEnvironmentAccess,
@@ -28,12 +30,6 @@ import { useSettingsScope } from "./SettingsScopeContext";
 import { RedactedSensitiveText } from "./RedactedSensitiveText";
 import { useSearchableSetting } from "./settingsSearch";
 import { SettingsPageContainer, SettingsRow, SettingsSection } from "./settingsLayout";
-
-const SECRET_PROVIDER_KINDS: Readonly<
-  Record<string, { readonly name: string; readonly icon: Icon }>
-> = {
-  one_password: { name: "1Password", icon: OnePasswordIcon },
-};
 
 export function SecretsSettingsPanel() {
   const setting = useSearchableSetting();
@@ -67,6 +63,18 @@ export function SecretsSettingsPanel() {
           </p>
         </SettingsSection>
       )}
+      {connected && environment.serverConfig?.environment.capabilities.connectedApps === true ? (
+        <ConnectedAppsSettings
+          key={`apps-${environment.environmentId}`}
+          environmentId={environment.environmentId}
+        />
+      ) : null}
+      {connected && environment.serverConfig?.environment.capabilities.machineSync === true ? (
+        <MachineSyncSettings
+          key={`sync-${environment.environmentId}`}
+          environmentId={environment.environmentId}
+        />
+      ) : null}
     </SettingsPageContainer>
   );
 }
@@ -125,30 +133,28 @@ function EnvironmentSecretProviders({
         {entries.length === 0 ? (
           <SettingsRow
             title={gt`No secret providers configured.`}
-            description={gt`Add a 1Password account, then pick it as the source of a provider variable.`}
+            description={gt`Add 1Password or Bitwarden, then pick it as the source of a provider variable. Agents can also ask to sign in with passkeys saved in Bitwarden.`}
           />
         ) : (
           entries.map(([id, config]) => {
             const classified = classifySecretProvider(config);
-            const kind =
-              classified.kind === "unsupported"
-                ? undefined
-                : SECRET_PROVIDER_KINDS[classified.kind];
+            const supported = classified.kind !== "unsupported";
+            const KindIcon = secretProviderIcon(config.kind);
             return (
               <SettingsRow
                 key={id}
                 title={
                   <span className="flex min-w-0 items-center gap-2">
-                    {kind ? (
-                      <kind.icon className="size-4.5 shrink-0 text-foreground/80" aria-hidden />
+                    {supported ? (
+                      <KindIcon className="size-4.5 shrink-0 text-foreground/80" aria-hidden />
                     ) : null}
                     <span className="min-w-0 wrap-anywhere">{config.label}</span>
                   </span>
                 }
                 description={
-                  classified.kind === "one_password" && kind ? (
+                  classified.kind !== "unsupported" ? (
                     <span className="flex min-w-0 items-center gap-1">
-                      <span className="shrink-0">{kind.name} ·</span>
+                      <span className="shrink-0">{SECRET_PROVIDER_NAMES[classified.kind]} ·</span>
                       <RedactedSensitiveText
                         value={classified.account}
                         ariaLabel={gt`Toggle account visibility`}
@@ -164,7 +170,7 @@ function EnvironmentSecretProviders({
                 control={
                   !readOnly ? (
                     <div className="flex items-center gap-1">
-                      {kind ? (
+                      {supported ? (
                         <Button
                           size="xs"
                           variant="ghost"

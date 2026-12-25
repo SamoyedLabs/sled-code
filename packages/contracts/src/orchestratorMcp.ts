@@ -34,6 +34,7 @@ import {
   ThreadPullRequestKey,
   ThreadPullRequestLinkSource,
 } from "./threadPullRequest.ts";
+import { SavedKeyName } from "./machineSync.ts";
 import { secretRequestPageUrl } from "./secretRequest.ts";
 import { hasOnlyPairedSurrogates } from "./threadMetadataMcp.ts";
 import { LastThreadTitleRegeneration, ThreadTitleRegeneration } from "./threadTitle.ts";
@@ -1087,6 +1088,13 @@ export const OrchestratorMcpRequestSecretInput = Schema.Struct({
     description:
       'Values only the user has, in one card, e.g. email + password, with delivery "file". Returns `files` by name.',
   }),
+  savedAs: Schema.optional(SavedKeyName).annotate({
+    description:
+      "Name for a key you or other agents will need again, e.g. 'github-token'. Returned at once if saved; otherwise the user can save it. Names: `savedKeys` in t3_environment_read.",
+  }),
+  askAgain: Schema.optional(Schema.Boolean).annotate({
+    description: "true when the saved key was rejected.",
+  }),
   value: Schema.optional(PastedSecretValue).annotate({
     description: "Pasted in this thread; no card.",
   }),
@@ -1129,6 +1137,72 @@ export const OrchestratorMcpRequestSecretResult = Schema.Union([
   }),
 ]);
 export type OrchestratorMcpRequestSecretResult = typeof OrchestratorMcpRequestSecretResult.Type;
+
+const OrchestratorMcpArdiaSession = TrimmedNonEmptyString.check(
+  Schema.isPattern(/^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/),
+).annotate({
+  description: "Your `ardia browse --session` name, with the site's sign-in page open.",
+});
+
+export const OrchestratorMcpSignInWithPasskeyInput = Schema.Struct({
+  session: OrchestratorMcpArdiaSession,
+  account: Schema.optional(TrimmedNonEmptyString).annotate({
+    description: "Only when the site has several passkeys.",
+  }),
+  timeoutMs: Schema.optional(
+    Schema.Int.check(Schema.isBetween({ minimum: 1_000, maximum: 60 * 60 * 1_000 })),
+  ),
+  clientRequestId: Schema.optional(OrchestratorMcpClientRequestId).annotate({
+    description: "Retry key.",
+  }),
+});
+export type OrchestratorMcpSignInWithPasskeyInput =
+  typeof OrchestratorMcpSignInWithPasskeyInput.Type;
+
+export const OrchestratorMcpSignInWithPasskeyResult = Schema.Union([
+  Schema.Struct({
+    status: Schema.Literal("ready"),
+    site: Schema.String,
+    account: Schema.String,
+    note: Schema.String,
+  }),
+  Schema.Struct({
+    status: Schema.Literals(["declined", "cancelled", "timed_out"]),
+    note: Schema.String,
+  }),
+]);
+export type OrchestratorMcpSignInWithPasskeyResult =
+  typeof OrchestratorMcpSignInWithPasskeyResult.Type;
+
+export const OrchestratorMcpFillSavedLoginInput = Schema.Struct({
+  session: OrchestratorMcpArdiaSession,
+  field: Schema.Literals(["username", "password", "code"]).annotate({
+    description: "`code`: the current two-step code.",
+  }),
+  account: Schema.optional(TrimmedNonEmptyString).annotate({
+    description: "Only when the site has several logins.",
+  }),
+  timeoutMs: Schema.optional(
+    Schema.Int.check(Schema.isBetween({ minimum: 1_000, maximum: 60 * 60 * 1_000 })),
+  ),
+  clientRequestId: Schema.optional(OrchestratorMcpClientRequestId).annotate({
+    description: "Retry key.",
+  }),
+});
+export type OrchestratorMcpFillSavedLoginInput = typeof OrchestratorMcpFillSavedLoginInput.Type;
+
+export const OrchestratorMcpFillSavedLoginResult = Schema.Union([
+  Schema.Struct({
+    status: Schema.Literal("filled"),
+    site: Schema.String,
+    account: Schema.String,
+  }),
+  Schema.Struct({
+    status: Schema.Literals(["declined", "cancelled", "timed_out"]),
+    note: Schema.String,
+  }),
+]);
+export type OrchestratorMcpFillSavedLoginResult = typeof OrchestratorMcpFillSavedLoginResult.Type;
 
 export const OrchestratorMcpEnvironmentLinkInput = Schema.Struct({
   environmentId: Schema.optional(EnvironmentId).annotate({

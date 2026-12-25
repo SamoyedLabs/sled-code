@@ -9,6 +9,15 @@
   "ee478f4526b4ca8f": "Fil",
   "e059497cb4d3306a": ["Fil sur ", ["machine"]],
   "921d084f1108785b": "Machine",
+  "13da38443f241803": "Connectez-vous une seule fois à Gmail, Linear, Notion et d’autres apps, et tous les agents pourront les utiliser.",
+  "8bf3d9ffc32cef93": "Nécessite environ 500 Mo d’espace disque, et 1 Go de mémoire tant que c’est activé.",
+  "0d923042907e4157": "Une autre de vos machines les exécute. Les agents d’ici les utilisent aussi.",
+  "3cddaa0b81d30adc": "Elles ne fonctionnent pas sur cette machine. Activez-les depuis une autre machine, puis synchronisez les deux.",
+  "e1ffd5d2743bf06f": "Seule cette machine peut les utiliser. Configurez Sled Connect ici pour les partager et les ouvrir depuis d’autres appareils.",
+  "ae19613f91331063": "Seule cette machine peut les utiliser. Votre relais Sled Connect est trop ancien pour les partager. Mettez-le à jour, puis revenez.",
+  "113f40e92b01bd68": "Pour l’instant, seule cette machine peut les utiliser. Votre relais Sled Connect n’a pas répondu.",
+  "5388d8d8c87b41ce": "En cours d’exécution. Vos machines synchronisées les utilisent aussi.",
+  "4b32ec60e0922f67": "Téléchargement en cours. Cela peut prendre quelques minutes.",
   "d168aa43f84324d6": "Vérifier le projet et la branche de base",
   "246f4ced8ab2303e": "Récupérer la branche de base",
   "3086508951da85a5": "Extraire les fichiers",
@@ -319,6 +328,10 @@
   "961568ec31c542e9": [["first"], " et ", ["second"]],
   "ece098da718ddc46": [["first"], " et ", ["last"]],
   "4a6cef2560bb9a7d": [["first"], ", ", ["rest"]],
+  "87ce8e4c20382614": "Utilisez des lettres, chiffres, espaces, points, tirets et tirets bas, en commençant par une lettre ou un chiffre.",
+  "32b8f2d9eb22b57c": "Configurez Sled Connect sur cette machine pour la synchroniser avec les autres.",
+  "76874fc3fad0d7ea": "Votre relais Sled Connect est trop ancien pour la synchronisation. Mettez-le à jour, puis revenez.",
+  "76cd61bba6283df8": "Impossible de joindre votre relais Sled Connect. Vos clés enregistrées fonctionnent toujours ici.",
   "ecc6d3027eee509d": "Normale",
   "4d4fa2e9cff279f9": [["label"], " activé"],
   "c3ebf54d06929c29": [["label"], " désactivé"],
@@ -484,14 +497,21 @@
     ["number"],
     " a besoin d’un chemin sous body, headers ou query, et d’une valeur."
   ],
+  "d5dcdd6ba11b9e7b": "Une connexion",
+  "444afb86aeccc6e2": "10 minutes",
   "56bee13ecd65205d": "Stocké de façon sécurisée, jamais montré à l’agent",
   "ae5217891f33d8de": "Accès agent 24 h",
   "e2e8254c030c566c": "Masqué pour l’agent",
+  "5e3bdafeb4c7d2a8": "Place votre clé d’accès enregistrée dans l’onglet de navigateur de l’agent pendant une minute, sur ce site uniquement. L’agent reste connecté jusqu’à ce que le site le déconnecte.",
+  "be4a15a0b10b08d1": "Permet à l'agent de remplir cet identifiant sur ce site pendant 10 minutes, sans l'afficher dans le chat. L'agent reste connecté jusqu'à ce que le site le déconnecte.",
   "8e204ff0a93b163a": "Hors de la discussion, dans un fichier privé que les commandes de cet agent peuvent lire pendant 24 heures",
   "a378af4be3c2c500": "Hors de la discussion, dans des fichiers privés que les commandes de cet agent peuvent lire pendant 24 heures",
+  "c66320604ddf15e1": ["Enregistrer sous ", ["name"], " pour que les agents ne la redemandent pas"],
   "a5d0450a81e31cfa": "Collez le secret",
   "5b9acf8a434c232e": "Enregistré de façon sécurisée et gardé privé",
+  "b18e3e588eda37c4": "Approuvé",
   "383ec0d25615ca90": ["Utilisez une référence 1Password comme ", ["example"], "."],
+  "2b59e04c5b03bc44": ["Utilisez une référence Bitwarden comme ", ["example"], "."],
   "6e0ac92f285866e9": ["Indisponible sur ce serveur : ", ["hint"]],
   "a033a865a7861bfe": ["Authentifié en tant que ", ["account"], " · ", ["detail"]],
   "c0012a8eed24d513": ["Authentifié en tant que ", ["account"]],
@@ -4521,6 +4541,34 @@
       }
     ]
   ],
+  "53a97a34f0f17689": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Connexion avec une clé d’accès demandée",
+        "declined": "Refus de se connecter avec une clé d’accès",
+        "failed": "Impossible de se connecter avec une clé d’accès",
+        "inProgress": "Demande de connexion avec une clé d’accès",
+        "other": "Demande de connexion avec une clé d’accès",
+        "stopped": "Arrêt de la connexion avec une clé d’accès"
+      }
+    ]
+  ],
+  "147d841467e75ceb": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Identifiant enregistré rempli",
+        "declined": "Remplissage d'un identifiant enregistré refusé",
+        "failed": "Échec du remplissage d'un identifiant enregistré",
+        "inProgress": "Remplissage d'un identifiant enregistré",
+        "other": "Remplissage d'un identifiant enregistré",
+        "stopped": "Remplissage d'un identifiant enregistré arrêté"
+      }
+    ]
+  ],
   "f07ed192005ff2e7": [
     [
       "status",
@@ -6428,6 +6476,26 @@
   "4dab407e4b5bb516": "Choisissez un dossier sur l’autre machine.",
   "36ece9a6a959f73c": "Impossible de lancer le clonage.",
   "26ae99e654c28a70": "Cette machine",
+  "a7463b0c4b37808d": "Mettez d'abord Sled Code à jour sur cette machine.",
+  "7042f813d0d3b532": "Vos autres machines se synchronisent déjà. Ouvrez cette page sur l'une d'elles pour ajouter celle-ci.",
+  "11a77af7cf82c821": [
+    "Clés : ",
+    ["keys"],
+    " · Serveurs MCP : ",
+    ["mcpServers"],
+    " · Skills : ",
+    ["skills"]
+  ],
+  "4a4eb181fdba93df": [
+    "Trop volumineux pour être synchronisés : ",
+    ["skills"],
+    ". Les skills de plus de 20 Mo restent sur leur machine."
+  ],
+  "dc88e28cb2c5904c": "Une autre machine se synchronise déjà. Activez celle-ci depuis une machine synchronisée.",
+  "bb3b6d6f371d34ad": "Cette machine a besoin d'une version plus récente de Sled Code pour se synchroniser.",
+  "e72f3b7075d8c87f": "Impossible de joindre votre relais Sled Connect. Réessayez.",
+  "948944db19cec69f": "Impossible d'enregistrer sur la machine. Réessayez.",
+  "5b3a77f186026b04": "Impossible d'enregistrer. Réessayez.",
   "33571d2ca388952b": "aucun fichier",
   "d5764e8fa31ebfde": [
     [
@@ -6476,6 +6544,9 @@
     ]
   ],
   "3d7a303d3e2151e2": "Démarrage…",
+  "a4a8858c0b73e647": "Elles se sont arrêtées ou n’ont pas pu démarrer. Cette machine réessaie.",
+  "54437e9cc069d16f": "Elles ne sont pas encore prêtes. Réessayez dans un instant.",
+  "b81ae5cbd52eb820": "Impossible d’ouvrir vos apps. Réessayez.",
   "e49538809b0d2537": ["Cloner sur ", ["machine"]],
   "302c4be415537a44": "Cloner sur une machine",
   "db8a12ebaa37d796": "Plus de 1 Mo",
@@ -10606,6 +10677,7 @@
   "c9d325a10a1fc560": "Mettez à jour le serveur Sled Code de cet environnement pour parcourir les pull requests.",
   "9d4dd7d1d3c2c1bf": "Tickets indisponibles",
   "c9036646186708d6": "Mettez à jour le serveur T3 Code de cet environnement pour parcourir les tickets.",
+  "5c9e62d6604e4007": "Approuver la connexion",
   "d11234c744676a1e": ["Afficher ", ["label"]],
   "fe7cbb7c366db384": "La clé complète apparaîtra dans le brouillon puis dans l’historique du chat si vous l’envoyez.",
   "993dcd04611f9571": "Enregistrer de façon sécurisée",
@@ -16820,6 +16892,8 @@
     }
   ],
   "220872060b083701": "Aucun appareil ne s’est encore connecté via Sled Connect.",
+  "dcdad413c1bc6ac1": "Utiliser les apps connectées",
+  "099c53f578c35abb": "Gérer les apps",
   "4de11659532e840c": "Échec",
   "1bd6cbce8aeaade3": "Non vérifié",
   "7c40c7c6662797ee": "L’API Presse-papiers n’est pas disponible pour copier les diagnostics de connexion.",
@@ -18104,6 +18178,13 @@
   "9d0a75580f52ddc3": "Sled Code va redémarrer et exécuter à nouveau un serveur sur cet ordinateur.",
   "ad4c0dc7cb149010": "Redémarrer et désactiver",
   "6cf55bab5d92fa90": "Redémarrer et activer",
+  "482f4d72186ca2ef": "Chargement des clés enregistrées…",
+  "9fef6a7d4fc28bb2": "Aucune clé enregistrée.",
+  "64bfcf66ddf5bf4e": "Enregistrez une clé API ou SSH une seule fois, et tous les agents ici pourront l'utiliser sans vous la demander.",
+  "a22bd0c9e323eef3": ["Synchroniser ", ["machine"]],
+  "1ca00e7ba1bbdf7d": "Clé API, jeton ou clé SSH privée",
+  "c18827d184b19ca5": "Ajouter une clé",
+  "b86a6cea38f4242d": "Les machines synchronisées partagent les clés enregistrées, les serveurs MCP et vos skills personnels. Une machine que vous désactivez garde ce qu'elle a déjà.",
   "46d479d1b152442f": [["server"], " enregistré"],
   "d4a54e392cc7b9aa": [["server"], " ajouté"],
   "f59c4eab59b5c8dd": "Ajouter un serveur MCP",
@@ -19410,11 +19491,21 @@
   "defe064067aaf23a": "Secret enregistré, saisissez une nouvelle valeur pour le remplacer",
   "baae238d32303934": "Non défini",
   "7b421fa00833aeca": "Saisissez un nom.",
+  "ade730bc5ff31eda": "Saisissez le dossier Bitwarden.",
   "ee817488b5716bc0": "Saisissez le compte 1Password.",
   "75302d75e5939d6a": "Un fournisseur de secrets porte déjà ce nom.",
   "96f46fc6fb6f61f4": ["Modifier ", ["label"]],
-  "a6163bffd6001d73": "Ajouter un fournisseur 1Password",
+  "7a7f558757613071": "Ajouter un fournisseur de secrets",
+  "4cd4d0ce28d16b15": "Gestionnaire de mots de passe",
   "bb3d45845cb2f870": "Personnel",
+  "82bd80ccdd93a17b": [
+    "Les réglages et les demandes de secrets sur ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " peuvent y lire des valeurs, et les agents peuvent demander à se connecter avec ses clés d’accès. Utilisez un compte créé pour vos agents, pas le vôtre."
+  ],
   "bfea440b9c1f4c9d": "Enregistrer les modifications",
   "8fce5b783b71ed3f": [
     "Les variables de fournisseur sur ",
@@ -19425,6 +19516,7 @@
     " peuvent y lire des valeurs par nom. Les valeurs sont lues avec la CLI op sur ce serveur au démarrage d’un fournisseur."
   ],
   "daf8daec701f0863": "Compte",
+  "44da2ea1ac825dab": "Le dossier de ce serveur où la CLI bw est connectée, avec le mot de passe principal du coffre dans un fichier nommé password.",
   "c3d6c8494c7d4b8f": "Le raccourci du compte, l’adresse de connexion sans https://, ou l’ID affiché par op account list.",
   "455cb08bf8dff9c6": "Valeur",
   "d80eb0fbe8db13df": ["Source de ", ["label"]],
@@ -19439,7 +19531,7 @@
   "7b4a7b001b62dc5e": ["Vérifier ", ["label"]],
   "5207923ffaa3ba45": ["Voix · ", ["provider"]],
   "f4c41486b4a774b1": "Aucun fournisseur de secrets configuré.",
-  "64f4418aeb64d5dc": "Ajoutez un compte 1Password, puis choisissez-le comme source d’une variable de fournisseur.",
+  "719cf16d7d2b9f0a": "Ajoutez 1Password ou Bitwarden, puis choisissez-le comme source d’une variable de fournisseur. Les agents peuvent aussi demander à se connecter avec des clés d’accès enregistrées dans Bitwarden.",
   "89f807b5e63060fe": "Afficher ou masquer le compte",
   "c65abbd37077ac5b": ["Fournisseur non pris en charge (", ["kind"], ")"],
   "7cef074bd92029b4": [
@@ -19460,6 +19552,12 @@
     },
     " ?"
   ],
+  "a167bdad5228fa50": "Les agents vous la redemanderont. Les machines synchronisées la suppriment aussi.",
+  "bfcbc549cdd995e6": "Ajouter une clé enregistrée",
+  "97b2ec9b4595fe70": "Tous les agents de cette machine, et des machines avec lesquelles elle se synchronise, peuvent l'utiliser.",
+  "5061436dbcd8b9b9": "Cela remplace la clé enregistrée sous ce nom.",
+  "4fb1cb70618c4301": "Clé",
+  "cfebf10d05a066bb": "Enregistrer la clé",
   "0d5b3b39f92c04e4": "Supprimer le fournisseur",
   "7702fc857b2ebb7c": [
     "Rien ne lit depuis ",
@@ -21990,9 +22088,15 @@
   "71d313d6073a3f20": "automatique machine environnement ressources cpu mémoire capacité préférence poids projets partagés",
   "27c0cd860622936f": "Partage des pull requests",
   "f820aa6f07a35735": "Fournisseurs de secrets",
-  "59dec694d3e79544": "1password coffre identifiants clé d’api",
+  "63f4af61b1ecf2e3": "1password bitwarden clé d’accès passkey coffre identifiants clé d’api",
   "1530004d22f67c92": "Ajouter un fournisseur de secrets",
-  "f1d6eafab620f7a8": "nouveau coffre 1password op cli compte",
+  "86bb4a82569d6dfe": "nouveau coffre 1password bitwarden op bw cli compte",
+  "844c78b75a6d162c": "Apps connectées",
+  "d69733c23abc1dc2": "gmail linear notion slack google intégrations comptes connexion executor",
+  "c846677d159d8635": "Clés enregistrées",
+  "b0943d36623a2036": "clé api jeton ssh clé privée mot de passe identifiants agents",
+  "d0d8d5d99839835d": "Machines synchronisées",
+  "166697cc4fd8bfa6": "synchroniser skills serveurs mcp clés partager ordinateurs appareils",
   "3ef2f40a87c9dfca": "Fils archivés",
   "bdf0ae3b21ae39bf": "restaurer rouvrir supprimés historique projets",
   "848e3a957d60d93d": "Donnez un libellé à l’hôte.",

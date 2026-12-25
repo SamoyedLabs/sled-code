@@ -9,6 +9,15 @@
   "ee478f4526b4ca8f": "Thread",
   "e059497cb4d3306a": ["Thread on ", ["machine"]],
   "921d084f1108785b": "Machine",
+  "13da38443f241803": "Sign in to Gmail, Linear, Notion and other apps once, and every agent can use them.",
+  "8bf3d9ffc32cef93": "Needs about 500 MB of disk space, and 1 GB of memory while it is on.",
+  "0d923042907e4157": "Another of your machines runs them. Agents here use them too.",
+  "3cddaa0b81d30adc": "They can’t run on this machine. Turn them on from another machine, then sync both.",
+  "e1ffd5d2743bf06f": "Only this machine can use them. Set up Sled Connect here to share them and open them from other devices.",
+  "ae19613f91331063": "Only this machine can use them. Your Sled Connect relay is too old to share them. Update it, then come back.",
+  "113f40e92b01bd68": "Only this machine can use them for now. Your Sled Connect relay didn’t answer.",
+  "5388d8d8c87b41ce": "Running. Your synced machines use them too.",
+  "4b32ec60e0922f67": "Downloading. This can take a few minutes.",
   "d168aa43f84324d6": "Check project and base branch",
   "246f4ced8ab2303e": "Fetch base branch",
   "3086508951da85a5": "Check out files",
@@ -291,6 +300,10 @@
   "961568ec31c542e9": [["first"], " and ", ["second"]],
   "ece098da718ddc46": [["first"], ", and ", ["last"]],
   "4a6cef2560bb9a7d": [["first"], ", ", ["rest"]],
+  "87ce8e4c20382614": "Use letters, digits, spaces, dots, dashes and underscores, starting with a letter or digit.",
+  "32b8f2d9eb22b57c": "Set up Sled Connect on this machine to sync with your others.",
+  "76874fc3fad0d7ea": "Your Sled Connect relay is too old to sync. Update it, then come back.",
+  "76cd61bba6283df8": "Couldn’t reach your Sled Connect relay. Your saved keys still work here.",
   "ecc6d3027eee509d": "Normal",
   "4d4fa2e9cff279f9": [["label"], " On"],
   "c3ebf54d06929c29": [["label"], " Off"],
@@ -449,14 +462,21 @@
     ["number"],
     " needs a path under body, headers or query, and a value."
   ],
+  "d5dcdd6ba11b9e7b": "One sign-in",
+  "444afb86aeccc6e2": "10 minutes",
   "56bee13ecd65205d": "Stored securely, never shown to the agent",
   "ae5217891f33d8de": "Agent access for 24h",
   "e2e8254c030c566c": "Hidden from agent",
+  "5e3bdafeb4c7d2a8": "Puts your saved passkey in the agent's browser tab for one minute, on this site only. The agent stays signed in until the site signs it out.",
+  "be4a15a0b10b08d1": "Lets the agent fill in this login on this site for 10 minutes, without showing it in chat. The agent stays signed in until the site signs it out.",
   "8e204ff0a93b163a": "Kept out of chat, in a private file this agent's commands can read for 24 hours",
   "a378af4be3c2c500": "Kept out of chat, in private files this agent's commands can read for 24 hours",
+  "c66320604ddf15e1": ["Save as ", ["name"], " so agents don’t ask again"],
   "a5d0450a81e31cfa": "Paste the secret",
   "5b9acf8a434c232e": "Saved securely and kept private",
+  "b18e3e588eda37c4": "Approved",
   "383ec0d25615ca90": ["Use a 1Password reference like ", ["example"], "."],
+  "2b59e04c5b03bc44": ["Use a Bitwarden reference like ", ["example"], "."],
   "6e0ac92f285866e9": ["Not available on this server: ", ["hint"]],
   "a033a865a7861bfe": ["Authenticated as ", ["account"], " · ", ["detail"]],
   "c0012a8eed24d513": ["Authenticated as ", ["account"]],
@@ -4393,6 +4413,34 @@
       }
     ]
   ],
+  "53a97a34f0f17689": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Asked to sign in with a passkey",
+        "declined": "Declined to sign in with a passkey",
+        "failed": "Failed to sign in with a passkey",
+        "inProgress": "Asking to sign in with a passkey",
+        "other": "Asking to sign in with a passkey",
+        "stopped": "Stopped signing in with a passkey"
+      }
+    ]
+  ],
+  "147d841467e75ceb": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Filled in a saved login",
+        "declined": "Declined to fill in a saved login",
+        "failed": "Failed to fill in a saved login",
+        "inProgress": "Filling in a saved login",
+        "other": "Filling in a saved login",
+        "stopped": "Stopped filling in a saved login"
+      }
+    ]
+  ],
   "f07ed192005ff2e7": [
     [
       "status",
@@ -6261,6 +6309,26 @@
   "4dab407e4b5bb516": "Choose a folder on the other machine.",
   "36ece9a6a959f73c": "Could not start the clone.",
   "26ae99e654c28a70": "This machine",
+  "a7463b0c4b37808d": "Update Sled Code there first.",
+  "7042f813d0d3b532": "Your other machines already sync. Open this page on one of them to add this one.",
+  "11a77af7cf82c821": [
+    "Keys: ",
+    ["keys"],
+    " · MCP servers: ",
+    ["mcpServers"],
+    " · Skills: ",
+    ["skills"]
+  ],
+  "4a4eb181fdba93df": [
+    "Too large to sync: ",
+    ["skills"],
+    ". Skills over 20 MB stay on their own machine."
+  ],
+  "dc88e28cb2c5904c": "Another machine already syncs. Turn this one on from a machine that syncs.",
+  "bb3b6d6f371d34ad": "That machine needs a newer version of Sled Code before it can sync.",
+  "e72f3b7075d8c87f": "Couldn’t reach your Sled Connect relay. Try again.",
+  "948944db19cec69f": "Couldn’t save this on the machine. Try again.",
+  "5b3a77f186026b04": "Couldn’t save this. Try again.",
   "33571d2ca388952b": "no files",
   "d5764e8fa31ebfde": [
     [
@@ -6305,6 +6373,9 @@
     ]
   ],
   "3d7a303d3e2151e2": "Starting…",
+  "a4a8858c0b73e647": "They stopped or couldn’t start. This machine keeps trying.",
+  "54437e9cc069d16f": "They aren’t running yet. Try again in a moment.",
+  "b81ae5cbd52eb820": "Couldn’t open your apps. Try again.",
   "e49538809b0d2537": ["Clone to ", ["machine"]],
   "302c4be415537a44": "Clone to machine",
   "db8a12ebaa37d796": "Over 1 MB",
@@ -10368,6 +10439,7 @@
   "c9d325a10a1fc560": "Update this environment's Sled Code server to browse pull requests.",
   "9d4dd7d1d3c2c1bf": "Issues unavailable",
   "c9036646186708d6": "Update this environment's T3 Code server to browse issues.",
+  "5c9e62d6604e4007": "Approve sign-in",
   "d11234c744676a1e": ["Show ", ["label"]],
   "fe7cbb7c366db384": "The full key will appear in your draft and chat history if you send it.",
   "993dcd04611f9571": "Save securely",
@@ -16537,6 +16609,8 @@
     }
   ],
   "220872060b083701": "No device has connected through T3 Connect yet.",
+  "dcdad413c1bc6ac1": "Use connected apps",
+  "099c53f578c35abb": "Manage apps",
   "4de11659532e840c": "Failed",
   "1bd6cbce8aeaade3": "Not checked",
   "7c40c7c6662797ee": "Clipboard API is unavailable while copying connection diagnostics.",
@@ -17799,6 +17873,13 @@
   "9d0a75580f52ddc3": "Sled Code will restart and start running a server on this computer again.",
   "ad4c0dc7cb149010": "Restart and turn off",
   "6cf55bab5d92fa90": "Restart and turn on",
+  "482f4d72186ca2ef": "Loading saved keys…",
+  "9fef6a7d4fc28bb2": "No saved keys.",
+  "64bfcf66ddf5bf4e": "Save an API key or SSH key once, and any agent here can use it without asking you.",
+  "a22bd0c9e323eef3": ["Sync ", ["machine"]],
+  "1ca00e7ba1bbdf7d": "API key, token or private SSH key",
+  "c18827d184b19ca5": "Add key",
+  "b86a6cea38f4242d": "Synced machines share saved keys, MCP servers and your personal skills. A machine you turn off keeps what it already has.",
   "46d479d1b152442f": ["Saved ", ["server"]],
   "d4a54e392cc7b9aa": ["Added ", ["server"]],
   "f59c4eab59b5c8dd": "Add an MCP server",
@@ -19083,11 +19164,21 @@
   "defe064067aaf23a": "Stored secret, enter a new value to replace",
   "baae238d32303934": "Not set",
   "7b421fa00833aeca": "Enter a name.",
+  "ade730bc5ff31eda": "Enter the Bitwarden folder.",
   "ee817488b5716bc0": "Enter the 1Password account.",
   "75302d75e5939d6a": "A secret provider with this name exists.",
   "96f46fc6fb6f61f4": ["Edit ", ["label"]],
-  "a6163bffd6001d73": "Add a 1Password provider",
+  "7a7f558757613071": "Add a secret provider",
+  "4cd4d0ce28d16b15": "Password manager",
   "bb3d45845cb2f870": "Personal",
+  "82bd80ccdd93a17b": [
+    "Settings and secret requests on ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " can read values from it, and agents can ask to sign in with its passkeys. Use an account made for your agents, not your own."
+  ],
   "bfea440b9c1f4c9d": "Save changes",
   "8fce5b783b71ed3f": [
     "Provider variables on ",
@@ -19098,6 +19189,7 @@
     " can read values from it by name. Values are read with the op CLI on that server when a provider starts."
   ],
   "daf8daec701f0863": "Account",
+  "44da2ea1ac825dab": "The folder on that server where the bw CLI is logged in, with the vault's master password in a file named password.",
   "c3d6c8494c7d4b8f": "The account shorthand, sign-in address without https://, or ID that op account list shows.",
   "455cb08bf8dff9c6": "Value",
   "d80eb0fbe8db13df": [["label"], " source"],
@@ -19112,7 +19204,7 @@
   "7b4a7b001b62dc5e": ["Check ", ["label"]],
   "5207923ffaa3ba45": ["Voice · ", ["provider"]],
   "f4c41486b4a774b1": "No secret providers configured.",
-  "64f4418aeb64d5dc": "Add a 1Password account, then pick it as the source of a provider variable.",
+  "719cf16d7d2b9f0a": "Add 1Password or Bitwarden, then pick it as the source of a provider variable. Agents can also ask to sign in with passkeys saved in Bitwarden.",
   "89f807b5e63060fe": "Toggle account visibility",
   "c65abbd37077ac5b": ["Unsupported provider (", ["kind"], ")"],
   "7cef074bd92029b4": [
@@ -19133,6 +19225,12 @@
     },
     "?"
   ],
+  "a167bdad5228fa50": "Agents will ask you for it again. Synced machines remove it too.",
+  "bfcbc549cdd995e6": "Add a saved key",
+  "97b2ec9b4595fe70": "Any agent on this machine, and on machines it syncs with, can use it.",
+  "5061436dbcd8b9b9": "This replaces the key saved under that name.",
+  "4fb1cb70618c4301": "Key",
+  "cfebf10d05a066bb": "Save key",
   "0d5b3b39f92c04e4": "Remove provider",
   "7702fc857b2ebb7c": [
     "Nothing reads from ",
@@ -21607,9 +21705,15 @@
   "71d313d6073a3f20": "automatic machine environment resources cpu memory capacity preference weight shared projects",
   "27c0cd860622936f": "Pull request sharing",
   "f820aa6f07a35735": "Secret providers",
-  "59dec694d3e79544": "1password vault credentials api key",
+  "63f4af61b1ecf2e3": "1password bitwarden passkey vault credentials api key",
   "1530004d22f67c92": "Add secret provider",
-  "f1d6eafab620f7a8": "new 1password vault op cli account",
+  "86bb4a82569d6dfe": "new 1password bitwarden vault op bw cli account",
+  "844c78b75a6d162c": "Connected apps",
+  "d69733c23abc1dc2": "gmail linear notion slack google integrations accounts sign in executor",
+  "c846677d159d8635": "Saved keys",
+  "b0943d36623a2036": "api key token ssh private key password credentials agents",
+  "d0d8d5d99839835d": "Synced machines",
+  "166697cc4fd8bfa6": "sync skills mcp servers keys share computers devices",
   "3ef2f40a87c9dfca": "Archived threads",
   "bdf0ae3b21ae39bf": "restore reopen deleted history projects",
   "848e3a957d60d93d": "Give the host a label.",

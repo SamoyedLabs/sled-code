@@ -9,6 +9,15 @@
   "ee478f4526b4ca8f": "Wątek",
   "e059497cb4d3306a": ["Wątek na ", ["machine"]],
   "921d084f1108785b": "Komputer",
+  "13da38443f241803": "Zaloguj się raz do Gmaila, Linear, Notion i innych aplikacji, a każdy agent będzie mógł z nich korzystać.",
+  "8bf3d9ffc32cef93": "Wymaga około 500 MB miejsca na dysku oraz 1 GB pamięci, gdy jest włączone.",
+  "0d923042907e4157": "Działają na innym z twoich komputerów. Agenci tutaj też z nich korzystają.",
+  "3cddaa0b81d30adc": "Nie mogą działać na tym komputerze. Włącz je na innym komputerze, a potem zsynchronizuj oba.",
+  "e1ffd5d2743bf06f": "Może z nich korzystać tylko ten komputer. Skonfiguruj tu Sled Connect, aby je udostępnić i otwierać z innych urządzeń.",
+  "ae19613f91331063": "Może z nich korzystać tylko ten komputer. Twój przekaźnik Sled Connect jest zbyt stary, by je udostępnić. Zaktualizuj go i wróć.",
+  "113f40e92b01bd68": "Na razie może z nich korzystać tylko ten komputer. Twój przekaźnik Sled Connect nie odpowiedział.",
+  "5388d8d8c87b41ce": "Działają. Korzystają z nich też twoje zsynchronizowane komputery.",
+  "4b32ec60e0922f67": "Pobieranie. Może to potrwać kilka minut.",
   "d168aa43f84324d6": "Sprawdź projekt i gałąź bazową",
   "246f4ced8ab2303e": "Pobieranie gałęzi bazowej",
   "3086508951da85a5": "Checkout plików",
@@ -324,6 +333,10 @@
   "961568ec31c542e9": [["first"], " i ", ["second"]],
   "ece098da718ddc46": [["first"], " i ", ["last"]],
   "4a6cef2560bb9a7d": [["first"], ", ", ["rest"]],
+  "87ce8e4c20382614": "Użyj liter, cyfr, spacji, kropek, myślników i podkreśleń, zaczynając od litery lub cyfry.",
+  "32b8f2d9eb22b57c": "Skonfiguruj Sled Connect na tym komputerze, aby synchronizować go z pozostałymi.",
+  "76874fc3fad0d7ea": "Twój przekaźnik Sled Connect jest zbyt stary, aby synchronizować. Zaktualizuj go i wróć.",
+  "76cd61bba6283df8": "Nie można połączyć się z przekaźnikiem Sled Connect. Zapisane klucze nadal tu działają.",
   "ecc6d3027eee509d": "Normalny",
   "4d4fa2e9cff279f9": [["label"], ": włączone"],
   "c3ebf54d06929c29": [["label"], ": wyłączone"],
@@ -496,14 +509,21 @@
     ["number"],
     " wymaga ścieżki w sekcji body, headers lub query oraz wartości."
   ],
+  "d5dcdd6ba11b9e7b": "Jedno logowanie",
+  "444afb86aeccc6e2": "10 minut",
   "56bee13ecd65205d": "Przechowywane bezpiecznie, nigdy niewidoczne dla agenta",
   "ae5217891f33d8de": "Dostęp agenta 24 h",
   "e2e8254c030c566c": "Ukryte przed agentem",
+  "5e3bdafeb4c7d2a8": "Umieszcza zapisany klucz dostępu w karcie przeglądarki agenta na minutę, tylko w tej witrynie. Agent pozostaje zalogowany, dopóki witryna go nie wyloguje.",
+  "be4a15a0b10b08d1": "Pozwala agentowi wypełniać te dane logowania w tej witrynie przez 10 minut, bez pokazywania ich na czacie. Agent pozostaje zalogowany, dopóki witryna go nie wyloguje.",
   "8e204ff0a93b163a": "Przechowywane poza czatem, w prywatnym pliku, który polecenia tego agenta mogą odczytać przez 24 godziny",
   "a378af4be3c2c500": "Przechowywane poza czatem, w prywatnych plikach, które polecenia tego agenta mogą odczytać przez 24 godziny",
+  "c66320604ddf15e1": ["Zapisz jako ", ["name"], ", aby agenci nie pytali ponownie"],
   "a5d0450a81e31cfa": "Wklej sekret",
   "5b9acf8a434c232e": "Zapisane bezpiecznie i zachowane w prywatności",
+  "b18e3e588eda37c4": "Zatwierdzono",
   "383ec0d25615ca90": ["Użyj odwołania 1Password, na przykład ", ["example"], "."],
+  "2b59e04c5b03bc44": ["Użyj odwołania Bitwarden, na przykład ", ["example"], "."],
   "6e0ac92f285866e9": ["Niedostępne na tym serwerze: ", ["hint"]],
   "a033a865a7861bfe": ["Uwierzytelniono jako ", ["account"], " · ", ["detail"]],
   "c0012a8eed24d513": ["Uwierzytelniono jako ", ["account"]],
@@ -5203,6 +5223,34 @@
       }
     ]
   ],
+  "53a97a34f0f17689": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Poproszono o zalogowanie się kluczem dostępu",
+        "declined": "Odrzucono logowanie kluczem dostępu",
+        "failed": "Nie udało się zalogować kluczem dostępu",
+        "inProgress": "Prośba o zalogowanie się kluczem dostępu",
+        "other": "Prośba o zalogowanie się kluczem dostępu",
+        "stopped": "Zatrzymano logowanie kluczem dostępu"
+      }
+    ]
+  ],
+  "147d841467e75ceb": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Wypełniono zapisane dane logowania",
+        "declined": "Odrzucono wypełnienie zapisanych danych logowania",
+        "failed": "Nie udało się wypełnić zapisanych danych logowania",
+        "inProgress": "Wypełnianie zapisanych danych logowania",
+        "other": "Wypełnianie zapisanych danych logowania",
+        "stopped": "Zatrzymano wypełnianie zapisanych danych logowania"
+      }
+    ]
+  ],
   "f07ed192005ff2e7": [
     [
       "status",
@@ -7103,6 +7151,26 @@
   "4dab407e4b5bb516": "Wybierz folder na drugim komputerze.",
   "36ece9a6a959f73c": "Nie udało się rozpocząć klonowania.",
   "26ae99e654c28a70": "Ten komputer",
+  "a7463b0c4b37808d": "Najpierw zaktualizuj tam Sled Code.",
+  "7042f813d0d3b532": "Twoje pozostałe komputery już się synchronizują. Otwórz tę stronę na jednym z nich, aby dodać ten.",
+  "11a77af7cf82c821": [
+    "Klucze: ",
+    ["keys"],
+    " · Serwery MCP: ",
+    ["mcpServers"],
+    " · Umiejętności: ",
+    ["skills"]
+  ],
+  "4a4eb181fdba93df": [
+    "Zbyt duże, aby synchronizować: ",
+    ["skills"],
+    ". Umiejętności powyżej 20 MB pozostają na swoim komputerze."
+  ],
+  "dc88e28cb2c5904c": "Inny komputer już się synchronizuje. Włącz ten z komputera, który się synchronizuje.",
+  "bb3b6d6f371d34ad": "Ten komputer wymaga nowszej wersji Sled Code, aby się synchronizować.",
+  "e72f3b7075d8c87f": "Nie można połączyć się z przekaźnikiem Sled Connect. Spróbuj ponownie.",
+  "948944db19cec69f": "Nie udało się zapisać na komputerze. Spróbuj ponownie.",
+  "5b3a77f186026b04": "Nie udało się zapisać. Spróbuj ponownie.",
   "33571d2ca388952b": "brak plików",
   "d5764e8fa31ebfde": [
     [
@@ -7165,6 +7233,9 @@
     ]
   ],
   "3d7a303d3e2151e2": "Uruchamianie…",
+  "a4a8858c0b73e647": "Zatrzymały się lub nie mogły się uruchomić. Ten komputer próbuje dalej.",
+  "54437e9cc069d16f": "Jeszcze nie działają. Spróbuj ponownie za chwilę.",
+  "b81ae5cbd52eb820": "Nie udało się otworzyć aplikacji. Spróbuj ponownie.",
   "e49538809b0d2537": ["Klonuj na ", ["machine"]],
   "302c4be415537a44": "Klonuj na komputer",
   "db8a12ebaa37d796": "Ponad 1 MB",
@@ -11614,6 +11685,7 @@
   "c9d325a10a1fc560": "Zaktualizuj serwer Sled Code tego środowiska, aby przeglądać pull requesty.",
   "9d4dd7d1d3c2c1bf": "Zgłoszenia niedostępne",
   "c9036646186708d6": "Zaktualizuj serwer T3 Code tego środowiska, aby przeglądać zgłoszenia.",
+  "5c9e62d6604e4007": "Zatwierdź logowanie",
   "d11234c744676a1e": ["Pokaż ", ["label"]],
   "fe7cbb7c366db384": "Cały klucz pojawi się w wersji roboczej, a po wysłaniu również w historii czatu.",
   "993dcd04611f9571": "Zapisz bezpiecznie",
@@ -18359,6 +18431,8 @@
     }
   ],
   "220872060b083701": "Żadne urządzenie nie połączyło się jeszcze przez T3 Connect.",
+  "dcdad413c1bc6ac1": "Używaj połączonych aplikacji",
+  "099c53f578c35abb": "Zarządzaj aplikacjami",
   "4de11659532e840c": "Niepowodzenie",
   "1bd6cbce8aeaade3": "Nie sprawdzono",
   "7c40c7c6662797ee": "API schowka jest niedostępne podczas kopiowania diagnostyki połączenia.",
@@ -19809,6 +19883,13 @@
   "9d0a75580f52ddc3": "Sled Code uruchomi się ponownie i zacznie znowu prowadzić serwer na tym komputerze.",
   "ad4c0dc7cb149010": "Uruchom ponownie i wyłącz",
   "6cf55bab5d92fa90": "Uruchom ponownie i włącz",
+  "482f4d72186ca2ef": "Wczytywanie zapisanych kluczy…",
+  "9fef6a7d4fc28bb2": "Brak zapisanych kluczy.",
+  "64bfcf66ddf5bf4e": "Zapisz klucz API lub SSH raz, a każdy agent tutaj będzie mógł go używać bez pytania.",
+  "a22bd0c9e323eef3": ["Synchronizuj ", ["machine"]],
+  "1ca00e7ba1bbdf7d": "Klucz API, token lub prywatny klucz SSH",
+  "c18827d184b19ca5": "Dodaj klucz",
+  "b86a6cea38f4242d": "Synchronizowane komputery współdzielą zapisane klucze, serwery MCP i Twoje osobiste umiejętności. Wyłączony komputer zachowuje to, co już ma.",
   "46d479d1b152442f": ["Zapisano ", ["server"]],
   "d4a54e392cc7b9aa": ["Dodano ", ["server"]],
   "f59c4eab59b5c8dd": "Dodaj serwer MCP",
@@ -21124,11 +21205,21 @@
   "defe064067aaf23a": "Zapisany sekret, wprowadź nową wartość, aby go zastąpić",
   "baae238d32303934": "Nie ustawiono",
   "7b421fa00833aeca": "Podaj nazwę.",
+  "ade730bc5ff31eda": "Podaj folder Bitwarden.",
   "ee817488b5716bc0": "Podaj konto 1Password.",
   "75302d75e5939d6a": "Dostawca sekretów o tej nazwie już istnieje.",
   "96f46fc6fb6f61f4": ["Edytuj ", ["label"]],
-  "a6163bffd6001d73": "Dodaj dostawcę 1Password",
+  "7a7f558757613071": "Dodaj dostawcę sekretów",
+  "4cd4d0ce28d16b15": "Menedżer haseł",
   "bb3d45845cb2f870": "Osobiste",
+  "82bd80ccdd93a17b": [
+    "Ustawienia i prośby o sekrety na ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " mogą odczytywać z niego wartości, a agenci mogą prosić o zalogowanie się zapisanymi w nim kluczami dostępu. Użyj konta utworzonego dla agentów, a nie własnego."
+  ],
   "bfea440b9c1f4c9d": "Zapisz zmiany",
   "a49f70373fb67bcb": "Choose a reply",
   "867002449d713e8a": " (required)",
@@ -21206,6 +21297,7 @@
     " mogą odczytywać z niej wartości po nazwie. Wartości są odczytywane za pomocą CLI op na tym serwerze przy uruchamianiu dostawcy."
   ],
   "daf8daec701f0863": "Konto",
+  "44da2ea1ac825dab": "Folder na tym serwerze, w którym CLI bw jest zalogowane, z hasłem głównym sejfu w pliku o nazwie password.",
   "c3d6c8494c7d4b8f": "Skrót konta, adres logowania bez https:// lub identyfikator pokazywany przez op account list.",
   "455cb08bf8dff9c6": "Wartość",
   "d80eb0fbe8db13df": ["Źródło ", ["label"]],
@@ -21220,7 +21312,7 @@
   "7b4a7b001b62dc5e": ["Sprawdź ", ["label"]],
   "5207923ffaa3ba45": ["Głos · ", ["provider"]],
   "f4c41486b4a774b1": "Nie skonfigurowano żadnych dostawców sekretów.",
-  "64f4418aeb64d5dc": "Dodaj konto 1Password, a następnie wybierz je jako źródło zmiennej dostawcy.",
+  "719cf16d7d2b9f0a": "Dodaj 1Password lub Bitwarden, a następnie wybierz go jako źródło zmiennej dostawcy. Agenci mogą też prosić o zalogowanie się kluczami dostępu zapisanymi w Bitwarden.",
   "89f807b5e63060fe": "Przełącz widoczność konta",
   "c65abbd37077ac5b": ["Nieobsługiwany dostawca (", ["kind"], ")"],
   "7cef074bd92029b4": [
@@ -21241,6 +21333,12 @@
     },
     "?"
   ],
+  "a167bdad5228fa50": "Agenci poproszą o niego ponownie. Synchronizowane komputery też go usuną.",
+  "bfcbc549cdd995e6": "Dodaj zapisany klucz",
+  "97b2ec9b4595fe70": "Może go używać każdy agent na tym komputerze i na komputerach, z którymi się synchronizuje.",
+  "5061436dbcd8b9b9": "To zastąpi klucz zapisany pod tą nazwą.",
+  "4fb1cb70618c4301": "Klucz",
+  "cfebf10d05a066bb": "Zapisz klucz",
   "0d5b3b39f92c04e4": "Usuń dostawcę",
   "7702fc857b2ebb7c": [
     "Nic nie odczytuje z ",
@@ -23913,9 +24011,15 @@
   "71d313d6073a3f20": "automatyczne maszyna środowisko zasoby cpu pamięć pojemność preferencja waga współdzielone projekty",
   "27c0cd860622936f": "Udostępnianie pull requestów",
   "f820aa6f07a35735": "Dostawcy sekretów",
-  "59dec694d3e79544": "1password sejf poświadczenia klucz api",
+  "63f4af61b1ecf2e3": "1password bitwarden klucz dostępu passkey sejf poświadczenia klucz api",
   "1530004d22f67c92": "Dodaj dostawcę sekretów",
-  "f1d6eafab620f7a8": "nowy 1password sejf op cli konto",
+  "86bb4a82569d6dfe": "nowy 1password bitwarden sejf op bw cli konto",
+  "844c78b75a6d162c": "Połączone aplikacje",
+  "d69733c23abc1dc2": "gmail linear notion slack google integracje konta logowanie executor",
+  "c846677d159d8635": "Zapisane klucze",
+  "b0943d36623a2036": "klucz api token ssh klucz prywatny hasło dane logowania agenci",
+  "d0d8d5d99839835d": "Synchronizowane komputery",
+  "166697cc4fd8bfa6": "synchronizacja umiejętności serwery mcp klucze udostępnianie komputery urządzenia",
   "3ef2f40a87c9dfca": "Zarchiwizowane wątki",
   "bdf0ae3b21ae39bf": "przywróć otwórz ponownie usunięte historia projekty",
   "848e3a957d60d93d": "Nadaj hostowi etykietę.",

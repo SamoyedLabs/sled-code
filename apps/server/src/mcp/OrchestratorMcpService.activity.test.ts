@@ -39,6 +39,7 @@ import * as ScheduledTaskService from "../scheduledTasks/ScheduledTaskService.ts
 import type * as McpInvocationContext from "./McpInvocationContext.ts";
 import { idleThreadProjection, liveThreadShell } from "./McpToolAccess.testkit.ts";
 import * as OrchestratorMcpService from "./OrchestratorMcpService.ts";
+import * as SiteSignIn from "../secrets/SiteSignIn.ts";
 
 const encodeThreadRead = Schema.encodeEffect(OrchestratorMcpThreadReadResult);
 const environmentId = EnvironmentId.make("environment-mcp-orchestrator-detail");
@@ -1378,6 +1379,112 @@ it.layer(layerBase)("OrchestratorMcpService activity", (it) => {
           },
         ]);
       }),
+  );
+
+  it.effect("signs in from the password manager only after the user approves", () =>
+    Effect.gen(function* () {
+      const found = {
+        site: "app.acme.test",
+        passkey: {
+          rpId: "acme.test",
+          account: "qa@acme.test",
+          credentialId: "credential",
+          privateKey: "private-key",
+          userHandle: undefined,
+          discoverable: true,
+          counter: 0,
+        },
+      };
+      const savedLogin = {
+        sites: [{ host: "acme.test", exact: false }],
+        account: "qa@acme.test",
+        username: "qa@acme.test",
+        password: "hunter2",
+        totp: undefined,
+      };
+      const results = yield* Effect.forEach(["saved", "declined"] as const, (outcome) => {
+        const dispatched: Array<OrchestrationV2ServerCommand> = [];
+        const loaded: Array<string> = [];
+        const shell = makeShell({ threadId: parentThreadId, title: "Parent" });
+        const layer = layerService({
+          getThreadRecords: () =>
+            Effect.sync(() => {
+              const card = dispatched.findLast(
+                (command) => command.type === "secret_request.record",
+              );
+              return makeProjection(shell, {
+                runs: [
+                  makeRun({ id: activeRunId, ordinal: 1, status: "running", rootNodeId: taskId }),
+                ],
+                turnItems:
+                  card === undefined
+                    ? []
+                    : [
+                        makeSecretRequestItem({
+                          id: card.turnItemId,
+                          threadId: parentThreadId,
+                          runId: activeRunId,
+                          secretStatus: outcome,
+                        }),
+                      ],
+              });
+            }),
+          getThreadShell: () => Effect.succeed(shell),
+          dispatch: (command) =>
+            Effect.sync(() => {
+              dispatched.push(command);
+              return emptyDispatchResult;
+            }),
+        }).pipe(
+          Layer.provide(
+            Layer.succeed(SiteSignIn.SiteSignIn, {
+              findPasskey: () => Effect.succeed(found),
+              findLogin: () =>
+                Effect.sync(() => ({
+                  site: found.site,
+                  login: savedLogin,
+                  approved: loaded.some((entry) => entry.startsWith("fill:")),
+                })),
+              fillLogin: ({ session, field }) =>
+                Effect.sync(() => {
+                  loaded.push(`fill:${session}:${field}`);
+                }),
+              loadPasskey: ({ session, passkey }) =>
+                Effect.sync(() => {
+                  loaded.push(`${session}:${passkey.credentialId}`);
+                }),
+            }),
+          ),
+        );
+        return Effect.gen(function* () {
+          const service = yield* OrchestratorMcpService.OrchestratorMcpService;
+          const passkey = yield* service.signInWithPasskey(makeScope(), {
+            session: "work",
+            clientRequestId: "passkey",
+          });
+          const fills = yield* Effect.forEach(["username", "password"] as const, (field) =>
+            service.fillSavedLogin(makeScope(), { session: "work", field, clientRequestId: field }),
+          );
+          const answers = [passkey, ...fills];
+          return {
+            statuses: answers.map(({ status }) => status),
+            cards: dispatched.length,
+            loaded,
+            thread: JSON.stringify([dispatched, answers]),
+          };
+        }).pipe(Effect.provide(layer));
+      });
+
+      expect(results.map(({ thread: _thread, ...result }) => result)).toEqual([
+        {
+          statuses: ["ready", "filled", "filled"],
+          cards: 2,
+          loaded: ["work:credential", "fill:work:username", "fill:work:password"],
+        },
+        { statuses: ["declined", "declined", "declined"], cards: 3, loaded: [] },
+      ]);
+      for (const { thread } of results) expect(thread).not.toMatch(/private-key|hunter2/);
+    }),
   );
 
   it.effect("requestSecret cancels its card when a steering restart supersedes the request", () =>

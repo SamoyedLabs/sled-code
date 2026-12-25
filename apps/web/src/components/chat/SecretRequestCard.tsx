@@ -4,10 +4,12 @@ import {
   secretRequestDisplay,
   secretRequestFailureMessage,
   secretRequestInputs,
+  secretRequestIsSignIn,
   secretRequestPrivacyLabel,
   secretRequestPrivacyNote,
   secretRequestReasonParts,
   secretRequestReference,
+  secretRequestRememberLabel,
   configuredSecretSources,
   secretRequestValue,
   type SecretRequestInput,
@@ -34,6 +36,7 @@ import {
   CheckIcon,
   EyeIcon,
   EyeOffIcon,
+  FingerprintIcon,
   KeyRoundIcon,
   LockIcon,
   MinusIcon,
@@ -46,6 +49,7 @@ import { serverEnvironment } from "../../state/server";
 import { useEnvironmentScope } from "../../state/session";
 import { useAtomCommand } from "../../state/use-atom-command";
 import { Button } from "../ui/button";
+import { Checkbox } from "../ui/checkbox";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "../ui/input-group";
 import { Popover, PopoverPopup, PopoverTrigger } from "../ui/popover";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
@@ -159,7 +163,9 @@ function PendingSecretRequestForm(props: {
     reportFailure: false,
     reportDefect: false,
   });
-  const multiple = item.fields !== undefined;
+  const signIn = secretRequestIsSignIn(item);
+  // A card without exactly one value has no input for its title to label.
+  const multiple = item.fields !== undefined || signIn;
   // A reference answers one value, so a card with fields is always typed.
   const configuredSources = useSecretRequestSources(props.environmentId);
   const sources = multiple ? NO_SOURCES : configuredSources;
@@ -167,6 +173,7 @@ function PendingSecretRequestForm(props: {
   const source = sources.find((candidate) => candidate.id === sourceId) ?? null;
   const [values, setValues] = useState<Readonly<Record<string, string>>>({});
   const [reference, setReference] = useState("");
+  const [remember, setRemember] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // Enter and click can both submit before a render.
@@ -175,9 +182,10 @@ function PendingSecretRequestForm(props: {
   const inputId = (index: number) => `${formId}-${index}`;
   const describedBy = error !== null ? `${privacyId} ${errorId}` : privacyId;
   const canSave =
-    source === null
+    signIn ||
+    (source === null
       ? secretRequestAnswerInput(item, { type: "save", values }) !== null
-      : reference.trim().length > 0;
+      : reference.trim().length > 0);
 
   const formRef = useRef<HTMLFormElement>(null);
   const fill = useEffectEvent((value: string) => {
@@ -236,8 +244,10 @@ function PendingSecretRequestForm(props: {
 
   const onSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (source === null) {
-      void send({ type: "save", values });
+    if (signIn) {
+      void send({ type: "approve" });
+    } else if (source === null) {
+      void send({ type: "save", values, remember });
     } else if (secretRequestReference(source, reference) === undefined) {
       setError(source.invalidReferenceMessage);
     } else {
@@ -245,6 +255,8 @@ function PendingSecretRequestForm(props: {
     }
   };
 
+  // A password manager already keeps what a reference reads.
+  const rememberLabel = source === null ? secretRequestRememberLabel(item, messages) : null;
   const reason = secretRequestReasonParts(item);
   const privacyNote = secretRequestPrivacyNote(item, messages);
   const prefix = !multiple && VARIABLE_NAME.test(item.label) ? item.label : null;
@@ -277,7 +289,7 @@ function PendingSecretRequestForm(props: {
       onClick={(event) => {
         if (!(event.target instanceof Element) || !event.currentTarget.contains(event.target))
           return;
-        if (event.target.closest("input, button, a")) return;
+        if (event.target.closest("input, button, label, a")) return;
         const ownerDocument = event.currentTarget.ownerDocument;
         if (ownerDocument.defaultView?.getSelection()?.isCollapsed === false) return;
         const empty = inputs.findIndex((input) => !secretRequestValue(values, input.key).trim());
@@ -285,7 +297,11 @@ function PendingSecretRequestForm(props: {
       }}
     >
       <div className="flex min-h-9 min-w-0 items-center gap-2 px-2.5 py-1.5">
-        <KeyRoundIcon aria-hidden className="size-4 shrink-0 text-warning" />
+        {item.passkey !== undefined ? (
+          <FingerprintIcon aria-hidden className="size-4 shrink-0 text-warning" />
+        ) : (
+          <KeyRoundIcon aria-hidden className="size-4 shrink-0 text-warning" />
+        )}
         {multiple ? (
           <p className="flex-1 truncate text-sm font-medium text-foreground">{item.label}</p>
         ) : (
@@ -334,7 +350,9 @@ function PendingSecretRequestForm(props: {
             {reason.after}
           </p>
         ) : null}
-        {multiple ? <div className="flex min-w-0 flex-col gap-2">{inputs.map(field)}</div> : null}
+        {inputs.length > 0 && multiple ? (
+          <div className="flex min-w-0 flex-col gap-2">{inputs.map(field)}</div>
+        ) : null}
         <div className="flex min-w-0 flex-wrap items-center gap-1.5">
           {sources.length > 0 ? (
             <SecretSourceSelect
@@ -379,7 +397,7 @@ function PendingSecretRequestForm(props: {
           {/* One group, so a narrow pane wraps both buttons together. */}
           <div className="ms-auto flex max-w-full flex-wrap items-center justify-end gap-1">
             <Button type="submit" disabled={submitting || !canSave}>
-              <T>Save securely</T>
+              {signIn ? <T>Approve sign-in</T> : <T>Save securely</T>}
             </Button>
             <Button
               type="button"
@@ -391,6 +409,12 @@ function PendingSecretRequestForm(props: {
             </Button>
           </div>
         </div>
+        {rememberLabel !== null ? (
+          <label className="flex min-w-0 items-center gap-2 px-1 text-xs text-muted-foreground">
+            <Checkbox checked={remember} disabled={submitting} onCheckedChange={setRemember} />
+            <span className="min-w-0 wrap-anywhere">{rememberLabel}</span>
+          </label>
+        ) : null}
         {error !== null ? (
           <p id={errorId} role="alert" className="px-1 text-xs text-destructive">
             {error}
