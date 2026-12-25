@@ -282,7 +282,7 @@ export function CommandPalette(props: {
   );
   const environments = useWorkspaceEnvironments();
   const { savedConnectionsById } = useSavedRemoteConnections();
-  const botItems = useBotPaletteItems();
+  const botItems = useBotPaletteItems(navigation);
   const [query, setQuery] = useState("");
   const [tab, setTab] = useState<CommandPaletteTab>(
     /^\/(?:settings\/)?bot/.test(props.pathname) ? "bots" : "threads",

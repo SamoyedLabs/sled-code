@@ -1,6 +1,5 @@
 import type { CommandPaletteItem } from "@t3tools/client-runtime/command-palette";
 import { channelList, chatPreview } from "@t3tools/client-runtime/openbot/presentation";
-import { useNavigation } from "@react-navigation/native";
 import { useGT } from "gt-react-native";
 
 import { useEnvironments } from "../../state/environments";
@@ -8,10 +7,14 @@ import { openbot } from "../../state/openbot";
 import { useEnvironmentQuery } from "../../state/query";
 import { resolveRosterEnvironment } from "../bots/bot-roster-state";
 
-/** Bots and group chats, most recently used first, with the commands the Bots tab lists. */
-export function useBotPaletteItems(): ReadonlyArray<CommandPaletteItem> {
+/**
+ * Bots and group chats, most recently used first, with the commands the Bots tab lists.
+ * The caller navigates: `apps/mobile-nitro`'s palette is outside every navigator.
+ */
+export function useBotPaletteItems(navigation: {
+  navigate(name: string, params?: object): void;
+}): ReadonlyArray<CommandPaletteItem> {
   const gt = useGT();
-  const navigation = useNavigation();
   const { environments } = useEnvironments();
   const environment = resolveRosterEnvironment(environments, null);
   const environmentId =

@@ -40,6 +40,7 @@ import {
 import { searchMatchHintLabel } from "@t3tools/shared/paletteSearchCopy";
 import { POP_DIRECTIONAL_ISOLATE, textDirectionIsolate } from "@t3tools/shared/textDirection";
 import { T3UIKit } from "app-t3uikit";
+import { useBotPaletteItems } from "mobile:features/keyboard/useBotPaletteItems";
 import { Atom } from "effect/reactivity";
 import { msg } from "gt-i18n";
 import {
@@ -92,6 +93,8 @@ import { SegmentedControl } from "../../ui/SegmentedControl.tsx";
 import { useBottomInset } from "../../ui/bottomInsets.ts";
 import { useSafeArea } from "../../ui/safeArea.ts";
 import { useTheme } from "../../ui/theme.ts";
+import { botsLayerAtom } from "../bots/botsLayer.ts";
+import { openExternalRoute } from "../bots/externalRoutes.ts";
 import { useCanMoveThreadWorkspace } from "../thread/useThreadWorkspace.ts";
 import { pickTriageEnvironment } from "../triage/triageTarget.ts";
 import { startTriage } from "../triage/useStartTriage.ts";
@@ -127,6 +130,9 @@ const ACTION_ICONS: Readonly<Record<string, string>> = {
   threadRows: "text.alignleft",
   environments: "desktopcomputer",
   scheduledTasks: "clock",
+  bots: "bubble.left.and.bubble.right",
+  newBot: "plus",
+  newBotGroup: "person.2",
   usage: "chart.bar.xaxis",
   archive: "archivebox",
   triage: "stethoscope",
@@ -142,9 +148,10 @@ const ACTION_ICONS: Readonly<Record<string, string>> = {
 };
 
 const ROW_MIN_HEIGHT = 50;
+const BOTS_NAVIGATION = { navigate: openExternalRoute };
 
 function itemIcon(item: CommandPaletteItem): string {
-  if (item.kind === "thread") return "text.bubble";
+  if (item.kind === "thread" || item.kind === "bot") return "text.bubble";
   return ACTION_ICONS[item.key] ?? "ellipsis";
 }
 
@@ -305,9 +312,11 @@ function OpenCommandPaletteContent() {
   const insets = useSafeArea("left", "right");
   const bottomInset = useBottomInset();
   const query = useAtomValue(queryAtom);
-  // This client has no bots, so "Threads" already holds everything "All" would.
-  const [tab, setTab] = useState<CommandPaletteTab>("threads");
-  const searchesThreads = tab === "threads" && !query.startsWith(">");
+  const botItems = useBotPaletteItems(BOTS_NAVIGATION);
+  const [tab, setTab] = useState<CommandPaletteTab>(() =>
+    appAtomRegistry.get(botsLayerAtom) === null ? "threads" : "bots",
+  );
+  const searchesThreads = (tab === "all" || tab === "threads") && !query.startsWith(">");
   const now = useAtomValue(openedAtAtom);
   const activeRoute = useAtomValue(activeNavigationRouteAtom);
   const presentations = [...useAtomValue(environmentPresentations.presentationsAtom).values()];
@@ -474,13 +483,6 @@ function OpenCommandPaletteContent() {
         title: m(msg("Manage environments")),
         searchTerms: ["connections", "server", "remote"],
         run: () => openAppLink({ kind: "settings", screen: { name: "Environments" } }),
-      },
-      {
-        key: "bots",
-        kind: "action",
-        title: m(msg("Bots")),
-        searchTerms: ["openbot", "persistent", "teammates"],
-        run: () => openAppLink({ kind: "bots", route: { name: "Bots" } }),
       },
       {
         key: "scheduledTasks",
@@ -752,7 +754,7 @@ function OpenCommandPaletteContent() {
     () =>
       commandPaletteResults(
         {
-          items,
+          items: [...items, ...botItems],
           query,
           tab,
           now,
@@ -768,7 +770,18 @@ function OpenCommandPaletteContent() {
         },
         m,
       ),
-    [contentMatchByKey, items, m, messageMatchKeys, now, query, search.query, tab, typedName],
+    [
+      botItems,
+      contentMatchByKey,
+      items,
+      m,
+      messageMatchKeys,
+      now,
+      query,
+      search.query,
+      tab,
+      typedName,
+    ],
   );
 
   const selectedIndex = Math.max(
@@ -975,6 +988,8 @@ function OpenCommandPaletteContent() {
           <SegmentedControl
             compact
             options={[
+              { value: "all", label: m(msg("All")) },
+              { value: "bots", label: m(msg("Bots")) },
               { value: "threads", label: m(msg("Threads")) },
               { value: "commands", label: m(msg("Commands")) },
             ]}

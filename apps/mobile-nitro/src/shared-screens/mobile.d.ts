@@ -53,6 +53,12 @@ declare module "mobile:features/bots/BotWorkspaceUtility" {
   export const BotScheduleRoute: SharedMobileScreen;
   export const BotWorkspaceUtilityRoute: SharedMobileScreen;
 }
+declare module "mobile:features/keyboard/useBotPaletteItems" {
+  import type { CommandPaletteItem } from "@t3tools/client-runtime/command-palette";
+  export function useBotPaletteItems(navigation: {
+    readonly navigate: (name: string, params?: object) => void;
+  }): ReadonlyArray<CommandPaletteItem>;
+}
 declare module "mobile:features/settings/BotBrowser" {
   import type { SharedMobileScreen } from "mobile:screens";
   export const BotBrowserRoute: SharedMobileScreen;
