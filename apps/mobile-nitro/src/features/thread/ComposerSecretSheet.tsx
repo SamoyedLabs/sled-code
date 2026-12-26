@@ -25,7 +25,7 @@ import { type SecureTextFieldView, T3UIKit } from "app-t3uikit";
 import { Atom } from "effect/reactivity";
 import { msg } from "gt-i18n";
 import { useRef, useState } from "react";
-import { renderRoot, Text, TextInput, View, ViewController } from "nitro-ui-renderer";
+import { renderRoot, Text, View, ViewController } from "nitro-ui-renderer";
 
 import { m as mNow, useMessages } from "../../i18n/messages.ts";
 import { appAtomRegistry } from "../../state/registry.ts";
@@ -34,6 +34,7 @@ import { Button } from "../../ui/Button.tsx";
 import { GroupedSection } from "../../ui/Grouped.tsx";
 import { SecureTextField } from "../../ui/SecureTextField.tsx";
 import { ScrollPage } from "../../ui/ScrollPage.tsx";
+import { TechnicalTextInput } from "../../ui/TechnicalTextInput.tsx";
 import { useTheme } from "../../ui/theme.ts";
 import { Chip } from "./AgentRequestCards.tsx";
 import { RequestField } from "./RequestCards.tsx";
@@ -246,7 +247,7 @@ function SheetContent(props: { readonly target: SheetTarget }) {
       </GroupedSection>
       <GroupedSection title={m(msg({ context: "the secret's variable name" })`Name`)}>
         <View layout={{ padding: 12 }}>
-          <TextInput
+          <TechnicalTextInput
             key={nameField}
             defaultValue={name}
             placeholder={EXAMPLE_KEY_NAME}

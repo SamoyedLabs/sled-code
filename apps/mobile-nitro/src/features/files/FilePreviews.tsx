@@ -30,7 +30,7 @@ import {
   shareUrl,
   showToast,
 } from "../../ui/uikit.ts";
-import { ListMessage } from "../forge/ForgeUI.tsx";
+import { PageMessage } from "../forge/ForgeUI.tsx";
 
 export type ImageGalleryItem = {
   readonly title: string;
@@ -78,7 +78,7 @@ export function ExternalFilePreview(props: {
         paddingRight: insets.right,
       }}
     >
-      <ListMessage icon={props.icon} title={props.title} detail={props.detail} />
+      <PageMessage icon={props.icon} title={props.title} detail={props.detail} />
       {url === null ? null : (
         <View layout={{ flexDirection: "row", gap: 12 }}>
           {onOpen ? (
@@ -157,7 +157,7 @@ export function SystemFilePreview(props: { readonly url: string | null; readonly
         .catch(() => undefined),
     [directory],
   );
-  if (opening) return <ListMessage icon="ellipsis" title={m(msg("Opening in file viewer..."))} />;
+  if (opening) return <PageMessage icon="ellipsis" title={m(msg("Opening in file viewer..."))} />;
   if (state !== "opened") {
     return (
       <ExternalFilePreview

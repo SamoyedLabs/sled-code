@@ -314,7 +314,8 @@ export function DevicePreviewScreen(props?: { readonly inspector?: DevicePreview
             top: 0,
             left: 0,
             right: 0,
-            bottom: 0,
+            // Only the bar while disconnected, so the Retry and Reconnect under it take taps.
+            ...(inputConnected ? { bottom: 0 } : {}),
           }}
         >
           {inputConnected ? (
@@ -335,7 +336,13 @@ export function DevicePreviewScreen(props?: { readonly inspector?: DevicePreview
               cornerRadius={28}
               layout={{ flexDirection: "row", alignItems: "center", gap: 6, padding: 6 }}
             >
-              <RoundButton icon="xmark" ink={ink} scheme={scheme} onPress={onClose} />
+              <RoundButton
+                label={m(msg("Close"))}
+                icon="xmark"
+                ink={ink}
+                scheme={scheme}
+                onPress={onClose}
+              />
               <Text
                 fontSize={15}
                 fontWeight="medium"
@@ -349,6 +356,7 @@ export function DevicePreviewScreen(props?: { readonly inspector?: DevicePreview
               </Text>
               {inspector !== undefined ? (
                 <RoundButton
+                  label={m(msg("Full screen"))}
                   icon="arrow.up.left.and.arrow.down.right"
                   ink={ink}
                   scheme={scheme}
@@ -356,6 +364,7 @@ export function DevicePreviewScreen(props?: { readonly inspector?: DevicePreview
                 />
               ) : null}
               <RoundButton
+                label={m(msg({ context: "device home button" })`Home`)}
                 icon="house"
                 ink={inputConnected ? ink : theme.muted}
                 scheme={scheme}
@@ -383,8 +392,15 @@ export function DevicePreviewScreen(props?: { readonly inspector?: DevicePreview
             cornerRadius={28}
             layout={{ flexDirection: "row", alignItems: "center", gap: 6, padding: 6 }}
           >
-            <RoundButton icon="xmark" ink={ink} scheme={scheme} onPress={onClose} />
             <RoundButton
+              label={m(msg("Close"))}
+              icon="xmark"
+              ink={ink}
+              scheme={scheme}
+              onPress={onClose}
+            />
+            <RoundButton
+              label={m(msg("Show controls"))}
               icon="chevron.down"
               ink={ink}
               scheme={scheme}

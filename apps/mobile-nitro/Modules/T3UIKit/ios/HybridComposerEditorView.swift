@@ -501,6 +501,7 @@ final class ComposerEditorHostView: UIView, UITextViewDelegate, UITextDropDelega
   private var textColor: UIColor = .label
   private var fontSize: CGFloat = 17
   private var lineHeight: CGFloat = 22
+  private var contentInsetVertical: CGFloat = 0
   private var isApplyingDocument = false
   private var lastContentSize = CGRect(x: -1, y: -1, width: -1, height: -1)
   private var needsSelectionReveal = false
@@ -630,7 +631,17 @@ final class ComposerEditorHostView: UIView, UITextViewDelegate, UITextDropDelega
   }
 
   func setContentInsetVertical(_ inset: CGFloat) {
-    textView.textContainerInset = UIEdgeInsets(top: inset, left: 0, bottom: inset, right: 0)
+    contentInsetVertical = inset
+    applyContentInset()
+  }
+
+  /// A taller line height adds its space above the glyphs, so the text shifts up by half of it to
+  /// sit centered like the placeholder and the buttons beside it.
+  private func applyContentInset() {
+    let leading = max(0, lineHeight - UIFont.systemFont(ofSize: fontSize).lineHeight)
+    let shift = min(contentInsetVertical, leading / 2)
+    textView.textContainerInset = UIEdgeInsets(
+      top: contentInsetVertical - shift, left: 0, bottom: contentInsetVertical + shift, right: 0)
     lastContentSize = CGRect(x: -1, y: -1, width: -1, height: -1)
     setNeedsLayout()
   }
@@ -821,7 +832,7 @@ final class ComposerEditorHostView: UIView, UITextViewDelegate, UITextDropDelega
     textView.font = font
     placeholderLabel.font = font
     if textView.markedTextRange == nil { textView.typingAttributes = baseAttributes() }
-    lastContentSize = CGRect(x: -1, y: -1, width: -1, height: -1)
+    applyContentInset()
     applyPlaceholder()
   }
 
@@ -1068,7 +1079,9 @@ final class ComposerEditorHostView: UIView, UITextViewDelegate, UITextDropDelega
     let inset = textView.textContainerInset
     let lineHeight = max(lineHeight, placeholderLabel.font.lineHeight)
     placeholderLabel.frame = CGRect(
-      x: inset.left, y: inset.top, width: max(0, bounds.width - inset.left - inset.right),
+      // A hinted placeholder carries the draft's line height, so it takes the draft's shift too.
+      x: inset.left, y: placeholderHint.isEmpty ? contentInsetVertical : inset.top,
+      width: max(0, bounds.width - inset.left - inset.right),
       height: placeholderHint.isEmpty ? lineHeight : max(lineHeight, fittedPlaceholderSize().height))
     emitContentSizeIfNeeded()
   }

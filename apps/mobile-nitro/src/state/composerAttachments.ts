@@ -45,7 +45,7 @@ import { randomUUID, t3Platform } from "../platform/native.ts";
 import { showAlert, showCameraError } from "../ui/uikit.ts";
 import { discardAttachmentFiles } from "./attachmentCache.ts";
 import { assetEnvironment } from "./assets.ts";
-import { readComposerDraft, setNewChatTarget } from "./composerDrafts.ts";
+import { readComposerDraft, saveComposerDraftFiles, setNewChatTarget } from "./composerDrafts.ts";
 import { environmentPresentations } from "./environments.ts";
 import { readPreferences } from "./preferences.ts";
 import { appAtomRegistry } from "./registry.ts";
@@ -219,10 +219,13 @@ async function transfer(
     if (signal.aborted) throw cause;
     onTransportFailure();
     // Native rejections carry the platform's full error dump (NSError userInfo, stack traces).
-    throw new Error(
-      mNow(msg`Could not upload '${{ name: attachment.name }}'. Check the connection and retry.`),
-      { cause },
+    const detail = mNow(
+      msg`Could not upload '${{ name: attachment.name }}'. Check the connection and retry.`,
     );
+    if (cause instanceof Error && cause.message.includes("file not found")) {
+      throw new Error(detail, { cause });
+    }
+    throw new ConnectionTransientError({ reason: "transport", detail });
   } finally {
     clearTimeout(stallTimer);
     signal.removeEventListener("abort", cancel);
@@ -367,6 +370,7 @@ function setDraft(
   // An unsent new chat saves its files with its picks, including imports that finish after it closed.
   const { newChat, newChatPicks } = readComposerDraft(key);
   if (newChat && newChatPicks) setNewChatTarget(newChat, { ...newChatPicks, attachments });
+  else saveComposerDraftFiles(key, environmentId, attachments);
 }
 
 export function readDraftAttachments(key: string): ReadonlyArray<DraftAttachment> {

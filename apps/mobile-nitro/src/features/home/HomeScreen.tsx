@@ -208,7 +208,11 @@ const NO_HARDWARE_COMMANDS: ReadonlyArray<HardwareKeyboardCommand> = [];
 // already holds the right one, so React updates it instead of rebuilding it mid-scroll.
 type Rows = {
   shelfGap: null;
-  chips: { readonly groups: ReadonlyArray<FilterGroup | ChipButton> };
+  chips: {
+    readonly groups: ReadonlyArray<FilterGroup | ChipButton>;
+    /** What the chips show; the row keeps one key so its sideways scroll survives a change. */
+    readonly contentKey: string;
+  };
   group: {
     readonly heading: ThreadListGroupHeading;
     readonly sharedWakeLabelText: string | undefined;
@@ -386,7 +390,7 @@ function threadRowCellType(
 
 const rowContent: NonNullable<ListDataSourceConfig<Rows>["isContentEqualByType"]> = {
   shelfGap: () => true,
-  chips: (left, right) => left.key === right.key,
+  chips: (left, right) => left.data.contentKey === right.data.contentKey,
   group: (left, right) =>
     threadGroupHeadingsEqual(left.data.heading, right.data.heading) &&
     left.data.sharedWakeLabelText === right.data.sharedWakeLabelText &&
@@ -761,15 +765,28 @@ function ChatsContent() {
     saveFilters,
   ]);
   const listChips = useMemo((): ReadonlyArray<FilterGroup | ChipButton> => {
-    if (!inSidebar) return chipGroups;
+    const filters: ReadonlyArray<FilterGroup | ChipButton> =
+      environmentFilter === "all" && projectFilter === "all"
+        ? chipGroups
+        : [
+            ...chipGroups,
+            {
+              id: "reset-filters",
+              label: m(msg({ context: "verb, clears list filters" })`Reset`),
+              accessibilityLabel: m(msg("Reset thread filters")),
+              dismisses: true,
+              onPress: () => saveFilters({ environmentId: null, projectKey: null }),
+            },
+          ];
+    if (!inSidebar) return filters;
     const bots: ChipButton = {
       id: "bots",
       label: m(msg("Bots")),
       icon: "bubble.left.and.bubble.right",
       onPress: () => openBots(),
     };
-    return [bots, ...chipGroups];
-  }, [chipGroups, inSidebar, m]);
+    return [bots, ...filters];
+  }, [chipGroups, environmentFilter, inSidebar, m, projectFilter, saveFilters]);
 
   const searchEnvironmentIds =
     environmentFilter === "all"
@@ -1426,8 +1443,8 @@ function ChatsContent() {
         ? [
             {
               type: "chips" as const,
-              key: `chips:${rowChipsKey}`,
-              data: { groups: shownChips },
+              key: "chips",
+              data: { groups: shownChips, contentKey: rowChipsKey },
             },
           ]
         : [];

@@ -133,7 +133,7 @@ import {
   projectThreadContentPresentation,
   THREAD_CONTENT_READY,
   threadSyncStatusLabel,
-} from "./threadContentPresentation";
+} from "@t3tools/client-runtime/state/thread-content-presentation";
 import {
   Inspector,
   useAdaptiveWorkspaceLayout,
@@ -1476,7 +1476,6 @@ function ThreadRouteContent(
             detailError: props.detailError === null ? null : threadErrorText(props.detailError, m),
             detailDeleted: props.detailStatus === "deleted",
             connectionState: routeConnectionState,
-            resolve: m,
           },
           m,
         );

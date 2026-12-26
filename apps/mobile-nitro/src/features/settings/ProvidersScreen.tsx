@@ -24,10 +24,12 @@ import { useMessages } from "../../i18n/messages.ts";
 import { environmentPresentations } from "../../state/environments.ts";
 import { appAtomRegistry } from "../../state/registry.ts";
 import { serverEnvironment, useEnvironmentScope } from "../../state/server.ts";
-import { GroupedRow, GroupedSection } from "../../ui/Grouped.tsx";
+import { GroupedRow, GroupedSection, ROW_INSET } from "../../ui/Grouped.tsx";
 import { OpenLink } from "../../ui/OpenLink.tsx";
 import { Pressable } from "../../ui/Pressable.tsx";
+import { SecureTextField } from "../../ui/SecureTextField.tsx";
 import { useTheme } from "../../ui/theme.ts";
+import { useTextRoles } from "../../ui/typography.ts";
 import { promptSecret, showAlert } from "../../ui/uikit.ts";
 import { ProviderIcon } from "../modelPicker/ProviderIcon.tsx";
 import { AddClaudeAccount, ClaudeAccount } from "./ClaudeAccounts.tsx";
@@ -296,10 +298,9 @@ function ProviderAccount(props: {
       {interaction?.type === "terminal" ? (
         <>
           <TextBlock lines={[interaction.output.replace(/\x1b\[[0-?]*[ -/]*[@-~]/g, "")]} />
-          <FieldRow
+          <SecretRow
             key={`${draftId}:input`}
             placeholder={m(msg("Terminal response"))}
-            defaultValue=""
             onChange={(text) => setField("input", text)}
           />
           <ActionRow
@@ -316,14 +317,22 @@ function ProviderAccount(props: {
       ) : null}
       {interaction?.type === "credentials" ? (
         <>
-          {interaction.fields.map((entry) => (
-            <FieldRow
-              key={`${draftId}:${entry.name}`}
-              placeholder={entry.label}
-              defaultValue=""
-              onChange={(text) => setField(entry.name, text)}
-            />
-          ))}
+          {interaction.fields.map((entry) =>
+            entry.secret ? (
+              <SecretRow
+                key={`${draftId}:${entry.name}`}
+                placeholder={entry.label}
+                onChange={(text) => setField(entry.name, text)}
+              />
+            ) : (
+              <FieldRow
+                key={`${draftId}:${entry.name}`}
+                placeholder={entry.label}
+                defaultValue=""
+                onChange={(text) => setField(entry.name, text)}
+              />
+            ),
+          )}
           <ActionRow
             icon="person.crop.circle"
             title={m(msg("Connect"))}
@@ -428,6 +437,7 @@ function ProviderAccountSummary(props: {
   readonly email: string | undefined;
 }) {
   const theme = useTheme();
+  const size = useTextRoles();
   const [revealed, setRevealed] = useState(false);
   const content = (
     <View
@@ -435,18 +445,23 @@ function ProviderAccountSummary(props: {
         flexDirection: "row",
         alignItems: "center",
         gap: 12,
-        paddingLeft: 18,
-        paddingRight: 18,
+        paddingLeft: ROW_INSET,
+        paddingRight: ROW_INSET,
         paddingTop: 14,
         paddingBottom: 14,
       }}
     >
       <ProviderIcon driver={props.provider.driver} iconUrl={props.provider.iconUrl} size={22} />
       <View layout={{ flex: 1, gap: 4 }}>
-        <Text fontSize={17} color={theme.foreground} numberOfLines={1} iosRenderer="core-text">
+        <Text
+          fontSize={size("body")}
+          color={theme.foreground}
+          numberOfLines={1}
+          iosRenderer="core-text"
+        >
           {props.name}
         </Text>
-        <Text fontSize={14} color={theme.secondary} numberOfLines={0} lineHeight={19}>
+        <Text fontSize={size("footnote")} color={theme.secondary} numberOfLines={0} lineHeight={19}>
           {props.email
             ? `${props.status} · ${revealed ? props.email : "••••••@••••••"}`
             : (props.status ?? "")}
@@ -456,4 +471,16 @@ function ProviderAccountSummary(props: {
   );
   if (!props.email) return content;
   return <Pressable onPress={() => setRevealed((value) => !value)}>{content}</Pressable>;
+}
+
+/** A field whose text is a password or code, or may be one: a terminal prompt can ask for either. */
+function SecretRow(props: {
+  readonly placeholder: string;
+  readonly onChange: (text: string) => void;
+}) {
+  return (
+    <View layout={{ paddingLeft: ROW_INSET, paddingRight: 4, paddingTop: 6, paddingBottom: 6 }}>
+      <SecureTextField placeholder={props.placeholder} onChangeText={props.onChange} />
+    </View>
+  );
 }

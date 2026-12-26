@@ -159,6 +159,16 @@ export function ListMessage(props: {
   );
 }
 
+/** A `ListMessage` that is the whole screen: no list insets it below the navigation bar. */
+export function PageMessage(props: Parameters<typeof ListMessage>[0]) {
+  const { top } = useSafeArea("top");
+  return (
+    <View layout={{ paddingTop: top }}>
+      <ListMessage {...props} />
+    </View>
+  );
+}
+
 /** A full-width text button, for "Load more" and the like. */
 export function TextButton(props: {
   readonly label: string;

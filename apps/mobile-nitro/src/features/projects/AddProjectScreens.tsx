@@ -53,7 +53,7 @@ import { AsyncResult, Atom } from "effect/reactivity";
 import { msg } from "gt-i18n";
 import { type Ref, useRef, useState } from "react";
 import { useNavigation, useRoute } from "nitro-ui-navigation";
-import { Text, TextInput, type TextInputRef, View } from "nitro-ui-renderer";
+import { Text, type TextInputRef, View } from "nitro-ui-renderer";
 
 import { m as mNow, useMessages } from "../../i18n/messages.ts";
 import { useIsFocused } from "../../lib/screenState.ts";
@@ -70,10 +70,12 @@ import { sourceControlEnvironment } from "../../state/sourceControl.ts";
 import { formatQueryError } from "../../state/forge.ts";
 import { ActivityIndicator } from "../../ui/ActivityIndicator.tsx";
 import { Button } from "../../ui/Button.tsx";
-import { GroupedRow, GroupedSection } from "../../ui/Grouped.tsx";
+import { GroupedRow, GroupedSection, ROW_INSET } from "../../ui/Grouped.tsx";
 import { Icon } from "../../ui/Icon.tsx";
 import { SegmentedControl } from "../../ui/SegmentedControl.tsx";
+import { TechnicalTextInput } from "../../ui/TechnicalTextInput.tsx";
 import { useTheme } from "../../ui/theme.ts";
+import { useTextRoles } from "../../ui/typography.ts";
 import { alert, dismissKeyboard } from "../../ui/uikit.ts";
 import { Note, SettingsPage } from "../settings/controls.tsx";
 import {
@@ -110,8 +112,15 @@ function Field(props: {
 }) {
   return (
     <GroupedSection>
-      <View layout={{ paddingLeft: 18, paddingRight: 18, paddingTop: 4, paddingBottom: 4 }}>
-        <TextInput
+      <View
+        layout={{
+          paddingLeft: ROW_INSET,
+          paddingRight: ROW_INSET,
+          paddingTop: 4,
+          paddingBottom: 4,
+        }}
+      >
+        <TechnicalTextInput
           {...(props.inputRef === undefined ? {} : { ref: props.inputRef })}
           defaultValue={props.defaultValue}
           placeholder={props.placeholder}
@@ -429,13 +438,15 @@ function FolderBrowser(props: {
   readonly pinnedDirectoryName?: string;
 }) {
   const theme = useTheme();
+  const size = useTextRoles();
   const m = useMessages();
   const { environment } = props;
   const access = useFilesystemReadAccess(environment.environmentId);
   const browsePath = getFilesystemBrowsePath(props.path, environment.platform);
   const pinned = props.pinnedDirectoryName ?? "";
+  const canBrowse = access.canReadFiles && browsePath.directoryPath.length > 0;
   const browseResult = useAtomValue(
-    access.canReadFiles && browsePath.directoryPath.length > 0
+    canBrowse
       ? filesystemEnvironment.browse({
           environmentId: environment.environmentId,
           input: { partialPath: browsePath.directoryPath },
@@ -478,7 +489,7 @@ function FolderBrowser(props: {
       {!access.canReadFiles && !access.isPending ? (
         <Text
           key="no-access"
-          fontSize={14}
+          fontSize={size("footnote")}
           color={theme.danger}
           numberOfLines={0}
           layout={{ padding: 18 }}
@@ -489,7 +500,7 @@ function FolderBrowser(props: {
       {failure === null ? null : (
         <Text
           key="failure"
-          fontSize={14}
+          fontSize={size("footnote")}
           color={failure.missing ? theme.secondary : theme.danger}
           numberOfLines={0}
           layout={{ padding: 18 }}
@@ -497,7 +508,7 @@ function FolderBrowser(props: {
           {failure.text}
         </Text>
       )}
-      {access.isPending || browseResult._tag === "Initial" ? (
+      {access.isPending || (canBrowse && browseResult._tag === "Initial") ? (
         <View key="loading" layout={{ alignItems: "center", padding: 18 }}>
           <ActivityIndicator />
         </View>
@@ -526,6 +537,7 @@ function LocalFolderScreen(props: {
 }) {
   const { workspace } = props;
   const theme = useTheme();
+  const size = useTextRoles();
   const m = useMessages();
   const navigation = useNavigation<AnyStack>();
   const focused = useIsFocused();
@@ -642,7 +654,7 @@ function LocalFolderScreen(props: {
             </Note>
           )}
           {workspace !== undefined ? (
-            <Text fontSize={14} color={theme.secondary}>
+            <Text fontSize={size("footnote")} color={theme.secondary}>
               {environment.label}
             </Text>
           ) : null}
@@ -696,6 +708,7 @@ export function ThreadWorkspaceFolderScreen() {
 /** apps/mobile's AddProjectDestination: where on the host a repository is cloned to. */
 export function AddProjectDestinationScreen() {
   const theme = useTheme();
+  const size = useTextRoles();
   const m = useMessages();
   const navigation = useNavigation<AnyStack>();
   const params = useRoute().params as AddProjectRoutes["AddProjectDestination"];
@@ -847,10 +860,16 @@ export function AddProjectDestinationScreen() {
       )}
       <GroupedSection key="repository">
         <View
-          layout={{ gap: 2, paddingLeft: 18, paddingRight: 18, paddingTop: 12, paddingBottom: 12 }}
+          layout={{
+            gap: 2,
+            paddingLeft: ROW_INSET,
+            paddingRight: ROW_INSET,
+            paddingTop: 12,
+            paddingBottom: 12,
+          }}
         >
           <Text
-            fontSize={17}
+            fontSize={size("body")}
             fontWeight="semibold"
             color={theme.foreground}
             numberOfLines={1}
@@ -858,7 +877,7 @@ export function AddProjectDestinationScreen() {
           >
             {params.repositoryTitle}
           </Text>
-          <Text fontSize={13} color={theme.secondary} numberOfLines={2}>
+          <Text fontSize={size("label")} color={theme.secondary} numberOfLines={2}>
             {remoteUrl}
           </Text>
         </View>
@@ -899,6 +918,7 @@ export function AddProjectDestinationScreen() {
 /** apps/mobile's AddProjectNew: a new Git repository from a name, optionally published. */
 export function AddProjectNewScreen() {
   const theme = useTheme();
+  const size = useTextRoles();
   const m = useMessages();
   const navigation = useNavigation<AnyStack>();
   const params = useRoute().params as AddProjectRoutes["AddProjectNew"];
@@ -1038,7 +1058,7 @@ export function AddProjectNewScreen() {
             />
             {pathPreview === null ? null : (
               <Text
-                fontSize={13}
+                fontSize={size("label")}
                 color={theme.secondary}
                 numberOfLines={2}
                 layout={{ paddingLeft: 20, paddingRight: 20 }}

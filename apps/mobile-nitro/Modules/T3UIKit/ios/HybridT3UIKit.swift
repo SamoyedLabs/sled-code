@@ -242,7 +242,14 @@ final class HybridT3UIKit: HybridT3UIKitSpec {
         share.popoverPresentationController?.sourceRect = CGRect(
           x: presenter.view.bounds.midX, y: presenter.view.bounds.midY, width: 0, height: 0)
         share.popoverPresentationController?.permittedArrowDirections = []
-        share.completionWithItemsHandler = { _, completed, _, _ in
+        share.completionWithItemsHandler = { [weak share] activity, completed, _, _ in
+          // Cancelling one activity leaves the sheet open for another, and it reports again.
+          if activity != nil, !completed, let share, share.presentingViewController != nil,
+            !share.isBeingDismissed
+          {
+            return
+          }
+          share?.completionWithItemsHandler = nil
           try? FileManager.default.removeItem(at: directory)
           continuation.resume(returning: completed)
         }

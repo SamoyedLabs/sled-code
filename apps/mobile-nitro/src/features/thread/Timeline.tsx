@@ -84,10 +84,12 @@ import { projectEnvironment } from "../../state/projects.ts";
 import { appAtomRegistry } from "../../state/registry.ts";
 import { useScheduledTaskTitle } from "../../state/server.ts";
 import { environmentThreadDetails, environmentThreadShells } from "../../state/threads.ts";
+import { userBubbleText } from "../markdown/markdownStyle.ts";
 import { Button } from "../../ui/Button.tsx";
 import { Icon } from "../../ui/Icon.tsx";
 import { Pressable } from "../../ui/Pressable.tsx";
 import { Shimmer } from "../../ui/Shimmer.tsx";
+import { useAppearanceTypography } from "../../ui/fonts.ts";
 import { type Theme, useTheme } from "../../ui/theme.ts";
 import { alert, prompt } from "../../ui/uikit.ts";
 import { AgentRequestCard, isAgentRequestActivityGroup } from "./AgentRequestCards.tsx";
@@ -293,7 +295,6 @@ const FLEX_ONE_MIN_ZERO = { flex: 1, minWidth: 0 } as const;
 const FLEX_SHRINK = { flexShrink: 1 } as const;
 const FLEX_SHRINK_MIN_ZERO = { flexShrink: 1, minWidth: 0 } as const;
 const NO_SHRINK = { flexShrink: 0 } as const;
-const FLEX_GROW = { flexGrow: 1 } as const;
 const ICON_SLOT = { width: 20 } as const;
 const ICON_SLOT_TOP = { width: 20, paddingTop: 3 } as const;
 const CHEVRON_SLOT = { width: 16, alignItems: "center" } as const;
@@ -341,13 +342,21 @@ const AUTOMATION_LINK_LAYOUT = {
   minHeight: 28,
   justifyContent: "center",
 } as const;
+const META_ICON_SIZE = 13;
+// The copy icon is centered in its touch target; the row shifts so the icon, not the target's
+// edge, meets the bubble's or the text's edge.
 const USER_META_LAYOUT = {
   flexDirection: "row",
   alignItems: "center",
   gap: 4,
-  marginRight: 2,
+  marginRight: -(28 - META_ICON_SIZE) / 2,
 } as const;
-const ASSISTANT_META_LAYOUT = { flexDirection: "row", alignItems: "center", gap: 4 } as const;
+const ASSISTANT_META_LAYOUT = {
+  flexDirection: "row",
+  alignItems: "center",
+  gap: 4,
+  marginLeft: -(30 - META_ICON_SIZE) / 2,
+} as const;
 const ASSISTANT_OUTER_META = {
   paddingLeft: 16,
   paddingRight: 16,
@@ -364,18 +373,14 @@ const ASSISTANT_OUTER_COMPACT = {
 } as const;
 const RUN_FOLD_OUTER = { paddingLeft: 16, paddingRight: 16, paddingTop: 4 } as const;
 const RUN_FOLD_ROW = {
-  minHeight: 40,
+  minHeight: 44,
   flexDirection: "row",
   alignItems: "center",
   gap: 8,
-  paddingLeft: 8,
-  paddingRight: 8,
 } as const;
 const RUN_FOLD_DIVIDER = { height: 1, marginBottom: 4 } as const;
 const RUN_FOLD_SKELETON_OUTER = {
   gap: 8,
-  paddingLeft: 12,
-  paddingRight: 12,
   paddingBottom: 10,
 } as const;
 const RUN_FOLD_SKELETON_ROW = {
@@ -435,6 +440,7 @@ export const CopyButton = memo(function CopyButton(props: {
   readonly size?: number;
 }) {
   const theme = useTheme();
+  const m = useMessages();
   const [copiedText, setCopiedText] = useState<string | null>(null);
   const copied = copiedText === props.text && props.text.length > 0;
   const size = props.size ?? 28;
@@ -462,6 +468,7 @@ export const CopyButton = memo(function CopyButton(props: {
         );
       }}
       layout={layout}
+      accessibility={{ label: copied ? m(msg("Copied")) : m(msg("Copy message")) }}
     >
       <Icon name={copied ? "checkmark" : "doc.on.doc"} size={13} color={theme.iconSubtle} />
     </Pressable>
@@ -499,6 +506,7 @@ function UserMessageBubbleContent(props: {
 }) {
   const { workspaceRoot } = useActions();
   const theme = useTheme();
+  const bubbleText = userBubbleText(useAppearanceTypography().appearance.baseFontSize);
   const bubbleImages = props.bubbleAttachments.filter(isImageAttachment);
   return (
     <>
@@ -572,7 +580,11 @@ function UserMessageBubbleContent(props: {
           variant="userBubble"
         />
       ) : props.text.length > 0 ? (
-        <Text fontSize={16} lineHeight={22} color={theme.userBubbleForeground}>
+        <Text
+          fontSize={bubbleText.fontSize}
+          lineHeight={bubbleText.lineHeight}
+          color={theme.userBubbleForeground}
+        >
           {props.shown}
         </Text>
       ) : null}
@@ -888,6 +900,7 @@ const AssistantMessage = memo(function AssistantMessage(props: {
   readonly showMeta: boolean;
 }) {
   const theme = useTheme();
+  const m = useMessages();
   const { threadRef, workspaceRoot, canQuote, onQuote } = useActions();
   const { message } = props.entry;
   const embedWidth = useTimelineEmbedWidth();
@@ -952,6 +965,7 @@ const AssistantMessage = memo(function AssistantMessage(props: {
                 })
               }
               layout={COPY_LAYOUT_30}
+              accessibility={{ label: m(msg("Quote message")) }}
             >
               <Icon name="text.bubble" size={13} color={theme.iconSubtle} />
             </Pressable>
@@ -1036,7 +1050,8 @@ const RunFold = memo(function RunFold(props: {
             onPress={() => {
               if (!working || entry.agents) toggleFold(entry.runId, entry.deferredWorkItemIds);
             }}
-            layout={{ flexDirection: "row", alignItems: "center", gap: 8, flexShrink: 1 }}
+            layout={{ minHeight: 44, flexDirection: "row", alignItems: "center", gap: 8, flex: 1 }}
+            accessibility={{}}
           >
             <Text
               fontSize={14}
@@ -1054,38 +1069,31 @@ const RunFold = memo(function RunFold(props: {
           </Pressable>
         )}
         {agentsLabel ? (
-          <>
-            {!entry.agentsOnly ? <View layout={FLEX_GROW} /> : null}
-            <Pressable
-              onPress={openAgents}
-              layout={{
-                minHeight: 40,
-                maxWidth: "52%",
-                flexDirection: "row",
-                alignItems: "center",
-                gap: 4,
-              }}
+          <Pressable
+            onPress={openAgents}
+            layout={{
+              minHeight: 44,
+              maxWidth: "52%",
+              flexDirection: "row",
+              alignItems: "center",
+              gap: 4,
+            }}
+            accessibility={{}}
+          >
+            <Text
+              fontSize={14}
+              fontWeight="medium"
+              color={theme.muted}
+              numberOfLines={1}
+              iosRenderer="core-text"
+              layout={FLEX_SHRINK}
             >
-              <Text
-                fontSize={14}
-                fontWeight="medium"
-                color={theme.muted}
-                numberOfLines={1}
-                iosRenderer="core-text"
-                layout={FLEX_SHRINK}
-              >
-                {agentsLabel}
-              </Text>
-              <Icon name="chevron.right" size={12} color={theme.iconSubtle} />
-            </Pressable>
-          </>
+              {agentsLabel}
+            </Text>
+            <Icon name="chevron.right" size={12} color={theme.iconSubtle} />
+          </Pressable>
         ) : null}
-        {props.worktreeSetupFold ? (
-          <>
-            <View layout={FLEX_GROW} />
-            <WorktreeSetupFoldChip {...props.worktreeSetupFold} />
-          </>
-        ) : null}
+        {props.worktreeSetupFold ? <WorktreeSetupFoldChip {...props.worktreeSetupFold} /> : null}
       </View>
       {loading ? (
         <View layout={RUN_FOLD_SKELETON_OUTER}>
@@ -1785,6 +1793,7 @@ function ProposedPlan(props: { readonly planId: string; readonly markdown: strin
                 })
               }
               layout={COPY_LAYOUT_30}
+              accessibility={{ label: m(msg("Quote message")) }}
             >
               <Icon name="text.bubble" size={13} color={theme.iconSubtle} />
             </Pressable>
@@ -1945,6 +1954,7 @@ const ActivityGroup = memo(function ActivityGroup(props: {
   if (isContextHandoffActivityGroup(entry)) {
     return (
       <ThreadHandoffRow
+        key={item.id}
         environmentId={threadRef.environmentId}
         projectedItem={first.projectedItem}
       />
@@ -1952,14 +1962,16 @@ const ActivityGroup = memo(function ActivityGroup(props: {
   }
   if (isAgentRequestActivityGroup(entry)) {
     return (
+      // The list reuses a cell for another card, which must not inherit this one's input.
       <AgentRequestCard
+        key={item.id}
         environmentId={threadRef.environmentId}
         projectedItem={first.projectedItem}
       />
     );
   }
   if (item.type === "proposed_plan")
-    return <ProposedPlan planId={item.id} markdown={item.markdown} />;
+    return <ProposedPlan key={item.id} planId={item.id} markdown={item.markdown} />;
   if (item.type === "subagent") {
     return <Subagents entry={entry} />;
   }
@@ -2047,6 +2059,7 @@ function TimelineEntryContent(props: { readonly row: TimelineRow }) {
 
 function SentMessageEntry(props: { readonly itemId: string; readonly text: string }) {
   const theme = useTheme();
+  const m = useMessages();
   const { threadRef, workspaceRoot, canQuote, onQuote } = useActions();
   const onCite = useCiteSelection(MessageId.make(props.itemId));
   const hasText = props.text.trim().length > 0;
@@ -2073,6 +2086,7 @@ function SentMessageEntry(props: { readonly itemId: string; readonly text: strin
                 })
               }
               layout={COPY_LAYOUT_30}
+              accessibility={{ label: m(msg("Quote message")) }}
             >
               <Icon name="text.bubble" size={13} color={theme.iconSubtle} />
             </Pressable>

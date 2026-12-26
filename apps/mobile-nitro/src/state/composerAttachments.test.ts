@@ -79,7 +79,7 @@ vi.mock("./server.ts", () => ({
 }));
 vi.mock("@t3tools/client-runtime/state/attachments", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@t3tools/client-runtime/state/attachments")>()),
-  createAttachmentEnvironmentAtoms: () => ({}),
+  createAttachmentEnvironmentAtoms: () => ({ checkHttpOrigin: { run: () => Effect.void } }),
   runAttachmentUploadCycle,
   verifyPersistedAttachmentUpload: () => Effect.succeed({ status: "verified" }),
 }));
@@ -217,6 +217,9 @@ it("keeps a new chat queued when its upload hits a temporary server error", asyn
   uploadCacheFile.mockResolvedValueOnce(503);
   expect(await send()).toMatchObject({ _tag: "Failed", temporary: true });
 
+  uploadCacheFile.mockRejectedValueOnce(new Error("The network connection was lost."));
+  expect(await send()).toMatchObject({ _tag: "Failed", temporary: true });
+
   uploadCacheFile.mockResolvedValueOnce(413);
   expect(await send()).toMatchObject({ _tag: "Failed", temporary: false });
 
@@ -250,6 +253,7 @@ it("keeps a refused send's finished upload when its attachments go back in the d
   // Composer releases a refused send's hold before it puts the attachments back.
   takeDraftAttachments("refused-draft", environmentId, [photo])();
   restoreDraftAttachments("refused-draft", environmentId, [photo]);
+  expect(readComposerDraft("refused-draft").files).toEqual({ environmentId, attachments: [photo] });
 
   expect(await uploadAttachmentsForSend(environmentId, [photo])).toMatchObject({ _tag: "Ready" });
   expect(runAttachmentUploadCycle).toHaveBeenCalledTimes(1);

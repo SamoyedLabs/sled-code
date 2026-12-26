@@ -15,7 +15,7 @@ import {
 } from "@t3tools/shared/filePreview";
 import { msg, part, plural } from "gt-i18n";
 import { useEffect, useRef, useState } from "react";
-import { ScrollView, ScrollViewContent, Text, TextInput, View } from "nitro-ui-renderer";
+import { ScrollView, ScrollViewContent, Text, View } from "nitro-ui-renderer";
 
 import { m as mNow, useFormattingLocale, useMessages } from "../../i18n/messages.ts";
 import { copyText } from "../../platform/native.ts";
@@ -25,9 +25,11 @@ import { fileIconName, Icon } from "../../ui/Icon.tsx";
 import { ImageGalleryView } from "../../ui/ImageGalleryView.tsx";
 import { Pressable } from "../../ui/Pressable.tsx";
 import { ScrollPage } from "../../ui/ScrollPage.tsx";
+import { TechnicalTextInput } from "../../ui/TechnicalTextInput.tsx";
+import { useSafeArea } from "../../ui/safeArea.ts";
 import { useTheme } from "../../ui/theme.ts";
 import { shareFile, shareUrl } from "../../ui/uikit.ts";
-import { ListMessage } from "../forge/ForgeUI.tsx";
+import { ListMessage, PageMessage } from "../forge/ForgeUI.tsx";
 import { Markdown } from "../markdown/Markdown.tsx";
 import { DelimitedFilePreview } from "./DelimitedFilePreview.tsx";
 import { FilePasswordPrompt } from "./FilePasswordPrompt.tsx";
@@ -40,6 +42,7 @@ import {
   zipFolderLabel,
   type ZipEntry,
 } from "./zipTree.ts";
+import { usePinnedUrl } from "./usePinnedUrl.ts";
 
 function bytesToBase64(bytes: Uint8Array): string {
   const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
@@ -135,17 +138,21 @@ export function ZipArchiveView(props: {
   readonly url: string | null;
   readonly sizeBytes?: number;
 }) {
+  const { url, repin } = usePinnedUrl(props.url);
   const [revision, setRevision] = useState(0);
   const [loadAnyway, setLoadAnyway] = useState(false);
   return (
     <ZipArchiveSession
-      key={`${props.url ?? ""}:${revision}:${loadAnyway}`}
+      key={`${url ?? ""}:${revision}:${loadAnyway}`}
       name={props.name}
-      url={props.url}
+      url={url}
       {...(props.sizeBytes === undefined ? {} : { sizeBytes: props.sizeBytes })}
       limit={loadAnyway ? Infinity : ARCHIVE_MAX_BYTES}
       onLoadAnyway={() => setLoadAnyway(true)}
-      onRetry={() => setRevision((value) => value + 1)}
+      onRetry={() => {
+        repin();
+        setRevision((value) => value + 1);
+      }}
     />
   );
 }
@@ -360,7 +367,7 @@ function ZipArchiveSession(props: {
   if (state.status === "failed") {
     return (
       <View layout={{ flex: 1, alignItems: "center", justifyContent: "center", gap: 16 }}>
-        <ListMessage
+        <PageMessage
           icon="archivebox"
           title={state.title}
           detail={
@@ -414,7 +421,7 @@ function ZipArchiveSession(props: {
           style={{ background: theme.subtle, cornerRadius: 10 }}
         >
           <Icon name="magnifyingglass" size={14} color={theme.iconMuted} />
-          <TextInput
+          <TechnicalTextInput
             defaultValue={query}
             placeholder={m(
               msg`${plural(
@@ -522,6 +529,7 @@ function ZipEntryPreview(props: {
   const theme = useTheme();
   const m = useMessages();
   const locale = useFormattingLocale();
+  const insets = useSafeArea("top");
   const [rendered, setRendered] = useState(true);
   const kind = filePreviewKind({ name: entry.name, mimeType: entry.mimeType });
   const isSvg = /\.svg$/i.test(entry.name) || entry.mimeType === "image/svg+xml";
@@ -551,7 +559,7 @@ function ZipEntryPreview(props: {
           gap: 8,
           paddingLeft: 12,
           paddingRight: 12,
-          paddingTop: 10,
+          paddingTop: insets.top + 10,
           paddingBottom: 10,
         }}
         style={{ background: theme.groupedCard }}

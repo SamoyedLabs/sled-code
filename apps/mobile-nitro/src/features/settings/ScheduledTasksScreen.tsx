@@ -61,12 +61,14 @@ import { appAtomRegistry } from "../../state/registry.ts";
 import { environmentSession, serverEnvironment, useEnvironmentScope } from "../../state/server.ts";
 import { environmentProjects } from "../../state/threads.ts";
 import { Button } from "../../ui/Button.tsx";
-import { GroupedSection } from "../../ui/Grouped.tsx";
+import { GroupedSection, ROW_INSET } from "../../ui/Grouped.tsx";
 import { Icon } from "../../ui/Icon.tsx";
 import { MenuOverlay } from "../../ui/MenuButton.tsx";
 import { Pressable } from "../../ui/Pressable.tsx";
 import { SegmentedControl } from "../../ui/SegmentedControl.tsx";
+import { TechnicalTextInput } from "../../ui/TechnicalTextInput.tsx";
 import { useTheme } from "../../ui/theme.ts";
+import { useTextRoles } from "../../ui/typography.ts";
 import { copyText, pickDate, showAlert } from "../../ui/uikit.ts";
 import { openModelPickerForDraft, RUNTIME_MODE_CHOICES } from "../modelPicker/ModelPicker.tsx";
 import { buildModelOptions, findModelOption } from "../modelPicker/modelOptions.ts";
@@ -166,6 +168,7 @@ function EnvironmentTasks(props: { readonly target: SettingsTarget; readonly now
   const m = useMessages();
   const locale = useLocale();
   const theme = useTheme();
+  const size = useTextRoles();
   const navigation = useNavigation<Navigation>();
   const environmentId = props.target.environmentId;
   const result = useAtomValue(tasksAtom(environmentId));
@@ -228,26 +231,31 @@ function EnvironmentTasks(props: { readonly target: SettingsTarget; readonly now
             flexDirection: "row",
             alignItems: "flex-start",
             gap: 4,
-            paddingLeft: 18,
+            paddingLeft: ROW_INSET,
             paddingRight: 10,
             paddingTop: 12,
             paddingBottom: 12,
           }}
         >
           <Pressable onPress={() => edit(task)} layout={{ flex: 1, gap: 4 }}>
-            <Text fontSize={17} color={theme.foreground} numberOfLines={1} iosRenderer="label">
+            <Text
+              fontSize={size("body")}
+              color={theme.foreground}
+              numberOfLines={1}
+              iosRenderer="label"
+            >
               {task.title}
             </Text>
-            <Text fontSize={14} color={theme.secondary} numberOfLines={2}>
+            <Text fontSize={size("footnote")} color={theme.secondary} numberOfLines={2}>
               {taskSummary(task, data?.timeZone, props.now, m, locale)}
             </Text>
             {task.blockedByPolicy ? (
-              <Text fontSize={14} color={theme.secondary} numberOfLines={2}>
+              <Text fontSize={size("footnote")} color={theme.secondary} numberOfLines={2}>
                 {task.blockedByPolicy}
               </Text>
             ) : null}
             {task.lastRunError ? (
-              <Text fontSize={14} color={theme.danger} numberOfLines={2}>
+              <Text fontSize={size("footnote")} color={theme.danger} numberOfLines={2}>
                 {m(msg`Last run failed: ${{ error: task.lastRunError }}`)}
               </Text>
             ) : null}
@@ -296,6 +304,7 @@ function EnvironmentTasks(props: { readonly target: SettingsTarget; readonly now
 function EnvironmentTaskTemplates(props: { readonly target: SettingsTarget }) {
   const m = useMessages();
   const theme = useTheme();
+  const size = useTextRoles();
   const navigation = useNavigation<Navigation>();
   const environmentId = props.target.environmentId;
   const data = AsyncResult.getOrElse(useAtomValue(tasksAtom(environmentId)), () => null);
@@ -310,20 +319,20 @@ function EnvironmentTaskTemplates(props: { readonly target: SettingsTarget }) {
             flexDirection: "row",
             alignItems: "center",
             gap: 8,
-            paddingLeft: 18,
+            paddingLeft: ROW_INSET,
             paddingRight: 10,
             paddingTop: 12,
             paddingBottom: 12,
           }}
         >
           <View layout={{ flex: 1, gap: 4 }}>
-            <Text fontSize={17} color={theme.foreground} numberOfLines={1}>
+            <Text fontSize={size("body")} color={theme.foreground} numberOfLines={1}>
               {m(template.title)}
             </Text>
-            <Text fontSize={14} color={theme.secondary} numberOfLines={2}>
+            <Text fontSize={size("footnote")} color={theme.secondary} numberOfLines={2}>
               {m(template.description)}
             </Text>
-            <Text fontSize={14} color={theme.secondary} numberOfLines={1}>
+            <Text fontSize={size("footnote")} color={theme.secondary} numberOfLines={1}>
               {m(template.badge)}
             </Text>
           </View>
@@ -393,14 +402,28 @@ function FormField(props: {
   readonly placeholder?: string;
   readonly disabled?: boolean;
   readonly multiline?: boolean;
+  /** Prose gets autocorrection and capitals; paths, templates and scripts do not. */
+  readonly prose?: boolean;
+  readonly keyboard?: "number";
 }) {
   const theme = useTheme();
+  const size = useTextRoles();
+  const Input = props.prose === true ? TextInput : TechnicalTextInput;
   return (
-    <View layout={{ gap: 6, paddingLeft: 18, paddingRight: 18, paddingTop: 12, paddingBottom: 12 }}>
-      <Text fontSize={14} color={theme.secondary}>
+    <View
+      layout={{
+        gap: 6,
+        paddingLeft: ROW_INSET,
+        paddingRight: ROW_INSET,
+        paddingTop: 12,
+        paddingBottom: 12,
+      }}
+    >
+      <Text fontSize={size("footnote")} color={theme.secondary}>
         {props.label}
       </Text>
-      <TextInput
+      <Input
+        {...(props.keyboard === undefined ? {} : { keyboard: props.keyboard })}
         defaultValue={props.defaultValue}
         placeholder={props.placeholder ?? ""}
         multiline={props.multiline === true}
@@ -422,6 +445,7 @@ function ValueRow(props: {
   readonly disabled?: boolean;
 }) {
   const theme = useTheme();
+  const size = useTextRoles();
   const disabled = props.disabled === true;
   const content = (
     <View
@@ -430,12 +454,12 @@ function ValueRow(props: {
         alignItems: "center",
         gap: 12,
         minHeight: 52,
-        paddingLeft: 18,
-        paddingRight: 18,
+        paddingLeft: ROW_INSET,
+        paddingRight: ROW_INSET,
       }}
       style={{ opacity: disabled ? 0.5 : 1 }}
     >
-      <Text fontSize={17} color={theme.foreground}>
+      <Text fontSize={size("body")} color={theme.foreground}>
         {props.label}
       </Text>
       <Text
@@ -465,12 +489,13 @@ function ValueRow(props: {
 
 function Caption(props: { readonly children: string; readonly tone?: "danger" }) {
   const theme = useTheme();
+  const size = useTextRoles();
   return (
     <Text
-      fontSize={14}
+      fontSize={size("footnote")}
       color={props.tone === "danger" ? theme.danger : theme.secondary}
       numberOfLines={0}
-      layout={{ paddingLeft: 18, paddingRight: 18, paddingBottom: 12 }}
+      layout={{ paddingLeft: ROW_INSET, paddingRight: ROW_INSET, paddingBottom: 12 }}
     >
       {props.children}
     </Text>
@@ -514,6 +539,7 @@ function ScheduledTaskEditor(props: {
   const m = useMessages();
   const locale = useLocale();
   const theme = useTheme();
+  const size = useTextRoles();
   const navigation = useNavigation<Navigation>();
   const targets = useAtomValue(settingsTargetsAtom);
   const allProjects = useAtomValue(environmentProjects.projectsAtom);
@@ -883,6 +909,7 @@ function ScheduledTaskEditor(props: {
         <FormField
           key={`title:${base.title}`}
           label={m(msg("Name"))}
+          prose
           placeholder={m(msg("Check for issues"))}
           defaultValue={draft.title}
           disabled={disabled}
@@ -891,6 +918,7 @@ function ScheduledTaskEditor(props: {
         <FormField
           key={`prompt:${promptRevision}:${base.prompt}`}
           label={m(msg("Prompt"))}
+          prose
           placeholder={m(msg("What should the agent do each time?"))}
           defaultValue={draft.prompt}
           disabled={disabled}
@@ -1223,7 +1251,10 @@ function ScheduledTaskEditor(props: {
                     }}
                     style={{ background: on ? theme.primary : theme.screen, cornerRadius: 16 }}
                   >
-                    <Text fontSize={13} color={on ? theme.primaryForeground : theme.secondary}>
+                    <Text
+                      fontSize={size("label")}
+                      color={on ? theme.primaryForeground : theme.secondary}
+                    >
                       {weekdayShortLabel(day, locale)}
                     </Text>
                   </Pressable>
@@ -1259,6 +1290,7 @@ function ScheduledTaskEditor(props: {
             <FormField
               key={`interval:${base.schedule.intervalMinutes}`}
               label={m(msg("Minutes between runs"))}
+              keyboard="number"
               defaultValue={draft.schedule.intervalMinutes}
               disabled={disabled}
               onChange={(intervalMinutes) => updateSchedule({ intervalMinutes })}
@@ -1296,6 +1328,7 @@ function ScheduledTaskEditor(props: {
             <FormField
               key={`max-age:${base.schedule.maxDeliveryAgeMinutes}`}
               label={m(msg("Skip requests older than (minutes)"))}
+              keyboard="number"
               placeholder={m(msg("Run every request"))}
               defaultValue={draft.schedule.maxDeliveryAgeMinutes}
               disabled={disabled}
@@ -1338,6 +1371,7 @@ function ScheduledTaskEditor(props: {
               <FormField
                 key={base.schedule.coalesceWindowSeconds}
                 label={m(msg("Coalesce window (seconds, 10–3600)"))}
+                keyboard="number"
                 placeholder="120"
                 defaultValue={draft.schedule.coalesceWindowSeconds}
                 disabled={disabled}
@@ -1377,14 +1411,15 @@ function ScheduledTaskEditor(props: {
             alignItems: "center",
             gap: 12,
             minHeight: 52,
-            paddingLeft: 18,
-            paddingRight: 18,
+            paddingLeft: ROW_INSET,
+            paddingRight: ROW_INSET,
           }}
         >
-          <Text fontSize={17} color={theme.foreground} layout={{ flex: 1 }}>
+          <Text fontSize={size("body")} color={theme.foreground} layout={{ flex: 1 }}>
             {m(msg({ context: "switch label, whether the task runs" })`Enabled`)}
           </Text>
           <Switch
+            label={m(msg({ context: "switch label, whether the task runs" })`Enabled`)}
             value={draft.enabled}
             disabled={disabled}
             onChange={(enabled) => updateDraft((current) => ({ ...current, enabled }))}
@@ -1419,6 +1454,7 @@ function WebhookScheduleDetails(props: {
   const { environmentId, task } = props;
   const m = useMessages();
   const theme = useTheme();
+  const size = useTextRoles();
   const [rotating, setRotating] = useState(false);
   const connection = useAtomValue(environmentSession.preparedConnectionValueAtom(environmentId));
   const httpBaseUrl = connection._tag === "Some" ? connection.value.httpBaseUrl : null;
@@ -1448,14 +1484,22 @@ function WebhookScheduleDetails(props: {
     alertFailure(m(msg("Could not rotate URL")), result);
   };
   return (
-    <View layout={{ gap: 8, paddingLeft: 18, paddingRight: 18, paddingTop: 12, paddingBottom: 12 }}>
-      <Text fontSize={14} color={theme.secondary} numberOfLines={0}>
+    <View
+      layout={{
+        gap: 8,
+        paddingLeft: ROW_INSET,
+        paddingRight: ROW_INSET,
+        paddingTop: 12,
+        paddingBottom: 12,
+      }}
+    >
+      <Text fontSize={size("footnote")} color={theme.secondary} numberOfLines={0}>
         {m(
           msg`The prompt can use ${{ body: "{{body.a.b}}" }}, ${{ headers: "{{headers.name}}" }}, ${{ query: "{{query.name}}" }}, ${{ wholeBody: "{{body}}" }} and ${{ request: "{{request}}" }}. The filled-in prompt is all the agent sees.`,
         )}
       </Text>
       {task === null || resolved === null ? (
-        <Text fontSize={14} color={theme.secondary} numberOfLines={0}>
+        <Text fontSize={size("footnote")} color={theme.secondary} numberOfLines={0}>
           {m(msg("Save the task to get its webhook URL."))}
         </Text>
       ) : (
@@ -1466,15 +1510,15 @@ function WebhookScheduleDetails(props: {
             }}
             layout={{ gap: 4 }}
           >
-            <Text fontSize={17} color={theme.foreground}>
+            <Text fontSize={size("body")} color={theme.foreground}>
               {resolved.copyable ? m(msg("Webhook URL")) : m(msg("Webhook path"))}
             </Text>
-            <Text fontSize={14} color={theme.secondary} numberOfLines={2}>
+            <Text fontSize={size("footnote")} color={theme.secondary} numberOfLines={2}>
               {resolved.address}
             </Text>
           </Pressable>
           {resolved.note !== null ? (
-            <Text fontSize={14} color={theme.secondary} numberOfLines={0}>
+            <Text fontSize={size("footnote")} color={theme.secondary} numberOfLines={0}>
               {resolved.note}
             </Text>
           ) : null}
@@ -1488,7 +1532,7 @@ function WebhookScheduleDetails(props: {
         </>
       )}
       {props.signatureConfigured ? (
-        <Text fontSize={14} color={theme.secondary} numberOfLines={0}>
+        <Text fontSize={size("footnote")} color={theme.secondary} numberOfLines={0}>
           {m(msg("Signature check configured on desktop/web."))}
         </Text>
       ) : null}
@@ -1511,6 +1555,7 @@ function WebhookFilterRows(props: {
 }) {
   const m = useMessages();
   const theme = useTheme();
+  const size = useTextRoles();
   const update = (id: WebhookFilterDraft["id"], patch: Partial<WebhookFilterDraft>) =>
     props.onChange((filters) =>
       filters.map((filter) => (filter.id === id ? { ...filter, ...patch } : filter)),
@@ -1525,12 +1570,12 @@ function WebhookFilterRows(props: {
               flexDirection: "row",
               alignItems: "center",
               gap: 12,
-              paddingLeft: 18,
-              paddingRight: 18,
+              paddingLeft: ROW_INSET,
+              paddingRight: ROW_INSET,
               paddingTop: 12,
             }}
           >
-            <Text fontSize={14} color={theme.secondary} layout={{ flex: 1 }}>
+            <Text fontSize={size("footnote")} color={theme.secondary} layout={{ flex: 1 }}>
               {m(msg`Filter ${{ number: index + 1 }}`)}
             </Text>
             <Pressable
@@ -1538,6 +1583,8 @@ function WebhookFilterRows(props: {
                 if (!props.disabled)
                   props.onChange((filters) => removeWebhookFilterDraft(filters, filter.id));
               }}
+              layout={{ width: 44, height: 44, alignItems: "flex-end", justifyContent: "center" }}
+              accessibility={{ label: m(msg("Remove filter")) }}
             >
               <Icon name="trash" size={16} color={theme.danger} />
             </Pressable>

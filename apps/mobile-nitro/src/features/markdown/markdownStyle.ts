@@ -15,6 +15,7 @@ import { msg } from "gt-i18n";
 import type { MessageResolver } from "../../i18n/messages.ts";
 import { DEFAULT_BASE_FONT_SIZE, resolveMarkdownFontSizes } from "../../state/preferences.logic.ts";
 import type { AppearanceTypography } from "../../ui/fonts.ts";
+import { textRoleSize } from "../../ui/typography.ts";
 import type { Theme } from "../../ui/theme.ts";
 
 const SYSTEM = "System";
@@ -86,6 +87,12 @@ function hostLinkVariants(linkColor: string) {
       },
     ];
   });
+}
+
+/** The user bubble's text, plain or markdown: 16/22 at the default size. */
+export function userBubbleText(baseFontSize: number) {
+  const fontSize = textRoleSize("body", baseFontSize);
+  return { fontSize, lineHeight: Math.round((fontSize * 22) / 16) };
 }
 
 /** `userBubble` is apps/mobile's user message style: every text role in the bubble's foreground. */
@@ -181,8 +188,9 @@ function buildStyleJson(
   variant?: MarkdownStyleVariant,
   windowsDrivePaths?: boolean,
 ): string {
+  const baseFontSize = typography?.appearance.baseFontSize ?? DEFAULT_BASE_FONT_SIZE;
   const sizes = resolveMarkdownFontSizes(
-    typography?.appearance.baseFontSize ?? DEFAULT_BASE_FONT_SIZE,
+    baseFontSize,
     typography?.appearance.isCodeFontSizeCustom ? typography.appearance.codeFontSize : null,
   );
   const uiFamily = typography?.nativeUiFonts.regular ?? SYSTEM;
@@ -201,14 +209,13 @@ function buildStyleJson(
   const codeBackground = on(v[bubble ? "--color-md-user-fence-bg" : "--color-md-code-bg"]);
   const mutedColor = bodyColor;
   const body = {
-    // The bubble's plain text is 16/22 at every base size, so its markdown matches it.
-    FontSize: bubble ? 16 : sizes.body,
+    FontSize: bubble ? userBubbleText(baseFontSize).fontSize : sizes.body,
     FontFamily: uiFamily,
     FontWeight: "",
     Color: bodyColor,
     MarginTop: 0,
     MarginBottom: 8,
-    LineHeight: bubble ? 22 : sizes.bodyLineHeight,
+    LineHeight: bubble ? userBubbleText(baseFontSize).lineHeight : sizes.bodyLineHeight,
   };
   const block = {
     MarginTop: 4,

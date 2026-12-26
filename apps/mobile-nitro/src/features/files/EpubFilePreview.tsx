@@ -7,7 +7,8 @@ import { useMessages } from "../../i18n/messages.ts";
 import { ActivityIndicator } from "../../ui/ActivityIndicator.tsx";
 import { useTheme } from "../../ui/theme.ts";
 import { WebView } from "../../ui/WebView.tsx";
-import { ListMessage } from "../forge/ForgeUI.tsx";
+import { PageMessage } from "../forge/ForgeUI.tsx";
+import { usePinnedUrl } from "./usePinnedUrl.ts";
 
 /** apps/mobile's EpubFilePreview: renders the server's EPUB reader page inside WebView. */
 export function EpubFilePreview(props: { readonly url: string | null; readonly name: string }) {
@@ -15,9 +16,10 @@ export function EpubFilePreview(props: { readonly url: string | null; readonly n
   const m = useMessages();
   const [failed, setFailed] = useState(false);
   const [loading, setLoading] = useState(true);
-  const readerUrl = props.url ? epubPreviewUrl(props.url, props.name) : null;
+  const { url } = usePinnedUrl(props.url);
+  const readerUrl = url ? epubPreviewUrl(url, props.name) : null;
 
-  if (props.url === null) {
+  if (url === null) {
     return (
       <View layout={{ flex: 1, alignItems: "center", justifyContent: "center", gap: 12 }}>
         <ActivityIndicator />
@@ -30,7 +32,7 @@ export function EpubFilePreview(props: { readonly url: string | null; readonly n
 
   if (readerUrl === null || failed) {
     return (
-      <ListMessage
+      <PageMessage
         icon="book"
         title={m(msg("No preview for this file"))}
         detail={m(msg("The file could not be rendered."))}

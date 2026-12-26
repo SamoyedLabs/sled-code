@@ -77,7 +77,9 @@ import { ContextMenu } from "../../ui/ContextMenu.tsx";
 import { GroupedRow, GroupedSection } from "../../ui/Grouped.tsx";
 import { Pressable } from "../../ui/Pressable.tsx";
 import { SwipeActions } from "../../ui/SwipeActions.tsx";
+import { TechnicalTextInput } from "../../ui/TechnicalTextInput.tsx";
 import { useTheme } from "../../ui/theme.ts";
+import { useTextRoles } from "../../ui/typography.ts";
 import { alert, chooseOption, confirmAlert, promptSecret } from "../../ui/uikit.ts";
 import {
   isMicrophoneDevice,
@@ -1076,6 +1078,7 @@ function CloudModelPickerSection(props: {
 export function CloudVoiceScreen() {
   const m = useMessages();
   const theme = useTheme();
+  const size = useTextRoles();
   const navigation = useNavigation<StackNavigationProp<SettingsRoutes>>();
   const { environmentId } = useRoute().params as SettingsRoutes["CloudVoice"];
   const presentation = useAtomValue(environmentPresentations.presentationAtom(environmentId));
@@ -1382,7 +1385,7 @@ export function CloudVoiceScreen() {
                 }}
               >
                 <Text
-                  fontSize={13}
+                  fontSize={size("label")}
                   color={sourceId === null ? theme.primaryForeground : theme.muted}
                 >
                   {m(msg({ context: "enter the secret value directly" })`Value`)}
@@ -1402,7 +1405,7 @@ export function CloudVoiceScreen() {
                   }}
                 >
                   <Text
-                    fontSize={13}
+                    fontSize={size("label")}
                     color={sourceId === candidate.id ? theme.primaryForeground : theme.muted}
                   >
                     {candidate.label}
@@ -1435,7 +1438,7 @@ export function CloudVoiceScreen() {
             />
           ) : (
             <View layout={{ paddingLeft: 16, paddingRight: 16, paddingTop: 6, paddingBottom: 6 }}>
-              <TextInput
+              <TechnicalTextInput
                 key={sourceId}
                 defaultValue={draft}
                 placeholder={source?.referencePlaceholder ?? m(msg("Secret reference"))}

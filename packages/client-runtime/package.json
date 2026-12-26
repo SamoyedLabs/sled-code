@@ -624,6 +624,10 @@
       "types": "./src/state/threadRepositories.ts",
       "default": "./src/state/threadRepositories.ts"
     },
+    "./state/thread-content-presentation": {
+      "types": "./src/state/threadContentPresentation.ts",
+      "default": "./src/state/threadContentPresentation.ts"
+    },
     "./state/thread-execution": {
       "types": "./src/state/threadExecution.ts",
       "default": "./src/state/threadExecution.ts"

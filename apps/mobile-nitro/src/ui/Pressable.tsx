@@ -1,5 +1,6 @@
-import { type ReactNode, useLayoutEffect, useMemo, useRef } from "react";
+import { type ReactNode, type Ref, useCallback, useLayoutEffect, useMemo, useRef } from "react";
 import { Platform } from "nitro-ui-core";
+import type { View as NativeView } from "nitro-ui-renderer/hybrids";
 import {
   GestureRecognizerState,
   LongPressGestureRecognizer,
@@ -7,6 +8,8 @@ import {
   View,
   type ViewProps,
 } from "nitro-ui-renderer";
+
+import { type ControlAccessibility, useControlAccessibility } from "./accessibility.ts";
 
 // Long enough that a scroll moves past `allowableMovement` first, so flicks never count as a press.
 const PRESS_START_SECONDS = 0.05;
@@ -32,11 +35,36 @@ export function Pressable(
     readonly onPressCancel?: () => void;
     readonly onLongPress?: () => void;
     readonly disabled?: boolean;
+    /** Announces the control as one button; an icon alone needs its label. */
+    readonly accessibility?: ControlAccessibility;
     readonly children?: ReactNode;
+    readonly ref?: Ref<NativeView>;
   },
 ) {
-  const { onPress, onPressStart, onPressCancel, onLongPress, disabled, ...viewProps } = props;
+  const {
+    onPress,
+    onPressStart,
+    onPressCancel,
+    onLongPress,
+    disabled,
+    accessibility,
+    ref,
+    ...viewProps
+  } = props;
   const enabled = disabled !== true;
+  const native = useRef<NativeView | null>(null);
+  useControlAccessibility(
+    native,
+    accessibility === undefined ? null : { disabled, ...accessibility },
+  );
+  const attach = useCallback(
+    (view: NativeView | null) => {
+      native.current = view;
+      if (typeof ref === "function") return ref(view);
+      if (ref) ref.current = view;
+    },
+    [ref],
+  );
   const handlers = useRef<PressHandlers>({
     onPress,
     onPressStart,
@@ -89,5 +117,5 @@ export function Pressable(
     };
     return [tap, hold];
   }, [observesStart, observesLongPress, recognizersEnabled]);
-  return <View {...viewProps} gestureRecognizers={gestureRecognizers} />;
+  return <View {...viewProps} ref={attach} gestureRecognizers={gestureRecognizers} />;
 }

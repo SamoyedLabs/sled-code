@@ -28,6 +28,7 @@ import { NavigationBar } from "../../ui/NavigationBar.tsx";
 import { Pressable } from "../../ui/Pressable.tsx";
 import { ScrollPage } from "../../ui/ScrollPage.tsx";
 import { useTheme } from "../../ui/theme.ts";
+import { useTextRoles } from "../../ui/typography.ts";
 import { dismissKeyboard } from "../../ui/uikit.ts";
 import { ListMessage, TextButton } from "../forge/ForgeUI.tsx";
 import { ChoiceRow, Note, SettingsPage, ToggleRow } from "./controls.tsx";
@@ -151,6 +152,7 @@ function MissingDraft() {
 
 export function ScheduledTaskBranchScreen() {
   const theme = useTheme();
+  const size = useTextRoles();
   const m = useMessages();
   const navigation = useNavigation();
   const session = useAtomValue(scheduledTaskEditorAtom);
@@ -251,7 +253,7 @@ export function ScheduledTaskBranchScreen() {
                   <Icon name="arrow.triangle.branch" size={16} color={theme.iconMuted} />
                   <View layout={{ flex: 1, gap: 2 }}>
                     <Text
-                      fontSize={16}
+                      fontSize={size("body")}
                       color={theme.foreground}
                       numberOfLines={1}
                       iosRenderer="label"
@@ -260,7 +262,12 @@ export function ScheduledTaskBranchScreen() {
                       {branch.name}
                     </Text>
                     {subtitle === undefined ? null : (
-                      <Text fontSize={12} color={theme.muted} numberOfLines={1} iosRenderer="label">
+                      <Text
+                        fontSize={size("caption")}
+                        color={theme.muted}
+                        numberOfLines={1}
+                        iosRenderer="label"
+                      >
                         {subtitle}
                       </Text>
                     )}

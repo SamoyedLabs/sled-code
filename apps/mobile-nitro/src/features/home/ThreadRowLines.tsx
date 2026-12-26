@@ -373,7 +373,13 @@ export function renderThreadRowToken(
           </Text>
         </View>
       );
-      return pr.onPress ? <Pressable onPress={pr.onPress}>{badge}</Pressable> : badge;
+      return pr.onPress ? (
+        <Pressable onPress={pr.onPress} layout={BADGE_PRESSABLE_LAYOUT}>
+          {badge}
+        </Pressable>
+      ) : (
+        badge
+      );
     }
     case "issues": {
       const issues = content.issues;

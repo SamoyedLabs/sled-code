@@ -28,12 +28,17 @@ final class ToastView: UIVisualEffectView {
     let resting = toast.bottomAnchor.constraint(
       equalTo: host.topAnchor,
       constant: BottomChrome.restingLine(in: host, clearingSearch: clearingBottomSearch))
+    // The rest line ignores the keyboard, so a toast over a focused composer yields to it.
+    resting.priority = .defaultHigh
+    host.keyboardLayoutGuide.usesBottomSafeArea = false
     NSLayoutConstraint.activate([
       toast.leadingAnchor.constraint(
         equalTo: host.safeAreaLayoutGuide.leadingAnchor, constant: phone ? 29 : 20),
       toast.trailingAnchor.constraint(
         equalTo: host.safeAreaLayoutGuide.trailingAnchor, constant: phone ? -23 : -20),
       resting,
+      toast.bottomAnchor.constraint(
+        lessThanOrEqualTo: host.keyboardLayoutGuide.topAnchor, constant: -8),
     ])
     toast.resting = resting
     toast.clearingBottomSearch = clearingBottomSearch

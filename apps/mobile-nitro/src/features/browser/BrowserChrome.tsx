@@ -3,13 +3,14 @@ import { msg } from "gt-i18n";
 import type { ReactNode } from "react";
 import { Platform } from "nitro-ui-core";
 import { LiquidGlassView } from "nitro-ui-glass";
-import { Text, TextInput, View } from "nitro-ui-renderer";
+import { Text, View } from "nitro-ui-renderer";
 
 import { useMessages } from "../../i18n/messages.ts";
 import { Icon } from "../../ui/Icon.tsx";
 import { Pressable } from "../../ui/Pressable.tsx";
 import { useBottomInset } from "../../ui/bottomInsets.ts";
 import { useSafeArea } from "../../ui/safeArea.ts";
+import { TechnicalTextInput } from "../../ui/TechnicalTextInput.tsx";
 import { useTheme } from "../../ui/theme.ts";
 
 const ROW_HEIGHT = 56;
@@ -73,9 +74,21 @@ function BrowserBar(
       }}
       style={{ background: props.surface }}
     >
-      <RoundButton icon="xmark" ink={ink} scheme={scheme} onPress={props.onClose} />
+      <RoundButton
+        label={m(msg("Close"))}
+        icon="xmark"
+        ink={ink}
+        scheme={scheme}
+        onPress={props.onClose}
+      />
       {props.canGoBack ? (
-        <RoundButton icon="chevron.left" ink={ink} scheme={scheme} onPress={props.onBack} />
+        <RoundButton
+          label={m(msg("Back"))}
+          icon="chevron.left"
+          ink={ink}
+          scheme={scheme}
+          onPress={props.onBack}
+        />
       ) : null}
       <LiquidGlassView
         interactive
@@ -100,7 +113,9 @@ function BrowserBar(
         }}
       >
         {props.editable ? (
-          <TextInput
+          <TechnicalTextInput
+            keyboard="url"
+            scheme={scheme}
             // A new page resets what the field shows; typing keeps its draft until then.
             key={props.url}
             multiline
@@ -135,6 +150,7 @@ function BrowserBar(
             alignItems: "center",
             justifyContent: "center",
           }}
+          accessibility={{ label: m(msg("Reload")), disabled: !props.editable }}
         >
           <Icon
             name="arrow.clockwise"
@@ -150,6 +166,8 @@ function BrowserBar(
 
 /** A round glass control in the bar, such as close, back, tabs or the tab's menu. */
 export function RoundButton(props: {
+  /** Leave out when a native menu covers the button and announces itself. */
+  readonly label?: string;
   readonly icon: string;
   readonly ink: string;
   readonly scheme: "light" | "dark";
@@ -181,7 +199,16 @@ export function RoundButton(props: {
       {props.children}
     </LiquidGlassView>
   );
-  return props.onPress ? <Pressable onPress={props.onPress}>{content}</Pressable> : content;
+  return props.onPress ? (
+    <Pressable
+      onPress={props.onPress}
+      {...(props.label === undefined ? {} : { accessibility: { label: props.label } })}
+    >
+      {content}
+    </Pressable>
+  ) : (
+    content
+  );
 }
 
 /** The ink a control on `surface` draws with. */
