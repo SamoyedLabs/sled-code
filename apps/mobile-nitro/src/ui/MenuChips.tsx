@@ -113,6 +113,8 @@ function MenuChip(props: { readonly group: FilterGroup }) {
       selectionIcon={selected?.systemImage}
       accessibilityTitle={`${group.items[0]?.group ?? ""}: ${label}`}
       items={group.items}
+      // The first choice is the group's "all".
+      active={selected !== undefined && selected !== group.items[0]}
       onSelect={(id) => {
         group.select(id);
       }}
@@ -124,6 +126,7 @@ function MenuChip(props: { readonly group: FilterGroup }) {
 export interface ChipButton {
   readonly id: string;
   readonly label: string;
+  readonly accessibilityLabel?: string;
   readonly onPress: () => void;
   /** Filled like an active FilterMenuChip. */
   readonly active?: boolean;
@@ -138,7 +141,15 @@ export function ButtonChip(props: { readonly chip: ChipButton }) {
   const active = props.chip.active === true;
   const hasLeadingIcon = props.chip.icon !== undefined;
   return (
-    <Pressable onPress={props.chip.onPress} layout={CHIP_LAYOUT} style={chipStyle(theme, active)}>
+    <Pressable
+      onPress={props.chip.onPress}
+      layout={CHIP_LAYOUT}
+      style={chipStyle(theme, active)}
+      accessibility={{
+        label: props.chip.accessibilityLabel ?? props.chip.label,
+        selected: active,
+      }}
+    >
       {props.chip.icon ? (
         <Icon
           name={props.chip.icon}

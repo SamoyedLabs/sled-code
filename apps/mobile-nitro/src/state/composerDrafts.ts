@@ -26,8 +26,8 @@ import { clearWhenEnvironmentRemoved } from "../connection/environmentOwnedData.
 /**
  * apps/mobile's composer drafts: each composer's unsent text and the context records its mention
  * chips name, kept as a file beside the environment caches so a draft survives leaving the thread
- * and relaunching. Attachments stay in `composerAttachments.ts`, except a new chat's, which are
- * saved with its picks so the unsent thread reopens whole after a relaunch.
+ * and relaunching. `composerAttachments.ts` holds the live attachments; what is saved here gives
+ * them back after a relaunch: a new chat's with its picks, any other draft's as `files`.
  */
 const DRAFTS_FILE = "composer-drafts.json";
 /** What `T3ExpoUpgrade.swift` found of apps/mobile's, read until this app saves drafts of its own. */
@@ -53,7 +53,13 @@ const NewChatPicks = Schema.Struct({
   attachments: Schema.Array(SavedDraftAttachment),
 });
 
+const DraftFiles = Schema.Struct({
+  environmentId: EnvironmentId,
+  attachments: Schema.Array(SavedDraftAttachment),
+});
+
 export interface ComposerDraft {
+  readonly files?: typeof DraftFiles.Type;
   readonly newChat?: typeof NewChat.Type;
   readonly newChatFromCache?: true;
   readonly newChatPicks?: typeof NewChatPicks.Type;
@@ -84,6 +90,7 @@ const DraftsDocument = Schema.Struct({
       context: Schema.optional(OrchestrationMessageContext),
       newChat: Schema.optionalKey(NewChat),
       newChatPicks: Schema.optionalKey(NewChatPicks),
+      files: Schema.optionalKey(DraftFiles),
     }),
   ),
 });
@@ -124,6 +131,7 @@ function load() {
             records: draft.context?.records ?? [],
             ...(draft.newChat ? { newChat: draft.newChat, newChatFromCache: true } : {}),
             ...(draft.newChatPicks ? { newChatPicks: draft.newChatPicks } : {}),
+            ...(draft.files ? { files: draft.files } : {}),
           };
         }
       }
@@ -145,7 +153,12 @@ function load() {
             ? ""
             : reference.source,
         );
-        if (isEmptyComposerDraft(drafts[threadKey])) drafts[threadKey] = { ...draft, text };
+        const threadDraft = drafts[threadKey];
+        if (isEmptyComposerDraft(threadDraft) && threadDraft?.files === undefined) {
+          drafts[threadKey] = { ...draft, text };
+        } else if (draft.files) {
+          discardAttachmentFiles(draft.files.attachments);
+        }
       }
       appAtomRegistry.set(state, { drafts, ready: true });
       if (Object.keys(imported).length > 0) scheduleSave();
@@ -160,7 +173,9 @@ function save() {
     .then(() => {
       const drafts = Object.fromEntries(
         Object.entries(appAtomRegistry.get(state).drafts).flatMap(([key, draft]) =>
-          isEmptyComposerDraft(draft) && !draft.newChatPicks?.attachments.length
+          isEmptyComposerDraft(draft) &&
+          !draft.newChatPicks?.attachments.length &&
+          draft.files === undefined
             ? []
             : [
                 [
@@ -169,6 +184,7 @@ function save() {
                     text: draft.text,
                     ...(draft.newChat ? { newChat: draft.newChat } : {}),
                     ...(draft.newChatPicks ? { newChatPicks: draft.newChatPicks } : {}),
+                    ...(draft.files ? { files: draft.files } : {}),
                     ...(draft.records.length > 0
                       ? { context: { version: 1 as const, records: draft.records } }
                       : {}),
@@ -234,6 +250,18 @@ export function setNewChatTarget(
   update(key, (draft) => ({ ...draft, newChat: target, newChatPicks: picks }));
 }
 
+/** Saves a thread draft's attachments beside its text, or forgets them once it has none. */
+export function saveComposerDraftFiles(
+  key: string,
+  environmentId: EnvironmentId,
+  attachments: (typeof DraftFiles.Type)["attachments"],
+): void {
+  if (attachments.length === 0 && readComposerDraft(key).files === undefined) return;
+  update(key, ({ files: _files, ...draft }) =>
+    attachments.length === 0 ? draft : { ...draft, files: { environmentId, attachments } },
+  );
+}
+
 export function forgetNewChatTarget(key: string): void {
   const { newChat, newChatPicks } = readComposerDraft(key);
   if (newChat === undefined && newChatPicks === undefined) return;
@@ -282,7 +310,11 @@ export function clearComposerDraft(key: string): void {
 /** Moves `from`'s text and records over `to`'s, e.g. an edit whose queued message started. */
 export function moveComposerDraft(from: string, to: string): void {
   const draft = readComposerDraft(from);
-  update(to, () => draft);
+  // `moveDraftAttachments` moves the files.
+  update(to, ({ files }) => {
+    const { files: _files, ...moved } = draft;
+    return files === undefined ? moved : { ...moved, files };
+  });
   clearComposerDraft(from);
 }
 
@@ -295,6 +327,7 @@ clearWhenEnvironmentRemoved(async (environmentId) => {
     if (!key.startsWith(`${environmentId}:`)) continue;
     // A failed outbox read can leave cached files outside the live attachment map.
     if (draft.newChatPicks) discardAttachmentFiles(draft.newChatPicks.attachments);
+    if (draft.files) discardAttachmentFiles(draft.files.attachments);
     delete drafts[key];
   }
   appAtomRegistry.set(state, { ...current, drafts });

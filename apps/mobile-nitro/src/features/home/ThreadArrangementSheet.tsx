@@ -20,6 +20,7 @@ import { effectiveSnoozed } from "@t3tools/client-runtime/state/thread-settled";
 import { sortSettledThreads } from "@t3tools/client-runtime/state/thread-sort";
 import { msg, part, plural } from "gt-i18n";
 import { type ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Platform } from "nitro-ui-core";
 import { useNavigation } from "nitro-ui-navigation";
 import {
   AnimationCurve,
@@ -31,7 +32,11 @@ import {
   View,
   type ViewRef,
 } from "nitro-ui-renderer";
-import type { ScrollViewContent as ScrollViewContentRef } from "nitro-ui-renderer/hybrids";
+import type {
+  ScrollView as ScrollViewRef,
+  ScrollViewContent as ScrollViewContentRef,
+} from "nitro-ui-renderer/hybrids";
+import { ScrollDriver } from "app-sledkit";
 
 import { useMessages } from "../../i18n/messages.ts";
 import { preferencesAtom } from "../../state/preferences.ts";
@@ -63,6 +68,7 @@ import { threadDragGapOffset } from "./threadDragGap.ts";
 import { moveThread } from "./threadListActions.ts";
 
 const ROW_HEIGHT = 60;
+const AUTOSCROLL_EDGE = 48;
 const HEADER_HEIGHT = 44;
 
 const keyOf = (thread: EnvironmentThreadShell) => `${thread.environmentId}:${thread.id}`;
@@ -79,6 +85,7 @@ type Row = {
 };
 
 type Drag = {
+  translationY: number;
   readonly orderVersion: string;
   readonly sourceSection: Section;
   readonly thread: EnvironmentThreadShell;
@@ -310,6 +317,8 @@ export function ThreadArrangementSheet() {
   const containerRef = useRef<ViewRef | null>(null);
   const contentRef = useRef<ScrollViewContentRef | null>(null);
   const previewRef = useRef<ViewRef | null>(null);
+  const scrollRef = useRef<ScrollViewRef | null>(null);
+  const autoscrollFrame = useRef<number | null>(null);
   const drag = useRef<Drag | null>(null);
   const [preview, setPreview] = useState<Drag | null>(null);
   const latest = useRef({ rows, planners, configs, activeAutoSorted });
@@ -326,7 +335,20 @@ export function ThreadArrangementSheet() {
     }
   });
 
+  const stopAutoscroll = () => {
+    if (autoscrollFrame.current !== null) cancelAnimationFrame(autoscrollFrame.current);
+    autoscrollFrame.current = null;
+  };
+  // The sheet can close under a finger.
+  useEffect(
+    () => () => {
+      if (autoscrollFrame.current !== null) cancelAnimationFrame(autoscrollFrame.current);
+    },
+    [],
+  );
+
   const stop = () => {
+    stopAutoscroll();
     drag.current = null;
     setPreview(null);
   };
@@ -345,6 +367,7 @@ export function ThreadArrangementSheet() {
   const update = (translationY: number) => {
     const current = drag.current;
     if (current === null) return;
+    current.translationY = translationY;
     const { height, scrollOffset } = currentGeometry();
     const y = current.startY + translationY;
     const clampedY = Math.max(0, Math.min(height - ROW_HEIGHT, y - ROW_HEIGHT / 2));
@@ -401,10 +424,43 @@ export function ThreadArrangementSheet() {
       sourceSection: row.section,
       thread: row.thread,
       startY: row.offset + row.height / 2 - scrollOffset,
+      translationY: 0,
       destination: null,
     };
     setPreview({ ...drag.current });
     requestAnimationFrame(() => update(0));
+    if (Platform.OS === "ios" && scrollRef.current !== null) {
+      autoscrollNearEdges(new ScrollDriver(scrollRef.current));
+    }
+  };
+
+  /** Scrolls while the finger rests near the top or bottom, so a drag reaches rows off screen. */
+  const autoscrollNearEdges = (driver: ScrollDriver) => {
+    let last: number | null = null;
+    const tick = () => {
+      const current = drag.current;
+      if (current === null) return;
+      const now = performance.now();
+      const elapsed = last === null ? 0 : Math.min(now - last, 32);
+      last = now;
+      const { height, scrollOffset } = currentGeometry();
+      const y = current.startY + current.translationY;
+      const speed =
+        y < AUTOSCROLL_EDGE
+          ? -Math.min(1, (AUTOSCROLL_EDGE - y) / AUTOSCROLL_EDGE)
+          : y > height - AUTOSCROLL_EDGE
+            ? Math.min(1, (y - height + AUTOSCROLL_EDGE) / AUTOSCROLL_EDGE)
+            : 0;
+      const tail = latest.current.rows.at(-1);
+      const maximum = Math.max(0, (tail ? tail.offset + tail.height : 0) - height);
+      const next = Math.max(0, Math.min(maximum, scrollOffset + speed * elapsed * 0.5));
+      if (speed !== 0 && Math.abs(next - scrollOffset) >= 0.5) {
+        driver.scrollTo(0, next, false);
+        update(current.translationY);
+      }
+      autoscrollFrame.current = requestAnimationFrame(tick);
+    };
+    autoscrollFrame.current = requestAnimationFrame(tick);
   };
 
   const finish = (cancelled: boolean) => {
@@ -413,6 +469,7 @@ export function ThreadArrangementSheet() {
       stop();
       return;
     }
+    stopAutoscroll();
     drag.current = null;
     void moveThread(current.thread, current.destination).finally(stop);
   };
@@ -458,7 +515,7 @@ export function ThreadArrangementSheet() {
         {m(msg("Drag to reorder, pin, or settle. Changes save when you drop."))}
       </Text>
       <View ref={containerRef} layout={{ flex: 1, overflow: "hidden" }}>
-        <ScrollView contentInsetAdjustmentBehavior="never" layout={{ flex: 1 }}>
+        <ScrollView ref={scrollRef} contentInsetAdjustmentBehavior="never" layout={{ flex: 1 }}>
           <ScrollViewContent
             ref={contentRef}
             layout={{

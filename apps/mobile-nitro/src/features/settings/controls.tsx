@@ -3,12 +3,14 @@ import { msg } from "gt-i18n";
 import { useState, type ReactNode } from "react";
 import { type RefreshControl, Text, TextInput, View } from "nitro-ui-renderer";
 
-import { useMessages } from "../../i18n/messages.ts";
+import { type MessageResolver, useMessages } from "../../i18n/messages.ts";
+import { GROUPED_ROW_LAYOUT, ROW_INSET } from "../../ui/Grouped.tsx";
 import { Icon } from "../../ui/Icon.tsx";
 import { Pressable } from "../../ui/Pressable.tsx";
 import { ScrollPage } from "../../ui/ScrollPage.tsx";
-import { rem } from "../../ui/typography.ts";
-import { useTheme } from "../../ui/theme.ts";
+import { TechnicalTextInput } from "../../ui/TechnicalTextInput.tsx";
+import { rem, useTextRoles } from "../../ui/typography.ts";
+import { type Theme, useTheme } from "../../ui/theme.ts";
 
 export const NOT_AVAILABLE_YET = msg("Not available yet");
 
@@ -18,6 +20,12 @@ export const NOT_AVAILABLE_YET = msg("Not available yet");
  */
 // apps/mobile's settings pages: gap-6 px-5 pt-4 at its 14 pt rem on iOS.
 export const SETTINGS_SECTION_GAP = Platform.OS === "ios" ? rem(1.5) : 28;
+
+export const SETTINGS_PAGE_EDGE = Platform.OS === "ios" ? rem(1.25) : 16;
+
+export function settingsPageBackground(theme: Theme) {
+  return Platform.OS === "ios" ? theme.sheetSolid : theme.screen;
+}
 
 export function SettingsPage(props: {
   readonly children: ReactNode;
@@ -33,8 +41,8 @@ export function SettingsPage(props: {
       gap={props.gap ?? SETTINGS_SECTION_GAP}
       paddingTop={Platform.OS === "ios" ? rem(1) : 16}
       paddingBottom={24}
-      paddingHorizontal={Platform.OS === "ios" ? rem(1.25) : 16}
-      background={Platform.OS === "ios" ? theme.sheetSolid : theme.screen}
+      paddingHorizontal={SETTINGS_PAGE_EDGE}
+      background={settingsPageBackground(theme)}
       lazy={props.lazy === true}
       {...(props.refreshControl === undefined ? {} : { refreshControl: props.refreshControl })}
     >
@@ -45,9 +53,10 @@ export function SettingsPage(props: {
 
 export function Note(props: { readonly children: string; readonly tone?: "danger" }) {
   const theme = useTheme();
+  const size = useTextRoles();
   return (
     <Text
-      fontSize={14}
+      fontSize={size("footnote")}
       color={props.tone === "danger" ? theme.danger : theme.secondary}
       numberOfLines={0}
       layout={{ paddingLeft: 4, paddingRight: 4 }}
@@ -64,29 +73,19 @@ function RowBody(props: {
   readonly trailing?: ReactNode;
 }) {
   const theme = useTheme();
+  const size = useTextRoles();
   return (
-    <View
-      layout={{
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 14,
-        minHeight: 48,
-        paddingLeft: 18,
-        paddingRight: 18,
-        paddingTop: 10,
-        paddingBottom: 10,
-      }}
-    >
+    <View layout={GROUPED_ROW_LAYOUT}>
       <View layout={{ flex: 1, gap: 2 }}>
         <Text
-          fontSize={17}
+          fontSize={size("body")}
           color={props.disabled === true ? theme.tertiary : theme.foreground}
           numberOfLines={0}
         >
           {props.title}
         </Text>
         {props.description === undefined ? null : (
-          <Text fontSize={14} color={theme.muted} numberOfLines={0}>
+          <Text fontSize={size("footnote")} color={theme.muted} numberOfLines={0}>
             {props.description}
           </Text>
         )}
@@ -115,7 +114,19 @@ export function ChoiceRow(props: {
       }
     />
   );
-  return props.disabled === true ? body : <Pressable onPress={props.onPress}>{body}</Pressable>;
+  return (
+    <Pressable
+      disabled={props.disabled === true}
+      onPress={props.onPress}
+      accessibility={{
+        label: props.title,
+        value: props.description ?? "",
+        selected: props.selected,
+      }}
+    >
+      {body}
+    </Pressable>
+  );
 }
 
 /**
@@ -167,38 +178,76 @@ export function SwitchGlyph(props: {
 
 /** A tappable drawn switch, for rows whose body does something else on tap. */
 export function Switch(props: {
+  /** What it turns on or off. */
+  readonly label?: string;
   readonly value: boolean;
   readonly disabled?: boolean;
   readonly onChange: (value: boolean) => void;
 }) {
+  const m = useMessages();
   const disabled = props.disabled === true;
-  const glyph = <SwitchGlyph on={props.value} disabled={disabled} />;
-  return disabled ? (
-    glyph
-  ) : (
-    <Pressable onPress={() => props.onChange(!props.value)}>{glyph}</Pressable>
+  return (
+    <Pressable
+      disabled={disabled}
+      onPress={() => props.onChange(!props.value)}
+      layout={{ minHeight: 44, justifyContent: "center" }}
+      accessibility={{ label: props.label, value: switchValue(m, props.value) }}
+    >
+      <SwitchGlyph on={props.value} disabled={disabled} />
+    </Pressable>
   );
 }
 
-/** A row with a drawn switch. `null` reads as mixed or unknown. */
+function switchValue(m: MessageResolver, on: boolean) {
+  return on ? m(msg({ context: "switch state" })`On`) : m(msg({ context: "switch state" })`Off`);
+}
+
+/** A row with a drawn switch. `null` reads as unknown, unless the row is `mixed`. */
 export function ToggleRow(props: {
   readonly title: string;
   readonly description?: string;
   readonly value: boolean | null;
+  /** The targets disagree: the row says so, and a tap turns the setting on everywhere. */
+  readonly mixed?: boolean;
   readonly disabled?: boolean;
   readonly onChange: (value: boolean) => void;
 }) {
+  const theme = useTheme();
+  const size = useTextRoles();
+  const m = useMessages();
   const on = props.value === true;
-  const disabled = props.disabled === true || props.value === null;
-  const body = (
-    <RowBody
-      title={props.title}
-      {...(props.description === undefined ? {} : { description: props.description })}
+  const mixed = props.mixed === true;
+  const disabled = props.disabled === true || (props.value === null && !mixed);
+  const state = mixed ? m(msg("Mixed")) : switchValue(m, on);
+  return (
+    <Pressable
       disabled={disabled}
-      trailing={<SwitchGlyph on={on} disabled={disabled} />}
-    />
+      onPress={() => props.onChange(!on)}
+      accessibility={{
+        label: props.title,
+        value:
+          props.description === undefined || props.description === ""
+            ? state
+            : `${state}. ${props.description}`,
+      }}
+    >
+      <RowBody
+        title={props.title}
+        {...(props.description === undefined ? {} : { description: props.description })}
+        disabled={disabled}
+        trailing={
+          <>
+            {mixed ? (
+              <Text fontSize={size("footnote")} color={theme.muted}>
+                {state}
+              </Text>
+            ) : null}
+            <SwitchGlyph on={on} disabled={disabled} />
+          </>
+        }
+      />
+    </Pressable>
   );
-  return disabled ? body : <Pressable onPress={() => props.onChange(!on)}>{body}</Pressable>;
 }
 
 /**
@@ -217,6 +266,7 @@ export function ConfirmRow(props: {
   readonly onConfirm: () => void;
 }) {
   const theme = useTheme();
+  const size = useTextRoles();
   const m = useMessages();
   const [armed, setArmed] = useState(false);
   const iconTint =
@@ -224,18 +274,9 @@ export function ConfirmRow(props: {
   const textTint =
     props.disabled === true ? theme.tertiary : props.destructive ? theme.danger : theme.foreground;
   const content = (
-    <View
-      layout={{
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 14,
-        minHeight: 48,
-        paddingLeft: 18,
-        paddingRight: 18,
-      }}
-    >
+    <View layout={GROUPED_ROW_LAYOUT}>
       <Icon name={props.icon} size={22} color={iconTint} />
-      <Text fontSize={17} color={textTint} numberOfLines={0} layout={{ flex: 1 }}>
+      <Text fontSize={size("body")} color={textTint} numberOfLines={0} layout={{ flex: 1 }}>
         {armed ? props.confirmTitle : props.title}
       </Text>
       {armed ? (
@@ -279,21 +320,13 @@ export function ActionRow(props: {
   readonly onPress: () => void;
 }) {
   const theme = useTheme();
+  const size = useTextRoles();
   const inert = props.disabled === true || props.busy === true;
   const content = (
-    <View
-      layout={{
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 14,
-        minHeight: 48,
-        paddingLeft: 18,
-        paddingRight: 18,
-      }}
-    >
+    <View layout={GROUPED_ROW_LAYOUT}>
       <Icon name={props.icon} size={22} color={inert ? theme.tertiary : theme.icon} />
       <Text
-        fontSize={17}
+        fontSize={size("body")}
         color={inert ? theme.tertiary : theme.foreground}
         numberOfLines={0}
         layout={{ flex: 1 }}
@@ -310,11 +343,16 @@ export function FieldRow(props: {
   readonly placeholder: string;
   readonly defaultValue: string;
   readonly multiline?: boolean;
+  /** Prose gets autocorrection and capitals; names, paths and commands do not. */
+  readonly prose?: boolean;
   readonly onChange: (text: string) => void;
 }) {
+  const Input = props.prose === true ? TextInput : TechnicalTextInput;
   return (
-    <View layout={{ paddingLeft: 18, paddingRight: 18, paddingTop: 6, paddingBottom: 6 }}>
-      <TextInput
+    <View
+      layout={{ paddingLeft: ROW_INSET, paddingRight: ROW_INSET, paddingTop: 6, paddingBottom: 6 }}
+    >
+      <Input
         defaultValue={props.defaultValue}
         placeholder={props.placeholder}
         multiline={props.multiline === true}
@@ -332,22 +370,31 @@ export function TextBlock(props: {
   readonly tone?: "danger";
 }) {
   const theme = useTheme();
+  const size = useTextRoles();
   const lines = props.lines.filter(
     (line): line is string => typeof line === "string" && line !== "",
   );
   return (
-    <View layout={{ gap: 4, paddingLeft: 18, paddingRight: 18, paddingTop: 14, paddingBottom: 14 }}>
+    <View
+      layout={{
+        gap: 4,
+        paddingLeft: ROW_INSET,
+        paddingRight: ROW_INSET,
+        paddingTop: 14,
+        paddingBottom: 14,
+      }}
+    >
       {props.title === undefined ? null : (
-        <Text fontSize={17} color={theme.foreground} numberOfLines={0}>
+        <Text fontSize={size("body")} color={theme.foreground} numberOfLines={0}>
           {props.title}
         </Text>
       )}
       {lines.length === 0 ? null : (
         <Text
-          fontSize={14}
+          fontSize={size("footnote")}
           color={props.tone === "danger" ? theme.danger : theme.secondary}
           numberOfLines={0}
-          lineHeight={19}
+          lineHeight={Math.round((size("footnote") * 19) / 14)}
         >
           {lines.join("\n")}
         </Text>

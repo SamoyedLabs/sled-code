@@ -96,7 +96,7 @@ import {
   showAlert,
   waitForScrollIdle,
 } from "../../ui/uikit.ts";
-import { ListMessage, TextButton } from "../forge/ForgeUI.tsx";
+import { PageMessage, TextButton } from "../forge/ForgeUI.tsx";
 import { prewarmMarkdown } from "../markdown/Markdown.tsx";
 import { markdownWithReadOnlyTasks } from "../markdown/markdownDocument.ts";
 import { useTimelineEmbedWidth } from "../thread/embedWidth.ts";
@@ -576,7 +576,7 @@ function PullRequestMessage(props: Rows["message"]) {
   const m = useMessages();
   const { settings, ...message } = props;
   return (
-    <ListMessage
+    <PageMessage
       {...message}
       {...(settings === undefined
         ? {}

@@ -36,7 +36,7 @@ import { msg } from "gt-i18n";
 import { type ReactNode, useRef, useState } from "react";
 import { useNavigation, useRoute } from "nitro-ui-navigation";
 import type { StackNavigationProp } from "nitro-ui-navigation";
-import { Image, Text, TextInput, View } from "nitro-ui-renderer";
+import { Image, Text, View } from "nitro-ui-renderer";
 
 import { m as mNow, useMessages } from "../../i18n/messages.ts";
 import { copyText, openUrl } from "../../platform/native.ts";
@@ -46,12 +46,14 @@ import { appAtomRegistry } from "../../state/registry.ts";
 import { serverEnvironment, useEnvironmentScope } from "../../state/server.ts";
 import { issueTrackerEnvironment, sourceControlEnvironment } from "../../state/sourceControl.ts";
 import { environmentProjects } from "../../state/threads.ts";
-import { GroupedRow, GroupedSection } from "../../ui/Grouped.tsx";
+import { GroupedRow, GroupedSection, ROW_INSET } from "../../ui/Grouped.tsx";
 import { Icon } from "../../ui/Icon.tsx";
 import { Pressable } from "../../ui/Pressable.tsx";
+import { TechnicalTextInput } from "../../ui/TechnicalTextInput.tsx";
 import { useTheme } from "../../ui/theme.ts";
+import { useTextRoles } from "../../ui/typography.ts";
 import { chooseOption, promptSecret, showAlert } from "../../ui/uikit.ts";
-import { Note, SettingsPage, Switch, TextBlock } from "./controls.tsx";
+import { Note, SettingsPage, Switch, TextBlock, SETTINGS_SECTION_GAP } from "./controls.tsx";
 import { type SettingsTarget, settingsTargetsAtom } from "./EnvironmentPicker.tsx";
 import { sourceControlMarks } from "./sourceControlIcons/index.ts";
 
@@ -108,6 +110,7 @@ function IntegrationRow(props: {
   };
 }) {
   const theme = useTheme();
+  const size = useTextRoles();
   const summary = (
     <View layout={{ gap: 2 }}>
       <View layout={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
@@ -117,7 +120,7 @@ function IntegrationRow(props: {
         />
         {props.icon}
         <Text
-          fontSize={16}
+          fontSize={size("body")}
           fontWeight="bold"
           color={theme.foreground}
           numberOfLines={1}
@@ -127,7 +130,7 @@ function IntegrationRow(props: {
         </Text>
         {props.detail ? (
           <Text
-            fontSize={12}
+            fontSize={size("caption")}
             color={theme.secondary}
             numberOfLines={1}
             iosRenderer="core-text"
@@ -137,7 +140,7 @@ function IntegrationRow(props: {
           </Text>
         ) : null}
       </View>
-      <Text fontSize={12} color={theme.secondary} numberOfLines={2}>
+      <Text fontSize={size("caption")} color={theme.secondary} numberOfLines={2}>
         {props.description}
       </Text>
     </View>
@@ -195,19 +198,28 @@ function LabeledField(props: {
   readonly onChange: (text: string) => void;
 }) {
   const theme = useTheme();
+  const size = useTextRoles();
   return (
-    <View layout={{ gap: 2, paddingLeft: 18, paddingRight: 18, paddingTop: 10, paddingBottom: 6 }}>
-      <Text fontSize={12} fontWeight="bold" color={theme.secondary}>
+    <View
+      layout={{
+        gap: 2,
+        paddingLeft: ROW_INSET,
+        paddingRight: ROW_INSET,
+        paddingTop: 10,
+        paddingBottom: 6,
+      }}
+    >
+      <Text fontSize={size("caption")} fontWeight="bold" color={theme.secondary}>
         {props.label.toUpperCase()}
       </Text>
-      <TextInput
+      <TechnicalTextInput
         defaultValue={props.defaultValue}
         placeholder={props.placeholder}
         onTextChanged={(change) => props.onChange(change.text)}
         layout={{ height: 40 }}
       />
       {props.description === undefined ? null : (
-        <Text fontSize={12} color={theme.secondary} numberOfLines={0}>
+        <Text fontSize={size("caption")} color={theme.secondary} numberOfLines={0}>
           {props.description}
         </Text>
       )}
@@ -279,7 +291,7 @@ export function SourceControlSections(props: {
 }) {
   // One page block, so it spaces its own sections like SettingsPage does.
   return (
-    <View layout={{ gap: 28 }}>
+    <View layout={{ gap: SETTINGS_SECTION_GAP }}>
       <EnvironmentProviders target={props.target} canWrite={props.canWrite} />
       {props.target.serverConfig.environment.capabilities.issues === true ? (
         <EnvironmentTrackers target={props.target} />

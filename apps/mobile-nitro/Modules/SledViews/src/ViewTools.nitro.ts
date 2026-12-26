@@ -42,6 +42,16 @@ export interface AccessibilityOptions {
   modal: boolean;
 }
 
+/** Keyboard behavior for Nitro UI's TextInput, which has no props for it. */
+export interface TextInputTraits {
+  /** False turns off capitalization, autocorrect, spell check and smart punctuation. */
+  prose: boolean;
+  /** `default`, `url` or `number`. */
+  keyboard: string;
+  /** `light` or `dark` for text on a surface of its own; empty follows the app. */
+  scheme: string;
+}
+
 /** Controls Nitro UI's scroll views (ScrollView and List), which expose no offset setter. */
 @iOS({ language: "swift", implementation: { className: "HybridScrollDriver" } })
 export declare class ScrollDriver extends HybridObject {
@@ -94,6 +104,7 @@ export declare class ViewTools extends HybridObject {
     labels: string[],
     listener: ((name: string) => void) | undefined,
   ): void;
+  setTextInputTraits(view: View, traits: TextInputTraits): void;
   announce(message: string): void;
   isReduceMotionEnabled(): boolean;
   isScreenReaderEnabled(): boolean;

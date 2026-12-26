@@ -17,11 +17,14 @@ import { Icon } from "../../ui/Icon.tsx";
 import { NavigationBar } from "../../ui/NavigationBar.tsx";
 import { ScrollPage } from "../../ui/ScrollPage.tsx";
 import { useTheme } from "../../ui/theme.ts";
+import { useTextRoles } from "../../ui/typography.ts";
+import { SETTINGS_PAGE_EDGE, settingsPageBackground } from "./controls.tsx";
 import { CloudEnvironmentRows, ConnectionEnvironmentRow } from "./EnvironmentRows.tsx";
 
 /** apps/mobile's Environments page: this device's environments, then T3 Connect's. */
 export function EnvironmentsScreen() {
   const theme = useTheme();
+  const size = useTextRoles();
   const m = useMessages();
   const navigation = useNavigation<StackNavigationProp<SettingsRoutes>>();
   const presentations = [...useAtomValue(environmentPresentations.presentationsAtom).values()];
@@ -92,14 +95,14 @@ export function EnvironmentsScreen() {
       <ScrollPage
         paddingTop={16}
         paddingBottom={24}
-        paddingHorizontal={20}
-        background={theme.screen}
+        paddingHorizontal={SETTINGS_PAGE_EDGE}
+        background={settingsPageBackground(theme)}
         {...(signedIn ? { refreshControl: { refreshing, onRefresh: refresh } } : {})}
       >
         {pinned.length > 0 ? (
           <View key="pinned" layout={{ gap: 12, paddingBottom: local.length > 0 ? 20 : 0 }}>
             <Text
-              fontSize={14}
+              fontSize={size("footnote")}
               fontWeight="bold"
               color={theme.secondary}
               layout={{ paddingLeft: 4 }}
@@ -134,10 +137,10 @@ export function EnvironmentsScreen() {
                 color={theme.iconMuted}
               />
             </View>
-            <Text fontSize={14} color={theme.secondary} numberOfLines={0}>
+            <Text fontSize={size("footnote")} color={theme.secondary} numberOfLines={0}>
               {m(msg("No environments connected yet."))}
             </Text>
-            <Text fontSize={14} color={theme.secondary} numberOfLines={0}>
+            <Text fontSize={size("footnote")} color={theme.secondary} numberOfLines={0}>
               {m(msg("Tap + to add one."))}
             </Text>
           </View>
@@ -145,7 +148,7 @@ export function EnvironmentsScreen() {
           pinned.length > 0 ? (
             <View key="local" layout={{ gap: 12 }}>
               <Text
-                fontSize={14}
+                fontSize={size("footnote")}
                 fontWeight="bold"
                 color={theme.secondary}
                 layout={{ paddingLeft: 4 }}

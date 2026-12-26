@@ -263,7 +263,9 @@ export function openScheduledTask(environmentId: EnvironmentId, taskId: Schedule
 /** Pushes a drill-in detail screen onto `tab`'s stack (used by Command Palette and global shortcuts). */
 export function openTabDetail(tab: keyof TabRoutes, name: string, params?: object): void {
   if (container === null || !container.isReady()) return;
-  pushInTab(tab, [{ name, ...(params === undefined ? {} : { params }) }], (route) => {
+  // The user can take a tab off the bar; Settings hosts its pages then.
+  const host = hasTab(tab) ? tab : "SettingsTab";
+  pushInTab(host, [{ name, ...(params === undefined ? {} : { params }) }], (route) => {
     if (route.name !== name) return false;
     return JSON.stringify(route.params ?? {}) === JSON.stringify(params ?? {});
   });
@@ -404,6 +406,18 @@ function resolveScheduledTaskEnvironmentId(preferred?: string): EnvironmentId | 
   return connected?.entry.target.environmentId ?? ordered[0]?.entry.target.environmentId ?? null;
 }
 
+/** Shows `tab`, or its page under Settings when the user took it off the tab bar. */
+function showTabOr(
+  tab: keyof TabRoutes,
+  overflow: "OverflowChats" | "OverflowPullRequests" | "OverflowUsage",
+) {
+  if (hasTab(tab)) {
+    container?.navigate("Tabs", { screen: tab });
+    return;
+  }
+  showDetailInTab("SettingsTab", { name: overflow }, [], (route) => route.name === overflow);
+}
+
 /** Opens the screen `link` names, after the navigation tree mounts if it has not yet. */
 export function openAppLink(link: AppLink): void {
   if (container === null || !container.isReady()) {
@@ -414,25 +428,14 @@ export function openAppLink(link: AppLink): void {
   closeBots();
   switch (link.kind) {
     case "chats":
-      container.navigate("Tabs", { screen: hasTab("Chats") ? "Chats" : "SettingsTab" });
+      showTabOr("Chats", "OverflowChats");
       return;
     case "usage":
-      if (hasTab("UsageTab")) {
-        container.navigate("Tabs", { screen: "UsageTab" });
-      } else {
-        showDetailInTab(
-          "SettingsTab",
-          { name: "OverflowUsage" },
-          [],
-          (route) => route.name === "OverflowUsage",
-        );
-      }
+      showTabOr("UsageTab", "OverflowUsage");
       return;
     case "workflows":
       selectForgeList("workflows");
-      container.navigate("Tabs", {
-        screen: hasTab("PullRequests") ? "PullRequests" : "SettingsTab",
-      });
+      showTabOr("PullRequests", "OverflowPullRequests");
       return;
     case "workflow-run": {
       const params = {

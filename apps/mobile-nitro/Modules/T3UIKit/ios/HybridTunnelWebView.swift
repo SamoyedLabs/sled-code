@@ -79,7 +79,7 @@ final class T3TunnelAccess {
 
 /// A webview whose loopback is another environment's: `localhost` requests go to a SOCKS
 /// listener in this process, which carries each connection over the environment's tunnel.
-final class TunnelHostView: UIView, WKNavigationDelegate {
+final class TunnelHostView: UIView, WKNavigationDelegate, WKUIDelegate {
   var onAccessRequest: (any Callback<(String), Void>)?
   var onNavigationChange: (any Callback<(TunnelNavigation), Void>)?
   var onLoadError: (any Callback<(TunnelLoadError), Void>)?
@@ -132,6 +132,7 @@ final class TunnelHostView: UIView, WKNavigationDelegate {
       .store(proxyPort: proxyPort)
     let webView = WKWebView(frame: bounds, configuration: configuration)
     webView.navigationDelegate = self
+    webView.uiDelegate = self
     webView.allowsBackForwardNavigationGestures = true
     // The page scrolls under the browser bar, like Safari; `topInset` keeps its top clear.
     webView.scrollView.contentInsetAdjustmentBehavior = .never
@@ -315,6 +316,67 @@ final class TunnelHostView: UIView, WKNavigationDelegate {
     reportError(error)
   }
 
+  // MARK: WKUIDelegate
+
+  /// There are no tabs here, so a link that asks for a new window opens in this one.
+  func webView(
+    _ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration,
+    for action: WKNavigationAction, windowFeatures: WKWindowFeatures
+  ) -> WKWebView? {
+    if action.request.url != nil { webView.load(action.request) }
+    return nil
+  }
+
+  func webView(
+    _ webView: WKWebView, runJavaScriptAlertPanelWithMessage message: String,
+    initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping () -> Void
+  ) {
+    let reply = PageDialogReply(fallback: ()) { completionHandler() }
+    present(pageDialog(message, frame: frame), answering: reply, accept: { _ in () }, cancel: nil)
+  }
+
+  func webView(
+    _ webView: WKWebView, runJavaScriptConfirmPanelWithMessage message: String,
+    initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping (Bool) -> Void
+  ) {
+    let reply = PageDialogReply(fallback: false, completionHandler)
+    present(
+      pageDialog(message, frame: frame), answering: reply, accept: { _ in true }, cancel: false)
+  }
+
+  func webView(
+    _ webView: WKWebView, runJavaScriptTextInputPanelWithPrompt prompt: String,
+    defaultText: String?, initiatedByFrame frame: WKFrameInfo,
+    completionHandler: @escaping (String?) -> Void
+  ) {
+    let reply = PageDialogReply<String?>(fallback: nil, completionHandler)
+    let dialog = pageDialog(prompt, frame: frame)
+    dialog.addTextField { $0.text = defaultText }
+    present(
+      dialog, answering: reply, accept: { $0.textFields?.first?.text ?? "" },
+      cancel: .some(nil))
+  }
+
+  private func pageDialog(_ message: String, frame: WKFrameInfo) -> UIAlertController {
+    let host = frame.request.url.map(T3Loopback.shown)?.host
+    return UIAlertController(title: host, message: message, preferredStyle: .alert)
+  }
+
+  private func present<Answer>(
+    _ dialog: UIAlertController, answering reply: PageDialogReply<Answer>,
+    accept: @escaping (UIAlertController) -> Answer, cancel: Answer?
+  ) {
+    if let cancel {
+      dialog.addAction(
+        UIAlertAction(title: HybridT3UIKit.cancelTitle, style: .cancel) { _ in reply.send(cancel) })
+    }
+    dialog.addAction(
+      UIAlertAction(title: HybridT3UIKit.okTitle, style: .default) { [weak dialog] _ in
+        if let dialog { reply.send(accept(dialog)) }
+      })
+    topViewController()?.present(dialog, animated: true)
+  }
+
   private func reportError(_ error: Error) {
     let error = error as NSError
     if error.domain == NSURLErrorDomain && error.code == NSURLErrorCancelled { return }
@@ -329,6 +391,27 @@ final class TunnelHostView: UIView, WKNavigationDelegate {
           + T3TunnelDiagnostics.shared.summary,
         cause: environmentId
           .flatMap { T3EnvironmentProxy.forEnvironment($0).lastFailure?.rawValue } ?? ""))
+  }
+}
+
+/// WebKit throws when a page dialog's handler is dropped unanswered, so one that never shows or is
+/// torn down with its screen answers with the fallback.
+private final class PageDialogReply<Answer> {
+  private let fallback: Answer
+  private var completion: ((Answer) -> Void)?
+
+  init(fallback: Answer, _ completion: @escaping (Answer) -> Void) {
+    self.fallback = fallback
+    self.completion = completion
+  }
+
+  deinit {
+    completion?(fallback)
+  }
+
+  func send(_ answer: Answer) {
+    completion?(answer)
+    completion = nil
   }
 }
 

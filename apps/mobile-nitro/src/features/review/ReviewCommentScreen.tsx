@@ -17,9 +17,10 @@ import { addReviewComment } from "../../state/reviewComments.ts";
 import { Button } from "../../ui/Button.tsx";
 import { NavigationBar } from "../../ui/NavigationBar.tsx";
 import { ScrollPage } from "../../ui/ScrollPage.tsx";
+import { useCodeTextFont } from "../../ui/fonts.ts";
 import { useTheme } from "../../ui/theme.ts";
 import { alert, dismissKeyboard } from "../../ui/uikit.ts";
-import { ListMessage } from "../forge/ForgeUI.tsx";
+import { PageMessage } from "../forge/ForgeUI.tsx";
 import { PrimaryButton } from "../pull-requests/PullRequestUI.tsx";
 import { createNativeReviewDiffTheme } from "./nativeReviewDiffAdapter.ts";
 import {
@@ -36,6 +37,7 @@ const PREVIEW_MAX_LINES = 8;
 export function ReviewCommentScreen() {
   const m = useMessages();
   const theme = useTheme();
+  const codeFont = useCodeTextFont();
   const dark = theme.appearance === "dark";
   const navigation = useNavigation<StackNavigationProp<DetailRoutes>>();
   const params = useRoute().params as DetailRoutes["ThreadReviewComment"];
@@ -47,7 +49,7 @@ export function ReviewCommentScreen() {
     return (
       <View layout={{ flex: 1 }} style={{ background: theme.screen }}>
         <NavigationBar title={{ text: m(msg("Add comment")) }} />
-        <ListMessage
+        <PageMessage
           icon="text.bubble"
           title={m(msg("No selection"))}
           detail={m(msg("Select a diff line or range first."))}
@@ -133,6 +135,7 @@ export function ReviewCommentScreen() {
               }
             >
               <Text
+                font={codeFont}
                 fontSize={12}
                 color={diffTheme.mutedText}
                 layout={{ width: 36 }}
@@ -141,6 +144,7 @@ export function ReviewCommentScreen() {
                 {String(getReviewUnifiedLineNumber(line) ?? "")}
               </Text>
               <Text
+                font={codeFont}
                 fontSize={12}
                 color={diffTheme.text}
                 numberOfLines={1}

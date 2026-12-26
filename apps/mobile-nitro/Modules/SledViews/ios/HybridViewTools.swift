@@ -133,6 +133,37 @@ final class HybridViewTools: HybridViewToolsSpec {
       }
   }
 
+  func setTextInputTraits(view: any HybridViewSpec, traits: TextInputTraits) throws {
+    let keyboard: UIKeyboardType =
+      switch traits.keyboard {
+      case "url": .URL
+      case "number": .numbersAndPunctuation
+      default: .default
+      }
+    view.view.overrideUserInterfaceStyle =
+      switch traits.scheme {
+      case "light": .light
+      case "dark": .dark
+      default: .unspecified
+      }
+    // UITextInputTraits' setters are optional protocol requirements, so each class sets its own.
+    if let field = view.view as? UITextField {
+      field.keyboardType = keyboard
+      field.autocapitalizationType = traits.prose ? .sentences : .none
+      field.autocorrectionType = traits.prose ? .default : .no
+      field.spellCheckingType = traits.prose ? .default : .no
+      field.smartQuotesType = traits.prose ? .default : .no
+      field.smartDashesType = traits.prose ? .default : .no
+    } else if let text = view.view as? UITextView {
+      text.keyboardType = keyboard
+      text.autocapitalizationType = traits.prose ? .sentences : .none
+      text.autocorrectionType = traits.prose ? .default : .no
+      text.spellCheckingType = traits.prose ? .default : .no
+      text.smartQuotesType = traits.prose ? .default : .no
+      text.smartDashesType = traits.prose ? .default : .no
+    }
+  }
+
   func announce(message: String) throws {
     UIAccessibility.post(notification: .announcement, argument: message)
   }

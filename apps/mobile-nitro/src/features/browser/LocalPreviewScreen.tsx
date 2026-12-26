@@ -133,6 +133,7 @@ export function LocalPreviewScreen(props?: { readonly inspector?: LocalPreviewIn
           : {
               trailing: (
                 <RoundButton
+                  label={m(msg("Full screen"))}
                   icon="arrow.up.left.and.arrow.down.right"
                   ink={ink}
                   scheme={scheme}

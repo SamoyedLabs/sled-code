@@ -160,6 +160,7 @@ import { MenuOverlay } from "../../ui/MenuButton.tsx";
 import { ActivityIndicator } from "../../ui/ActivityIndicator.tsx";
 import { Pressable } from "../../ui/Pressable.tsx";
 import { useTheme } from "../../ui/theme.ts";
+import { useTextRoles } from "../../ui/typography.ts";
 import { showAlert } from "../../ui/uikit.ts";
 import { openAttachment } from "../files/openAttachment.ts";
 import { AttachButton, AttachmentStrip, CompactAttachments } from "./AttachmentStrip.tsx";
@@ -206,14 +207,21 @@ import { useBarLineBeside } from "../../ui/bottomInsets.ts";
 
 // apps/mobile's composer: a 44 pt row in a pill (48 pt on phone, 62 pt / r31 on iPad split).
 const BUTTON = 44;
-// About six lines before the draft scrolls inside the composer.
-const MAX_INPUT_HEIGHT = 140;
-// apps/mobile's body role; the inset centres one line on the 44 pt buttons.
-const FONT_SIZE = 16;
-const LINE_HEIGHT = 23;
-const TEXT_INSET = (BUTTON - LINE_HEIGHT) / 2;
-// Narrower than a few characters, the inline slot cannot tell a wrapped draft from a squeezed one.
-const MIN_MEASURABLE_WIDTH = 3 * FONT_SIZE;
+/** apps/mobile's composer text: the body role at the reader's Appearance text size. */
+function useComposerTextMetrics() {
+  const fontSize = useTextRoles()("body");
+  const lineHeight = Math.round((fontSize * 23) / 16);
+  return {
+    fontSize,
+    lineHeight,
+    // Centres one line on the 44 pt buttons.
+    inset: Math.max(4, (BUTTON - lineHeight) / 2),
+    // About six lines before the draft scrolls inside the composer.
+    maxHeight: Math.round((140 * lineHeight) / 23),
+    // Narrower than a few characters, the inline slot cannot tell a wrapped draft from a squeezed one.
+    minMeasurableWidth: 3 * fontSize,
+  };
+}
 // An expanded draft's text clears the pill's rounded edge.
 const EXPANDED_TEXT_INSET = 14;
 const EDITOR_FILL_LAYOUT = { flex: 1 } as const;
@@ -247,8 +255,9 @@ function RoundButton(props: {
   /** A spinner in place of the icon; presses do nothing. */
   readonly busy?: boolean;
   readonly tone?: "danger";
-  /** A native menu over the button, opened by a long press. */
+  /** A native menu over the button, opened by a long press. It announces the button itself. */
   readonly menu?: React.ReactNode;
+  readonly label: string;
 }) {
   const theme = useTheme();
   const busy = props.busy === true;
@@ -268,6 +277,7 @@ function RoundButton(props: {
         justifyContent: "center",
         alignItems: "center",
       }}
+      {...(props.menu ? {} : { accessibility: { label: props.label, disabled: !enabled } })}
     >
       {props.filled ? (
         <View
@@ -326,6 +336,7 @@ function SendButton(props: {
   );
   return (
     <RoundButton
+      label={presentation.label}
       icon={presentation.icon}
       onPress={() => props.onSend()}
       filled
@@ -388,9 +399,7 @@ function ComposerSurface(props: { readonly radius: number; readonly children: Re
 }
 
 const LEVEL_PILL_WIDTH = 160;
-const LEVEL_PILL_HEIGHT = 36;
-// Clears the native scroll-to-latest button: on iOS it is centered in the 50 points above the composer.
-const LEVEL_PILL_GAP = 60;
+const LEVEL_PILL_HEIGHT = 44;
 const LEVEL_PILL_BAR_HEIGHT = 20;
 const WAVEFORM_BAR_WIDTH = 3;
 const WAVEFORM_BAR_GAP = 2;
@@ -398,46 +407,59 @@ const WAVEFORM_BAR_STEP = WAVEFORM_BAR_WIDTH + WAVEFORM_BAR_GAP;
 const WAVEFORM_BAR_MIN_HEIGHT = 3;
 const LEVEL_PILL_BARS = Math.floor((LEVEL_PILL_WIDTH + WAVEFORM_BAR_GAP) / WAVEFORM_BAR_STEP);
 
-/** Floats above the composer so its height doesn't change the conversation's inset. */
-function DictationLevelPill(props: { readonly levels: ReadonlyArray<number> }) {
+/** The microphone's level, and the way out of a recording or a transcription that hangs. */
+function DictationLevelPill(props: {
+  readonly levels: ReadonlyArray<number>;
+  readonly onCancel: () => void;
+}) {
   const theme = useTheme();
+  const m = useMessages();
   const barStyle = { background: theme.secondary, cornerRadius: WAVEFORM_BAR_WIDTH / 2 };
   const maxDelta = LEVEL_PILL_BAR_HEIGHT - WAVEFORM_BAR_MIN_HEIGHT;
   return (
-    <View
-      isUserInteractionEnabled={false}
-      layout={{
-        position: "absolute",
-        left: 0,
-        right: 0,
-        top: -(LEVEL_PILL_HEIGHT + LEVEL_PILL_GAP),
-        alignItems: "center",
-      }}
-    >
+    <View layout={{ alignItems: "center" }}>
       <ComposerSurface radius={LEVEL_PILL_HEIGHT / 2}>
         <View
           layout={{
-            width: LEVEL_PILL_WIDTH,
             height: LEVEL_PILL_HEIGHT,
-            marginLeft: 12,
-            marginRight: 12,
+            paddingLeft: 16,
             flexDirection: "row",
             alignItems: "center",
-            justifyContent: "space-between",
           }}
         >
-          {props.levels.slice(-LEVEL_PILL_BARS).map((value, index) => (
-            <View
-              // Bars are positional: index is the slot, its height the level shifting through it.
-              // oxlint-disable-next-line react/no-array-index-key
-              key={index}
-              layout={{
-                width: WAVEFORM_BAR_WIDTH,
-                height: WAVEFORM_BAR_MIN_HEIGHT + value * maxDelta,
-              }}
-              style={barStyle}
-            />
-          ))}
+          <View
+            layout={{
+              width: LEVEL_PILL_WIDTH,
+              flexDirection: "row",
+              alignItems: "center",
+              justifyContent: "space-between",
+            }}
+          >
+            {props.levels.slice(-LEVEL_PILL_BARS).map((value, index) => (
+              <View
+                // Bars are positional: index is the slot, its height the level shifting through it.
+                // oxlint-disable-next-line react/no-array-index-key
+                key={index}
+                layout={{
+                  width: WAVEFORM_BAR_WIDTH,
+                  height: WAVEFORM_BAR_MIN_HEIGHT + value * maxDelta,
+                }}
+                style={barStyle}
+              />
+            ))}
+          </View>
+          <Pressable
+            onPress={props.onCancel}
+            layout={{
+              width: 44,
+              height: LEVEL_PILL_HEIGHT,
+              justifyContent: "center",
+              alignItems: "center",
+            }}
+            accessibility={{ label: m(msg("Cancel dictation")) }}
+          >
+            <Icon name="xmark" size={13} color={theme.secondary} />
+          </Pressable>
         </View>
       </ComposerSurface>
     </View>
@@ -453,6 +475,7 @@ function ComposerNotice(props: {
   readonly onDismiss?: () => void;
 }) {
   const theme = useTheme();
+  const m = useMessages();
   const color = props.tone === "danger" ? theme.danger : theme.muted;
   return (
     <View
@@ -478,7 +501,8 @@ function ComposerNotice(props: {
       {props.onDismiss ? (
         <Pressable
           onPress={props.onDismiss}
-          layout={{ width: 32, height: 32, justifyContent: "center", alignItems: "center" }}
+          layout={{ width: 44, height: 32, justifyContent: "center", alignItems: "center" }}
+          accessibility={{ label: m(msg("Dismiss")) }}
         >
           <Icon name="xmark" size={11} color={theme.secondary} />
         </Pressable>
@@ -655,7 +679,14 @@ export const Composer = memo(function Composer(props: {
   const selection = useRef<Selection | null>(null);
   // Changes only when the `/`, `$` or `@` word under the caret does, not on every keystroke.
   const [trigger, setTrigger] = useState<ComposerTrigger | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const metrics = useComposerTextMetrics();
+  const [draftError, setDraftError] = useState<{
+    readonly draftKey: string;
+    readonly message: string;
+  } | null>(null);
+  const error = draftError?.draftKey === draftKey ? draftError.message : null;
+  const setError = (message: string | null) =>
+    setDraftError(message === null ? null : { draftKey, message });
   const [usageOpenedAt, setUsageOpenedAt] = useState<number | null>(null);
   const [resuming, setResuming] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -669,7 +700,7 @@ export const Composer = memo(function Composer(props: {
   // The draft's fitted text height, whether it has its own row above the controls (apps/mobile's
   // expanded editor), and the width it had inline, so a draft that fits there collapses again.
   const [textSize, setTextSize] = useState({
-    height: LINE_HEIGHT,
+    height: metrics.lineHeight,
     expanded: false,
     inlineWidth: 0,
   });
@@ -1189,7 +1220,7 @@ export const Composer = memo(function Composer(props: {
       approvals.length === 0;
     if (queuedEdit !== null && parseSideChatCommand(text)) {
       void showAlert(
-        "Queued message not updated",
+        m(msg("Queued message not updated")),
         "A queued message can't move to a side chat. Remove /side or /btw to save it.",
       );
       return;
@@ -1225,7 +1256,7 @@ export const Composer = memo(function Composer(props: {
     const sideChat = threadCommand ? parseSideChatCommand(text) : null;
     if (sideChat) {
       if (local.sideChatUnavailableReason !== null) {
-        void showAlert("Side chat not started", local.sideChatUnavailableReason);
+        void showAlert(m(msg("Side chat not started")), local.sideChatUnavailableReason);
         return;
       }
       if (
@@ -1234,7 +1265,10 @@ export const Composer = memo(function Composer(props: {
         records.length === 0 &&
         sendingReviewCommentIds.size === 0
       ) {
-        void showAlert("Ask a side question", "Type the question after /side, then send it.");
+        void showAlert(
+          m(msg("Ask a side question")),
+          m(msg("Type the question after /side, then send it.")),
+        );
         return;
       }
     }
@@ -1255,7 +1289,10 @@ export const Composer = memo(function Composer(props: {
         : null;
     if (feedbackCommand) {
       if (local.activeProviderThreadId === null) {
-        void showAlert("Start a Codex thread first", "Send a message before you submit feedback.");
+        void showAlert(
+          m(msg("Start a Codex thread first")),
+          m(msg("Send a message before you submit feedback.")),
+        );
         return;
       }
       void sendCodexFeedback({
@@ -1338,7 +1375,7 @@ export const Composer = memo(function Composer(props: {
         runtimeMode: picks.runtimeMode,
       });
       if (started._tag === "Failed") {
-        settle(started.message ?? "Could not start a side chat.", reviewComments.restore);
+        settle(started.message ?? m(msg("Could not start a side chat.")), reviewComments.restore);
         return;
       }
       reviewComments.commit();
@@ -1398,7 +1435,7 @@ export const Composer = memo(function Composer(props: {
     });
     const failure =
       result === null
-        ? "This thread is still loading."
+        ? m(msg("This thread is still loading."))
         : result._tag === "Failure"
           ? failureText(result.cause)
           : null;
@@ -1520,10 +1557,10 @@ export const Composer = memo(function Composer(props: {
     (expanded && attachments.length > 0) ||
     attachments.some((attachment) => voiceMessageDuration(attachment) !== null);
   const editorHeight = Math.min(
-    MAX_INPUT_HEIGHT,
-    Math.max(BUTTON, textSize.height + 2 * TEXT_INSET),
+    metrics.maxHeight,
+    Math.max(BUTTON, textSize.height + 2 * metrics.inset),
   );
-  const editorScrolls = textSize.height + 2 * TEXT_INSET > MAX_INPUT_HEIGHT;
+  const editorScrolls = textSize.height + 2 * metrics.inset > metrics.maxHeight;
 
   // apps/mobile's onPasteText: a paste too long for the draft becomes a text attachment.
   const pasteText = async (text: string, state: ComposerEditorState) => {
@@ -1556,8 +1593,8 @@ export const Composer = memo(function Composer(props: {
     if (!wouldExceedInputLimit) insert();
     else {
       void showAlert(
-        "Pasted text is too large for this message",
-        "Remove some text or an attachment, then paste again.",
+        m(msg("Pasted text is too large for this message")),
+        m(msg("Remove some text or an attachment, then paste again.")),
       );
     }
   };
@@ -1706,6 +1743,13 @@ export const Composer = memo(function Composer(props: {
       {expanded ? <View layout={{ flex: 1 }} /> : null}
       {dictation.isAvailable || dictating ? (
         <RoundButton
+          label={
+            recording
+              ? m(msg("Stop voice input"))
+              : dictationBusy
+                ? m(msg("Preparing voice input"))
+                : m(msg("Start dictation"))
+          }
           icon={phase === "recording" ? "stop.fill" : "mic"}
           onPress={phase === "recording" ? dictation.stop : () => void startVoiceInput()}
           filled={false}
@@ -1724,6 +1768,7 @@ export const Composer = memo(function Composer(props: {
         />
       ) : showStop ? (
         <RoundButton
+          label={m(msg({ context: "verb, button" })`Stop`)}
           icon="stop.fill"
           onPress={onStop}
           enabled={canOperate}
@@ -1734,6 +1779,7 @@ export const Composer = memo(function Composer(props: {
         />
       ) : showResume ? (
         <RoundButton
+          label={m(msg({ context: "verb, button" })`Resume`)}
           icon="play"
           onPress={() => void resume()}
           filled
@@ -1813,7 +1859,9 @@ export const Composer = memo(function Composer(props: {
         onExpandSkill={menuExpandSkill}
         onAddSecret={canAddSecret ? addSecret : null}
       />
-      {recording || transcribing ? <DictationLevelPill levels={dictation.levels} /> : null}
+      {dictating ? (
+        <DictationLevelPill levels={dictation.levels} onCancel={dictation.cancel} />
+      ) : null}
       {props.accessory}
       {props.run?.userInput ? (
         <PendingUserInputCard
@@ -1958,10 +2006,10 @@ export const Composer = memo(function Composer(props: {
                 }
                 textColor={theme.foreground}
                 placeholderColor={theme.secondary}
-                fontSize={FONT_SIZE}
+                fontSize={metrics.fontSize}
                 font={uiFonts.regular}
-                lineHeight={LINE_HEIGHT}
-                contentInsetVertical={TEXT_INSET}
+                lineHeight={metrics.lineHeight}
+                contentInsetVertical={metrics.inset}
                 editable={editable}
                 scrollEnabled={editorScrolls}
                 enterBehavior={composerEnterBehavior}
@@ -2004,6 +2052,7 @@ export const Composer = memo(function Composer(props: {
                   const previous = draftRef.current;
                   draftRef.current = state.text;
                   setDraft(state.text);
+                  if (draftError !== null) setDraftError(null);
                   setComposerDraftText(draftKey, state.text);
                   track(state.text, { start: state.selectionStart, end: state.selectionEnd });
                   editor.current?.setChips(state.text, chipsFor(state.text));
@@ -2045,8 +2094,8 @@ export const Composer = memo(function Composer(props: {
                       { width, height, viewWidth },
                       draftRef.current || (offeredPromptSuggestion ?? ""),
                       {
-                        lineHeight: LINE_HEIGHT,
-                        minMeasurableWidth: MIN_MEASURABLE_WIDTH,
+                        lineHeight: metrics.lineHeight,
+                        minMeasurableWidth: metrics.minMeasurableWidth,
                       },
                     ),
                   );

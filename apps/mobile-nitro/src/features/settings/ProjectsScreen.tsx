@@ -209,6 +209,7 @@ function ProjectOverview(props: { readonly group: ProjectGroup<EnvironmentProjec
     <SettingsPage lazy>
       <GroupedSection title={m(msg("Project"))} footer={checkoutCount(members.length, m)}>
         <FieldRow
+          prose
           placeholder={m(msg("Project name"))}
           defaultValue={displayName}
           onChange={setName}

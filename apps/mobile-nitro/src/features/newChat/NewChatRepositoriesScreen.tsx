@@ -10,7 +10,7 @@ import { Icon } from "../../ui/Icon.tsx";
 import { NavigationBar } from "../../ui/NavigationBar.tsx";
 import { ScrollPage } from "../../ui/ScrollPage.tsx";
 import { useTheme } from "../../ui/theme.ts";
-import { ListMessage } from "../forge/ForgeUI.tsx";
+import { PageMessage } from "../forge/ForgeUI.tsx";
 import { useNewChatContext } from "./newChatContext.ts";
 
 function RepositoriesChecklist(props: { readonly draft: NewChatDraft }) {
@@ -34,7 +34,7 @@ function RepositoriesChecklist(props: { readonly draft: NewChatDraft }) {
     <View layout={{ flex: 1 }} style={{ background: theme.screen }}>
       <NavigationBar title={{ text: m(msg("Repositories")) }} />
       {choices === null || choices.length === 0 ? (
-        <ListMessage
+        <PageMessage
           icon="folder"
           title={
             choices === null

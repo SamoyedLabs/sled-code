@@ -33,6 +33,7 @@ import {
   formatModelSelectionEffort,
   threadRuntimeHasInterruptibleRun,
 } from "@t3tools/client-runtime/state/thread-execution";
+import { projectThreadContentPresentation } from "@t3tools/client-runtime/state/thread-content-presentation";
 import {
   EMPTY_ENVIRONMENT_THREAD_STATE,
   threadErrorText,
@@ -117,6 +118,7 @@ import {
 import { environmentPresentations } from "../../state/environments.ts";
 import { vcsEnvironment } from "../../state/vcs.ts";
 import { notifyClipboardWriteStart, subscribeClipboardWriteStart } from "../../platform/native.ts";
+import { ActivityIndicator } from "../../ui/ActivityIndicator.tsx";
 import { useIOSChromePosture } from "../../ui/chromePosture.ts";
 import { appearanceTypographyAtom } from "../../ui/fonts.ts";
 import { KeyboardInset } from "../../ui/KeyboardInset.tsx";
@@ -154,6 +156,7 @@ import { LinkedThreadScreen } from "./LinkedThreadScreen.tsx";
 import { threadLinkStep } from "./messageLinks.ts";
 import { ProviderSubagentBar } from "./ProviderSubagentBar.tsx";
 import { PendingApprovalCard } from "./RequestCards.tsx";
+import { RunStopPill } from "./RunStopPill.tsx";
 import {
   ThreadAgentsScreen,
   ThreadInlineWorkflowCards,
@@ -488,15 +491,27 @@ export function ThreadScreen(props?: { readonly inspectorPreview?: ThreadInspect
       if (!threadRuntimeHasInterruptibleRun(runtime) || runtime?.activeRunId !== runId) return;
       confirmedStopRunIds.current.add(runId);
     }
-    void stopThread(threadRef, runId);
+    const result = await stopThread(threadRef, runId);
+    if (result._tag === "Failure" && !isAtomCommandInterrupted(result)) {
+      void showAlert(
+        m(msg("Could not stop agent")),
+        errorDisplayMessage(squashAtomCommandFailure(result)) ?? m(msg("Try again.")),
+      );
+    }
   };
   const missingWorkspace = useMissingWorkspace(shell);
   const resume = async () => {
     if (missingWorkspace !== null) return;
-    await resumeThreadRun(
+    const result = await resumeThreadRun(
       threadRef,
       appAtomRegistry.get(composerSettingsAtom(threadRef)).modelSelection ?? null,
     );
+    if (result?._tag === "Failure" && !isAtomCommandInterrupted(result)) {
+      void showAlert(
+        m(msg("Could not resume thread")),
+        errorDisplayMessage(squashAtomCommandFailure(result)) ?? m(msg("Try again.")),
+      );
+    }
   };
 
   const projectId = shell?.projectId ?? thread?.projection.thread.projectId ?? null;
@@ -1266,6 +1281,7 @@ export function ThreadScreen(props?: { readonly inspectorPreview?: ThreadInspect
           />
         ) : null}
         <ThreadInlineWorkflowCards threadRef={threadRef} />
+        <RunStopPill threadRef={threadRef} hasBackgroundWork={backgroundTasks.length > 0} />
         <ThreadStatusPills
           threadRef={threadRef}
           queuedCount={runControls.queuedCount}
@@ -2047,18 +2063,58 @@ const ThreadTimelinePane = memo(function ThreadTimelinePane(props: ThreadTimelin
     <TimelineContext.Provider value={actions}>
       {timeline}
       {showEmptyPlaceholder ? (
-        <EmptyThreadPlaceholder left={contentSidesLeft} right={contentSidesRight} />
+        <EmptyThreadPlaceholder
+          threadRef={threadRef}
+          left={contentSidesLeft}
+          right={contentSidesRight}
+        />
       ) : null}
     </TimelineContext.Provider>
   );
 });
 
 /** Mounted only when the thread is empty, so reading top safe area never runs during timeline scroll. */
-function EmptyThreadPlaceholder(props: { readonly left: number; readonly right: number }) {
+function EmptyThreadPlaceholder(props: {
+  readonly threadRef: ScopedThreadRef;
+  readonly left: number;
+  readonly right: number;
+}) {
   const theme = useTheme();
   const m = useMessages();
+  const { environmentId, threadId } = props.threadRef;
+  const detail = AsyncResult.getOrElse(
+    useAtomValue(threadStateAtom(environmentId, threadId)),
+    () => EMPTY_ENVIRONMENT_THREAD_STATE,
+  );
+  const connectionState = useAtomValue(environmentPresentations.connectionPhaseAtom(environmentId));
+  const content = projectThreadContentPresentation(
+    {
+      hasDetail: Option.isSome(detail.data),
+      detailError: Option.isSome(detail.error) ? threadErrorText(detail.error.value, m) : null,
+      detailDeleted: detail.status === "deleted",
+      connectionState: connectionState ?? "available",
+    },
+    m,
+  );
   const vertical = useSafeArea("top");
   const bottomInset = useBottomInset();
+  if (content.kind === "loading") {
+    return (
+      <View
+        layout={{
+          position: "absolute",
+          top: vertical.top,
+          left: props.left,
+          right: props.right,
+          bottom: bottomInset + 84,
+          justifyContent: "center",
+          alignItems: "center",
+        }}
+      >
+        <ActivityIndicator />
+      </View>
+    );
+  }
   return (
     <View
       layout={{
@@ -2079,7 +2135,7 @@ function EmptyThreadPlaceholder(props: { readonly left: number; readonly right: 
         textAlign="center"
         numberOfLines={0}
       >
-        {m(msg("No conversation yet"))}
+        {content.kind === "unavailable" ? content.title : m(msg("No conversation yet"))}
       </Text>
       <Text
         fontSize={14}
@@ -2088,7 +2144,13 @@ function EmptyThreadPlaceholder(props: { readonly left: number; readonly right: 
         numberOfLines={0}
         layout={{ maxWidth: 320 }}
       >
-        {m(msg("Ask the agent to inspect the repo, run a command, or continue the active thread."))}
+        {content.kind === "unavailable"
+          ? content.detail
+          : m(
+              msg(
+                "Ask the agent to inspect the repo, run a command, or continue the active thread.",
+              ),
+            )}
       </Text>
     </View>
   );

@@ -29,6 +29,7 @@ import { useEnvironmentScope } from "../../state/server.ts";
 import { GroupedRow, GroupedSection } from "../../ui/Grouped.tsx";
 import { Pressable } from "../../ui/Pressable.tsx";
 import { useTheme } from "../../ui/theme.ts";
+import { useTextRoles } from "../../ui/typography.ts";
 import { alert, confirmAlert } from "../../ui/uikit.ts";
 import { TextBlock } from "./controls.tsx";
 
@@ -48,6 +49,7 @@ export function ProjectRepositoriesSection(props: {
   readonly title: string;
 }) {
   const theme = useTheme();
+  const size = useTextRoles();
   const m = useMessages();
   const { member } = props;
   const tracked = member.trackedFolders ?? [];
@@ -184,7 +186,7 @@ export function ProjectRepositoriesSection(props: {
                     opacity: inert ? 0.4 : 1,
                   }}
                 >
-                  <Text fontSize={12} fontWeight="medium" color={theme.danger}>
+                  <Text fontSize={size("caption")} fontWeight="medium" color={theme.danger}>
                     {m(msg({ context: "verb, removes a folder from the project" })`Remove`)}
                   </Text>
                 </Pressable>

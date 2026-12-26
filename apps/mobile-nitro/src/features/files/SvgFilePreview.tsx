@@ -5,7 +5,7 @@ import { View } from "nitro-ui-renderer";
 import { useMessages } from "../../i18n/messages.ts";
 import { useTheme } from "../../ui/theme.ts";
 import { WebView } from "../../ui/WebView.tsx";
-import { ListMessage } from "../forge/ForgeUI.tsx";
+import { PageMessage } from "../forge/ForgeUI.tsx";
 
 function svgDocument(svg: string, background: string): string {
   return `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=6,user-scalable=yes"><style>html,body{margin:0;width:100%;height:100%;display:flex;align-items:center;justify-content:center;background:${background};overflow:auto;}svg{max-width:100%;max-height:100%;height:auto;width:auto;display:block;}</style></head><body>${svg}</body></html>`;
@@ -31,12 +31,12 @@ export function SvgFilePreview(props: {
   }, [props.svg, props.url, theme.card]);
 
   if (source === null) {
-    return <ListMessage icon="ellipsis" title={m(msg("Loading file..."))} />;
+    return <PageMessage icon="ellipsis" title={m(msg("Loading file..."))} />;
   }
 
   if (failed) {
     return (
-      <ListMessage
+      <PageMessage
         icon="exclamationmark.triangle"
         title={m(msg("No preview for this file"))}
         detail={m(msg("The file could not be rendered."))}

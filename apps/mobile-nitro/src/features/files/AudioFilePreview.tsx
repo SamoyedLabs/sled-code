@@ -7,6 +7,7 @@ import { useAppForeground } from "../../lib/screenState.ts";
 import { createAudioPlayer, type AudioPlayerStatus } from "../../ui/AudioPlayer.ts";
 import { Button } from "../../ui/Button.tsx";
 import { useTheme } from "../../ui/theme.ts";
+import { usePinnedUrl } from "./usePinnedUrl.ts";
 
 function formatTimestamp(seconds: number): string {
   const value = Number.isFinite(seconds) ? Math.max(0, Math.floor(seconds)) : 0;
@@ -27,12 +28,14 @@ export function AudioFilePreview(props: {
   readonly url: string | null;
   readonly onRetry?: () => void;
 }) {
+  const { url, repin } = usePinnedUrl(props.url);
   const [attempt, setAttempt] = useState(0);
   return (
     <AudioFilePreviewSession
-      key={`${props.url ?? ""}:${attempt}`}
-      url={props.url}
+      key={`${url ?? ""}:${attempt}`}
+      url={url}
       onRetry={() => {
+        repin();
         setAttempt((value) => value + 1);
         props.onRetry?.();
       }}

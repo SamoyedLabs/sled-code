@@ -31,7 +31,10 @@ vi.mock("../platform/native.ts", () => ({
       return JSON.stringify({
         version: 1,
         drafts: {
-          "env:existing": { text: "Follow-up" },
+          "env:existing": {
+            text: "Follow-up",
+            files: { environmentId: "env", attachments: [photo] },
+          },
           "env:queued": {
             text: "Queued",
             newChat: { ...newChat, threadId: "queued" },
@@ -153,7 +156,8 @@ it("reopens only the unsent draft and leaves its content on its environment when
     runtimeMode: "approval-required",
   });
   expect(restoreDraftAttachments).toHaveBeenCalledWith("env:unsent", "env", [photo]);
-  expect(restoreDraftAttachments).toHaveBeenCalledTimes(1);
+  expect(restoreDraftAttachments).toHaveBeenCalledWith("env:existing", "env", [photo]);
+  expect(restoreDraftAttachments).toHaveBeenCalledTimes(2);
   appAtomRegistry.set(queued, null);
   expect(appAtomRegistry.get(pendingTasksAtom("env:unsent"))).toMatchObject([{ draft: fresh }]);
   expect(drafts.readComposerDraft("env:sent")).toEqual({ text: "Sent", records: [] });

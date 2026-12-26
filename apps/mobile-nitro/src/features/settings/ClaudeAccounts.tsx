@@ -21,6 +21,8 @@ import { Button } from "../../ui/Button.tsx";
 import { Icon } from "../../ui/Icon.tsx";
 import { Pressable } from "../../ui/Pressable.tsx";
 import { useTheme } from "../../ui/theme.ts";
+import { ROW_INSET } from "../../ui/Grouped.tsx";
+import { useTextRoles } from "../../ui/typography.ts";
 import { showAlert } from "../../ui/uikit.ts";
 import { ProviderIcon } from "../modelPicker/ProviderIcon.tsx";
 import { EllipsisMenu } from "./EllipsisMenu.tsx";
@@ -71,6 +73,7 @@ export function ClaudeAccount(props: {
   const { environment, provider } = props;
   const m = useMessages();
   const theme = useTheme();
+  const size = useTextRoles();
   const [editing, setEditing] = useState(false);
   const { run, pending, error } = useProviderInstanceMutation(environment);
   const instance = environment.serverConfig.settings.providerInstances[provider.instanceId];
@@ -112,18 +115,23 @@ export function ClaudeAccount(props: {
           alignItems: "center",
           gap: 12,
           minHeight: 64,
-          paddingLeft: 18,
-          paddingRight: 18,
+          paddingLeft: ROW_INSET,
+          paddingRight: ROW_INSET,
           paddingTop: 12,
           paddingBottom: 12,
         }}
       >
         <ProviderIcon driver={provider.driver} size={22} />
         <View layout={{ flex: 1, gap: 2 }}>
-          <Text fontSize={17} color={theme.foreground} numberOfLines={1} iosRenderer="label">
+          <Text
+            fontSize={size("body")}
+            color={theme.foreground}
+            numberOfLines={1}
+            iosRenderer="label"
+          >
             {name}
           </Text>
-          <Text fontSize={14} color={theme.secondary} numberOfLines={2}>
+          <Text fontSize={size("footnote")} color={theme.secondary} numberOfLines={2}>
             {[
               name === "Claude" ? null : "Claude",
               status,
@@ -171,7 +179,7 @@ export function ClaudeAccount(props: {
           fontSize={15}
           color={theme.danger}
           numberOfLines={0}
-          layout={{ paddingLeft: 18, paddingRight: 18, paddingBottom: 12 }}
+          layout={{ paddingLeft: ROW_INSET, paddingRight: ROW_INSET, paddingBottom: 12 }}
         >
           {error}
         </Text>
@@ -183,6 +191,7 @@ export function ClaudeAccount(props: {
 export function AddClaudeAccount(props: { readonly environment: SettingsTarget }) {
   const m = useMessages();
   const theme = useTheme();
+  const size = useTextRoles();
   const [adding, setAdding] = useState(false);
   if (adding) {
     return (
@@ -203,18 +212,18 @@ export function AddClaudeAccount(props: { readonly environment: SettingsTarget }
         alignItems: "center",
         gap: 14,
         minHeight: 56,
-        paddingLeft: 18,
-        paddingRight: 18,
+        paddingLeft: ROW_INSET,
+        paddingRight: ROW_INSET,
         paddingTop: 10,
         paddingBottom: 10,
       }}
     >
       <Icon name="plus" size={22} color={theme.icon} />
       <View layout={{ flex: 1, gap: 2 }}>
-        <Text fontSize={17} color={theme.foreground} numberOfLines={0}>
+        <Text fontSize={size("body")} color={theme.foreground} numberOfLines={0}>
           {m(msg`Add ${{ provider: "Claude" }} account`)}
         </Text>
-        <Text fontSize={14} color={theme.muted} numberOfLines={0}>
+        <Text fontSize={size("footnote")} color={theme.muted} numberOfLines={0}>
           {m(
             msg`Use a ${{ provider: "Claude" }} config folder that is already signed in on this server.`,
           )}
@@ -252,6 +261,7 @@ function ClaudeAccountForm(props: {
   const { environment, instanceId, onDone } = props;
   const m = useMessages();
   const theme = useTheme();
+  const size = useTextRoles();
   const [draft, setDraft] = useState(props.initial);
   const { run, pending, error, setError } = useProviderInstanceMutation(environment);
   const save = () => {
@@ -273,8 +283,16 @@ function ClaudeAccountForm(props: {
     });
   };
   return (
-    <View layout={{ gap: 8, paddingLeft: 18, paddingRight: 18, paddingTop: 12, paddingBottom: 12 }}>
-      <Text fontSize={14} color={theme.secondary} numberOfLines={0}>
+    <View
+      layout={{
+        gap: 8,
+        paddingLeft: ROW_INSET,
+        paddingRight: ROW_INSET,
+        paddingTop: 12,
+        paddingBottom: 12,
+      }}
+    >
+      <Text fontSize={size("footnote")} color={theme.secondary} numberOfLines={0}>
         {m(
           msg`Point at a ${{ variable: "CLAUDE_CONFIG_DIR" }} folder on ${{ environment: environment.label }} where ${{ product: "Claude Code" }} is already signed in. Sign in there with the ${{ cli: "Claude CLI" }} first.`,
         )}

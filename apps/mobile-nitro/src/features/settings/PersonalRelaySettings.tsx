@@ -3,7 +3,7 @@ import { runAtomCommand } from "@t3tools/client-runtime/state/runtime";
 import { validatePersonalRelay } from "@t3tools/shared/sledConnect";
 import { msg } from "gt-i18n";
 import { useState } from "react";
-import { Application, Text, TextInput, View } from "nitro-ui-renderer";
+import { Application, Text, View } from "nitro-ui-renderer";
 
 import { CLERK_PUBLISHABLE_KEY, RELAY_URL, savePersonalRelayUrl } from "../../cloud/config.ts";
 import { m as mNow, useMessages } from "../../i18n/messages.ts";
@@ -13,11 +13,14 @@ import { cloudAccountAtom } from "../../state/cloud.ts";
 import { environmentCatalog } from "../../state/environments.ts";
 import { appAtomRegistry } from "../../state/registry.ts";
 import { Pressable } from "../../ui/Pressable.tsx";
+import { TechnicalTextInput } from "../../ui/TechnicalTextInput.tsx";
 import { useTheme } from "../../ui/theme.ts";
+import { useTextRoles } from "../../ui/typography.ts";
 
 /** apps/mobile's PersonalRelaySettings: the relay this device reaches Sled Connect through. */
 export function PersonalRelaySettings() {
   const theme = useTheme();
+  const size = useTextRoles();
   const m = useMessages();
   const userId = useAtomValue(cloudAccountAtom)?.userId ?? null;
   const [address, setAddress] = useState(RELAY_URL);
@@ -53,10 +56,11 @@ export function PersonalRelaySettings() {
   const disabled = pending || address.trim() === "";
   return (
     <View layout={{ gap: 12, paddingLeft: 24, paddingRight: 24, paddingTop: 16 }}>
-      <Text fontSize={16} color={theme.clerkForeground}>
+      <Text fontSize={size("body")} color={theme.clerkForeground}>
         {m(msg("Your Sled Connect relay"))}
       </Text>
-      <TextInput
+      <TechnicalTextInput
+        keyboard="url"
         defaultValue={RELAY_URL}
         placeholder="https://connect.example.com"
         onTextChanged={(change) => setAddress(change.text)}
@@ -65,16 +69,16 @@ export function PersonalRelaySettings() {
       />
       {userId === null ? null : (
         <Pressable onPress={() => copyText(userId)}>
-          <Text fontSize={14} color={theme.clerkForegroundMuted} numberOfLines={0}>
+          <Text fontSize={size("footnote")} color={theme.clerkForegroundMuted} numberOfLines={0}>
             {`${m(msg("Your Sled user ID:"))} ${userId}`}
           </Text>
         </Pressable>
       )}
-      <Text fontSize={14} color={theme.clerkForegroundMuted} numberOfLines={0}>
+      <Text fontSize={size("footnote")} color={theme.clerkForegroundMuted} numberOfLines={0}>
         {m(msg("Changing relays reconnects this app."))}
       </Text>
       {error === null ? null : (
-        <Text fontSize={14} color={theme.danger} numberOfLines={0}>
+        <Text fontSize={size("footnote")} color={theme.danger} numberOfLines={0}>
           {error}
         </Text>
       )}
@@ -85,7 +89,7 @@ export function PersonalRelaySettings() {
         layout={{ minHeight: 44, justifyContent: "center" }}
         style={{ opacity: disabled ? 0.5 : 1 }}
       >
-        <Text fontSize={16} fontWeight="semibold" color={theme.clerkForeground}>
+        <Text fontSize={size("body")} fontWeight="semibold" color={theme.clerkForeground}>
           {pending ? m(msg("Checking relay…")) : m(msg("Save and reconnect"))}
         </Text>
       </Pressable>

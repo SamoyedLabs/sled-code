@@ -16,10 +16,11 @@ import {
 } from "../../navigation/navigationTabs.ts";
 import { preferencesAtom, savePreferences } from "../../state/preferences.ts";
 import { Button } from "../../ui/Button.tsx";
-import { GroupedSection } from "../../ui/Grouped.tsx";
+import { GroupedSection, ROW_INSET } from "../../ui/Grouped.tsx";
 import { Icon } from "../../ui/Icon.tsx";
 import { Pressable } from "../../ui/Pressable.tsx";
 import { useTheme } from "../../ui/theme.ts";
+import { useTextRoles } from "../../ui/typography.ts";
 import { Note, SettingsPage } from "./controls.tsx";
 
 export const NAVIGATION_TAB_ICONS: Readonly<Record<NavigationTab, string>> = {
@@ -60,6 +61,7 @@ function IconActionButton(props: {
 export function NavigationTabsScreen() {
   const m = useMessages();
   const theme = useTheme();
+  const size = useTextRoles();
   const preferences = useAtomValue(preferencesAtom);
   const order = resolveNavigationTabOrder(preferences.navigationTabOrder);
   const hidden = resolveHiddenNavigationTabs(preferences.hiddenNavigationTabs);
@@ -97,7 +99,7 @@ export function NavigationTabsScreen() {
                 alignItems: "center",
                 gap: 10,
                 minHeight: 56,
-                paddingLeft: 18,
+                paddingLeft: ROW_INSET,
                 paddingRight: 14,
                 paddingTop: 10,
                 paddingBottom: 10,
@@ -110,7 +112,7 @@ export function NavigationTabsScreen() {
               />
               <View layout={{ flex: 1, gap: 2 }}>
                 <Text
-                  fontSize={16}
+                  fontSize={size("body")}
                   color={isHidden ? theme.secondary : theme.foreground}
                   numberOfLines={1}
                   iosRenderer="core-text"
@@ -118,7 +120,7 @@ export function NavigationTabsScreen() {
                   {m(NAVIGATION_TAB_SETTINGS_LABELS[tab])}
                 </Text>
                 <Text
-                  fontSize={12}
+                  fontSize={size("caption")}
                   color={theme.secondary}
                   numberOfLines={1}
                   iosRenderer="core-text"

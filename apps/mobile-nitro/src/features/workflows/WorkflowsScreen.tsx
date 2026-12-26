@@ -34,7 +34,7 @@ import { ScrollPage } from "../../ui/ScrollPage.tsx";
 import { SegmentedControl } from "../../ui/SegmentedControl.tsx";
 import { useTheme } from "../../ui/theme.ts";
 import { useForgeListTitle } from "../forge/forgeList.tsx";
-import { ListMessage } from "../forge/ForgeUI.tsx";
+import { PageMessage } from "../forge/ForgeUI.tsx";
 import { WorkflowChip, workflowQueryError, workflowToneColor } from "./WorkflowStepCard.tsx";
 import { useWorkflowSubjectOpener, workflowSubjectLine } from "./WorkflowSubject.tsx";
 
@@ -297,7 +297,7 @@ export function WorkflowsScreen(props?: { readonly standalone?: boolean }) {
     return (
       <View layout={{ flex: 1 }} style={{ background: theme.screen }}>
         {navBar}
-        <ListMessage
+        <PageMessage
           icon="point.3.connected.trianglepath.dotted"
           title={m(msg("No environment connected"))}
           detail={m(msg("Connect an environment to see its workflow runs."))}
@@ -342,7 +342,7 @@ export function WorkflowsScreen(props?: { readonly standalone?: boolean }) {
     <View layout={{ flex: 1 }} style={{ background: theme.screen }}>
       {navBar}
       {withRuns.length === 0 && settled ? (
-        <ListMessage
+        <PageMessage
           icon="point.3.connected.trianglepath.dotted"
           title={m(msg("No workflow runs yet"))}
           detail={m(

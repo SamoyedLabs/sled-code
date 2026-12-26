@@ -28,6 +28,7 @@ import { Icon } from "../../ui/Icon.tsx";
 import { useFloatingBottom } from "../../ui/bottomInsets.ts";
 import { ScrollPage } from "../../ui/ScrollPage.tsx";
 import { useTheme } from "../../ui/theme.ts";
+import { useTextRoles } from "../../ui/typography.ts";
 import { Note, SettingsPage, ToggleRow } from "./controls.tsx";
 
 interface LabsEnvironment {
@@ -136,14 +137,20 @@ function LabsWarningPoint(props: {
   readonly body: string;
 }) {
   const theme = useTheme();
+  const size = useTextRoles();
   return (
     <View layout={{ flexDirection: "row", gap: 16 }}>
       <Icon name={props.icon} size={26} color={theme.primaryText} />
       <View layout={{ flex: 1, gap: 2 }}>
-        <Text fontSize={16} fontWeight="medium" color={theme.foreground} numberOfLines={0}>
+        <Text
+          fontSize={size("body")}
+          fontWeight="medium"
+          color={theme.foreground}
+          numberOfLines={0}
+        >
           {props.title}
         </Text>
-        <Text fontSize={16} color={theme.secondary} numberOfLines={0}>
+        <Text fontSize={size("body")} color={theme.secondary} numberOfLines={0}>
           {props.body}
         </Text>
       </View>

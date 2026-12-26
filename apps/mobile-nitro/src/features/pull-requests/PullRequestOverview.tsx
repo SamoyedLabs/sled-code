@@ -1227,22 +1227,30 @@ export function PullRequestOverviewLoading(props: {
               paddingRight: 16,
             }}
           >
-            {labels.map((label) => (
-              <View
-                key={label.name}
-                layout={{
-                  paddingLeft: 10,
-                  paddingRight: 10,
-                  paddingTop: 4,
-                  paddingBottom: 4,
-                }}
-                style={{ background: labelColor(label.color) ?? theme.subtle, cornerRadius: 16 }}
-              >
-                <Text fontSize={12} fontWeight="medium" color={theme.foreground}>
-                  {label.name}
-                </Text>
-              </View>
-            ))}
+            {labels.map((label) => {
+              const color = labelColor(label.color);
+              return (
+                <View
+                  key={label.name}
+                  layout={{
+                    paddingLeft: 10,
+                    paddingRight: 10,
+                    paddingTop: 4,
+                    paddingBottom: 4,
+                  }}
+                  style={{ background: color ? `${color}20` : theme.groupedCard, cornerRadius: 16 }}
+                >
+                  <Text
+                    fontSize={12}
+                    color={theme.secondary}
+                    numberOfLines={1}
+                    iosRenderer="core-text"
+                  >
+                    {label.name}
+                  </Text>
+                </View>
+              );
+            })}
           </View>
         ) : null}
         <View layout={{ gap: 12, paddingLeft: 16, paddingRight: 16 }}>

@@ -21,7 +21,7 @@ import {
 import * as Option from "effect/Option";
 import { msg, type Msg } from "gt-i18n";
 import { useState } from "react";
-import { Text, TextInput, View } from "nitro-ui-renderer";
+import { Text, View } from "nitro-ui-renderer";
 
 import { m as mNow, type MessageResolver, useMessages } from "../../i18n/messages.ts";
 import { copyText, openUrl } from "../../platform/native.ts";
@@ -39,7 +39,9 @@ import {
 import { appAtomRegistry } from "../../state/registry.ts";
 import { Icon } from "../../ui/Icon.tsx";
 import { Pressable } from "../../ui/Pressable.tsx";
+import { TechnicalTextInput } from "../../ui/TechnicalTextInput.tsx";
 import { useTheme } from "../../ui/theme.ts";
+import { useTextRoles } from "../../ui/typography.ts";
 import { showAlert } from "../../ui/uikit.ts";
 import { Switch } from "./controls.tsx";
 import {
@@ -151,6 +153,7 @@ export function ConnectionDiagnosisDetails(props: {
   readonly diagnosis: ConnectionDiagnosis;
 }) {
   const theme = useTheme();
+  const size = useTextRoles();
   const m = useMessages();
   const { diagnosis } = props;
   const mark = {
@@ -166,7 +169,7 @@ export function ConnectionDiagnosisDetails(props: {
           return (
             <View key={hop.hop} layout={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
               <Icon name={mark[hop.result]} size={14} color={color} />
-              <Text fontSize={14} color={color} layout={{ flexShrink: 1 }}>
+              <Text fontSize={size("footnote")} color={color} layout={{ flexShrink: 1 }}>
                 {hop.result === "failed"
                   ? m(msg`${{ hop: hop.label }} · Failed`)
                   : hop.result === "unchecked"
@@ -178,16 +181,16 @@ export function ConnectionDiagnosisDetails(props: {
         })}
       </View>
       <View layout={{ gap: 2 }}>
-        <Text fontSize={14} fontWeight="bold" color={theme.foreground}>
+        <Text fontSize={size("footnote")} fontWeight="bold" color={theme.foreground}>
           {m(msg("What to try"))}
         </Text>
         {diagnosis.steps.map((step, index) => (
-          <Text key={step} fontSize={14} color={theme.muted} numberOfLines={0}>
+          <Text key={step} fontSize={size("footnote")} color={theme.muted} numberOfLines={0}>
             {`${index + 1}. ${step}`}
           </Text>
         ))}
       </View>
-      <Text fontSize={12} color={theme.muted} numberOfLines={0}>
+      <Text fontSize={size("caption")} color={theme.muted} numberOfLines={0}>
         {diagnosis.facts.map(([label, value]) => `${label}: ${value}`).join("\n")}
       </Text>
       <PillButton
@@ -277,16 +280,17 @@ function FormField(props: {
   readonly onChange: (text: string) => void;
 }) {
   const theme = useTheme();
+  const size = useTextRoles();
   return (
     <View layout={{ gap: 6 }}>
-      <Text fontSize={13} color={theme.secondary}>
+      <Text fontSize={size("label")} color={theme.secondary}>
         {props.label}
       </Text>
       <View
         layout={{ paddingLeft: 12, paddingRight: 12, borderWidth: 1 }}
         style={{ background: theme.screen, borderColor: theme.inputBorder, cornerRadius: 12 }}
       >
-        <TextInput
+        <TechnicalTextInput
           defaultValue={props.defaultValue}
           placeholder={props.placeholder}
           onTextChanged={(change) => props.onChange(change.text)}
@@ -326,6 +330,7 @@ export function ConnectionEnvironmentRow(props: {
   readonly onRemoved?: () => void;
 }) {
   const theme = useTheme();
+  const size = useTextRoles();
   const m = useMessages();
   const { presentation } = props;
   const entry = presentation.entry;
@@ -383,7 +388,7 @@ export function ConnectionEnvironmentRow(props: {
             <StatusDot phase={status.dotPhase} />
             <Icon name={MACHINE_SYMBOLS[machine]} size={14} color={theme.secondary} />
             <Text
-              fontSize={16}
+              fontSize={size("body")}
               fontWeight="bold"
               color={theme.foreground}
               numberOfLines={1}
@@ -394,24 +399,29 @@ export function ConnectionEnvironmentRow(props: {
             </Text>
           </View>
           {!relay && displayUrl.trim() !== "" ? (
-            <Text fontSize={12} color={theme.secondary} numberOfLines={1} iosRenderer="core-text">
+            <Text
+              fontSize={size("caption")}
+              color={theme.secondary}
+              numberOfLines={1}
+              iosRenderer="core-text"
+            >
               {displayUrl}
             </Text>
           ) : null}
           {status.diagnosis !== null ? (
             <>
-              <Text fontSize={12} color={theme.danger} numberOfLines={0}>
+              <Text fontSize={size("caption")} color={theme.danger} numberOfLines={0}>
                 {status.diagnosis.headline}
               </Text>
               {status.diagnosis.retryAttempt !== null ? (
-                <Text fontSize={12} color={theme.secondary}>
+                <Text fontSize={size("caption")} color={theme.secondary}>
                   {m(msg`Retrying · attempt ${{ attempt: status.diagnosis.retryAttempt }}`)}
                 </Text>
               ) : null}
             </>
           ) : statusLabel !== "" ? (
             <Text
-              fontSize={12}
+              fontSize={size("caption")}
               color={failed ? theme.danger : theme.secondary}
               {...(props.expanded ? { numberOfLines: 0 } : { numberOfLines: 1 })}
             >
@@ -420,7 +430,7 @@ export function ConnectionEnvironmentRow(props: {
           ) : null}
           {freeze === null ? null : (
             <Text
-              fontSize={12}
+              fontSize={size("caption")}
               color={theme.warningForeground}
               {...(props.expanded ? { numberOfLines: 0 } : { numberOfLines: 1 })}
             >
@@ -477,7 +487,7 @@ export function ConnectionEnvironmentRow(props: {
             />
           )}
           {relay ? (
-            <Text fontSize={14} color={theme.secondary} numberOfLines={0}>
+            <Text fontSize={size("footnote")} color={theme.secondary} numberOfLines={0}>
               {m(
                 msg`Managed by ${{ product: "Sled Connect" }}. Tunnel details update automatically.`,
               )}
@@ -505,7 +515,7 @@ export function ConnectionEnvironmentRow(props: {
                 style={{ background: theme.primary, cornerRadius: 14 }}
               >
                 <Icon name="checkmark" size={13} color={theme.primaryForeground} />
-                <Text fontSize={12} fontWeight="bold" color={theme.primaryForeground}>
+                <Text fontSize={size("caption")} fontWeight="bold" color={theme.primaryForeground}>
                   {m(msg("Save")).toLocaleUpperCase()}
                 </Text>
               </Pressable>
@@ -548,6 +558,7 @@ function CloudRowShell(props: {
   readonly opensDetails?: boolean;
 }) {
   const theme = useTheme();
+  const size = useTextRoles();
   const m = useMessages();
   const [expanded, setExpanded] = useState(false);
   const open = props.onOpen;
@@ -572,7 +583,7 @@ function CloudRowShell(props: {
           <StatusDot phase={props.phase} size={7} />
           <Icon name={MACHINE_SYMBOLS[props.machine]} size={14} color={theme.secondary} />
           <Text
-            fontSize={16}
+            fontSize={size("body")}
             fontWeight="bold"
             color={theme.foreground}
             numberOfLines={1}
@@ -583,7 +594,7 @@ function CloudRowShell(props: {
           </Text>
         </View>
         <Text
-          fontSize={12}
+          fontSize={size("caption")}
           color={props.failed ? theme.danger : theme.secondary}
           {...(expanded ? { numberOfLines: 0 } : { numberOfLines: 1 })}
         >
@@ -766,6 +777,7 @@ export function CloudEnvironmentRows(props: {
   readonly showHeader?: boolean;
 }) {
   const theme = useTheme();
+  const size = useTextRoles();
   const m = useMessages();
   const account = useAtomValue(cloudAccountAtom);
   const available = useAtomValue(availableRelayEnvironmentsAtom);
@@ -779,9 +791,14 @@ export function CloudEnvironmentRows(props: {
   return (
     <View layout={{ gap: 12, paddingTop: showHeader ? 20 : 0 }}>
       {showHeader ? (
-        <Text fontSize={14} fontWeight="bold" color={theme.secondary} layout={{ paddingLeft: 4 }}>
+        <Text
+          fontSize={size("footnote")}
+          fontWeight="bold"
+          color={theme.secondary}
+          layout={{ paddingLeft: 4 }}
+        >
           {/* oxlint-disable-next-line t3code/no-untranslated-copy -- product name */}
-          T3 CONNECT
+          SLED CONNECT
         </Text>
       ) : null}
       {hasRows ? (
@@ -801,23 +818,27 @@ export function CloudEnvironmentRows(props: {
         </Card>
       ) : discovery.refreshing ? (
         <Card padding={24}>
-          <Text fontSize={14} color={theme.secondary} layout={{ alignSelf: "center" }}>
+          <Text
+            fontSize={size("footnote")}
+            color={theme.secondary}
+            layout={{ alignSelf: "center" }}
+          >
             {m(msg("Loading linked cloud environments."))}
           </Text>
         </Card>
       ) : discoveryError !== null ? null : (
         <Card padding={20}>
-          <Text fontSize={14} color={theme.secondary}>
+          <Text fontSize={size("footnote")} color={theme.secondary}>
             {m(msg("No additional linked cloud environments."))}
           </Text>
         </Card>
       )}
       {discoveryError !== null && !discovery.refreshing ? (
         <Card padding={20}>
-          <Text fontSize={16} fontWeight="bold" color={theme.foreground}>
+          <Text fontSize={size("body")} fontWeight="bold" color={theme.foreground}>
             {m(msg`Could not load ${{ product: "Sled Connect" }} environments`)}
           </Text>
-          <Text fontSize={14} color={theme.secondary} numberOfLines={0}>
+          <Text fontSize={size("footnote")} color={theme.secondary} numberOfLines={0}>
             {errorDisplayMessage(discoveryError, m) ?? discoveryError.message}
           </Text>
           {discoveryError.traceId ? (

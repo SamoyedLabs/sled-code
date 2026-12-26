@@ -174,6 +174,10 @@ final class HybridT3Platform: HybridT3PlatformSpec {
     onProgress: any Callback<(Double), Void>
   ) throws -> any Promise<Double> {
     let file = try Self.cacheURL(path)
+    // JS matches this text: a missing file fails every retry, where a network error may not.
+    guard FileManager.default.fileExists(atPath: file.path) else {
+      throw RuntimeError("Upload file not found")
+    }
     guard let target = URL(string: url) else { throw RuntimeError("Invalid upload URL") }
     var request = URLRequest(url: target)
     request.httpMethod = "POST"
