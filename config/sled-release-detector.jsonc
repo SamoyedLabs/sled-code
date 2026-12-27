@@ -5,6 +5,7 @@
   "compatibility_date": "2026-11-01",
   "workers_dev": true,
   "observability": { "enabled": true },
-  "triggers": { "crons": ["* * * * *"] },
+  // 11:59pm PST. Cloudflare cron is UTC only, so this is 12:59am while daylight time is in effect.
+  "triggers": { "crons": ["59 7 * * *"] },
   "kv_namespaces": [{ "binding": "RELEASES", "id": "435096ed9e874f17b4ac7a4727dbd244" }],
 }
