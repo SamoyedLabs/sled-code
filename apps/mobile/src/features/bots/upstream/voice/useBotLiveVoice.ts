@@ -196,7 +196,8 @@ export function useBotLiveVoice(input: Input) {
     selected !== "device" &&
     (!remoteListening || Boolean(voiceServer?.routes.dictation)) &&
     (!scribeListening || elevenLabs !== null) &&
-    Boolean(native?.startCapture);
+    Boolean(native?.startCapture) &&
+    reading.available;
   const active = useRef(input);
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Keeps live voice async callbacks reading the latest hook inputs.
   useEffect(() => {

@@ -18,7 +18,13 @@ import {
   markdownWithMultilineFileLinks,
   markdownWithNativeAutolinks,
 } from "./markdownDocument.ts";
-import { fileLinkColor, markdownStyleJson, type MarkdownStyleVariant } from "./markdownStyle.ts";
+import {
+  fileLinkColor,
+  markdownStyleJson,
+  type MarkdownStyleVariant,
+  type MarkdownTextStyle,
+  withMarkdownTextStyle,
+} from "./markdownStyle.ts";
 
 interface NativeMarkdownProps extends SharedViewProps {
   markdown?: string;
@@ -27,6 +33,7 @@ interface NativeMarkdownProps extends SharedViewProps {
   linkMenusJson?: string;
   hugsContent?: boolean;
   preserveSoftBreaks?: boolean;
+  selectable?: boolean;
   literalMath?: boolean;
   blockSlotsJson?: string;
   streaming?: boolean;
@@ -57,6 +64,9 @@ const NativeMarkdown = registerView("T3MarkdownView", () => new T3MarkdownView()
   },
   preserveSoftBreaks: (view, preserveSoftBreaks) => {
     view.preserveSoftBreaks = preserveSoftBreaks ?? false;
+  },
+  selectable: (view, selectable) => {
+    view.selectable = selectable ?? true;
   },
   blockSlotsJson: (view, blockSlotsJson) => {
     view.blockSlotsJson = blockSlotsJson ?? "";
@@ -130,6 +140,10 @@ export interface MarkdownProps {
   readonly linksJson?: string;
   /** Where the text is drawn, when not on the thread's canvas. */
   readonly variant?: MarkdownStyleVariant;
+  /** The text's own look, in a view that shrinks to its text. */
+  readonly textStyle?: MarkdownTextStyle;
+  /** False leaves long presses to the views around the text. */
+  readonly selectable?: boolean;
   /** The host's `windowsDrivePaths` capability; `false` leaves inline `C:\x` as code. */
   readonly windowsDrivePaths?: boolean;
   /** An image drawn inside the native renderer tapped; falls back to `onLinkPress`. */
@@ -181,6 +195,8 @@ export const Markdown = memo(function Markdown(props: MarkdownProps) {
         onLinkMenuAction={props.onLinkMenuAction}
         linksJson={props.linksJson}
         variant={props.variant}
+        textStyle={props.textStyle}
+        selectable={props.selectable}
         windowsDrivePaths={props.windowsDrivePaths}
         onImagePress={props.onImagePress}
         onTaskListItemPress={props.onTaskListItemPress}
@@ -210,6 +226,8 @@ export const Markdown = memo(function Markdown(props: MarkdownProps) {
             onLinkMenuAction={props.onLinkMenuAction}
             linksJson={props.linksJson}
             variant={props.variant}
+            textStyle={props.textStyle}
+            selectable={props.selectable}
             windowsDrivePaths={props.windowsDrivePaths}
             onImagePress={props.onImagePress}
             onTaskListItemPress={props.onTaskListItemPress}
@@ -234,6 +252,8 @@ const MarkdownText = memo(function MarkdownText(props: {
   readonly onLinkMenuAction?: ((url: string, id: string) => void) | undefined;
   readonly linksJson?: string | undefined;
   readonly variant?: MarkdownStyleVariant | undefined;
+  readonly textStyle?: MarkdownTextStyle | undefined;
+  readonly selectable?: boolean | undefined;
   readonly windowsDrivePaths?: boolean | undefined;
   readonly onImagePress?: ((url: string) => void) | undefined;
   readonly onTaskListItemPress?:
@@ -245,7 +265,8 @@ const MarkdownText = memo(function MarkdownText(props: {
   const theme = useTheme();
   const typography = useAppearanceTypography();
   const m = useMessages();
-  const styleJson = markdownStyleJson(theme, m, typography, props.variant, props.windowsDrivePaths);
+  const themeJson = markdownStyleJson(theme, m, typography, props.variant, props.windowsDrivePaths);
+  const styleJson = props.textStyle ? withMarkdownTextStyle(themeJson, props.textStyle) : themeJson;
   const preparedText = preparedMarkdown(props.text, props.windowsDrivePaths);
   const linksJson = joinLinksJson(
     props.linksJson ?? "",
@@ -322,10 +343,11 @@ const MarkdownText = memo(function MarkdownText(props: {
       styleJson={styleJson}
       linksJson={linksJson}
       linkMenusJson={props.linkMenusJson ?? ""}
-      hugsContent={props.variant === "userBubble"}
+      hugsContent={props.variant === "userBubble" || props.textStyle !== undefined}
       // apps/mobile's `preserveSoftBreaks`: a line break the user typed stays a line break.
       preserveSoftBreaks={props.variant === "userBubble"}
       literalMath={props.variant === "userBubble"}
+      selectable={props.selectable ?? true}
       blockSlotsJson={props.blockSlotsJson ?? ""}
       markdown={preparedText}
       streaming={props.streaming ?? false}

@@ -26,7 +26,7 @@ import { NavigationBar } from "../../ui/NavigationBar.tsx";
 import { preferencesAtom } from "../../state/preferences.ts";
 import { useTheme } from "../../ui/theme.ts";
 import { alert, chooseOption } from "../../ui/uikit.ts";
-import { ListMessage } from "../forge/ForgeUI.tsx";
+import { PageMessage } from "../forge/ForgeUI.tsx";
 import { getCachedNativeReviewDiffData } from "../review/nativeReviewDiffAdapter.ts";
 import { type ReviewDiffHandle, ReviewDiffView } from "../review/ReviewDiffView.tsx";
 import {
@@ -297,7 +297,7 @@ export function PullRequestDiffScreen() {
         }}
       />
       {empty ? (
-        <ListMessage {...empty} />
+        <PageMessage {...empty} />
       ) : (
         <ReviewDiffView
           data={data}

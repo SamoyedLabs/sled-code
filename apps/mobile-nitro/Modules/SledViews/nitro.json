@@ -1,0 +1,12 @@
+{
+  "environment": "bare",
+  "cxxNamespace": ["app", "sledviews"],
+  "apple": {
+    "moduleName": "SledViews"
+  },
+  "android": {
+    "namespace": ["app", "sledviews"],
+    "cxxLibName": "SledViews"
+  },
+  "ignorePaths": ["**/node_modules", "**/.build", "**/.swiftpm"]
+}

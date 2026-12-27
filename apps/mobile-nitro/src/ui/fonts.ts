@@ -129,6 +129,11 @@ appAtomRegistry.subscribe(
   { immediate: true },
 );
 
+/** The code font for a plain `Text`, which only takes bundled fonts: Meslo stands in for the system's. */
+export function useCodeTextFont(): FontAsset {
+  return useAtomValue(appearanceTypographyAtom).monoFont ?? mesloRegular;
+}
+
 export function useAppearanceTypography(): AppearanceTypography {
   return useAtomValue(appearanceTypographyAtom);
 }

@@ -15,6 +15,7 @@ NS_ASSUME_NONNULL_BEGIN
 @property (nonatomic, assign) BOOL streaming;
 /** A line break inside a paragraph is drawn as one (the parser's `hardSoftBreaks`). */
 @property (nonatomic, assign) BOOL preserveSoftBreaks;
+@property (nonatomic, assign) BOOL selectable;
 /** `$…$` stays as typed instead of being typeset (the parser's `latexMath`, off). */
 @property (nonatomic, assign) BOOL literalMath;
 

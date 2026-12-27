@@ -27,13 +27,15 @@
 		<string>_nitroui._tcp</string>
 	</array>
 	<key>NSCameraUsageDescription</key>
-	<string>Allow T3 Code to use your camera to scan pairing QR codes and capture photos and videos to attach.</string>
+	<string>Allow Sled Code to use your camera to scan pairing QR codes and capture photos and videos to attach.</string>
+	<key>NSFaceIDUsageDescription</key>
+	<string>Allow $(APP_DISPLAY_NAME) to access your Face ID biometric data.</string>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>Find NitroUI dev servers on your network.</string>
+	<string>Allow $(APP_DISPLAY_NAME) to connect to Sled Code servers on your local network or tailnet.</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>Allow T3 Code to use your microphone for voice input and video recording.</string>
+	<string>Allow Sled Code to use your microphone for voice input and video recording.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
-	<string>Allow T3 Code to save images and videos to your photo library.</string>
+	<string>Allow Sled Code to save images and videos to your photo library.</string>
 	<key>NSSupportsLiveActivities</key>
 	<true/>
 	<key>NSSupportsLiveActivitiesFrequentUpdates</key>
@@ -42,6 +44,12 @@
 	<array>
 		<string>INSendMessageIntent</string>
 	</array>
+	<key>SledUpdateCreatedAt</key>
+	<string>$(SLED_UPDATE_CREATED_AT)</string>
+	<key>SledUpdateRuntime</key>
+	<string>$(SLED_UPDATE_RUNTIME)</string>
+	<key>SledUpdateURL</key>
+	<string>$(SLED_UPDATE_URL)</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>
@@ -63,6 +71,8 @@
 	<dict>
 		<key>UIColorName</key>
 		<string>LaunchBackground</string>
+		<key>UIImageName</key>
+		<string>LaunchMascot</string>
 	</dict>
 </dict>
 </plist>

@@ -117,6 +117,8 @@ private constructor(
   // The document already measures to its content when offered more width than it needs.
   override var hugsContent: Boolean = false
 
+  override var selectable: Boolean = true
+
   // This renderer never typesets math, so the source already shows.
   override var literalMath: Boolean = false
 

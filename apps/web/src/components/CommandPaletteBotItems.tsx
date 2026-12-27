@@ -2,7 +2,6 @@ import * as Schema from "effect/Schema";
 import { OpenbotConversationSearchPage, OpenbotConversationFilePage } from "@t3tools/contracts";
 import { useLocation, useNavigate } from "@tanstack/react-router";
 import {
-  BotIcon,
   MessagesSquareIcon,
   SearchIcon,
   ListTodoIcon,
@@ -19,19 +18,31 @@ import { useEnvironmentQuery } from "../state/query";
 import { openbot } from "../state/openbot";
 import { channelList } from "@t3tools/client-runtime/openbot/presentation";
 import { useBotRoutineIndex } from "./bots/useBotRoutineIndex";
-import { SourceAgentAvatar } from "./bots/SourceAgentAvatar";
+import { SourceAgentAvatar, SourceAgentAvatarHost } from "./bots/SourceAgentAvatar";
+import { markdownPlainText } from "./chat/timelineMinimapItems";
 import { randomUUID } from "../lib/utils";
-import type { CommandPaletteActionItem, CommandPaletteGroup } from "./CommandPalette.logic";
+import {
+  type CommandPaletteActionItem,
+  type CommandPaletteGroup,
+  ITEM_ICON_CLASS,
+} from "./CommandPalette.logic";
 import { validateBotWorkspaceSearch, type BotWorkspacePage } from "./bots/workspaceNavigation";
-import { useGT } from "gt-react";
+import { useGT, useMessages } from "gt-react";
+import { formatRelativeTimeLabel } from "@t3tools/client-runtime/relative-time";
+
+/** A message as the start of one plain line; a row shows no more, so the rest is not parsed. */
+const messageLine = (markdown: string) => markdownPlainText(markdown.slice(0, 200));
 
 const decodeMessageMatches = Schema.decodeUnknownOption(OpenbotConversationSearchPage);
 const decodeFileMatches = Schema.decodeUnknownOption(OpenbotConversationFilePage);
 export function useBotCommandPaletteGroups(
   query: string,
   enabled = true,
-): readonly CommandPaletteGroup[] {
+): ReadonlyArray<
+  CommandPaletteGroup & { readonly items: ReadonlyArray<CommandPaletteActionItem> }
+> {
   const gt = useGT();
+  const resolveMessage = useMessages();
   const primary = usePrimaryEnvironmentId();
   const search = useLocation({ select: (location) => validateBotWorkspaceSearch(location.search) });
   const { environments } = useEnvironments();
@@ -105,61 +116,86 @@ export function useBotCommandPaletteGroups(
   };
   const actions: CommandPaletteActionItem[] = (
     [
-      ["chats", "Open Bots", BotIcon],
-      ["search", "Search bot messages & files", SearchIcon],
-      ["manage", "New bot", PlusIcon],
-      ["tasks", "Bot tasks", ListTodoIcon],
-      ["flows", "Bot routines", Repeat2Icon],
-      ["workflows", "Workflows", GitBranchIcon],
-      ["schedule", "Schedule", CalendarDaysIcon],
-      ["marketplace", "Marketplace", StoreIcon],
-      ["attention", "Needs attention", BellIcon],
+      ["search", gt`Search bot messages & files`, SearchIcon],
+      ["manage", gt`New bot`, PlusIcon],
+      ["tasks", gt`Bot tasks`, ListTodoIcon],
+      ["flows", gt`Bot routines`, Repeat2Icon],
+      ["workflows", gt`Bot workflows`, GitBranchIcon],
+      ["schedule", gt`Bot schedule`, CalendarDaysIcon],
+      ["marketplace", gt`Bot marketplace`, StoreIcon],
+      ["attention", gt`Needs attention`, BellIcon],
     ] as const
   ).map(([page, title, Icon]) => ({
     kind: "action",
     value: `bot-action:${page}`,
     title,
     searchTerms: [title, "bots", "openbot"],
-    icon: <Icon className="size-4" />,
+    icon: <Icon className={ITEM_ICON_CLASS} />,
     run: () => go(page),
   }));
-  actions.splice(3, 0, {
+  actions.splice(2, 0, {
     kind: "action",
     value: "bot-action:new-group",
     title: gt`New group chat`,
     searchTerms: ["new", "group", "chat", "gc", "bots"],
-    icon: <MessagesSquareIcon className="size-4" />,
+    icon: <MessagesSquareIcon className={ITEM_ICON_CLASS} />,
     run: () => go("chats", { botCreate: "group" }),
   });
-  const conversations: CommandPaletteActionItem[] = [
-    ...agentList.map((agent): CommandPaletteActionItem => ({
-      kind: "action",
-      value: `bot:${agent.id}`,
-      title: agent.name,
-      description: gt`Bot conversation`,
-      searchTerms: [agent.name, "bot", "chat"],
-      icon: <SourceAgentAvatar agent={agent} size={24} />,
-      run: () => go("chats", { botAgent: agent.id }),
+  // The last message tells conversations apart, as it does in the Bots sidebar.
+  const conversations = [
+    ...agentList.map((agent) => ({
+      usedAt: agent.updatedAt ?? null,
+      item: {
+        kind: "action" as const,
+        value: `bot:${agent.id}`,
+        title: agent.name,
+        description: (agent.preview && messageLine(agent.preview)) || agent.title,
+        descriptionIsMessage: true,
+        searchTerms: [agent.name, ...(agent.title ? [agent.title] : []), "bot", "chat"],
+        icon:
+          environmentId && ready ? (
+            <SourceAgentAvatarHost environmentId={environmentId} hostId={ready}>
+              {/* Larger than its slot, so names still line up with the icon rows. */}
+              <span className="flex size-4 shrink-0 items-center justify-center">
+                <SourceAgentAvatar agent={agent} size={22} />
+              </span>
+            </SourceAgentAvatarHost>
+          ) : null,
+        run: () => go("chats", { botAgent: agent.id }),
+      },
     })),
-    ...(channelList(channels.data) ?? []).map((channel): CommandPaletteActionItem => ({
-      kind: "action",
-      value: `bot-channel:${channel.id}`,
-      title: channel.name,
-      description: gt`Group conversation`,
-      searchTerms: [channel.name, "group", "chat", "bots"],
-      icon: <MessagesSquareIcon className="size-4" />,
-      run: () => go("chats", { botChannel: channel.id }),
-    })),
-  ];
+    ...(channelList(channels.data) ?? [])
+      .filter((channel) => !channel.archived)
+      .map((channel) => ({
+        usedAt: channel.lastMessage?.at ?? channel.createdAt,
+        item: {
+          kind: "action" as const,
+          value: `bot-channel:${channel.id}`,
+          title: channel.name,
+          description: channel.lastMessage
+            ? `${channel.lastMessage.authorName}: ${messageLine(channel.lastMessage.text)}`
+            : gt`Group conversation`,
+          descriptionIsMessage: true,
+          searchTerms: [channel.name, "group", "chat", "bots"],
+          icon: <MessagesSquareIcon className={ITEM_ICON_CLASS} />,
+          run: () => go("chats", { botChannel: channel.id }),
+        },
+      })),
+  ]
+    .toSorted((left, right) => (right.usedAt ?? "").localeCompare(left.usedAt ?? ""))
+    .map(({ usedAt, item }): CommandPaletteActionItem => ({
+      ...item,
+      ...(usedAt ? { timestamp: formatRelativeTimeLabel(usedAt, resolveMessage) } : {}),
+    }));
   const content: CommandPaletteActionItem[] = [
     ...(messagePage._tag === "Some"
       ? messagePage.value.results.map((hit): CommandPaletteActionItem => ({
           kind: "action",
           value: `bot-message:${hit.agentId}:${hit.message.id}`,
-          title: hit.message.text.slice(0, 100) || gt`Bot message`,
+          title: messageLine(hit.message.text) || gt`Bot message`,
           description: gt`Bot message · ${{ value: agentList.find((agent) => agent.id === hit.agentId)?.name ?? "Conversation" }}`,
           searchTerms: [query, hit.message.text],
-          icon: <MessagesSquareIcon className="size-4" />,
+          icon: <MessagesSquareIcon className={ITEM_ICON_CLASS} />,
           run: () =>
             go("chats", {
               botAgent: hit.agentId,
@@ -175,7 +211,7 @@ export function useBotCommandPaletteGroups(
           title: hit.attachment.name,
           description: gt`Bot attachment · Open source message`,
           searchTerms: [query, hit.attachment.name],
-          icon: <SearchIcon className="size-4" />,
+          icon: <SearchIcon className={ITEM_ICON_CLASS} />,
           run: () =>
             go("chats", {
               botAgent: hit.agentId,
@@ -192,7 +228,7 @@ export function useBotCommandPaletteGroups(
             title: gt`Some bot search results could not load`,
             description: gt`Check the selected host connection and search permissions.`,
             searchTerms: [query],
-            icon: <SearchIcon className="size-4" />,
+            icon: <SearchIcon className={ITEM_ICON_CLASS} />,
             disabled: true,
             run: async () => {},
           },
@@ -200,6 +236,9 @@ export function useBotCommandPaletteGroups(
       : []),
   ];
   return [
+    ...(conversations.length
+      ? [{ value: "bot-conversations", label: gt`Bot conversations`, items: conversations }]
+      : []),
     { value: "bot-actions", label: gt`Bots`, items: actions },
     ...(routines.items.length
       ? [
@@ -212,7 +251,7 @@ export function useBotCommandPaletteGroups(
               title: routine.name,
               description: gt`Routine · ${{ detail: routine.detail }}`,
               searchTerms: [routine.name, routine.detail, "routine", "schedule"],
-              icon: <Repeat2Icon className="size-4" />,
+              icon: <Repeat2Icon className={ITEM_ICON_CLASS} />,
               run: () =>
                 go(
                   "chats",
@@ -228,9 +267,6 @@ export function useBotCommandPaletteGroups(
       : []),
     ...(content.length
       ? [{ value: "bot-content", label: gt`Bot messages & files`, items: content }]
-      : []),
-    ...(conversations.length
-      ? [{ value: "bot-conversations", label: gt`Bot conversations`, items: conversations }]
       : []),
   ];
 }

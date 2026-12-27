@@ -9,7 +9,9 @@ import Animated, {
   withSequence,
   withTiming,
 } from "react-native-reanimated";
+import Svg, { Path } from "react-native-svg";
 import { useBotReducedMotion } from "../../bots/botFeedback";
+import { useBotPalette } from "../../bots/upstream/BotChrome";
 
 const END_X = I18nManager.isRTL ? -1 : 1;
 
@@ -18,6 +20,23 @@ const OUT = Easing.out(Easing.cubic);
 const IN_OUT = Easing.inOut(Easing.quad);
 /** A line types out from the start of the reading direction: the left, or the right in RTL. */
 const LINE_START_ORIGIN = END_X === 1 ? "0% 50%" : "100% 50%";
+
+function MotionArc({ size }: { size: number }) {
+  const { muted } = useBotPalette();
+  const radius = (size - 1.5) / 2;
+  const near = size / 2 - radius * Math.SQRT1_2;
+  const far = size / 2 + radius * Math.SQRT1_2;
+  return (
+    <Svg width={size} height={size}>
+      <Path
+        d={`M${near} ${far}A${radius} ${radius} 0 0 1 ${far} ${near}`}
+        fill="none"
+        stroke={muted}
+        strokeWidth={1.5}
+      />
+    </Svg>
+  );
+}
 
 /**
  * Runs `run` once for each new tap: when `play` grows. A change of reduced motion or of a prop does
@@ -107,11 +126,12 @@ export function MotionPicture({ full, play }: { full: boolean; play: number }) {
     <View className="flex-1">
       {full ? (
         <>
-          <View className="absolute bottom-[40px] left-[7px] size-3 rounded-full border-t-[1.5px] border-l-[1.5px] border-foreground-muted" />
-          <View
-            className="absolute bottom-[44px] left-[3px] size-5 rounded-full border-t-[1.5px] border-l-[1.5px] border-foreground-muted"
-            style={{ opacity: 0.5 }}
-          />
+          <View className="absolute bottom-[40px] left-[7px]">
+            <MotionArc size={12} />
+          </View>
+          <View className="absolute bottom-[44px] left-[3px] opacity-50">
+            <MotionArc size={20} />
+          </View>
         </>
       ) : null}
       <Animated.View className="absolute bottom-3.5 left-3" style={faceStyle}>

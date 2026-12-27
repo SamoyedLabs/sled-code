@@ -3,11 +3,21 @@ import {
   resolveEnvironmentMachineKind,
   type EnvironmentId,
   type EnvironmentMachineKind,
+  type RemoteDesktopQuality,
 } from "@t3tools/contracts";
 import Storage from "expo-sqlite/kv-store";
-import { useGT } from "gt-react-native";
+import { desktopGestures, desktopQualities } from "@t3tools/client-runtime/remote-desktop/copy";
+import { useGT, useMessages } from "gt-react-native";
 import { useState } from "react";
-import { Image, Modal, Pressable, ScrollView, useWindowDimensions, View } from "react-native";
+import {
+  Image,
+  Modal,
+  Pressable,
+  ScrollView,
+  Switch,
+  useWindowDimensions,
+  View,
+} from "react-native";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 
 import { EnvironmentMachineSymbol } from "../../components/EnvironmentMachineSymbol";
@@ -57,7 +67,23 @@ export interface RemoteDesktopPickerComputer {
 interface PickerProps {
   readonly visible: boolean;
   readonly inline: boolean;
+  readonly stream?:
+    | {
+        enabled: boolean;
+        set: (on: boolean) => void;
+        trackpad: boolean;
+        setTrackpad: (on: boolean) => void;
+        choose: boolean;
+        setChoose: (on: boolean) => void;
+        audio: boolean;
+        setAudio: (on: boolean) => void;
+        quality: RemoteDesktopQuality;
+        setQuality: (quality: RemoteDesktopQuality) => void;
+      }
+    | undefined;
   readonly title: string;
+  readonly sources?: readonly { id: string; label: string; onPress: () => void }[] | undefined;
+  readonly cancelSources?: () => void;
   readonly computers: readonly RemoteDesktopPickerComputer[];
   readonly emptyMessage: string;
   readonly discoveryError: string | null;
@@ -69,6 +95,7 @@ interface PickerProps {
 
 export function RemoteDesktopComputerPicker(props: PickerProps) {
   const gt = useGT();
+  const m = useMessages();
   const [layout, setLayout] = useState<Layout>(readSavedLayout);
   const { width, fontScale } = useWindowDimensions();
   const twoColumns = width >= 320 && fontScale < 1.4;
@@ -101,6 +128,7 @@ export function RemoteDesktopComputerPicker(props: PickerProps) {
     >
       <View className="flex-row items-center gap-3 px-5 pt-3 pb-1">
         <IconButton
+          minimumTargetSize={44}
           icon="xmark"
           variant="tonal"
           accessibilityLabel={gt`Close computers`}
@@ -114,6 +142,7 @@ export function RemoteDesktopComputerPicker(props: PickerProps) {
           {props.title}
         </AppText>
         <IconButton
+          minimumTargetSize={44}
           icon="plus"
           variant="tonal"
           accessibilityLabel={gt`Add computer`}
@@ -124,6 +153,54 @@ export function RemoteDesktopComputerPicker(props: PickerProps) {
         style={{ flex: 1 }}
         contentContainerClassName="mx-auto w-full max-w-[704px] gap-5 px-5 pt-4 pb-5"
       >
+        {props.sources && props.cancelSources ? (
+          <View className="gap-2">
+            <Button label={gt`Cancel`} onPress={props.cancelSources} />
+            {props.sources.map((source) => (
+              <Button key={source.id} label={source.label} onPress={source.onPress} />
+            ))}
+          </View>
+        ) : null}
+        {!props.sources && props.stream && props.inline && (
+          <View>
+            <StreamSwitch
+              label={gt`Sled Stream`}
+              enabled={props.stream.enabled}
+              set={props.stream.set}
+            />
+            {props.stream.enabled && (
+              <>
+                <SegmentedControl
+                  className="my-2"
+                  options={desktopQualities.map(({ value, label }) => ({ value, label: m(label) }))}
+                  selected={props.stream.quality}
+                  onSelect={props.stream.setQuality}
+                  size="large"
+                />
+                <StreamSwitch
+                  label={gt`Choose display or window`}
+                  enabled={props.stream.choose}
+                  set={props.stream.setChoose}
+                />
+                <StreamSwitch
+                  label={gt`Trackpad`}
+                  enabled={props.stream.trackpad}
+                  set={props.stream.setTrackpad}
+                />
+                <StreamSwitch
+                  label={gt`Play audio`}
+                  enabled={props.stream.audio}
+                  set={props.stream.setAudio}
+                />
+                <AppText textRole="footnote" className="pt-1 text-foreground-muted">
+                  {desktopGestures(props.stream.trackpad)
+                    .map(({ how, does }) => `${m(how)}: ${m(does)}`)
+                    .join("\n")}
+                </AppText>
+              </>
+            )}
+          </View>
+        )}
         {props.computers.length === 0 ? (
           <View
             className="items-center gap-2 bg-grouped-card px-5 py-7"
@@ -136,58 +213,59 @@ export function RemoteDesktopComputerPicker(props: PickerProps) {
           </View>
         ) : null}
 
-        {sections.map((section) => {
-          const computers = props.computers.filter((computer) => computer.section === section.id);
-          if (computers.length === 0) return null;
-          const isTiles = layout === "tiles" && section.id !== "setup";
-          return (
-            <View key={section.id} className="gap-2">
-              <View className="flex-row items-center justify-between gap-3">
-                <AppText
-                  accessibilityRole="header"
-                  textRole="footnote"
-                  className={cn(
-                    "min-w-0 flex-1 px-1 font-t3-bold text-foreground-muted",
-                    section.id === "sled" && "uppercase",
-                  )}
+        {!props.sources &&
+          sections.map((section) => {
+            const computers = props.computers.filter((computer) => computer.section === section.id);
+            if (computers.length === 0) return null;
+            const isTiles = layout === "tiles" && section.id !== "setup";
+            return (
+              <View key={section.id} className="gap-2">
+                <View className="flex-row items-center justify-between gap-3">
+                  <AppText
+                    accessibilityRole="header"
+                    textRole="footnote"
+                    className={cn(
+                      "min-w-0 flex-1 px-1 font-t3-bold text-foreground-muted",
+                      section.id === "sled" && "uppercase",
+                    )}
+                  >
+                    {section.title}
+                  </AppText>
+                  {section.id === firstLayoutSection ? (
+                    <SegmentedControl
+                      className="w-30"
+                      options={layouts}
+                      selected={layout}
+                      onSelect={selectLayout}
+                      size="large"
+                    />
+                  ) : null}
+                </View>
+                <View
+                  className={
+                    isTiles
+                      ? "flex-row flex-wrap justify-between gap-y-3"
+                      : "overflow-hidden bg-grouped-card"
+                  }
+                  style={
+                    isTiles
+                      ? undefined
+                      : { borderCurve: "continuous", borderRadius: MOBILE_SHAPE.group.ios }
+                  }
                 >
-                  {section.title}
-                </AppText>
-                {section.id === firstLayoutSection ? (
-                  <SegmentedControl
-                    className="w-30"
-                    options={layouts}
-                    selected={layout}
-                    onSelect={selectLayout}
-                    size="compact"
-                  />
-                ) : null}
+                  {computers.map((computer, index) => (
+                    <PickerItem
+                      key={computer.id}
+                      computer={computer}
+                      tile={isTiles}
+                      halfWidth={isTiles && twoColumns}
+                      divider={!isTiles && index > 0}
+                    />
+                  ))}
+                </View>
               </View>
-              <View
-                className={
-                  isTiles
-                    ? "flex-row flex-wrap justify-between gap-y-3"
-                    : "overflow-hidden bg-grouped-card"
-                }
-                style={
-                  isTiles
-                    ? undefined
-                    : { borderCurve: "continuous", borderRadius: MOBILE_SHAPE.group.ios }
-                }
-              >
-                {computers.map((computer, index) => (
-                  <PickerItem
-                    key={computer.id}
-                    computer={computer}
-                    tile={isTiles}
-                    halfWidth={isTiles && twoColumns}
-                    divider={!isTiles && index > 0}
-                  />
-                ))}
-              </View>
-            </View>
-          );
-        })}
+            );
+          })}
         {(
           [
             { key: "discovery", error: props.discoveryError },
@@ -208,7 +286,7 @@ export function RemoteDesktopComputerPicker(props: PickerProps) {
       </ScrollView>
       {props.onDisconnect ? (
         <View className="flex-row px-5 pt-2 pb-3">
-          <Button label={gt`Disconnect`} size="compact" onPress={props.onDisconnect} />
+          <Button label={gt`Disconnect`} onPress={props.onDisconnect} />
         </View>
       ) : null}
     </SafeAreaView>
@@ -362,5 +440,32 @@ function PickerItemAction({
     >
       {actionLabel}
     </AppText>
+  );
+}
+
+function StreamSwitch({
+  label,
+  enabled,
+  set,
+}: {
+  label: string;
+  enabled: boolean;
+  set: (value: boolean) => void;
+}) {
+  return (
+    <Pressable
+      accessibilityRole="switch"
+      accessibilityLabel={label}
+      accessibilityState={{ checked: enabled }}
+      onPress={() => set(!enabled)}
+      className="min-h-[44px] flex-row items-center justify-between gap-2"
+    >
+      <AppText textRole="body" className="min-w-0 flex-1">
+        {label}
+      </AppText>
+      <View pointerEvents="none" accessibilityElementsHidden>
+        <Switch value={enabled} />
+      </View>
+    </Pressable>
   );
 }

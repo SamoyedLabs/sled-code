@@ -53,6 +53,7 @@ jobs:
         run: |
           python3 scripts/sled/hosted_desktop_release_test.py
           python3 scripts/sled/hosted-mobile-release-test.py
+          python3 scripts/sled/nitro-mobile-release-test.py
           python3 scripts/sled/native_signing_test.py
           python3 scripts/sled/native_build_cache_test.py
       - name: Test CI routing

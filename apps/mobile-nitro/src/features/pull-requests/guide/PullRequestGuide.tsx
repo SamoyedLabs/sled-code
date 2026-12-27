@@ -7,6 +7,7 @@ import { useMessages } from "../../../i18n/messages.ts";
 import { Button } from "../../../ui/Button.tsx";
 import { Icon } from "../../../ui/Icon.tsx";
 import { Pressable } from "../../../ui/Pressable.tsx";
+import { useCodeTextFont } from "../../../ui/fonts.ts";
 import { useTheme } from "../../../ui/theme.ts";
 import { ForgeMarkdown } from "../../forge/ForgeMarkdown.tsx";
 import { createNativeReviewDiffTheme } from "../../review/nativeReviewDiffAdapter.ts";
@@ -227,6 +228,7 @@ export function CodeExcerpt(props: {
   const m = useMessages();
   const theme = useTheme();
   const diffTheme = createNativeReviewDiffTheme(theme, theme.appearance === "dark");
+  const codeFont = useCodeTextFont();
   const shown = props.rows.slice(0, MAX_EXCERPT_ROWS);
   return (
     <View
@@ -282,6 +284,7 @@ export function CodeExcerpt(props: {
               }
             >
               <Text
+                font={codeFont}
                 fontSize={12}
                 color={diffTheme.mutedText}
                 layout={{ width: 36 }}
@@ -290,6 +293,7 @@ export function CodeExcerpt(props: {
                 {String((row.kind === "deletion" ? row.oldLine : row.newLine) ?? "")}
               </Text>
               <Text
+                font={codeFont}
                 fontSize={12}
                 color={diffTheme.text}
                 numberOfLines={1}

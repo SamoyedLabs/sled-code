@@ -29,7 +29,7 @@ import { type MenuItem, NavigationBar } from "../../ui/NavigationBar.tsx";
 import { useSafeArea } from "../../ui/safeArea.ts";
 import { preferencesAtom } from "../../state/preferences.ts";
 import { useTheme } from "../../ui/theme.ts";
-import { ListMessage } from "../forge/ForgeUI.tsx";
+import { PageMessage } from "../forge/ForgeUI.tsx";
 import { Markdown } from "../markdown/Markdown.tsx";
 import { attachmentViewer } from "./attachmentViewer.ts";
 import { AudioFilePreview } from "./AudioFilePreview.tsx";
@@ -158,7 +158,7 @@ function PendingRecording(
   return (
     <View layout={{ flex: 1 }} style={{ background: theme.screen }}>
       <NavigationBar title={{ text: m(msg("Audio")) }} />
-      <ListMessage
+      <PageMessage
         icon={failure ? "exclamationmark.triangle" : "ellipsis"}
         title={failure ?? m(msg("Loading file..."))}
       />
@@ -200,7 +200,7 @@ function AttachmentContent(props: {
         url === null ? (
           <>
             <NavigationBar title={{ text: attachment.name, subtitle }} />
-            <ListMessage icon="ellipsis" title={m(msg("Loading file..."))} />
+            <PageMessage icon="ellipsis" title={m(msg("Loading file..."))} />
           </>
         ) : (
           <AttachmentText
@@ -345,7 +345,7 @@ function AttachmentText(props: {
             />
           )
         ) : (
-          <ListMessage icon="ellipsis" title={m(msg("Loading file..."))} />
+          <PageMessage icon="ellipsis" title={m(msg("Loading file..."))} />
         )
       ) : props.kind === "svg" && rendered ? (
         <SvgFilePreview svg={content.text} />

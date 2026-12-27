@@ -34,6 +34,18 @@ final class HybridNavigationBarItems: HybridNavigationBarItemsSpec {
     didSet { view.leadingTitle = leadingTitle }
   }
 
+  var brandActivity: String? {
+    didSet { view.brandActivity = brandActivity }
+  }
+
+  var brandAccessibilityLabel: String? {
+    didSet { view.brandAccessibilityLabel = brandAccessibilityLabel }
+  }
+
+  var brandCompletionKey: String? {
+    didSet { view.brandCompletionKey = brandCompletionKey }
+  }
+
   var leadingTitleBrand: Bool = false {
     didSet { view.leadingTitleBrand = leadingTitleBrand }
   }
@@ -132,6 +144,13 @@ final class NavigationBarItemsView: UIView, UISearchResultsUpdating, UISearchCon
   var onActionSelected: (any Callback<(String), Void>)?
   var leadingTitle: String? { didSet { if leadingTitle != oldValue { dirty = true } } }
   var leadingTitleBrand = false { didSet { if leadingTitleBrand != oldValue { dirty = true } } }
+  var brandAccessibilityLabel: String? {
+    didSet { if brandAccessibilityLabel != oldValue { dirty = true } }
+  }
+  var brandActivity: String? { didSet { if brandActivity != oldValue { dirty = true } } }
+  var brandCompletionKey: String? {
+    didSet { if brandCompletionKey != oldValue { dirty = true } }
+  }
   var titleMenu: [NavigationFilter] = [] { didSet { dirty = true } }
   var leadingSubtitle: String? { didSet { if leadingSubtitle != oldValue { dirty = true } } }
   var railCompose = false { didSet { if railCompose != oldValue { dirty = true } } }
@@ -865,13 +884,12 @@ final class NavigationBarItemsView: UIView, UISearchResultsUpdating, UISearchCon
       appliedSubtitle = leadingSubtitle
     }
     if leadingTitleBrand {
-      if !(item.titleView is BrandTitleView) {
-        let brand = BrandTitleView(accessibilityTitle: leadingTitle)
-        item.titleView = brand
-        appliedTitleView = brand
-      } else {
-        appliedTitleView = item.titleView
-      }
+      let brand = item.titleView as? BrandTitleView ?? BrandTitleView()
+      brand.accessibilityLabel = brandAccessibilityLabel ?? leadingTitle
+      brand.mascot.activity = brandActivity ?? "sleeping"
+      brand.mascot.completionKey = brandCompletionKey
+      if item.titleView !== brand { item.titleView = brand }
+      appliedTitleView = brand
     } else if item.titleView is BrandTitleView {
       item.titleView = nil
       appliedTitleView = nil
@@ -1039,16 +1057,16 @@ final class NavigationBarItemsView: UIView, UISearchResultsUpdating, UISearchCon
   }
 }
 
-/// apps/mobile's CompactBrandTitle: the T3 wordmark (15 pt tall), "Code" in 21 pt medium, and the
-/// build's stage badge, wrapped for iOS 26 UINavigationItem.titleView AutoLayout + scroll-edge fade.
+/// apps/mobile's CompactBrandTitle: the mascot, "Sled" in 21 pt medium, and the build's stage
+/// badge, wrapped for iOS 26 UINavigationItem.titleView AutoLayout + scroll-edge fade.
 private final class BrandTitleView: UIView {
+  let mascot = MascotView()
   private let stack = UIStackView()
 
-  init(accessibilityTitle: String) {
+  init() {
     super.init(frame: .zero)
     translatesAutoresizingMaskIntoConstraints = false
     isAccessibilityElement = true
-    accessibilityLabel = accessibilityTitle
     accessibilityTraits = .header
 
     // Matches apps/mobile's RNSStackHeaderContentFactory: an empty native UILabel lets UIKit's
@@ -1074,25 +1092,20 @@ private final class BrandTitleView: UIView {
     stack.translatesAutoresizingMaskIntoConstraints = false
     addSubview(stack)
 
-    let mark = UIImageView(image: UIImage(named: "T3Wordmark"))
-    mark.tintColor = .label
-    mark.contentMode = .scaleAspectFit
-    mark.translatesAutoresizingMaskIntoConstraints = false
-    NSLayoutConstraint.activate([
-      mark.heightAnchor.constraint(equalToConstant: 15),
-      mark.widthAnchor.constraint(equalToConstant: 15 * 94.3941 / 56.96),
-    ])
+    mascot.translatesAutoresizingMaskIntoConstraints = false
+    mascot.setContentHuggingPriority(.required, for: .horizontal)
+    mascot.setContentCompressionResistancePriority(.required, for: .horizontal)
 
-    let suffix = UILabel()
-    suffix.attributedText = NSAttributedString(
-      string: "Code",
+    let name = UILabel()
+    name.attributedText = NSAttributedString(
+      string: "Sled",
       attributes: [
         .font: UIFont.systemFont(ofSize: 21, weight: .medium),
         .foregroundColor: UIColor.secondaryLabel,
         .kern: -0.5,
       ])
-    suffix.setContentHuggingPriority(.required, for: .horizontal)
-    suffix.setContentCompressionResistancePriority(.required, for: .horizontal)
+    name.setContentHuggingPriority(.required, for: .horizontal)
+    name.setContentCompressionResistancePriority(.required, for: .horizontal)
 
     let badge = UILabel()
     badge.attributedText = NSAttributedString(
@@ -1118,8 +1131,8 @@ private final class BrandTitleView: UIView {
       badge.bottomAnchor.constraint(equalTo: pill.bottomAnchor, constant: -2),
     ])
 
-    stack.addArrangedSubview(mark)
-    stack.addArrangedSubview(suffix)
+    stack.addArrangedSubview(mascot)
+    stack.addArrangedSubview(name)
     stack.addArrangedSubview(pill)
 
     NSLayoutConstraint.activate([

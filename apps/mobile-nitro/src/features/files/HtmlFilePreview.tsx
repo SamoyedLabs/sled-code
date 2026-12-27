@@ -7,21 +7,19 @@ import { ActivityIndicator } from "../../ui/ActivityIndicator.tsx";
 import { Button } from "../../ui/Button.tsx";
 import { useTheme } from "../../ui/theme.ts";
 import { WebView } from "../../ui/WebView.tsx";
-import { ListMessage } from "../forge/ForgeUI.tsx";
+import { PageMessage } from "../forge/ForgeUI.tsx";
+import { usePinnedUrl } from "./usePinnedUrl.ts";
 
 /** apps/mobile's WorkspaceFileWebPreview: an HTML file rendered from its signed URL. */
 export function HtmlFilePreview(props: { readonly url: string | null }) {
   const theme = useTheme();
   const m = useMessages();
-  // A re-signed URL must not reload the page and lose its scroll position.
-  const [url, setUrl] = useState(props.url);
-  if (url === null && props.url !== null) setUrl(props.url);
+  const { url, repin } = usePinnedUrl(props.url);
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
   const [generation, setGeneration] = useState(0);
-  // The reload takes the freshest signature, since the first may have expired.
   const reload = () => {
-    if (props.url !== null) setUrl(props.url);
+    repin();
     setFailed(false);
     setLoading(true);
     setGeneration((value) => value + 1);
@@ -30,7 +28,7 @@ export function HtmlFilePreview(props: { readonly url: string | null }) {
   if (failed) {
     return (
       <View layout={{ alignItems: "center", gap: 16 }}>
-        <ListMessage
+        <PageMessage
           icon="doc.richtext"
           title={m(msg("No preview for this file"))}
           detail={m(msg("The file could not be rendered."))}

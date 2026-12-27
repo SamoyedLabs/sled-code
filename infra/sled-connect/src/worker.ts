@@ -6,6 +6,7 @@ import { apnsConfiguration, RelayNotifications } from "./notifications.ts";
 import { PersonalRelay } from "./relay.ts";
 import { bearer } from "./security.ts";
 import { RelaySync } from "./sync.ts";
+import { turnLogin } from "./turn.ts";
 
 const json = (value: unknown) => Response.json(value, { headers: { "cache-control": "no-store" } });
 
@@ -28,6 +29,11 @@ async function dispatch(
     });
   if (request.method === "POST" && path === "/v1/client/dpop-token")
     return json(await relay.exchange(request));
+  const turn = path.match(/^\/v1\/environments\/([^/]+)\/turn$/u);
+  if (turn?.[1] && request.method === "POST") {
+    await relay.environmentAuthorization(request, decodeURIComponent(turn[1]));
+    return json(await turnLogin(env, await request.json()));
+  }
   const hooks = path.match(/^\/v1\/hooks\/([a-f0-9]{16})\/([^/]+)\/([^/]+)$/u);
   if (
     hooks &&

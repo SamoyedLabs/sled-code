@@ -15,6 +15,7 @@ import { msg } from "gt-i18n";
 import type { MessageResolver } from "../../i18n/messages.ts";
 import { DEFAULT_BASE_FONT_SIZE, resolveMarkdownFontSizes } from "../../state/preferences.logic.ts";
 import type { AppearanceTypography } from "../../ui/fonts.ts";
+import { textRoleSize } from "../../ui/typography.ts";
 import type { Theme } from "../../ui/theme.ts";
 
 const SYSTEM = "System";
@@ -88,6 +89,12 @@ function hostLinkVariants(linkColor: string) {
   });
 }
 
+/** The user bubble's text, plain or markdown: 16/22 at the default size. */
+export function userBubbleText(baseFontSize: number) {
+  const fontSize = textRoleSize("body", baseFontSize);
+  return { fontSize, lineHeight: Math.round((fontSize * 22) / 16) };
+}
+
 /** `userBubble` is apps/mobile's user message style: every text role in the bubble's foreground. */
 export type MarkdownStyleVariant = "userBubble";
 
@@ -126,6 +133,54 @@ export function markdownStyleJson(
   return json;
 }
 
+/** Overrides of the thread's text, for prose drawn on another surface at its own size. */
+export interface MarkdownTextStyle {
+  readonly color: string;
+  readonly strongColor: string;
+  readonly linkColor: string;
+  readonly fontSize: number;
+  readonly lineHeight: number;
+  /** Native font names, as registered with the system. */
+  readonly fontFamily: string;
+  readonly boldFontFamily: string;
+}
+
+const PROSE_GROUPS = ["paragraph", "listStyle", "blockquote", "table"];
+const HEADINGS = ["h1", "h2", "h3", "h4", "h5", "h6"];
+const restyledJsons = new Map<string, string>();
+
+/** `styleJson` with `text`'s colors, fonts and size. */
+export function withMarkdownTextStyle(styleJson: string, text: MarkdownTextStyle): string {
+  const key = `${JSON.stringify(text)}${styleJson}`;
+  let restyled = restyledJsons.get(key);
+  if (restyled === undefined) {
+    const flat = JSON.parse(styleJson) as Record<string, unknown>;
+    const scale = text.fontSize / Number(flat["paragraphFontSize"]);
+    for (const group of PROSE_GROUPS) {
+      flat[`${group}Color`] = text.color;
+      flat[`${group}FontFamily`] = text.fontFamily;
+      flat[`${group}FontSize`] = text.fontSize;
+      flat[`${group}LineHeight`] = text.lineHeight;
+    }
+    for (const heading of HEADINGS) {
+      flat[`${heading}Color`] = text.strongColor;
+      flat[`${heading}FontFamily`] = text.boldFontFamily;
+      flat[`${heading}FontSize`] = Math.round(Number(flat[`${heading}FontSize`]) * scale);
+      flat[`${heading}LineHeight`] = Number(flat[`${heading}LineHeight`]) * scale;
+    }
+    flat["strongColor"] = text.strongColor;
+    flat["strongFontFamily"] = text.boldFontFamily;
+    flat["linkColor"] = text.linkColor;
+    flat["listStyleBulletColor"] = text.color;
+    flat["listStyleMarkerColor"] = text.color;
+    flat["tableHeaderTextColor"] = text.strongColor;
+    restyled = JSON.stringify(flat);
+    if (restyledJsons.size >= 8) restyledJsons.clear();
+    restyledJsons.set(key, restyled);
+  }
+  return restyled;
+}
+
 function buildStyleJson(
   theme: Theme,
   resolve: MessageResolver,
@@ -133,8 +188,9 @@ function buildStyleJson(
   variant?: MarkdownStyleVariant,
   windowsDrivePaths?: boolean,
 ): string {
+  const baseFontSize = typography?.appearance.baseFontSize ?? DEFAULT_BASE_FONT_SIZE;
   const sizes = resolveMarkdownFontSizes(
-    typography?.appearance.baseFontSize ?? DEFAULT_BASE_FONT_SIZE,
+    baseFontSize,
     typography?.appearance.isCodeFontSizeCustom ? typography.appearance.codeFontSize : null,
   );
   const uiFamily = typography?.nativeUiFonts.regular ?? SYSTEM;
@@ -153,14 +209,13 @@ function buildStyleJson(
   const codeBackground = on(v[bubble ? "--color-md-user-fence-bg" : "--color-md-code-bg"]);
   const mutedColor = bodyColor;
   const body = {
-    // The bubble's plain text is 16/22 at every base size, so its markdown matches it.
-    FontSize: bubble ? 16 : sizes.body,
+    FontSize: bubble ? userBubbleText(baseFontSize).fontSize : sizes.body,
     FontFamily: uiFamily,
     FontWeight: "",
     Color: bodyColor,
     MarginTop: 0,
     MarginBottom: 8,
-    LineHeight: bubble ? 22 : sizes.bodyLineHeight,
+    LineHeight: bubble ? userBubbleText(baseFontSize).lineHeight : sizes.bodyLineHeight,
   };
   const block = {
     MarginTop: 4,

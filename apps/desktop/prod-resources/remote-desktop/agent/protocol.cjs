@@ -8,6 +8,7 @@ const defaults = {
   enabled: false,
   lifecycle: "with-t3",
   clipboard: true,
+  files: false,
   "virtual-display": true,
   audio: true,
   "direct-wireless": false,
@@ -16,6 +17,7 @@ const defaults = {
 };
 const featureKeys = [
   "clipboard",
+  "files",
   "virtual-display",
   "audio",
   "direct-wireless",

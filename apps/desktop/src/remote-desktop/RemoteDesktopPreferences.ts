@@ -5,6 +5,7 @@ export const RemoteDesktopPreferences = Schema.Struct({
   enabled: Schema.Boolean,
   lifecycle: Schema.Literals(["with-t3", "persistent"]),
   clipboard: Schema.Boolean,
+  files: Schema.Boolean,
   "virtual-display": Schema.Boolean,
   audio: Schema.Boolean,
   "direct-wireless": Schema.Boolean,
@@ -16,6 +17,7 @@ export const DEFAULT_REMOTE_DESKTOP: RemoteDesktopPreferences = {
   enabled: false,
   lifecycle: "with-t3",
   clipboard: true,
+  files: false,
   "virtual-display": true,
   audio: true,
   "direct-wireless": false,
@@ -25,7 +27,9 @@ export const DEFAULT_REMOTE_DESKTOP: RemoteDesktopPreferences = {
 const decode = Schema.decodeUnknownOption(RemoteDesktopPreferences);
 export const normalizeRemoteDesktopPreferences = (value: unknown): RemoteDesktopPreferences =>
   Option.getOrElse(
-    decode(value && typeof value === "object" ? { lifecycle: "with-t3", ...value } : value),
+    decode(
+      value && typeof value === "object" ? { lifecycle: "with-t3", files: false, ...value } : value,
+    ),
     () => DEFAULT_REMOTE_DESKTOP,
   );
 export const sameRemoteDesktopPreferences = Schema.toEquivalence(RemoteDesktopPreferences);

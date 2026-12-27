@@ -6,7 +6,7 @@ import { msg } from "gt-i18n";
 import { useEffect, useRef, useState } from "react";
 import { useNavigation, useRoute } from "nitro-ui-navigation";
 import type { StackNavigationProp } from "nitro-ui-navigation";
-import { Text, TextInput, View } from "nitro-ui-renderer";
+import { Text, View } from "nitro-ui-renderer";
 
 import { m as mNow, useMessages } from "../../i18n/messages.ts";
 import { t3Platform } from "../../platform/native.ts";
@@ -21,8 +21,11 @@ import { NavigationBar } from "../../ui/NavigationBar.tsx";
 import { Pressable } from "../../ui/Pressable.tsx";
 import { cameraPermission, QrScanner, requestCameraPermission } from "../../ui/QrScanner.tsx";
 import { ScrollPage } from "../../ui/ScrollPage.tsx";
+import { TechnicalTextInput } from "../../ui/TechnicalTextInput.tsx";
 import { useTheme } from "../../ui/theme.ts";
+import { useTextRoles } from "../../ui/typography.ts";
 import { dismissKeyboard, showAlert } from "../../ui/uikit.ts";
+import { SETTINGS_PAGE_EDGE, settingsPageBackground } from "./controls.tsx";
 import { CloudEnvironmentRows } from "./EnvironmentRows.tsx";
 import { buildPairingUrl, extractPairingUrlFromQrPayload, parsePairingUrl } from "./pairing.ts";
 import { openAccount } from "./T3ConnectProfilePage.tsx";
@@ -39,6 +42,7 @@ function firstError(cause: Cause.Cause<unknown>): string {
 
 export function AddEnvironmentScreen() {
   const theme = useTheme();
+  const size = useTextRoles();
   const m = useMessages();
   const navigation = useNavigation<StackNavigationProp<SettingsRoutes>>();
   const mountedRef = useRef(true);
@@ -48,7 +52,7 @@ export function AddEnvironmentScreen() {
       mountedRef.current = false;
     };
   }, []);
-  // A pairing link (`t3nitro://connections/new?pairingUrl=…`) fills the form; it never connects.
+  // A pairing link (`sled://connections/new?pairingUrl=…`) fills the form; it never connects.
   const params = useRoute().params as SettingsRoutes["AddEnvironment"];
   const linkedPairingUrl = params?.pairingUrl ?? "";
   const [prefilledFrom, setPrefilledFrom] = useState(linkedPairingUrl);
@@ -156,7 +160,7 @@ export function AddEnvironmentScreen() {
         onPress={openAccount}
       />
       <Text
-        fontSize={14}
+        fontSize={size("footnote")}
         lineHeight={20}
         color={theme.secondary}
         numberOfLines={0}
@@ -190,8 +194,8 @@ export function AddEnvironmentScreen() {
         gap={26}
         paddingTop={signInFirst ? 16 : 4}
         paddingBottom={24}
-        paddingHorizontal={16}
-        background={theme.screen}
+        paddingHorizontal={SETTINGS_PAGE_EDGE}
+        background={settingsPageBackground(theme)}
       >
         {signInFirst ? signIn : null}
         {signInFirst && !cameraActive ? (
@@ -242,13 +246,13 @@ export function AddEnvironmentScreen() {
                 {cameraActive ? null : (
                   <>
                     <Icon name="qrcode.viewfinder" size={44} color={overlay} />
-                    <Text fontSize={14} fontWeight="medium" color={overlay}>
+                    <Text fontSize={size("footnote")} fontWeight="medium" color={overlay}>
                       {m(msg("Tap to scan"))}
                     </Text>
                   </>
                 )}
               </View>
-              <Text fontSize={14} color={overlay} numberOfLines={0}>
+              <Text fontSize={size("footnote")} color={overlay} numberOfLines={0}>
                 {scanHint}
               </Text>
             </View>
@@ -257,7 +261,7 @@ export function AddEnvironmentScreen() {
 
         <View key="enter" layout={{ gap: 8 }}>
           <Text
-            fontSize={14}
+            fontSize={size("footnote")}
             fontWeight="medium"
             color={theme.secondary}
             layout={{ paddingLeft: 16 }}
@@ -292,7 +296,7 @@ export function AddEnvironmentScreen() {
             />
           </View>
           <Text
-            fontSize={14}
+            fontSize={size("footnote")}
             lineHeight={20}
             color={error === null ? theme.secondary : theme.danger}
             numberOfLines={0}
@@ -321,6 +325,7 @@ function PairingInputRow(props: {
   readonly onChange: (value: string) => void;
 }) {
   const theme = useTheme();
+  const size = useTextRoles();
   return (
     <View
       layout={{
@@ -332,10 +337,11 @@ function PairingInputRow(props: {
         paddingRight: 16,
       }}
     >
-      <Text fontSize={16} color={theme.secondary} layout={{ width: 80 }}>
+      <Text fontSize={size("body")} color={theme.secondary} layout={{ width: 80 }}>
         {props.label}
       </Text>
-      <TextInput
+      <TechnicalTextInput
+        keyboard="url"
         defaultValue={props.defaultValue}
         placeholder={props.placeholder}
         onTextChanged={(change) => props.onChange(change.text)}
@@ -347,6 +353,7 @@ function PairingInputRow(props: {
 
 function T3ConnectSection() {
   const theme = useTheme();
+  const size = useTextRoles();
   const m = useMessages();
   const presentations = useAtomValue(environmentPresentations.presentationsAtom);
   const cloud = [...presentations.values()].filter((presentation) =>
@@ -354,7 +361,12 @@ function T3ConnectSection() {
   );
   return (
     <View layout={{ gap: 8 }}>
-      <Text fontSize={14} fontWeight="medium" color={theme.secondary} layout={{ paddingLeft: 16 }}>
+      <Text
+        fontSize={size("footnote")}
+        fontWeight="medium"
+        color={theme.secondary}
+        layout={{ paddingLeft: 16 }}
+      >
         {m(msg("Or use the managed relay"))}
       </Text>
       <CloudEnvironmentRows connected={cloud} showHeader={false} />

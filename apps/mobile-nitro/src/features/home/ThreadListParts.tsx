@@ -248,6 +248,7 @@ export function ProjectFolderHeader(props: {
   readonly sidebarPane?: boolean;
 }) {
   const theme = useTheme();
+  const m = useMessages();
   const project = props.scope.representative;
   const sidebarPane = props.sidebarPane === true;
   const titleColor = sidebarPane ? theme.drawerForeground : theme.foreground;
@@ -259,14 +260,14 @@ export function ProjectFolderHeader(props: {
         alignItems: "center",
         marginTop: 8,
         paddingLeft: sidebarPane ? SIDEBAR_EDGE_INSET : 20,
-        paddingRight: sidebarPane ? 10 : 12,
+        paddingRight: sidebarPane ? 2 : 4,
       }}
     >
       <Pressable
         onPress={props.onToggle}
         layout={{
           flex: 1,
-          minHeight: 40,
+          minHeight: 44,
           flexDirection: "row",
           alignItems: "center",
           gap: 8,
@@ -307,14 +308,19 @@ export function ProjectFolderHeader(props: {
       {props.onNewThread === undefined ? null : (
         <Pressable
           onPress={props.onNewThread}
-          layout={{ width: 32, height: 40, alignItems: "center", justifyContent: "center" }}
+          layout={{ width: 44, height: 44, alignItems: "center", justifyContent: "center" }}
+          accessibility={{ label: m(msg`New thread in ${{ project: props.scope.title }}`) }}
         >
           <Icon name="plus" size={14} color={mutedColor} />
         </Pressable>
       )}
       <Pressable
         onPress={props.onToggle}
-        layout={{ width: 28, height: 40, alignItems: "center", justifyContent: "center" }}
+        layout={{ width: 44, height: 44, alignItems: "center", justifyContent: "center" }}
+        accessibility={{
+          label: props.collapsed ? m(msg("Expand")) : m(msg("Collapse")),
+          value: props.scope.title,
+        }}
       >
         <Icon
           name={props.collapsed ? "chevron.right" : "chevron.down"}

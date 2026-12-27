@@ -8,7 +8,7 @@ import os
 
 @main
 final class AppDelegate: NitroUIAppDelegate {
-  private static let startupLog = OSLog(subsystem: "com.t3tools.nitrotrial", category: .pointsOfInterest)
+  private static let startupLog = OSLog(subsystem: "com.samoyedlabs.sled", category: .pointsOfInterest)
 
   static func markStartupPhase(_ phase: String) {
     os_signpost(.event, log: startupLog, name: "Startup phase", "%{public}@", phase)
@@ -19,12 +19,16 @@ final class AppDelegate: NitroUIAppDelegate {
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
   ) -> Bool {
     Self.markStartupPhase("App delegate entered")
+    T3ExpoUpgrade.run()
     T3StartupPrefetch.shared.start()
     T3RenderWarmup.start()
     nitroUIRegisterAppModules()
     registerDevLoader()
     T3AppEvents.shared.install()
     T3IntentsBridge.install()
+    Self.updatedBundle = { SledUpdates.bundleForLaunch() }
+    Self.updatedBundleFailed = { SledUpdates.reject() }
+    SledUpdates.start()
     // apps/mobile's GLASS_HEADER_OPTIONS: transparent bar with no hairline shadow and 18 pt heavy title.
     let barAppearance = UINavigationBarAppearance()
     if #available(iOS 26.0, *) {

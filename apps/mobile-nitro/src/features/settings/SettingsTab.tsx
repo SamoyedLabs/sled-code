@@ -10,6 +10,7 @@ import { routePresentation } from "../../navigation/routePresentations.ts";
 import { SplitEmptyDetail } from "../../navigation/SplitEmptyDetail.tsx";
 import type { DetailRoutes, SettingsRoutes, UsageRoutes } from "../../routes.ts";
 import { NavigationBar } from "../../ui/NavigationBar.tsx";
+import { sharedSettingsScreens } from "../bots/sharedScreens.tsx";
 import { HomeScreen } from "../home/HomeScreen.tsx";
 import { IssuesScreen } from "../issues/IssuesScreen.tsx";
 import { PullRequestsScreen } from "../pull-requests/PullRequestsScreen.tsx";
@@ -27,6 +28,7 @@ import { AddEnvironmentScreen } from "./AddEnvironmentScreen.tsx";
 import { AppearanceScreen } from "./AppearanceScreen.tsx";
 import { ArchiveScreen } from "./ArchiveScreen.tsx";
 import { ConnectOnboardingScreen } from "./ConnectOnboardingScreen.tsx";
+import { DesktopComputersScreen } from "./DesktopComputersScreen.tsx";
 import { EnvironmentScreen } from "./EnvironmentScreen.tsx";
 import { EnvironmentsScreen } from "./EnvironmentsScreen.tsx";
 import { LabsScreen } from "./LabsScreen.tsx";
@@ -66,6 +68,7 @@ function standardSettings<P extends object>(Component: ComponentType<P>): Compon
 }
 
 const StandardEnvironmentScreen = standardSettings(EnvironmentScreen);
+const StandardDesktopComputersScreen = standardSettings(DesktopComputersScreen);
 const StandardNotificationsScreen = standardSettings(NotificationsScreen);
 const StandardGeneralScreen = standardSettings(GeneralScreen);
 const StandardLanguageScreen = standardSettings(LanguageScreen);
@@ -117,6 +120,12 @@ export function SettingsTab() {
         name="Environment"
         component={StandardEnvironmentScreen}
         options={{ title: m(msg("Environment")) }}
+      />
+      <SettingsStack.Screen
+        name="DesktopComputers"
+        component={StandardDesktopComputersScreen}
+        getId={() => "DesktopComputers"}
+        options={{ title: m(msg("Remote Desktop")) }}
       />
       <SettingsStack.Screen
         name="AddEnvironment"
@@ -337,6 +346,9 @@ export function SettingsTab() {
         component={StandardUsageAccountScreen}
         options={{ title: m(msg({ context: "screen title" })`Account`) }}
       />
+      {sharedSettingsScreens(m).map(({ name, component, options }) => (
+        <SettingsStack.Screen key={name} name={name} component={component} options={options} />
+      ))}
       {detailScreens(m)}
     </SettingsStack.Navigator>
   );

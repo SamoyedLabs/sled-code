@@ -26,7 +26,7 @@ final class T3PreconnectedWebSocket: @unchecked Sendable {
   private var completedError: Error?
   private weak var owner: HybridT3WebSocket?
   private var timeoutWorkItem: DispatchWorkItem?
-  private static let launchLog = OSLog(subsystem: "com.t3tools.nitrotrial", category: .pointsOfInterest)
+  private static let launchLog = OSLog(subsystem: "com.samoyedlabs.sled", category: .pointsOfInterest)
 
   init(request: URLRequest, authorization: String, ttl: TimeInterval) {
     self.authorization = authorization
@@ -117,11 +117,10 @@ private final class T3PreconnectDelegate: NSObject, URLSessionWebSocketDelegate,
 public final class T3StartupPrefetch: @unchecked Sendable {
   public static let shared = T3StartupPrefetch()
 
-  private static let keychainService = "com.t3tools.nitrotrial.secure-store"
   private static let catalogKey = "t3code.connection-catalog.v1"
   private static let prefetchTTL: TimeInterval = 5.0
   private static let maxPrefetchHosts = 4
-  private static let launchLog = OSLog(subsystem: "com.t3tools.nitrotrial", category: .pointsOfInterest)
+  private static let launchLog = OSLog(subsystem: "com.samoyedlabs.sled", category: .pointsOfInterest)
 
   private struct DirectTarget {
     let environmentId: String
@@ -225,13 +224,9 @@ public final class T3StartupPrefetch: @unchecked Sendable {
   }
 
   private func readCatalogRaw() -> String? {
-    let query: [String: Any] = [
-      kSecClass as String: kSecClassGenericPassword,
-      kSecAttrService as String: Self.keychainService,
-      kSecAttrAccount as String: Self.catalogKey,
-      kSecReturnData as String: true,
-      kSecMatchLimit as String: kSecMatchLimitOne,
-    ]
+    var query = HybridT3Platform.query(Self.catalogKey)
+    query[kSecReturnData as String] = true
+    query[kSecMatchLimit as String] = kSecMatchLimitOne
     var result: AnyObject?
     let status = SecItemCopyMatching(query as CFDictionary, &result)
     let value: String?

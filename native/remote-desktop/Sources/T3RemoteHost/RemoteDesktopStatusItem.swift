@@ -47,6 +47,7 @@ final class RemoteDesktopStatusItem: NSObject {
         menu.addItem(.separator())
         menu.addItem(group("Sharing", rows: [
             action("Clipboard sharing", "setting", key: "clipboard", checked: sharing["clipboard"] ?? true),
+            action("File transfer", "setting", key: "files", checked: sharing["files"] ?? false),
             action("Mac audio", "setting", key: "audio", checked: sharing["audio"] ?? true),
             action("Virtual displays", "setting", key: "virtual-display", checked: sharing["virtual-display"] ?? true)
         ]))

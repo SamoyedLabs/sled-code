@@ -24,6 +24,7 @@ import {
   takeThreadPromptLink,
 } from "../features/prompt-links/threadPromptLink.ts";
 import { t3Platform } from "../platform/native.ts";
+import { closeBots, openBots } from "../features/bots/botsLayer.ts";
 import { selectForgeList } from "../features/forge/forgeList.tsx";
 import type { TabRoutes } from "../routes.ts";
 import { environmentCatalog, environmentPresentations } from "../state/environments.ts";
@@ -59,6 +60,11 @@ export const activeNavigationRouteAtom = Atom.make<ActiveNavigationRoute>({
   name: null,
   threadRef: null,
 }).pipe(Atom.keepAlive, Atom.withLabel("nitro:active-navigation-route"));
+
+export const settingsTabActiveAtom = Atom.make(false).pipe(
+  Atom.keepAlive,
+  Atom.withLabel("nitro:settings-tab-active"),
+);
 
 const selectedSplitDetailsAtom = Atom.make<
   Readonly<Partial<Record<keyof TabRoutes, SelectedSplitDetail>>>
@@ -163,8 +169,19 @@ export function syncComposeTabVisibility(): void {
   setComposeTabHidden(shouldHideComposeTabBar({ platform, splitLayout, visibleBaseRouteCount }));
 }
 
-/** Whether the active tab stack has a poppable screen (respecting expanded split root depth). */
+function coversTabs(): boolean {
+  return (container?.getRootState()?.index ?? 0) > 0;
+}
+
+/** `navigate("Tabs")` alone would put a second set of tabs on top. */
+function uncoverTabs(): void {
+  const root = container?.getRootState();
+  if (coversTabs()) container?.dispatch({ type: "POP_TO_TOP", target: root?.key });
+}
+
+/** Whether a screen can be popped off the tabs or the active tab (respecting split root depth). */
 export function canGoBackInActiveStack(): boolean {
+  if (coversTabs()) return true;
   const active = activeTabEntry();
   if (active === undefined) return false;
   const layout = getTabSplitLayout(active.name);
@@ -174,10 +191,11 @@ export function canGoBackInActiveStack(): boolean {
   return active.stack.routes.length > minDepth;
 }
 
-/** Pops the active tab stack when a poppable screen is open. */
+/** Pops the screen `canGoBackInActiveStack` found. */
 export function goBackInActiveStack(): void {
   if (container === null || !container.isReady()) return;
   if (!canGoBackInActiveStack()) return;
+  if (coversTabs()) return uncoverTabs();
   const active = activeTabEntry();
   if (active === undefined) return;
   container.dispatch({ type: "POP", payload: { count: 1 }, target: active.stack.key });
@@ -236,6 +254,7 @@ export function toggleActiveInspector(): boolean {
 /** Navigates to NewChat using the already-prepared `newChatDraftAtom`. */
 export function openNewChatWithDraft(): void {
   if (container === null || !container.isReady()) return;
+  uncoverTabs();
   const targetTab: keyof TabRoutes = hasTab("Chats") ? "Chats" : "SettingsTab";
   showDetailInTab(targetTab, { name: "NewChat" }, [], (route) => route.name === "NewChat");
 }
@@ -243,6 +262,7 @@ export function openNewChatWithDraft(): void {
 /** Opens a scheduled task in Settings, with the ScheduledTasks list underneath it. */
 export function openScheduledTask(environmentId: EnvironmentId, taskId: ScheduledTaskId): void {
   if (container === null || !container.isReady()) return;
+  uncoverTabs();
   showDetailInTab(
     "SettingsTab",
     { name: "ScheduledTasks" },
@@ -257,7 +277,10 @@ export function openScheduledTask(environmentId: EnvironmentId, taskId: Schedule
 /** Pushes a drill-in detail screen onto `tab`'s stack (used by Command Palette and global shortcuts). */
 export function openTabDetail(tab: keyof TabRoutes, name: string, params?: object): void {
   if (container === null || !container.isReady()) return;
-  pushInTab(tab, [{ name, ...(params === undefined ? {} : { params }) }], (route) => {
+  uncoverTabs();
+  // The user can take a tab off the bar; Settings hosts its pages then.
+  const host = hasTab(tab) ? tab : "SettingsTab";
+  pushInTab(host, [{ name, ...(params === undefined ? {} : { params }) }], (route) => {
     if (route.name !== name) return false;
     return JSON.stringify(route.params ?? {}) === JSON.stringify(params ?? {});
   });
@@ -398,33 +421,41 @@ function resolveScheduledTaskEnvironmentId(preferred?: string): EnvironmentId | 
   return connected?.entry.target.environmentId ?? ordered[0]?.entry.target.environmentId ?? null;
 }
 
+/** Shows `tab`, or its page under Settings when the user took it off the tab bar. */
+function showTabOr(
+  tab: keyof TabRoutes,
+  overflow: "OverflowChats" | "OverflowPullRequests" | "OverflowUsage",
+) {
+  if (hasTab(tab)) {
+    container?.navigate("Tabs", { screen: tab });
+    return;
+  }
+  showDetailInTab("SettingsTab", { name: overflow }, [], (route) => route.name === overflow);
+}
+
 /** Opens the screen `link` names, after the navigation tree mounts if it has not yet. */
 export function openAppLink(link: AppLink): void {
   if (container === null || !container.isReady()) {
     queued = link;
     return;
   }
+  if (link.kind === "bots") return openBots(link.route);
+  closeBots();
+  if (link.kind === "desktop") {
+    container.navigate("DesktopStream", { environmentId: link.environmentId });
+    return;
+  }
+  uncoverTabs();
   switch (link.kind) {
     case "chats":
-      container.navigate("Tabs", { screen: hasTab("Chats") ? "Chats" : "SettingsTab" });
+      showTabOr("Chats", "OverflowChats");
       return;
     case "usage":
-      if (hasTab("UsageTab")) {
-        container.navigate("Tabs", { screen: "UsageTab" });
-      } else {
-        showDetailInTab(
-          "SettingsTab",
-          { name: "OverflowUsage" },
-          [],
-          (route) => route.name === "OverflowUsage",
-        );
-      }
+      showTabOr("UsageTab", "OverflowUsage");
       return;
     case "workflows":
       selectForgeList("workflows");
-      container.navigate("Tabs", {
-        screen: hasTab("PullRequests") ? "PullRequests" : "SettingsTab",
-      });
+      showTabOr("PullRequests", "OverflowPullRequests");
       return;
     case "workflow-run": {
       const params = {
@@ -674,6 +705,8 @@ export function recordRootNavigationState(): void {
   // Record each tab's root detail route (route index 1) for expanded split sidebar highlighting.
   const tabs = tabsState();
   if (tabs !== undefined) {
+    const activeTab = tabs.routes[tabs.index ?? 0]?.name;
+    appAtomRegistry.set(settingsTabActiveAtom, activeTab === "SettingsTab");
     const prevMap = appAtomRegistry.get(selectedSplitDetailsAtom);
     let changed = false;
     const nextMap: Partial<Record<keyof TabRoutes, SelectedSplitDetail>> = {};
@@ -705,7 +738,7 @@ export function recordRootNavigationState(): void {
 let installed = false;
 
 /** Opens deep links, universal links, and tapped notifications, including cold-start ones. */
-export function installAppLinks(): void {
+export function installAppLinks(open: (link: AppLink) => void = openAppLink): void {
   if (installed) return;
   installed = true;
   const platform = t3Platform();
@@ -715,6 +748,6 @@ export function installAppLinks(): void {
   });
   platform.setNotificationResponseListener((body) => {
     const link = notificationLinkFromBody(body);
-    if (link !== null) openAppLink(link);
+    if (link !== null) open(link);
   });
 }

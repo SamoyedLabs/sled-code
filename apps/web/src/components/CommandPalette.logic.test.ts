@@ -6,11 +6,14 @@ import {
   buildProjectActionItems,
   buildThreadActionItems,
   filterCommandPaletteGroups,
+  orderSearchGroups,
   reduceCommandPaletteUiState,
   resolveAddProjectEntry,
   createCommandPaletteSearchState,
   reduceCommandPaletteSearchState,
   type CommandPaletteUiState,
+  distinguishingPath,
+  parseCloneQuery,
 } from "./CommandPalette.logic";
 
 describe("reduceCommandPaletteUiState", () => {
@@ -87,6 +90,7 @@ describe("buildThreadActionItems", () => {
       run: async () => undefined,
     });
     const threadSearchItems = buildThreadActionItems({
+      delegatedUnderParent: new Set(),
       threads: [makeThread({ title: "Upgrade to pnpm 12" })],
       projectByKey: new Map(),
       icon: null,
@@ -142,6 +146,7 @@ describe("buildThreadActionItems", () => {
     vi.setSystemTime(new Date("2026-03-04T00:01:00.000Z"));
     try {
       const [item] = buildThreadActionItems({
+        delegatedUnderParent: new Set(),
         threads: [
           makeThread({
             latestUserMessageAt: "2026-03-01T00:00:00.000Z",
@@ -170,6 +175,7 @@ describe("buildThreadActionItems", () => {
     const threads = [makeThread({ title: "Upgrade to pnpm 12" })];
     const build = () =>
       buildThreadActionItems({
+        delegatedUnderParent: new Set(),
         threads,
         projectByKey: new Map(),
         icon: null,
@@ -179,21 +185,12 @@ describe("buildThreadActionItems", () => {
     expect(build()).toBe(build());
   });
 
-  it("hides subagent threads and delegated tasks but keeps forks", () => {
+  it("hides subagent threads but keeps forks", () => {
     const parentId = ThreadId.make("parent");
-    const delegatedId = ThreadId.make("delegated");
     const items = buildThreadActionItems({
+      delegatedUnderParent: new Set(),
       threads: [
         makeThread({ id: parentId, title: "Parent" }),
-        makeThread({
-          id: delegatedId,
-          title: "Delegated task",
-          delegatedFrom: {
-            environmentId: LOCAL_ENVIRONMENT_ID,
-            threadId: parentId,
-            title: "Parent",
-          },
-        }),
         makeThread({
           id: ThreadId.make("subagent"),
           title: "Subagent",
@@ -226,6 +223,7 @@ describe("buildThreadActionItems", () => {
 
   it("ranks word-start title matches above newer mid-word matches", () => {
     const items = buildThreadActionItems({
+      delegatedUnderParent: new Set(),
       threads: [
         makeThread({
           id: ThreadId.make("mid-word"),
@@ -264,37 +262,39 @@ describe("buildThreadActionItems", () => {
     ]);
   });
 
-  it("excludes orphan remote delegates and departed handoff copies even outside delegatedUnderParent", () => {
-    const items = buildThreadActionItems({
-      threads: [
-        makeThread({ id: ThreadId.make("listed"), title: "Deploy fix" }),
-        makeThread({
-          id: ThreadId.make("orphan-delegate"),
-          title: "Deploy fix",
-          delegatedFrom: {
-            environmentId: EnvironmentId.make("env-remote"),
-            threadId: ThreadId.make("archived-parent"),
-            title: "Deploy fix",
-          },
-        }),
-        makeThread({
-          id: ThreadId.make("departed-copy"),
-          title: "Deploy fix",
-          handoff: {
-            handoffId: "h-1",
-            state: "departed",
-            environmentId: EnvironmentId.make("env-remote"),
-            label: "Remote",
-            threadId: ThreadId.make("continued"),
-          },
-        }),
-      ],
+  it("keeps a thread titled with the phrase above threads that only mention it", () => {
+    const threadSearchItems = buildThreadActionItems({
+      delegatedUnderParent: new Set(),
+      threads: ["Set up the mac mini", "Unrelated"].map((title) =>
+        makeThread({ id: ThreadId.make(title), title }),
+      ),
       projectByKey: new Map(),
       icon: null,
       runThread: async () => undefined,
     });
+    const groups = orderSearchGroups(
+      filterCommandPaletteGroups({
+        activeGroups: [],
+        query: "mac mini",
+        isInSubmenu: false,
+        projectSearchItems: [],
+        threadSearchItems,
+        threadMessageItems: threadSearchItems.map((item) => ({
+          ...item,
+          threadContentMatch: {
+            source: "user",
+            snippet: "the mac mini",
+            query: "mac mini",
+            quality: 1.25,
+          },
+        })),
+      }),
+    );
 
-    expect(items.map((item) => item.value)).toEqual(["thread:environment-local:listed"]);
+    expect(groups.map((group) => [group.label, group.items.map((item) => item.title)])).toEqual([
+      ["Threads", ["Set up the mac mini"]],
+      ["In messages", ["Unrelated"]],
+    ]);
   });
 
   it("strips home-directory prefixes from project search terms while preserving description", () => {
@@ -326,6 +326,7 @@ describe("buildThreadActionItems", () => {
   it("does not match scratch threads on the 'No project' placeholder title", () => {
     const scratchProjectId = ProjectId.make("scratch");
     const items = buildThreadActionItems({
+      delegatedUnderParent: new Set(),
       threads: [
         makeThread({
           id: ThreadId.make("scratch-1"),
@@ -356,6 +357,7 @@ it.each(["#10839", "https://github.com/pingdotgg/t3code/pull/10839"])(
   "finds linked threads from PR query %s",
   (query) => {
     const items = buildThreadActionItems({
+      delegatedUnderParent: new Set(),
       threads: [
         makeThread({
           title: "Implementation",
@@ -413,4 +415,28 @@ describe("command palette search return", () => {
     expect(state.query).toBe(">new thread");
     expect(state.views).toHaveLength(0);
   });
+});
+
+describe("parseCloneQuery", () => {
+  it.each([
+    ["https://github.com/example/demo", "example/demo", true],
+    ["github.com/example/demo/pull/12", "example/demo", false],
+    ["git@example.com:team/demo.git", "team/demo", true],
+    ["example/demo", "example/demo", false],
+  ])("reads %s as a repository", (query, name, isExact) => {
+    expect(parseCloneQuery(query)).toMatchObject({ name, isExact });
+  });
+
+  it.each(["settings", "~/projects/demo", "/work/demo", "fix a/b tests", "http://localhost:3000"])(
+    "leaves %s as a search",
+    (query) => {
+      expect(parseCloneQuery(query)).toBeNull();
+    },
+  );
+});
+
+it("shows the part of a path that differs", () => {
+  expect(distinguishingPath("/home/me/a/x/app", ["/home/me/b/x/app", "/home/me/c/app"])).toBe(
+    "…/a/x/app",
+  );
 });

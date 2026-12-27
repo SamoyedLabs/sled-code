@@ -57,8 +57,12 @@ export declare class NavigationBarItems extends View {
   menuTitle: string | undefined;
   /** A leading-aligned title in place of the centred one, like apps/mobile's tab roots. */
   leadingTitle: string | undefined;
-  /** Draws `leadingTitle` as the T3 Code wordmark: the first word bold, the rest secondary. */
+  /** Draws `leadingTitle` as the brand wordmark: the first word bold, the rest secondary. */
   leadingTitleBrand: boolean;
+  /** What the brand title's mascot is doing, and the key of the last finished run. */
+  brandActivity?: string;
+  brandAccessibilityLabel?: string;
+  brandCompletionKey?: string;
   /** A second line under `leadingTitle`, e.g. a thread's project and machine. */
   leadingSubtitle: string | undefined;
   /** When non-empty, the leading title is a button with a chevron that opens these choices. */

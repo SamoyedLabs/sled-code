@@ -15,9 +15,9 @@ let package = Package(
         .executable(name: "SillMenuBar", targets: ["SillMenuBar"]),
         // No product for SillHostCore: the iOS project links this package and must never see it.
     ],
+    dependencies: [.package(path: "../sled-stream")],
     targets: [
-        .executableTarget(name: "T3RemoteHost", dependencies: ["SillHostCore", "StreamProtocol", "LiveKitWebRTC"]),
-        .binaryTarget(name: "LiveKitWebRTC", path: "Frameworks/LiveKitWebRTC.xcframework"),
+        .executableTarget(name: "T3RemoteHost", dependencies: ["SillHostCore", "StreamProtocol", .product(name: "SledStream", package: "sled-stream")]),
         .target(name: "StreamProtocol"),
         .testTarget(name: "T3TunnelAdmissionTests", dependencies: ["SillHostCore", "StreamProtocol"]),
         .executableTarget(name: "T3IngressProbe", dependencies: ["SillHostCore", "StreamProtocol"]),

@@ -40,11 +40,13 @@ import {
   useEnvironmentScope,
 } from "../../state/server.ts";
 import { Button } from "../../ui/Button.tsx";
-import { GroupedRow, GroupedSection } from "../../ui/Grouped.tsx";
+import { GroupedRow, GroupedSection, ROW_INSET } from "../../ui/Grouped.tsx";
 import { Icon } from "../../ui/Icon.tsx";
 import { NavigationBar } from "../../ui/NavigationBar.tsx";
 import { Pressable } from "../../ui/Pressable.tsx";
+import { TechnicalTextInput } from "../../ui/TechnicalTextInput.tsx";
 import { useTheme } from "../../ui/theme.ts";
+import { useTextRoles } from "../../ui/typography.ts";
 import { prompt } from "../../ui/uikit.ts";
 import { ChoiceRow, Note, SettingsPage, ToggleRow } from "./controls.tsx";
 import {
@@ -229,15 +231,21 @@ function AutoSettleDaysField(props: {
     if (clamped !== props.value) props.onValueChange(clamped);
   };
   return (
-    <View layout={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+    <View layout={{ flexDirection: "row", alignItems: "center", gap: 2 }}>
       <Pressable
         onPress={() => {
           if (canDecrease) props.onValueChange(clampAutoSettleDays(props.value - 1));
         }}
-        layout={{ width: 32, height: 32, alignItems: "center", justifyContent: "center" }}
-        style={{ background: theme.subtle, cornerRadius: 16, opacity: canDecrease ? 1 : 0.4 }}
+        disabled={!canDecrease}
+        layout={{ width: 44, height: 44, alignItems: "center", justifyContent: "center" }}
+        accessibility={{ label: m(msg("Fewer days")) }}
       >
-        <Icon name="minus" size={14} color={theme.foreground} />
+        <View
+          layout={{ width: 32, height: 32, alignItems: "center", justifyContent: "center" }}
+          style={{ background: theme.subtle, cornerRadius: 16, opacity: canDecrease ? 1 : 0.4 }}
+        >
+          <Icon name="minus" size={14} color={theme.foreground} />
+        </View>
       </Pressable>
       <Pressable
         onPress={() => void enterDays()}
@@ -259,13 +267,25 @@ function AutoSettleDaysField(props: {
         onPress={() => {
           if (canIncrease) props.onValueChange(clampAutoSettleDays(props.value + 1));
         }}
-        layout={{ width: 32, height: 32, alignItems: "center", justifyContent: "center" }}
-        style={{ background: theme.subtle, cornerRadius: 16, opacity: canIncrease ? 1 : 0.4 }}
+        disabled={!canIncrease}
+        layout={{ width: 44, height: 44, alignItems: "center", justifyContent: "center" }}
+        accessibility={{ label: m(msg("More days")) }}
       >
-        <Icon name="plus" size={14} color={theme.foreground} />
+        <View
+          layout={{ width: 32, height: 32, alignItems: "center", justifyContent: "center" }}
+          style={{ background: theme.subtle, cornerRadius: 16, opacity: canIncrease ? 1 : 0.4 }}
+        >
+          <Icon name="plus" size={14} color={theme.foreground} />
+        </View>
       </Pressable>
     </View>
   );
+}
+
+interface BranchNamingDraft {
+  readonly text: string;
+  /** The saved value the text was typed over; another device can change it meanwhile. */
+  readonly over: string | null;
 }
 
 function BranchNamingSettings(props: {
@@ -277,9 +297,10 @@ function BranchNamingSettings(props: {
   readonly onChange: (patch: ServerSettingsPatch) => void;
 }) {
   const theme = useTheme();
+  const size = useTextRoles();
   const m = useMessages();
   type Field = "branchNamePrefix" | "branchNameInstructions";
-  const drafts = useRef<Partial<Record<Field, { text: string; over: string | null }>>>({});
+  const drafts = useRef<Partial<Record<Field, BranchNamingDraft>>>({});
   const onChangeRef = useRef(props.onChange);
   const savedRef = useRef({ prefix: props.prefix, instructions: props.instructions });
   useEffect(() => {
@@ -287,23 +308,27 @@ function BranchNamingSettings(props: {
     savedRef.current = { prefix: props.prefix, instructions: props.instructions };
   });
 
-  const [prefixDirty, setPrefixDirty] = useState(false);
-  const [instructionsDirty, setInstructionsDirty] = useState(false);
+  const [typed, setTyped] = useState<Partial<Record<Field, BranchNamingDraft>>>({});
+  // A failed save leaves the saved value as it was, so the text stays unsaved and can be retried.
+  const unsaved = (field: Field, saved: string | null) => {
+    const draft = typed[field];
+    return (
+      draft !== undefined && draft.over === saved && (saved === null || draft.text.trim() !== saved)
+    );
+  };
+  const prefixDirty = unsaved("branchNamePrefix", props.prefix);
+  const instructionsDirty = unsaved("branchNameInstructions", props.instructions);
 
   const edit = (field: Field, text: string) => {
     const saved =
       field === "branchNamePrefix" ? savedRef.current.prefix : savedRef.current.instructions;
-    drafts.current[field] = { text, over: saved };
-    const dirty = saved === null || text.trim() !== saved;
-    if (field === "branchNamePrefix") setPrefixDirty(dirty);
-    else setInstructionsDirty(dirty);
+    const draft = { text, over: saved };
+    drafts.current[field] = draft;
+    setTyped((current) => ({ ...current, [field]: draft }));
   };
 
   const take = (field: Field): ServerSettingsPatch => {
     const draft = drafts.current[field];
-    delete drafts.current[field];
-    if (field === "branchNamePrefix") setPrefixDirty(false);
-    else setInstructionsDirty(false);
     const saved =
       field === "branchNamePrefix" ? savedRef.current.prefix : savedRef.current.instructions;
     if (draft === undefined || draft.over !== saved) return {};
@@ -365,9 +390,15 @@ function BranchNamingSettings(props: {
       {props.mode === "static" ? (
         <View
           key={`prefix:${props.prefix ?? "mixed"}`}
-          layout={{ gap: 8, paddingLeft: 18, paddingRight: 18, paddingTop: 12, paddingBottom: 14 }}
+          layout={{
+            gap: 8,
+            paddingLeft: ROW_INSET,
+            paddingRight: ROW_INSET,
+            paddingTop: 12,
+            paddingBottom: 14,
+          }}
         >
-          <Text fontSize={14} color={theme.secondary} numberOfLines={0}>
+          <Text fontSize={size("footnote")} color={theme.secondary} numberOfLines={0}>
             {m(
               msg`Use ${{ short: "t3" }} or ${{ slash: "t3/" }} for ${{ example: "t3/add-search" }}. Leave empty for no prefix.`,
             )}
@@ -376,7 +407,7 @@ function BranchNamingSettings(props: {
             layout={{ paddingLeft: 12, paddingRight: 12, paddingTop: 6, paddingBottom: 6 }}
             style={{ background: theme.inputBackground, cornerRadius: 12 }}
           >
-            <TextInput
+            <TechnicalTextInput
               defaultValue={props.prefix ?? ""}
               placeholder={props.prefix === null ? m(msg("Mixed")) : m(msg("No prefix"))}
               onTextChanged={(change) => edit("branchNamePrefix", change.text)}
@@ -399,9 +430,15 @@ function BranchNamingSettings(props: {
       {props.mode === "custom" ? (
         <View
           key={`instructions:${props.instructions ?? "mixed"}`}
-          layout={{ gap: 8, paddingLeft: 18, paddingRight: 18, paddingTop: 12, paddingBottom: 14 }}
+          layout={{
+            gap: 8,
+            paddingLeft: ROW_INSET,
+            paddingRight: ROW_INSET,
+            paddingTop: 12,
+            paddingBottom: 14,
+          }}
         >
-          <Text fontSize={14} color={theme.secondary} numberOfLines={0}>
+          <Text fontSize={size("footnote")} color={theme.secondary} numberOfLines={0}>
             {m(msg("Append instructions to the naming prompt."))}
           </Text>
           <View
@@ -443,6 +480,7 @@ export function ServerSettingsScreen() {
   const { page } = useRoute().params as SettingsRoutes["ServerSettings"];
   const navigation = useNavigation<StackNavigationProp<SettingsRoutes>>();
   const theme = useTheme();
+  const size = useTextRoles();
   const m = useMessages();
   const environmentMenu = useSettingsEnvironmentMenu();
   const { selectedTargets, projectGroups, selectedProjectKey } = useSettingsScopeFilter();
@@ -662,6 +700,7 @@ export function ServerSettingsScreen() {
         title={title}
         description={lockedReason ?? envOnlyNote}
         value={uniform(key)}
+        mixed={!pending && isMixed(key)}
         disabled={disabledFor(key)}
         onChange={(value) => write({ [key]: value } as ServerSettingsPatch)}
       />
@@ -697,13 +736,18 @@ export function ServerSettingsScreen() {
                 alignItems: "center",
                 gap: 12,
                 minHeight: 52,
-                paddingLeft: 18,
-                paddingRight: 18,
+                paddingLeft: ROW_INSET,
+                paddingRight: ROW_INSET,
                 paddingTop: 10,
                 paddingBottom: 10,
               }}
             >
-              <Text fontSize={16} color={theme.foreground} numberOfLines={2} layout={{ flex: 1 }}>
+              <Text
+                fontSize={size("body")}
+                color={theme.foreground}
+                numberOfLines={2}
+                layout={{ flex: 1 }}
+              >
                 {selectedProject?.label ?? m(msg("Unavailable project"))}
               </Text>
               {!pending && hasProjectOverrides ? (
@@ -788,13 +832,13 @@ export function ServerSettingsScreen() {
                       alignItems: "center",
                       gap: 12,
                       minHeight: 52,
-                      paddingLeft: 18,
-                      paddingRight: 18,
+                      paddingLeft: ROW_INSET,
+                      paddingRight: ROW_INSET,
                       paddingTop: 8,
                       paddingBottom: 8,
                     }}
                   >
-                    <Text fontSize={17} color={theme.foreground} layout={{ flex: 1 }}>
+                    <Text fontSize={size("body")} color={theme.foreground} layout={{ flex: 1 }}>
                       {m(msg("Inactive days"))}
                     </Text>
                     <AutoSettleDaysField
@@ -809,10 +853,10 @@ export function ServerSettingsScreen() {
             {!pending && autoSettleSync !== null && autoSettleSync.mismatches.length > 0 ? (
               <GroupedSection title={m(msg("Across environments"))}>
                 <View layout={{ gap: 10, padding: 18 }}>
-                  <Text fontSize={16} color={theme.foreground}>
+                  <Text fontSize={size("body")} color={theme.foreground}>
                     {m(msg("Auto-settle defaults differ"))}
                   </Text>
-                  <Text fontSize={14} color={theme.secondary} numberOfLines={0}>
+                  <Text fontSize={size("footnote")} color={theme.secondary} numberOfLines={0}>
                     {autoSettleSync.mismatches.map((mismatch) => mismatch.label).join(", ")}
                   </Text>
                   <Button

@@ -13,6 +13,8 @@ import { openbot } from "../../state/openbot";
 import { useAtomCommand } from "../../state/use-atom-command";
 import { useStableCallback } from "../../hooks/useStableCallback";
 import { BrowserFullView } from "./upstream/browser/BrowserFullView";
+import { DesktopScreen } from "~/remoteDesktop/DesktopScreen";
+import { remoteDesktopCommands } from "~/remoteDesktop/commands";
 import { ComputerWorkspace } from "./upstream/browser/ComputerWorkspace";
 import { BROWSER_NEW_TAB_URL } from "./upstream/browser/browser-suggestions";
 import {
@@ -58,7 +60,8 @@ function BrowserEnvironment({ environmentId, hostId, onClose }: SourceBrowserEnv
   const browser = useBotBrowser(environmentId, hostId);
   const registry = useContext(RegistryContext);
   const canView = useAtomValue(openbot.browserViewCommand.permissionAtom(environmentId));
-  const [mode, setMode] = useState<"browser" | "computer">("browser");
+  const [mode, setMode] = useState<"browser" | "computer" | "stream">("browser");
+  const streamAllowed = useAtomValue(remoteDesktopCommands.start.permissionAtom(environmentId));
   const [session, setSession] = useState(emptyBrowserSession);
   const [display, setDisplay] = useState(browser.display);
   if (display !== browser.display) {
@@ -145,7 +148,14 @@ function BrowserEnvironment({ environmentId, hostId, onClose }: SourceBrowserEnv
   };
   return (
     <div className="browser-source-workspace">
-      {mode === "computer" ? (
+      {mode === "stream" ? (
+        <div className="flex h-full min-h-0 flex-col p-3">
+          <DesktopScreen
+            view={{ environmentId, label: hostId }}
+            onClose={() => setMode("browser")}
+          />
+        </div>
+      ) : mode === "computer" ? (
         <ComputerWorkspace computer={computer} hostId={hostId} onBack={() => setMode("browser")} />
       ) : (
         <BrowserFullView
@@ -198,8 +208,12 @@ function BrowserEnvironment({ environmentId, hostId, onClose }: SourceBrowserEnv
             void browser.act({ operation: "browser.release", tabId });
           }}
           onComputer={
-            viewer.canOpen
-              ? () => {
+            viewer.canOpen || streamAllowed
+              ? async () => {
+                  if (await remoteDesktopCommands.ready(registry, environmentId)) {
+                    setMode("stream");
+                    return;
+                  }
                   setMode("computer");
                   computer.refresh();
                   computer.openViewer();

@@ -63,7 +63,8 @@ vi.mock("../../components/ui/NavigationRow", () => ({ NavigationRow: "Navigation
 vi.mock("../../components/ui/Button", () => ({ Button: "Button" }));
 vi.mock("../../components/ui/ScreenScrollView", () => ({ ScreenScrollView: "ScrollView" }));
 vi.mock("../settings/components/SettingsScreen", () => ({ SettingsScreen: "SettingsScreen" }));
-vi.mock("../../components/ui/ThemedSwitch", () => ({ ThemedSwitch: "Switch" }));
+vi.mock("../../components/ui/SegmentedControl", () => ({ SegmentedControl: "SegmentedControl" }));
+vi.mock("./useNewProjectMachines", () => ({}));
 vi.mock("react-native", () => ({
   Platform: { OS: "ios" },
   ActivityIndicator: "ActivityIndicator",

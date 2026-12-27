@@ -5,6 +5,12 @@ import {
   offersLinkedEnvironments,
 } from "@t3tools/client-runtime/link-request";
 import { linkBackOffer, type LinkBackOffer } from "@t3tools/client-runtime/link-batch";
+import { connectLinkedEnvironment } from "@t3tools/client-runtime/linked-thread";
+import {
+  createUnsavedLinkedMachinesAtom,
+  NO_LINKED_MACHINES_ATOM,
+  type UnsavedLinkedMachine,
+} from "@t3tools/client-runtime/state/new-project-machines";
 import {
   createPeerLinkEnvironmentAtoms,
   linkThroughRoutes,
@@ -15,6 +21,7 @@ import { Atom } from "effect/reactivity";
 import { useContext, useEffect, useEffectEvent } from "react";
 
 import { useNowMinute } from "../hooks/useNowMinute";
+import { connectPairing, reachesEnvironment } from "../connection/onboarding";
 import { connectionAtomRuntime } from "../connection/runtime";
 import { environmentAtomList, environmentIdsKey } from "./environmentAtomList";
 import { useEnvironmentIdentities, useEnvironments } from "./environments";
@@ -69,6 +76,47 @@ export function useLinkedEnvironments(
     links: offered ? (links.data?.links ?? []) : [],
     environments: identities,
   });
+}
+
+const unsavedLinkedMachinesAtom = createUnsavedLinkedMachinesAtom({
+  presentationsAtom: environmentPresentations.presentationsAtom,
+  names: peerLinkEnvironment.names,
+});
+
+/** Machines a connected environment links to that this client has not saved itself. */
+export const useUnsavedLinkedMachines = (enabled: boolean) =>
+  useAtomValue(enabled ? unsavedLinkedMachinesAtom : NO_LINKED_MACHINES_ATOM);
+
+/** Pairs this client with a machine another environment links to, in one step when that link allows. */
+export function usePairLinkedMachine() {
+  const registry = useContext(RegistryContext);
+  const quiet = { reportFailure: false, reportDefect: false } as const;
+  const requestPairing = useAtomCommand(peerLinkEnvironment.pairClient, quiet);
+  const reaches = useAtomCommand(reachesEnvironment, quiet);
+  const pair = useAtomCommand(connectPairing, quiet);
+  return ({ environmentId, label, viaEnvironmentId }: UnsavedLinkedMachine) =>
+    connectLinkedEnvironment({
+      label,
+      requestPairing: async () => {
+        // Without it the linking environment refuses; the user can still pair by hand.
+        if (!registry.get(peerLinkEnvironment.pairClient.permissionAtom(viaEnvironmentId))) {
+          return null;
+        }
+        const result = await requestPairing({
+          environmentId: viaEnvironmentId,
+          input: { environmentId },
+        });
+        return result._tag === "Success" ? result.value : null;
+      },
+      reaches: async (host) => {
+        const result = await reaches({ host, environmentId });
+        return result._tag === "Success" && result.value;
+      },
+      pair: async ({ host, pairingCode }) => {
+        const result = await pair({ host, pairingCode, expectedEnvironmentId: environmentId });
+        return result._tag === "Success";
+      },
+    });
 }
 
 export function usePeerLinkHosts() {

@@ -19,6 +19,7 @@ import {
   useBotMessageReading,
   type BotSpeechVoice,
 } from "../bots/upstream/voice/BotMessageReading";
+import { speechNative } from "../bots/upstream/voice/speech-native";
 import { SettingsSection } from "./components/SettingsSection";
 import { useBotElevenLabs } from "../bots/upstream/voice/botElevenLabs";
 import { useBotVoiceServer } from "../bots/upstream/voice/botVoiceServer";
@@ -140,14 +141,15 @@ export function SettingsBotVoiceRouteScreen() {
                 onPress={() => selectBotRecognition("elevenlabs")}
               />
             )}
-            {BOT_RECOGNITION_MODELS.map((model) => (
-              <RecognitionModelRows
-                key={model.id}
-                model={model}
-                selected={listening === model.id}
-                usingMicrophone={usingMicrophone}
-              />
-            ))}
+            {speechNative?.speak &&
+              BOT_RECOGNITION_MODELS.map((model) => (
+                <RecognitionModelRows
+                  key={model.id}
+                  model={model}
+                  selected={listening === model.id}
+                  usingMicrophone={usingMicrophone}
+                />
+              ))}
           </SettingsSection>
           <BotVoiceServerSettings disabled={usingMicrophone} />
           <BotElevenLabsSettings disabled={usingMicrophone} />
@@ -177,35 +179,33 @@ export function SettingsBotVoiceRouteScreen() {
       ) : (
         <>
           <BotElevenLabsSettings disabled={usingMicrophone} />
-          <SettingsSection
-            title={gt`Supertonic 3`}
-            footer={
-              sample.available
-                ? "The model stays on this device until you remove it."
-                : "On-device reading is unavailable in this build."
-            }
-          >
-            <ListActionRow
-              icon="arrow.down.circle"
-              label={
-                sample.downloadingModel
-                  ? gt`Cancel download`
-                  : installed
-                    ? gt`Remove voice model`
-                    : gt`Download voice model`
-              }
-              detail={sample.downloadingModel ? `${sample.progress}%` : BOT_SPEECH_MODEL_SIZE}
-              disabled={!sample.available || previewing}
-              loading={removing}
-              onPress={changeModel}
-            />
-            <ListActionRow
-              icon="headphones"
-              label={previewing ? gt`Stop preview` : gt`Listen`}
-              disabled={!installed || removing}
-              onPress={() => sample.toggle(SAMPLE_ID, SAMPLE_TEXT, voice)}
-            />
-          </SettingsSection>
+          {speechNative?.speak && (
+            <SettingsSection
+              title={gt`Supertonic 3`}
+              footer="The model stays on this device until you remove it."
+            >
+              <ListActionRow
+                icon="arrow.down.circle"
+                label={
+                  sample.downloadingModel
+                    ? gt`Cancel download`
+                    : installed
+                      ? gt`Remove voice model`
+                      : gt`Download voice model`
+                }
+                detail={sample.downloadingModel ? `${sample.progress}%` : BOT_SPEECH_MODEL_SIZE}
+                disabled={previewing}
+                loading={removing}
+                onPress={changeModel}
+              />
+              <ListActionRow
+                icon="headphones"
+                label={previewing ? gt`Stop preview` : gt`Listen`}
+                disabled={!installed || removing}
+                onPress={() => sample.toggle(SAMPLE_ID, SAMPLE_TEXT, voice)}
+              />
+            </SettingsSection>
+          )}
           <View className="gap-2">
             <AppText textRole="footnote" className="px-4 text-foreground-muted">
               <T>Speed</T>
@@ -227,17 +227,18 @@ export function SettingsBotVoiceRouteScreen() {
               <T>Changes how fast bot replies are read aloud.</T>
             </AppText>
           </View>
-          <SettingsSection title={gt`Supertonic 3 voice`}>
-            {BOT_SPEECH_VOICES.map((option) => (
-              <ListActionRow
-                key={option}
-                label={`${option.startsWith("F") ? "Female" : "Male"} ${option.slice(1)}`}
-                detail={voice === option ? gt`Selected` : undefined}
-                disabled={!sample.available}
-                onPress={() => choose(option)}
-              />
-            ))}
-          </SettingsSection>
+          {speechNative?.speak && (
+            <SettingsSection title={gt`Supertonic 3 voice`}>
+              {BOT_SPEECH_VOICES.map((option) => (
+                <ListActionRow
+                  key={option}
+                  label={`${option.startsWith("F") ? "Female" : "Male"} ${option.slice(1)}`}
+                  detail={voice === option ? gt`Selected` : undefined}
+                  onPress={() => choose(option)}
+                />
+              ))}
+            </SettingsSection>
+          )}
         </>
       )}
     </ScreenScrollView>

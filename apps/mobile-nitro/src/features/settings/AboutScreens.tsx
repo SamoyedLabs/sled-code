@@ -20,12 +20,13 @@ import { appAtomRegistry } from "../../state/registry.ts";
 import { ActivityIndicator } from "../../ui/ActivityIndicator.tsx";
 import { Button } from "../../ui/Button.tsx";
 import { useAppearanceTypography } from "../../ui/fonts.ts";
-import { GroupedRow, GroupedSection } from "../../ui/Grouped.tsx";
+import { GroupedRow, GroupedSection, ROW_INSET } from "../../ui/Grouped.tsx";
 import { Icon } from "../../ui/Icon.tsx";
 import { NavigationBar } from "../../ui/NavigationBar.tsx";
 import { Pressable } from "../../ui/Pressable.tsx";
 import { ScrollPage } from "../../ui/ScrollPage.tsx";
 import { useTheme } from "../../ui/theme.ts";
+import { useTextRoles } from "../../ui/typography.ts";
 import { copyText, hitchRecorder, shareFile } from "../../ui/uikit.ts";
 import { WebView } from "../../ui/WebView.tsx";
 import { ActionRow, ConfirmRow, Note, SettingsPage, TextBlock, ToggleRow } from "./controls.tsx";
@@ -219,6 +220,7 @@ export function ClientStorageScreen() {
 export function LicensesScreen() {
   const m = useMessages();
   const theme = useTheme();
+  const size = useTextRoles();
   const navigation = useNavigation<StackNavigationProp<SettingsRoutes>>();
   const [query, setQuery] = useState("");
   const entries = filterNitroLicenses(NITRO_LICENSES, query, m);
@@ -262,18 +264,18 @@ export function LicensesScreen() {
                     alignItems: "center",
                     gap: 12,
                     minHeight: 58,
-                    paddingLeft: 18,
+                    paddingLeft: ROW_INSET,
                     paddingRight: 16,
                     paddingTop: 10,
                     paddingBottom: 10,
                   }}
                 >
                   <View layout={{ flex: 1, gap: 2 }}>
-                    <Text fontSize={16} color={theme.foreground} numberOfLines={2}>
+                    <Text fontSize={size("body")} color={theme.foreground} numberOfLines={2}>
                       {entry.name}
                     </Text>
                     <Text
-                      fontSize={13}
+                      fontSize={size("label")}
                       color={theme.secondary}
                       numberOfLines={1}
                       iosRenderer="core-text"
@@ -295,6 +297,7 @@ export function LicensesScreen() {
 export function LicenseDetailScreen() {
   const m = useMessages();
   const theme = useTheme();
+  const size = useTextRoles();
   const typography = useAppearanceTypography();
   const { entryKey } = useRoute().params as SettingsRoutes["LicenseDetail"];
   const entry = findNitroLicense(NITRO_LICENSES, entryKey);
@@ -338,7 +341,7 @@ export function LicenseDetailScreen() {
       <GroupedSection>
         <View layout={{ padding: 16 }}>
           <Text
-            fontSize={13}
+            fontSize={size("label")}
             lineHeight={19}
             color={theme.foreground}
             numberOfLines={0}
@@ -375,6 +378,7 @@ function isLegalDocumentUrl(value: string): boolean {
  */
 export function LegalScreen() {
   const theme = useTheme();
+  const size = useTextRoles();
   const m = useMessages();
   const isAndroid = Platform.OS === "android";
   const [reloadKey, setReloadKey] = useState(0);
@@ -433,7 +437,7 @@ export function LegalScreen() {
             <Text fontSize={18} fontWeight="bold" color={theme.foreground} textAlign="center">
               {m(msg("Couldn't load the legal documents"))}
             </Text>
-            <Text fontSize={14} color={theme.muted} textAlign="center">
+            <Text fontSize={size("footnote")} color={theme.muted} textAlign="center">
               {error}
             </Text>
           </View>
@@ -485,19 +489,28 @@ function appIdentity() {
 
 function CrashRow(props: { readonly record: StartupCrashRecord }) {
   const theme = useTheme();
+  const size = useTextRoles();
   const typography = useAppearanceTypography();
   const timestamp = new Date(props.record.timestamp).toLocaleString();
   return (
-    <View layout={{ gap: 6, paddingLeft: 18, paddingRight: 18, paddingTop: 12, paddingBottom: 12 }}>
-      <Text fontSize={12} color={theme.tertiary}>
+    <View
+      layout={{
+        gap: 6,
+        paddingLeft: ROW_INSET,
+        paddingRight: ROW_INSET,
+        paddingTop: 12,
+        paddingBottom: 12,
+      }}
+    >
+      <Text fontSize={size("caption")} color={theme.tertiary}>
         {timestamp}
       </Text>
-      <Text fontSize={14} fontWeight="medium" color={theme.danger} numberOfLines={4}>
+      <Text fontSize={size("footnote")} fontWeight="medium" color={theme.danger} numberOfLines={4}>
         {props.record.description}
       </Text>
       {props.record.frames.length > 0 ? (
         <Text
-          fontSize={12}
+          fontSize={size("caption")}
           lineHeight={17}
           color={theme.secondary}
           numberOfLines={4}
@@ -513,6 +526,7 @@ function CrashRow(props: { readonly record: StartupCrashRecord }) {
 /** Diagnostics: connection traces toggle, 7-day startup crash log, and frame hitch recording. */
 export function DiagnosticsScreen() {
   const theme = useTheme();
+  const size = useTextRoles();
   const m = useMessages();
   const preferences = useAtomValue(preferencesAtom);
   const [crashState, setCrashState] = useState<
@@ -568,7 +582,7 @@ export function DiagnosticsScreen() {
             }}
           >
             <ActivityIndicator />
-            <Text fontSize={14} color={theme.secondary} textAlign="center">
+            <Text fontSize={size("footnote")} color={theme.secondary} textAlign="center">
               {m(msg("Reading crash log…"))}
             </Text>
           </View>
@@ -584,10 +598,20 @@ export function DiagnosticsScreen() {
             }}
           >
             <Icon name="checkmark.circle" size={28} color={theme.icon} />
-            <Text fontSize={16} fontWeight="medium" color={theme.foreground} textAlign="center">
+            <Text
+              fontSize={size("body")}
+              fontWeight="medium"
+              color={theme.foreground}
+              textAlign="center"
+            >
               {m(msg("No startup crashes"))}
             </Text>
-            <Text fontSize={14} color={theme.secondary} textAlign="center" numberOfLines={0}>
+            <Text
+              fontSize={size("footnote")}
+              color={theme.secondary}
+              textAlign="center"
+              numberOfLines={0}
+            >
               {m(msg("Nothing has taken the app down during launch in the last 7 days."))}
             </Text>
           </View>

@@ -9,7 +9,10 @@ import { rem, useTextRoles } from "./typography.ts";
 
 const SidebarListContext = createContext(false);
 
-const GROUPED_ROW_LAYOUT = {
+/** How far a grouped card insets its rows; rows of other shapes start on the same edge. */
+export const ROW_INSET = rem(1);
+
+export const GROUPED_ROW_LAYOUT = {
   flexDirection: "row",
   alignItems: "center",
   gap: rem(0.75),

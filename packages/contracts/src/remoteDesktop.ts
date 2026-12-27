@@ -83,6 +83,7 @@ export const RemoteDesktopErrorReason = Schema.Literals([
   "transport",
   "identity_mismatch",
   "authorization_unavailable",
+  "in_use",
 ]);
 export type RemoteDesktopErrorReason = typeof RemoteDesktopErrorReason.Type;
 export class RemoteDesktopError extends Schema.TaggedError<RemoteDesktopError>()(
@@ -96,6 +97,19 @@ export class RemoteDesktopError extends Schema.TaggedError<RemoteDesktopError>()
   }
 }
 
+const SourceId = Schema.String.check(
+  Schema.isPattern(/^(?:virtual|monitor:-?[0-9]{1,10}|window:[0-9]{1,20}:[0-9]{1,10})$/),
+);
+export const RemoteDesktopSource = Schema.Struct({
+  id: SourceId,
+  label: Schema.String.check(Schema.isMinLength(1), Schema.isMaxLength(200)),
+});
+export type RemoteDesktopSource = typeof RemoteDesktopSource.Type;
+/** Base64 JPEG. The host's pipe drops lines over 256 KB. */
+const Picture = Schema.String.check(
+  Schema.isMaxLength(200_000),
+  Schema.isPattern(/^[A-Za-z0-9+/]+={0,2}$/),
+);
 export const RemoteDesktopStatus = Schema.Struct({
   permissions: Schema.optionalKey(
     Schema.Struct({ screenRecording: Schema.Boolean, accessibility: Schema.Boolean }),
@@ -105,10 +119,40 @@ export const RemoteDesktopStatus = Schema.Struct({
   remoteEnabled: Schema.Boolean,
   internetEnabled: Schema.Boolean,
   hostFingerprint: Schema.NullOr(RemoteDesktopFingerprint),
+  rtpFingerprint: Schema.optionalKey(RemoteDesktopFingerprint),
+  sources: Schema.optionalKey(Schema.Array(RemoteDesktopSource).check(Schema.isMaxLength(96))),
+  /** The main display as it is now. Absent while the computer is locked or asleep, and from older hosts. */
+  picture: Schema.optionalKey(Picture),
   connectivity: Schema.optionalKey(RemoteDesktopConnectivity),
 });
 export type RemoteDesktopStatus = typeof RemoteDesktopStatus.Type;
+export const RemoteDesktopStatusInput = Schema.Struct({
+  includeSources: Schema.optionalKey(Schema.Boolean),
+  includePicture: Schema.optionalKey(Schema.Boolean),
+});
+export type RemoteDesktopStatusInput = typeof RemoteDesktopStatusInput.Type;
+export const RemoteDesktopQuality = Schema.Literals(["sharp", "smooth", "saver"]);
+export type RemoteDesktopQuality = typeof RemoteDesktopQuality.Type;
+const DisplayDimension = Schema.Int.check(Schema.isBetween({ minimum: 320, maximum: 7680 }));
 export const RemoteDesktopStartInput = Schema.Struct({
+  transport: Schema.optionalKey(Schema.Literal("rtp-v1")),
+  source: Schema.optionalKey(SourceId),
+  details: Schema.optionalKey(Schema.Boolean),
+  quality: Schema.optionalKey(RemoteDesktopQuality),
+  files: Schema.optionalKey(Schema.Boolean),
+  /** A person asked to connect here, so other devices give up the computer. Reconnects never set it. */
+  takeover: Schema.optionalKey(Schema.Boolean),
+  display: Schema.optionalKey(
+    Schema.Struct({
+      width: DisplayDimension,
+      height: DisplayDimension,
+      refreshHz: Schema.Int.check(Schema.isBetween({ minimum: 24, maximum: 240 })),
+      /** Pixels per point on the viewer's screen. Width and height are in pixels. */
+      scale: Schema.optionalKey(
+        Schema.Finite.check(Schema.isBetween({ minimum: 0.25, maximum: 8 })),
+      ),
+    }),
+  ),
   clientNonce: Identifier,
   clientFingerprint: RemoteDesktopFingerprint,
   hostFingerprint: RemoteDesktopFingerprint,
@@ -139,11 +183,12 @@ export type RemoteDesktopAnswer = typeof RemoteDesktopAnswer.Type;
 const StartCommand = Schema.Struct({
   type: Schema.Literal("start"),
   ...RemoteDesktopStartInput.fields,
+  displayId: Schema.optionalKey(Schema.String.check(Schema.isPattern(/^[0-9a-f]{32}$/))),
   ...RemoteDesktopLease.fields,
   connectivity: Schema.optionalKey(RemoteDesktopConnectivity),
 });
 export const RemoteDesktopNativeCommand = Schema.Union([
-  Schema.Struct({ type: Schema.Literal("status") }),
+  Schema.Struct({ type: Schema.Literal("status"), ...RemoteDesktopStatusInput.fields }),
   StartCommand,
   Schema.Struct({
     type: Schema.Literal("restart"),

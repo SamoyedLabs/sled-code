@@ -112,6 +112,7 @@ export function BrowserPreviewScreen(props?: {
           <>
             {inspector !== undefined ? (
               <RoundButton
+                label={m(msg("Full screen"))}
                 icon="arrow.up.left.and.arrow.down.right"
                 ink={ink}
                 scheme={scheme}
@@ -120,6 +121,7 @@ export function BrowserPreviewScreen(props?: {
             ) : null}
             {showPictureInPicture ? (
               <RoundButton
+                label={m(msg("Picture in picture"))}
                 icon={pictureInPicture.active ? "pip.exit" : "pip.enter"}
                 ink={ink}
                 scheme={scheme}

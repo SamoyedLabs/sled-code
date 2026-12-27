@@ -41,11 +41,12 @@ import { type MessageResolver, useMessages } from "../../i18n/messages.ts";
 import { preferencesAtom, readPreferences, savePreferences } from "../../state/preferences.ts";
 import { threadListEnvironmentsAtom, workspaceConnections } from "../../state/threadList.ts";
 import { Button } from "../../ui/Button.tsx";
-import { GroupedRow, GroupedSection } from "../../ui/Grouped.tsx";
+import { GroupedRow, GroupedSection, ROW_INSET } from "../../ui/Grouped.tsx";
 import { Icon } from "../../ui/Icon.tsx";
 import { MenuOverlay, type MenuItem } from "../../ui/MenuButton.tsx";
 import { Pressable } from "../../ui/Pressable.tsx";
 import { useTheme } from "../../ui/theme.ts";
+import { useTextRoles } from "../../ui/typography.ts";
 import { threadCardLines } from "../home/ThreadListRow.tsx";
 import { SettingsPage } from "./controls.tsx";
 
@@ -131,6 +132,7 @@ function HeightChoiceCard(props: {
   readonly onPress: () => void;
 }) {
   const theme = useTheme();
+  const size = useTextRoles();
   return (
     <Pressable
       onPress={props.onPress}
@@ -163,7 +165,7 @@ function HeightChoiceCard(props: {
           ) : null}
         </View>
         <Text
-          fontSize={14}
+          fontSize={size("footnote")}
           fontWeight={props.selected ? "semibold" : "medium"}
           color={props.selected ? theme.foreground : theme.secondary}
           numberOfLines={2}
@@ -187,6 +189,7 @@ function tokenShortLabel(token: SidebarRowToken, m: MessageResolver): string {
 export function ThreadRowsScreen() {
   const m = useMessages();
   const theme = useTheme();
+  const size = useTextRoles();
   const preferences = useAtomValue(preferencesAtom);
   const swipes = preferences.threadSwipes;
   const swipeLabels = {
@@ -374,7 +377,7 @@ export function ThreadRowsScreen() {
             layout={{ flexDirection: "row", alignItems: "center", gap: 4, padding: 8 }}
           >
             <Icon name="arrow.clockwise" size={13} color={theme.primaryText} />
-            <Text fontSize={14} fontWeight="medium" color={theme.primaryText}>
+            <Text fontSize={size("footnote")} fontWeight="medium" color={theme.primaryText}>
               {randomizeLabel}
             </Text>
           </Pressable>
@@ -402,7 +405,7 @@ export function ThreadRowsScreen() {
                 }}
               >
                 <Text
-                  fontSize={13}
+                  fontSize={size("label")}
                   fontWeight={active ? "bold" : "medium"}
                   color={active ? theme.foreground : theme.muted}
                   numberOfLines={1}
@@ -421,7 +424,12 @@ export function ThreadRowsScreen() {
               <Pressable
                 key={sample.thread.id}
                 onPress={() => setSelectedId(selected ? null : sample.thread.id)}
-                layout={{ paddingLeft: 18, paddingRight: 18, paddingTop: 10, paddingBottom: 10 }}
+                layout={{
+                  paddingLeft: ROW_INSET,
+                  paddingRight: ROW_INSET,
+                  paddingTop: 10,
+                  paddingBottom: 10,
+                }}
                 style={{ background: selected ? theme.splitSelection : theme.groupedCard }}
               >
                 {threadCardLines(
@@ -488,7 +496,7 @@ export function ThreadRowsScreen() {
                   }}
                 >
                   <Text
-                    fontSize={13}
+                    fontSize={size("label")}
                     fontWeight="medium"
                     color={theme.secondary}
                     layout={{ width: 56, paddingTop: 6 }}
@@ -504,7 +512,11 @@ export function ThreadRowsScreen() {
                     }}
                   >
                     {tokens.length === 0 ? (
-                      <Text fontSize={13} color={theme.tertiary} layout={{ paddingTop: 6 }}>
+                      <Text
+                        fontSize={size("label")}
+                        color={theme.tertiary}
+                        layout={{ paddingTop: 6 }}
+                      >
                         {line === "hidden"
                           ? m(msg("No hidden items"))
                           : m(msg({ context: "empty thread row line" })`Empty`)}
@@ -530,7 +542,7 @@ export function ThreadRowsScreen() {
                           }}
                         >
                           <Text
-                            fontSize={13}
+                            fontSize={size("label")}
                             fontWeight="medium"
                             color={line === "hidden" ? theme.secondary : theme.foreground}
                             numberOfLines={1}
@@ -564,8 +576,8 @@ export function ThreadRowsScreen() {
                 justifyContent: "center",
                 gap: 6,
                 minHeight: 46,
-                paddingLeft: 18,
-                paddingRight: 18,
+                paddingLeft: ROW_INSET,
+                paddingRight: ROW_INSET,
               }}
             >
               <Icon name="plus" size={14} color={theme.primaryText} />
@@ -576,7 +588,7 @@ export function ThreadRowsScreen() {
           </GroupedSection>
           <View layout={{ gap: 8 }}>
             <Text
-              fontSize={13}
+              fontSize={size("label")}
               fontWeight="semibold"
               color={theme.secondary}
               layout={{ paddingLeft: 16, paddingRight: 16 }}

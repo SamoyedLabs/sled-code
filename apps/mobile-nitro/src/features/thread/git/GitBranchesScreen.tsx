@@ -80,7 +80,8 @@ export function GitBranchesScreen() {
           ),
     [cursors, cwd, threadRef.environmentId],
   );
-  const pages = useAtomValue(pagesAtom).flatMap((result) => {
+  const results = useAtomValue(pagesAtom);
+  const pages = results.flatMap((result) => {
     const page = AsyncResult.getOrElse(result, () => null) as {
       readonly refs: ReadonlyArray<VcsRef>;
       readonly nextCursor: number | null;
@@ -91,7 +92,23 @@ export function GitBranchesScreen() {
   for (const page of pages) for (const ref of page.refs) if (!ref.isRemote) seen.set(ref.name, ref);
   const branches = [...seen.values()];
   const nextCursor = pages.at(-1)?.nextCursor ?? null;
-  const loading = pages.length === 0;
+  const failed = results.findIndex((result) => AsyncResult.isFailure(result) && !result.waiting);
+  const loading = pages.length === 0 && failed < 0;
+  const retry = () => {
+    if (cwd === null) return;
+    const cursor = cursors[failed];
+    appAtomRegistry.refresh(
+      vcsEnvironment.listRefs({
+        environmentId: threadRef.environmentId,
+        input: {
+          cwd,
+          refKind: "local",
+          limit: PAGE_SIZE,
+          ...(cursor === undefined ? {} : { cursor }),
+        },
+      }),
+    );
+  };
 
   const currentBranch = resolveCheckoutBranch(
     git.status,
@@ -166,9 +183,11 @@ export function GitBranchesScreen() {
           title={m(msg("Existing branches"))}
           {...(loading
             ? { footer: m(msg("Loading branches...")) }
-            : branches.length === 0
-              ? { footer: m(msg("No local branches found.")) }
-              : {})}
+            : failed >= 0
+              ? { footer: m(msg("Could not load branches")) }
+              : branches.length === 0
+                ? { footer: m(msg("No local branches found.")) }
+                : {})}
         >
           {branches.map((branch) => {
             const elsewhere = branch.worktreePath !== null && branch.worktreePath !== cwd;
@@ -195,7 +214,15 @@ export function GitBranchesScreen() {
             );
           })}
         </GroupedSection>
-        {nextCursor === null ? null : (
+        {failed >= 0 ? (
+          <Button
+            key="retry"
+            label={m(msg("Retry"))}
+            icon="arrow.clockwise"
+            fullWidth
+            onPress={retry}
+          />
+        ) : nextCursor === null ? null : (
           <Button
             key="more"
             label={m(msg("Load more"))}

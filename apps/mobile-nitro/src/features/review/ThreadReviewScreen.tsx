@@ -47,7 +47,7 @@ import { Pressable } from "../../ui/Pressable.tsx";
 import { preferencesAtom, readPreferences, savePreferences } from "../../state/preferences.ts";
 import { useTheme } from "../../ui/theme.ts";
 import { alert, chooseOption } from "../../ui/uikit.ts";
-import { ListMessage } from "../forge/ForgeUI.tsx";
+import { PageMessage } from "../forge/ForgeUI.tsx";
 import { useThreadWorkspace } from "../files/threadWorkspace.ts";
 import { ChangedFilesInspectorPane } from "./ChangedFilesInspectorPane.tsx";
 import { getCachedNativeReviewDiffData } from "./nativeReviewDiffAdapter.ts";
@@ -499,7 +499,7 @@ export function ThreadReviewScreen(props?: { readonly inspector?: ThreadReviewIn
         }}
       />
       {empty ? (
-        <ListMessage {...empty} />
+        <PageMessage {...empty} />
       ) : (
         <ReviewDiffView
           data={data}

@@ -79,14 +79,16 @@ export const addProjectEnvironmentsAtom = Atom.make((get) => {
           connectionState: environment.connectionState,
           status: canCreateProjectInEnvironment(environment.connectionState)
             ? null
-            : connectionStatusText(
-                {
-                  phase: environment.connectionState,
-                  error: environment.connectionError,
-                  traceId: environment.connectionErrorTraceId,
-                },
-                m,
-              ),
+            : environment.connectionState === "available"
+              ? m(msg("Not connected"))
+              : connectionStatusText(
+                  {
+                    phase: environment.connectionState,
+                    error: environment.connectionError,
+                    traceId: environment.connectionErrorTraceId,
+                  },
+                  m,
+                ),
           ghqCloneLayout: config?.settings.ghqCloneLayout === true,
           offeredSourceControlProviders: config?.settings.offeredSourceControlProviders,
         };

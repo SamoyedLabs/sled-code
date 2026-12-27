@@ -47,7 +47,7 @@ import { useSafeArea } from "../../ui/safeArea.ts";
 import { preferencesAtom } from "../../state/preferences.ts";
 import { useTheme } from "../../ui/theme.ts";
 import { alert } from "../../ui/uikit.ts";
-import { ListMessage } from "../forge/ForgeUI.tsx";
+import { PageMessage } from "../forge/ForgeUI.tsx";
 import {
   EMPTY_REVIEW_COMMENT_SELECTION,
   isSameReviewCommentSelectionScope,
@@ -195,7 +195,7 @@ export function ThreadFileScreen() {
     return (
       <View layout={{ flex: 1 }} style={{ background: theme.screen }}>
         <NavigationBar title={{ text: title, subtitle }} />
-        <ListMessage
+        <PageMessage
           {...(blocked ?? { icon: "ellipsis", title: m(msg("Opening file...")), detail: "" })}
         />
       </View>
@@ -482,7 +482,7 @@ function TextFile(props: FileProps & { readonly kind: TextView; readonly line?: 
   const body = (() => {
     if (fileError !== null && file === null) {
       return (
-        <ListMessage
+        <PageMessage
           icon="exclamationmark.triangle"
           title={m(msg("File unavailable"))}
           detail={fileError}
@@ -490,7 +490,7 @@ function TextFile(props: FileProps & { readonly kind: TextView; readonly line?: 
       );
     }
     if (previewsHtml) return <HtmlFilePreview url={htmlUrl} />;
-    if (file === null) return <ListMessage icon="ellipsis" title={m(msg("Loading file..."))} />;
+    if (file === null) return <PageMessage icon="ellipsis" title={m(msg("Loading file..."))} />;
     if (props.kind === "svg" && rendered) {
       return <SvgFilePreview svg={file.contents} />;
     }

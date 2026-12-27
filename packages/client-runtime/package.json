@@ -68,6 +68,10 @@
       "types": "./src/savedViews.ts",
       "default": "./src/savedViews.ts"
     },
+    "./command-palette": {
+      "types": "./src/commandPalette.ts",
+      "default": "./src/commandPalette.ts"
+    },
     "./composerThreadItems": {
       "types": "./src/composerThreadItems.ts",
       "default": "./src/composerThreadItems.ts"
@@ -116,6 +120,15 @@
       "types": "./src/handoff.ts",
       "default": "./src/handoff.ts"
     },
+    "./remote-desktop/session": "./src/remoteDesktop/RemoteDesktopSession.ts",
+    "./remote-desktop/commands": "./src/remoteDesktop/commands.ts",
+    "./remote-desktop/apple": "./src/remoteDesktop/apple.ts",
+    "./remote-desktop/copy": "./src/remoteDesktop/copy.ts",
+    "./remote-desktop/preferences": "./src/remoteDesktop/preferences.ts",
+    "./remote-desktop/files": "./src/remoteDesktop/files.ts",
+    "./remote-desktop/text": "./src/remoteDesktop/text.ts",
+    "./remote-desktop/rtc": "./src/remoteDesktop/rtc.ts",
+    "./remote-desktop/browser": "./src/remoteDesktop/browser.ts",
     "./device/stream": {
       "types": "./src/device/stream.ts",
       "default": "./src/device/stream.ts"
@@ -388,6 +401,14 @@
       "types": "./src/state/models.ts",
       "default": "./src/state/models.ts"
     },
+    "./state/new-project-machines": {
+      "types": "./src/state/newProjectMachines.ts",
+      "default": "./src/state/newProjectMachines.ts"
+    },
+    "./state/new-thread-project": {
+      "types": "./src/state/newThreadProject.ts",
+      "default": "./src/state/newThreadProject.ts"
+    },
     "./state/orchestration": {
       "types": "./src/state/orchestration.ts",
       "default": "./src/state/orchestration.ts"
@@ -619,6 +640,10 @@
     "./state/thread-repositories": {
       "types": "./src/state/threadRepositories.ts",
       "default": "./src/state/threadRepositories.ts"
+    },
+    "./state/thread-content-presentation": {
+      "types": "./src/state/threadContentPresentation.ts",
+      "default": "./src/state/threadContentPresentation.ts"
     },
     "./state/thread-execution": {
       "types": "./src/state/threadExecution.ts",

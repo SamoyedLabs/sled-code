@@ -5564,8 +5564,10 @@ const layerWsRpc = (
             remoteDesktop
               .restart(currentSession, input)
               .pipe(Effect.mapError(toRemoteDesktopRpcError)),
-          [WS_METHODS.remoteDesktopStatus]: () =>
-            remoteDesktop.status(currentSession).pipe(Effect.mapError(toRemoteDesktopRpcError)),
+          [WS_METHODS.remoteDesktopStatus]: (input) =>
+            remoteDesktop
+              .status(currentSession, input)
+              .pipe(Effect.mapError(toRemoteDesktopRpcError)),
           [WS_METHODS.remoteDesktopStart]: (input) =>
             remoteDesktop
               .start(currentSession, input)

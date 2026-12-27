@@ -7,7 +7,10 @@ import { markStartupPhase, startupTraceIsActive } from "./startupTrace.ts";
 
 import { makeConstructor, type NativeSocket } from "./webSocketConnection.ts";
 
-function openHeaderSocket(url: string, headers: Readonly<Record<string, string>>): NativeSocket {
+export function openHeaderSocket(
+  url: string,
+  headers: Readonly<Record<string, string>>,
+): NativeSocket {
   const socket = new T3WebSocket(url, { ...headers });
   return {
     send: (data) => socket.send(data),

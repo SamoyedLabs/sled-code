@@ -764,6 +764,7 @@ function MenuPopover(props: {
       ? environmentThreadShells.threadShellsAtom
       : NO_SHELLS,
   );
+  const delegatedUnderParent = useAtomValue(environmentThreadShells.delegatedUnderParentAtom);
   const projects = useAtomValue(
     trigger.kind === "path" && trigger.query.trim() !== ""
       ? environmentProjects.projectsAtom
@@ -830,6 +831,7 @@ function MenuPopover(props: {
               ...matchComposerThreadItems(
                 {
                   shells,
+                  delegatedUnderParent,
                   environmentId,
                   linkedEnvironments,
                   excludeThreadId: props.hasThread ? props.threadRef.threadId : null,

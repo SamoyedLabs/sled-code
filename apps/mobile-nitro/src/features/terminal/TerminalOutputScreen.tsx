@@ -19,6 +19,7 @@ import { Pressable } from "../../ui/Pressable.tsx";
 import { useFloatingBottom } from "../../ui/bottomInsets.ts";
 import { useSafeArea } from "../../ui/safeArea.ts";
 import { ScrollPage } from "../../ui/ScrollPage.tsx";
+import { useCodeTextFont } from "../../ui/fonts.ts";
 import { useTheme } from "../../ui/theme.ts";
 import { alert } from "../../ui/uikit.ts";
 import { queueComposerDraft } from "../thread/Composer.tsx";
@@ -37,6 +38,7 @@ export function TerminalOutputScreen() {
   const params = useRoute().params as DetailRoutes["ThreadTerminalOutput"];
   const [lines] = useState(() => params.text.replace(/\n+$/, "").split("\n"));
   const [range, setRange] = useState({ start: 0, end: lines.length - 1 });
+  const codeFont = useCodeTextFont();
   const [anchor, setAnchor] = useState<number | null>(null);
   const selectedText = lines.slice(range.start, range.end + 1).join("\n");
   const tooLarge = selectedText.length > COMPOSER_CONTEXT_TERMINAL_TEXT_MAX_CHARS;
@@ -72,8 +74,10 @@ export function TerminalOutputScreen() {
       `${draft}${separator}${formatComposerContextReference(record)} `,
       "append",
     );
-    // Back past the terminal to the thread, whose composer now holds the chip.
-    navigation.pop(2);
+    // Back past the terminal to the thread, whose composer now holds the chip. A terminal in the
+    // inspector pane is not on this stack.
+    const { routes } = navigation.getState();
+    navigation.pop(routes.at(-2)?.name === "ThreadTerminal" ? 2 : 1);
   };
 
   return (
@@ -113,10 +117,22 @@ export function TerminalOutputScreen() {
                 }}
                 style={selected ? { background: theme.subtle } : {}}
               >
-                <Text fontSize={13} color={theme.muted} layout={{ width: 32 }} textAlign="end">
+                <Text
+                  font={codeFont}
+                  fontSize={13}
+                  color={theme.muted}
+                  layout={{ width: 32 }}
+                  textAlign="end"
+                >
                   {String(index + 1)}
                 </Text>
-                <Text fontSize={13} color={theme.foreground} layout={{ flex: 1 }} numberOfLines={0}>
+                <Text
+                  font={codeFont}
+                  fontSize={13}
+                  color={theme.foreground}
+                  layout={{ flex: 1 }}
+                  numberOfLines={0}
+                >
                   {line || " "}
                 </Text>
               </Pressable>

@@ -36,20 +36,29 @@ function CommandDialogTrigger(props: CommandDialogPrimitive.Trigger.Props) {
   return <CommandDialogPrimitive.Trigger data-slot="command-dialog-trigger" {...props} />;
 }
 
+// The palette opens from the keyboard many times a day, so any open or close motion reads as lag.
+const COMMAND_INSTANT_CLASS =
+  "transition-none data-starting-style:scale-100 data-starting-style:opacity-100";
+
 function CommandDialogBackdrop({ className, ...props }: CommandDialogPrimitive.Backdrop.Props) {
   return (
     <CommandDialogPrimitive.Backdrop
-      className={cn(DIALOG_BACKDROP_CLASS, "data-ending-style:pointer-events-none", className)}
+      className={cn(
+        DIALOG_BACKDROP_CLASS,
+        COMMAND_INSTANT_CLASS,
+        "data-ending-style:pointer-events-none",
+        className,
+      )}
       data-slot="command-dialog-backdrop"
       {...props}
     />
   );
 }
 
-const COMMAND_POPUP_CLASS = "pointer-events-auto max-h-105 max-w-xl text-foreground";
+const COMMAND_POPUP_CLASS = "pointer-events-auto max-h-140 max-w-xl text-foreground";
 
 const COMMAND_VIEWPORT_CLASS =
-  "pointer-events-none fixed inset-0 z-50 flex flex-col items-center px-4 [-webkit-app-region:no-drag] pt-[max(--spacing(4),4vh,calc(var(--command-titlebar-height)+--spacing(2)))] pb-[max(--spacing(4),4vh)] sm:pt-[max(min(25vh,calc(90vh-26.25rem)),10vh,calc(var(--command-titlebar-height)+--spacing(2)))] sm:pb-[10vh]";
+  "pointer-events-none fixed inset-0 z-50 flex flex-col items-center px-4 [-webkit-app-region:no-drag] pt-[max(--spacing(4),4vh,calc(var(--command-titlebar-height)+--spacing(2)))] pb-[max(--spacing(4),4vh)] sm:pt-[max(min(25vh,calc(90vh-35rem)),10vh,calc(var(--command-titlebar-height)+--spacing(2)))] sm:pb-[10vh]";
 
 // Short desktop windows would put the search field under the native window controls.
 function useCommandViewportStyle() {
@@ -137,6 +146,7 @@ function CommandDialogPopup({
           className={cn(
             DIALOG_POPUP_CLASS,
             COMMAND_POPUP_CLASS,
+            COMMAND_INSTANT_CLASS,
             "data-ending-style:pointer-events-none",
             className,
           )}

@@ -14,6 +14,7 @@ it("keeps lazy Linux imports and worker bundles from executing desktop startup t
   try {
     const workerEntries = [
       "src/backend/DesktopBackendRecoveryWorker.ts",
+      "src/desktop-stream-engine.ts",
       "src/electron/WindowsForegroundFocusWorker.ts",
       "src/snapShot/GlobalShiftShortcutWorker.ts",
       "src/snapShot/RegionSnapShotWorker.ts",
@@ -42,7 +43,7 @@ void import("./linux.ts").then(({ result }) => process.emit("ready", result));`,
       ...workerEntries.map((entry) =>
         NodeFSP.writeFile(
           NodePath.join(directory, entry),
-          'import { shared } from "../shared.ts"; process.emit("worker", shared.value);',
+          `import { shared } from "${NodePath.posix.relative(NodePath.posix.dirname(entry), "src") || "."}/shared.ts"; process.emit("worker", shared.value);`,
         ),
       ),
     ]);

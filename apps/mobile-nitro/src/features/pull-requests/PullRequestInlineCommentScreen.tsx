@@ -12,6 +12,7 @@ import { formatQueryError, pullRequests } from "../../state/forge.ts";
 import { usePullRequestReviewDraft } from "../../state/pullRequestReviewDrafts.ts";
 import { NavigationBar } from "../../ui/NavigationBar.tsx";
 import { ScrollPage } from "../../ui/ScrollPage.tsx";
+import { useCodeTextFont } from "../../ui/fonts.ts";
 import { useTheme } from "../../ui/theme.ts";
 import { confirmAlert, dismissKeyboard } from "../../ui/uikit.ts";
 import { TextButton } from "../forge/ForgeUI.tsx";
@@ -27,6 +28,7 @@ import { ErrorText, PrimaryButton } from "./PullRequestUI.tsx";
 /** apps/mobile's PullRequestInlineCommentScreen: one line comment saved to the pending review. */
 export function PullRequestInlineCommentScreen() {
   const theme = useTheme();
+  const codeFont = useCodeTextFont();
   const m = useMessages();
   const navigation = useNavigation<StackNavigationProp<DetailRoutes>>();
   const params = useRoute().params as DetailRoutes["PullRequestInlineComment"];
@@ -82,7 +84,7 @@ export function PullRequestInlineCommentScreen() {
     const written = await store.flush();
     pending.current = false;
     setBusy(false);
-    if (written) navigation.goBack();
+    if (written && navigation.isFocused()) navigation.goBack();
   };
 
   const remove = async () => {
@@ -125,7 +127,7 @@ export function PullRequestInlineCommentScreen() {
           <Text fontSize={12} color={theme.secondary} numberOfLines={2}>
             {params.path}
           </Text>
-          <Text fontSize={12} color={theme.foreground} numberOfLines={0}>
+          <Text font={codeFont} fontSize={12} color={theme.foreground} numberOfLines={0}>
             {params.code}
           </Text>
         </View>

@@ -1,3 +1,5 @@
+import { msg } from "gt-i18n";
+import { useMessages } from "../../i18n/messages.ts";
 import { useAtomValue } from "@effect/atom-react";
 import type { EnvironmentId, PreviewSessionSnapshot, ThreadId } from "@t3tools/contracts";
 import { previewPdfAssetUrl } from "@t3tools/shared/preview";
@@ -77,6 +79,7 @@ function FloatingBrowserPlayer(props: {
   readonly onClose: () => void;
 }) {
   const theme = useTheme();
+  const m = useMessages();
   const insets = useSafeArea("top", "right");
   const prepared = useAtomValue(
     environmentSession.preparedConnectionValueAtom(props.environmentId),
@@ -127,16 +130,22 @@ function FloatingBrowserPlayer(props: {
         onPress={props.onClose}
         layout={{
           position: "absolute",
-          top: 6,
-          right: 6,
-          width: 24,
-          height: 24,
-          alignItems: "center",
-          justifyContent: "center",
+          top: 0,
+          right: 0,
+          width: 44,
+          height: 44,
+          paddingTop: 6,
+          paddingRight: 6,
+          alignItems: "flex-end",
         }}
-        style={{ background: "rgba(0,0,0,0.55)", cornerRadius: 12 }}
+        accessibility={{ label: m(msg("Close")) }}
       >
-        <Icon name="xmark" size={11} color="#ffffff" />
+        <View
+          layout={{ width: 24, height: 24, alignItems: "center", justifyContent: "center" }}
+          style={{ background: "rgba(0,0,0,0.55)", cornerRadius: 12 }}
+        >
+          <Icon name="xmark" size={11} color="#ffffff" />
+        </View>
       </Pressable>
     </View>
   );

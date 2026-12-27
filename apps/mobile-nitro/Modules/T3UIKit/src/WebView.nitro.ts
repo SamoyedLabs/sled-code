@@ -11,7 +11,8 @@ export interface WebViewSource {
 }
 
 /**
- * A WKWebView whose top frame shows only `allowedURLs` (no fragment or trailing slash); other tapped
+ * A WKWebView whose top frame shows only `allowedURLs` (no fragment or trailing slash; `/*` at the end
+ * allows everything in that folder); other tapped
  * links and new windows go to Safari with `opensLinksExternally`, else nowhere. The top frame talks
  * back via `window.ReactNativeWebView.postMessage`. `javaScriptEnabled`, `ephemeral`,
  * `injectedScript` and `mediaPlaybackRequiresUserAction` are read on the first load.

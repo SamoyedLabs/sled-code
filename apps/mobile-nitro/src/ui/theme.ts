@@ -11,7 +11,7 @@ import {
   themeColorWithContrast,
 } from "@t3tools/shared/mobileTheme";
 import { projectMonogramColor } from "@t3tools/shared/projectMonogram";
-import { useSyncExternalStore } from "react";
+import { createContext, useContext, useSyncExternalStore } from "react";
 import { Platform } from "nitro-ui-core";
 import { Appearance } from "nitro-ui-renderer";
 
@@ -299,10 +299,14 @@ function getAppearance() {
   return observedAppearance ?? Appearance.getColorScheme();
 }
 
+/** Holds a screen drawn on black, such as a live picture, to one appearance. */
+export const ForcedAppearance = createContext<MobileThemeAppearance | null>(null);
+
 /** The chosen color theme for the current appearance, like apps/mobile's per-appearance themes. */
 export function useTheme(): Theme {
-  const appearance =
-    useSyncExternalStore(subscribeAppearance, getAppearance) === "dark" ? "dark" : "light";
+  const forced = useContext(ForcedAppearance);
+  const current = useSyncExternalStore(subscribeAppearance, getAppearance);
+  const appearance = forced ?? (current === "dark" ? "dark" : "light");
   const themeId = useAtomValue(preferencesAtom, (preferences) =>
     appearance === "dark" ? preferences.darkThemeId : preferences.lightThemeId,
   );

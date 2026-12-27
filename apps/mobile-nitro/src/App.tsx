@@ -20,12 +20,15 @@ import pierrePullRequestFillIcon from "./ui/icons/pierre/pull-request-fill.svg";
 import pierrePullRequestIcon from "./ui/icons/pierre/pull-request.svg";
 import squircleDotFillIcon from "./ui/icons/pierre/squircle-dot-fill.svg";
 import squircleDotIcon from "./ui/icons/pierre/squircle-dot.svg";
+import { SledServices } from "./features/bots/SledServices.tsx";
+import { installSledServices, openWhenUnlocked } from "./features/bots/installSledServices.ts";
 import { ConnectDeviceApprovalCoordinator } from "./features/connection/ConnectDeviceApprovalCoordinator.tsx";
 import { WelcomeCoordinator } from "./features/connection/WelcomeCoordinator.tsx";
 import { HomeScreen } from "./features/home/HomeScreen.tsx";
 import { IssuesScreen } from "./features/issues/IssuesScreen.tsx";
 import { HardwareKeyboardCommandProvider } from "./features/keyboard/HardwareKeyboardCommandProvider.tsx";
 import { ForgeListScreen } from "./features/forge/forgeList.tsx";
+import { DesktopStreamScreen } from "./features/settings/DesktopStreamScreen.tsx";
 import { SettingsTab } from "./features/settings/SettingsTab.tsx";
 import { installIncomingShareRuntime } from "./features/sharing/incomingShareRuntime.ts";
 import { installAgentThreadRowLayout } from "./features/home/agentThreadRowLayout.ts";
@@ -37,6 +40,7 @@ import { UsageScreen } from "./features/usage/UsageScreen.tsx";
 import { installNotificationProjectIcons } from "./features/notifications/notificationProjectIcons.ts";
 import { WidgetSyncCoordinator } from "./widgets/WidgetSyncCoordinator.tsx";
 import { useMessages } from "./i18n/messages.ts";
+import { createSheetStackNavigator } from "./navigation/createSheetStackNavigator.tsx";
 import { createSheetSplitNavigator } from "./navigation/createSheetSplitNavigator.tsx";
 import { detailScreens } from "./navigation/detailScreens.tsx";
 import {
@@ -69,7 +73,7 @@ import { buildAndroidChromeConfigJson, useTheme } from "./ui/theme.ts";
 import { installComposeTab, setAlertButtonTitles, setAndroidNavigationStyle } from "./ui/uikit.ts";
 
 const Tabs = createBottomTabNavigator<TabRoutes>();
-const RootStack = createStackNavigator<RootRoutes>();
+const RootStack = createSheetStackNavigator<RootRoutes>();
 const UsageStack = createStackNavigator<UsageRoutes>();
 // Tab roots sit in native split navigators (collapsing to a single stack on phones and expanding
 // to sidebar + detail columns on iPad, iPhone Duo, foldables, and tablets).
@@ -165,14 +169,15 @@ const ROUTE_FOR_TAB: Readonly<Record<NavigationTab, keyof TabRoutes>> = {
 export function App() {
   // Restore unsent threads once navigation mounts.
   useEffect(() => {
-    installAppLinks();
+    installAppLinks(openWhenUnlocked);
     void restoreUnsentNewChats();
     // iOS can suspend the app before a debounced draft save runs.
     const stopDraftFlush = onAppStateChange((state) => {
       if (state === "active") void restoreUnsentNewChats();
       else void flushComposerDrafts();
     });
-    const stopShortcuts = installAppShortcuts();
+    const stopSledServices = installSledServices();
+    const stopShortcuts = installAppShortcuts(openWhenUnlocked);
     const stopIntents = installAppIntents();
     const stopShares = installIncomingShareRuntime();
     const stopNotificationIcons = installNotificationProjectIcons();
@@ -186,6 +191,7 @@ export function App() {
       stopDraftFlush();
       stopAgentRowLayout();
       stopShortcuts();
+      stopSledServices();
       stopIntents();
       stopShares();
       stopNotificationIcons();
@@ -195,26 +201,39 @@ export function App() {
 
   return (
     <RegistryContext.Provider value={appAtomRegistry}>
-      <ConnectDeviceApprovalCoordinator />
-      <WidgetSyncCoordinator />
-      <NavigationContainer
-        ref={attachRootNavigation}
-        onReady={flushRootNavigation}
-        // Compact stacks hide the tab bar over pushed screens; expanded split views keep it beside
-        // the sidebar (hiding on iOS only when the user collapses the sidebar into detail-only).
-        onStateChange={() => {
-          syncComposeTabVisibility();
-          recordRootNavigationState();
-        }}
-      >
-        <RootStack.Navigator initialRouteName="Tabs">
-          <RootStack.Screen name="Tabs" component={TabsScreen} options={{ headerShown: false }} />
-        </RootStack.Navigator>
-      </NavigationContainer>
-      <WelcomeCoordinator />
-      <GlobalVoiceInputControl />
-      <HardwareKeyboardCommandProvider />
+      <SledServices>
+        <ConnectDeviceApprovalCoordinator />
+        <WidgetSyncCoordinator />
+        <NavigationContainer
+          ref={attachRootNavigation}
+          onReady={flushRootNavigation}
+          // Compact stacks hide the tab bar over pushed screens; expanded split views keep it beside
+          // the sidebar (hiding on iOS only when the user collapses the sidebar into detail-only).
+          onStateChange={() => {
+            syncComposeTabVisibility();
+            recordRootNavigationState();
+          }}
+        >
+          <RootScreens />
+        </NavigationContainer>
+        <WelcomeCoordinator />
+        <GlobalVoiceInputControl />
+        <HardwareKeyboardCommandProvider />
+      </SledServices>
     </RegistryContext.Provider>
+  );
+}
+
+function RootScreens() {
+  return (
+    <RootStack.Navigator initialRouteName="Tabs">
+      <RootStack.Screen name="Tabs" component={TabsScreen} options={{ headerShown: false }} />
+      <RootStack.Screen
+        name="DesktopStream"
+        component={DesktopStreamScreen}
+        options={{ presentation: "immersive", headerShown: false }}
+      />
+    </RootStack.Navigator>
   );
 }
 
@@ -284,7 +303,7 @@ function TabsScreen() {
 
   return (
     <>
-      {Platform.OS === "android" ? <NativeChromeSync /> : null}
+      <NativeChromeSync />
       <Tabs.Navigator key={visibleTabsKey} initialRouteName={initialRouteName}>
         {visibleTabs.map((tab) => {
           switch (tab) {

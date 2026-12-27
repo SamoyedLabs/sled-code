@@ -10,6 +10,8 @@ public enum PointerAction: String, Codable {
     case leftUp
     case rightDown
     case rightUp
+    case middleDown
+    case middleUp
 }
 
 public enum InputEvent: Codable, Hashable {

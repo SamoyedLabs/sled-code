@@ -438,7 +438,7 @@ it.layer(layerTest)("ThreadSearch", (it) => {
   );
 
   it.effect(
-    "excludes remote delegates, workflow steps, and departed moves from message and title search",
+    "excludes workflow steps and departed moves, but not remote delegates, from message and title search",
     () =>
       Effect.gen(function* () {
         const projections = yield* ProjectionStore.ProjectionStoreV2;
@@ -471,12 +471,14 @@ it.layer(layerTest)("ThreadSearch", (it) => {
           { discard: true },
         );
         assert.deepEqual(
-          (yield* search.search({ query: "pelican" })).matches.map((m) => m.threadId),
-          [listed],
+          (yield* search.search({ query: "pelican" })).matches.map((m) => m.threadId).toSorted(),
+          [delegate, listed],
         );
         assert.deepEqual(
-          (yield* search.searchThreads({ query: "pelican" })).matches.map((m) => m.threadId),
-          [listed],
+          (yield* search.searchThreads({ query: "pelican" })).matches
+            .map((m) => m.threadId)
+            .toSorted(),
+          [delegate, listed],
         );
       }),
   );

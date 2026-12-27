@@ -56,6 +56,7 @@ const sledEntries = [
   [119, "OpenbotOriginalUploads", () => import("./SledMigrations/119_OpenbotOriginalUploads.ts")],
   [120, "PrivilegedCommitBarrier", () => import("./SledMigrations/120_PrivilegedCommitBarrier.ts")],
   [121, "OpenbotRosterPins", () => import("./SledMigrations/121_OpenbotRosterPins.ts")],
+  [122, "SearchDelegatedThreads", () => import("./SledMigrations/122_SearchDelegatedThreads.ts")],
 ] as const;
 const sledTable = "sled_sql_migrations";
 

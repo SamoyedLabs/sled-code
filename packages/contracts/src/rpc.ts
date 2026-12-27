@@ -135,6 +135,7 @@ import {
 import { RemoteDesktopRestartInput } from "./remoteDesktop.ts";
 import {
   RemoteDesktopStatus,
+  RemoteDesktopStatusInput,
   RemoteDesktopStartInput,
   RemoteDesktopSessionInput,
   RemoteDesktopAnswer,
@@ -2439,7 +2440,7 @@ const WsRemoteDesktopRestartRpc = Rpc.make(WS_METHODS.remoteDesktopRestart, {
   error: Schema.Union([RemoteDesktopError, EnvironmentAuthorizationError]),
 });
 const WsRemoteDesktopStatusRpc = Rpc.make(WS_METHODS.remoteDesktopStatus, {
-  payload: Schema.Struct({}),
+  payload: RemoteDesktopStatusInput,
   success: RemoteDesktopStatus,
   error: Schema.Union([RemoteDesktopError, EnvironmentAuthorizationError]),
 });

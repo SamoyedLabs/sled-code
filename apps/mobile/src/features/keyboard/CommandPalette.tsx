@@ -1,5 +1,12 @@
 import { LegendList, type LegendListRef } from "@legendapp/list/react-native";
 import { useAtomValue } from "@effect/atom-react";
+import {
+  commandPaletteResults,
+  nextPaletteIndex,
+  type CommandPaletteItem,
+  type CommandPaletteResult,
+  type CommandPaletteTab,
+} from "@t3tools/client-runtime/command-palette";
 import { uuidv4 } from "../../lib/uuid";
 import { useNavigation } from "@react-navigation/native";
 import {
@@ -21,7 +28,7 @@ import {
 import { searchMatchHintLabel } from "@t3tools/shared/paletteSearchCopy";
 import { POP_DIRECTIONAL_ISOLATE, textDirectionIsolate } from "@t3tools/shared/textDirection";
 import { AsyncResult } from "effect/reactivity";
-import { msg, T, useGT, useMessages } from "gt-react-native";
+import { T, useGT, useMessages } from "gt-react-native";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   KeyboardAvoidingView,
@@ -37,6 +44,7 @@ import {
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 
 import { ProjectFavicon } from "../../components/ProjectFavicon";
+import { SegmentedControl } from "../../components/ui/SegmentedControl";
 import { GlassSurface } from "../../components/ui/GlassSurface";
 import { RowPressable } from "../../components/ui/RowPressable";
 import { AppText as Text } from "../../components/ui/AppText";
@@ -48,6 +56,7 @@ import { useNativeLayoutMetrics } from "../../native/native-layout-metrics";
 import { T3KeyboardCommands } from "../../native/T3KeyboardCommands";
 import {
   readThreadShell,
+  useDelegatedUnderParent,
   usePaletteThreadShells,
   useProjects,
   useQuietThreadShell,
@@ -74,19 +83,13 @@ import { ThreadSearchMatchExcerpt } from "../threads/thread-search-match";
 import { pickTriageEnvironment } from "../triage/triageTarget";
 import { useStartTriage } from "../triage/useStartTriage";
 import { useActiveNewTaskEnvironmentId } from "../../state/active-new-task";
-import {
-  filterCommandPaletteItems,
-  nextPaletteIndex,
-  type CommandPaletteItem,
-  type CommandPaletteResult,
-} from "./commandPaletteItems";
+import { useBotPaletteItems } from "./useBotPaletteItems";
 import { parseActiveThreadPath, type HardwareKeyboardCommand } from "./hardwareKeyboardCommands";
 import { threadJumpIndex } from "./threadKeyboardShortcuts";
 import { PullRequestGlyph } from "../pull-requests/pullRequestGlyphs";
 import { openSettings } from "../settings/settings-navigation";
 import { useSelectWorkspaceTab } from "../layout/workspace/useSelectWorkspaceTab";
 import { useSelectWorkspaceDetail } from "../layout/workspace/useSelectWorkspaceDetail";
-import { m as i18nMessage } from "../../i18n/messages";
 import { useProjectsInSidebarOrder } from "../home/projects-in-sidebar-order";
 import { threadOpens } from "../../state/threadOpens";
 
@@ -102,7 +105,9 @@ const ROW_MIN_HEIGHT = 50;
 const ACTION_ICONS: Record<string, AppSymbolName> = {
   newTask: "square.and.pencil",
   newThread: "square.and.pencil",
-  addProject: "folder.badge.plus",
+  allProjects: "folder",
+  newProject: "folder.badge.plus",
+  createProject: "folder.badge.plus",
   settings: "gearshape",
   appearance: "paintbrush",
   toggleBoringSidebar: "folder",
@@ -112,12 +117,21 @@ const ACTION_ICONS: Record<string, AppSymbolName> = {
   files: "doc.text",
   agents: "person.2",
   terminal: "terminal",
+  threadRows: "text.alignleft",
+  scheduledTasks: "clock",
+  bots: "bubble.left.and.bubble.right",
+  newBot: "plus",
+  newBotGroup: "person.2",
+  triage: "stethoscope",
+  shareWithGuest: "person.badge.plus",
+  moveWorkspace: "folder",
+  continueElsewhere: "desktopcomputer",
   review: PullRequestGlyph.pullRequest,
   copyThreadReference: "link",
 };
 
 function itemIcon(item: CommandPaletteItem): AppSymbolName {
-  if (item.kind === "thread") return "text.bubble";
+  if (item.kind === "thread" || item.kind === "bot") return "text.bubble";
   return ACTION_ICONS[item.key] ?? "ellipsis";
 }
 
@@ -248,6 +262,7 @@ export function CommandPalette(props: {
 }) {
   const navigation = useNavigation();
   const gt = useGT();
+  const m = useMessages();
   const selectTab = useSelectWorkspaceTab();
   const { themeVariables } = useAppearancePreferences();
   const selectDetail = useSelectWorkspaceDetail();
@@ -255,6 +270,7 @@ export function CommandPalette(props: {
   const projects = useProjects();
   const sidebarOrderedProjects = useProjectsInSidebarOrder(projects);
   const threads = usePaletteThreadShells();
+  const delegatedUnderParent = useDelegatedUnderParent();
   const activeThreadRef = parseActiveThreadPath(props.pathname);
   const activeThread = useQuietThreadShell(activeThreadRef);
   const visitThread = useAtomCommand(threadEnvironment.visit, { reportFailure: false });
@@ -266,7 +282,12 @@ export function CommandPalette(props: {
   );
   const environments = useWorkspaceEnvironments();
   const { savedConnectionsById } = useSavedRemoteConnections();
+  const botItems = useBotPaletteItems(navigation);
   const [query, setQuery] = useState("");
+  const [tab, setTab] = useState<CommandPaletteTab>(
+    /^\/(?:settings\/)?bot/.test(props.pathname) ? "bots" : "threads",
+  );
+  const searchesThreads = (tab === "all" || tab === "threads") && !query.startsWith(">");
   // Ranking is relative to when the palette opened, so rows do not reorder as time passes.
   const [now] = useState(() => Date.now());
   const [selection, setSelection] = useState<string | null>(null);
@@ -302,7 +323,7 @@ export function CommandPalette(props: {
   );
   const search = useThreadSearch(
     searchEnvironmentIds,
-    query.startsWith(">") ? "" : query,
+    searchesThreads ? query : "",
     environmentLabels === undefined ? {} : { environmentLabels },
   );
   // Without providers, so a provider status push leaves the palette alone.
@@ -336,22 +357,35 @@ export function CommandPalette(props: {
   const items = useMemo(() => {
     const actions: CommandPaletteItem[] = [
       {
-        key: "newTask",
+        key: "newProject",
         kind: "action",
-        title: gt`New thread in…`,
-        searchTerms: ["new task", "chat", "create", "project"],
-        run: () => runCommand("newTask"),
+        group: "start",
+        title: gt`New project`,
+        detail: gt`Create, open a folder, or clone`,
+        searchTerms: [
+          "add project",
+          "create project",
+          "existing project",
+          "import",
+          "folder",
+          "clone",
+          "repository",
+          "git",
+        ],
+        run: () => navigation.navigate("AddProjectNew"),
       },
       {
-        key: "addProject",
+        key: "allProjects",
         kind: "action",
-        title: gt`Add project`,
-        searchTerms: ["folder", "clone", "repository", "git"],
-        run: () => navigation.navigate("AddProject"),
+        group: "projects",
+        title: gt`All projects`,
+        searchTerms: ["new thread in", "new task", "chat", "project"],
+        run: () => runCommand("newTask"),
       },
       {
         key: "settings",
         kind: "action",
+        group: "settings",
         title: gt`Open settings`,
         searchTerms: ["preferences", "configuration"],
         run: () => selectTab("settings"),
@@ -359,6 +393,7 @@ export function CommandPalette(props: {
       {
         key: "appearance",
         kind: "action",
+        group: "settings",
         title: gt`Appearance`,
         searchTerms: ["theme", "colors", "dark", "light"],
         run: () => openSettings(navigation, "SettingsAppearance"),
@@ -366,6 +401,7 @@ export function CommandPalette(props: {
       {
         key: "threadRows",
         kind: "action",
+        group: "settings",
         title: gt`Thread rows`,
         searchTerms: [
           "customize",
@@ -382,20 +418,15 @@ export function CommandPalette(props: {
       {
         key: "environments",
         kind: "action",
+        group: "settings",
         title: gt`Manage environments`,
         searchTerms: ["connections", "server", "remote"],
         run: () => openSettings(navigation, "SettingsEnvironments"),
       },
       {
-        key: "bots",
-        kind: "action",
-        title: i18nMessage(msg("Bots")),
-        searchTerms: ["openbot", "persistent", "teammates"],
-        run: () => navigation.navigate("Bots"),
-      },
-      {
         key: "scheduledTasks",
         kind: "action",
+        group: "go",
         title: gt`Scheduled tasks`,
         searchTerms: ["schedule", "automations", "recurring"],
         run: () => openSettings(navigation, "SettingsScheduledTasks"),
@@ -403,6 +434,7 @@ export function CommandPalette(props: {
       {
         key: "usage",
         kind: "action",
+        group: "go",
         title: gt({ context: "command, opens usage settings" })`Usage`,
         searchTerms: ["limits", "accounts", "quota"],
         run: () => openSettings(navigation, "SettingsUsage"),
@@ -410,6 +442,7 @@ export function CommandPalette(props: {
       {
         key: "archive",
         kind: "action",
+        group: "go",
         title: gt`Archived threads`,
         searchTerms: ["restore", "history"],
         run: () => openSettings(navigation, "SettingsArchive"),
@@ -419,6 +452,7 @@ export function CommandPalette(props: {
       actions.push({
         key: "toggleBoringSidebar",
         kind: "action",
+        group: "settings",
         title: boringSidebarEnabled ? gt`Turn off boring sidebar` : gt`Turn on boring sidebar`,
         searchTerms: [
           "toggle boring sidebar",
@@ -434,6 +468,7 @@ export function CommandPalette(props: {
       actions.push({
         key: "triage",
         kind: "action",
+        group: "go",
         title: gt`Triage an issue`,
         // Mobile has no triage hero, so name the machine before it starts.
         detail:
@@ -447,13 +482,17 @@ export function CommandPalette(props: {
     const projectByKey = new Map(
       projects.map((project) => [scopedProjectKey(project.environmentId, project.id), project]),
     );
-    const activeProject = activeThread
-      ? projectByKey.get(scopedProjectKey(activeThread.environmentId, activeThread.projectId))
-      : null;
+    const openProjects = sidebarOrderedProjects.filter((project) => project.archivedAt == null);
+    const activeProject =
+      (activeThread
+        ? projectByKey.get(scopedProjectKey(activeThread.environmentId, activeThread.projectId))
+        : undefined) ?? openProjects[0];
     if (activeProject) {
       actions.unshift({
         key: "newThread",
         kind: "action",
+        group: "start",
+        project: activeProject,
         title: gt`New thread in ${{ project: activeProject.title }}`,
         searchTerms: ["new task", "chat", "create"],
         run: () =>
@@ -482,6 +521,7 @@ export function CommandPalette(props: {
         ...threadActions.map(([command, title, searchTerms]) => ({
           key: command,
           kind: "action" as const,
+          group: "thread" as const,
           title,
           searchTerms,
           run: () => runCommand(command),
@@ -491,6 +531,7 @@ export function CommandPalette(props: {
         actions.push({
           key: "shareWithGuest",
           kind: "action",
+          group: "thread",
           title: gt`Share with guest`,
           searchTerms: ["share", "guest", "invite", "link", "teammate"],
           run: () => navigation.navigate("ThreadGuestShare", activeThreadRef),
@@ -505,6 +546,7 @@ export function CommandPalette(props: {
         actions.push({
           key: "moveWorkspace",
           kind: "action",
+          group: "thread",
           title: gt`Move to project…`,
           searchTerms: ["move", "project", "workspace", "folder"],
           run: () =>
@@ -520,38 +562,46 @@ export function CommandPalette(props: {
         actions.push({
           key: "continueElsewhere",
           kind: "action",
+          group: "thread",
           title: gt`Continue on another machine`,
           searchTerms: ["continue", "move", "hand off", "handoff", "machine", "environment"],
           run: () => navigation.navigate("ThreadHandoff", activeThreadRef),
         });
       }
     }
-    const projectItems: CommandPaletteItem[] = sidebarOrderedProjects
-      .filter((project) => project.archivedAt == null)
-      .map((project) => {
-        const pathTerm = projectSearchPathTerm(project.workspaceRoot);
-        return {
-          key: `project:${scopedProjectKey(project.environmentId, project.id)}`,
-          kind: "project",
-          project,
-          title: project.title,
-          detail: gt`New thread · ${{ environment: savedConnectionsById[project.environmentId]?.environmentLabel ?? project.environmentId }}`,
-          searchTerms: [...(pathTerm ? [pathTerm] : []), "new thread", "project"],
-          run: () =>
-            selectDetail({
-              name: "Thread",
-              params: {
-                draft: {
-                  requestId: uuidv4(),
-                  environmentId: project.environmentId,
-                  projectId: project.id,
-                  title: project.title,
-                },
+    const projectItems = openProjects.map((project): CommandPaletteItem => {
+      const pathTerm = projectSearchPathTerm(project.workspaceRoot);
+      return {
+        key: `project:${scopedProjectKey(project.environmentId, project.id)}`,
+        kind: "project",
+        project,
+        title: project.title,
+        ...(environments.length > 1
+          ? {
+              detail:
+                savedConnectionsById[project.environmentId]?.environmentLabel ??
+                project.environmentId,
+            }
+          : {}),
+        searchTerms: [...(pathTerm ? [pathTerm] : []), "new thread", "project"],
+        run: () =>
+          selectDetail({
+            name: "Thread",
+            params: {
+              draft: {
+                requestId: uuidv4(),
+                environmentId: project.environmentId,
+                projectId: project.id,
+                title: project.title,
               },
-            }),
-        };
-      });
-    const threadItems: CommandPaletteItem[] = filterSearchableThreads(threads).map((thread) => {
+            },
+          }),
+      };
+    });
+    const threadItems: CommandPaletteItem[] = filterSearchableThreads(
+      threads,
+      delegatedUnderParent,
+    ).map((thread) => {
       const project = projectByKey.get(scopedProjectKey(thread.environmentId, thread.projectId));
       const environment =
         savedConnectionsById[thread.environmentId]?.environmentLabel ?? thread.environmentId;
@@ -560,7 +610,7 @@ export function CommandPalette(props: {
         kind: "thread",
         title: thread.title || gt`Untitled thread`,
         // First-strong isolates keep right-to-left names from reordering across the dot.
-        detail: [project?.title, environment]
+        detail: [project?.title, environments.length > 1 ? environment : null]
           .filter(Boolean)
           .map((label) => `\u2068${label}\u2069`)
           .join(" · "),
@@ -587,8 +637,10 @@ export function CommandPalette(props: {
         (right.threadSearch ? threadRecentUse(right.threadSearch) : 0) -
         (left.threadSearch ? threadRecentUse(left.threadSearch) : 0),
     );
-    return [...actions, ...projectItems, ...threadItems];
+    return [...actions, ...projectItems, ...threadItems, ...botItems];
   }, [
+    botItems,
+    delegatedUnderParent,
     selectTab,
     activeThread,
     activeThreadRef,
@@ -638,20 +690,41 @@ export function CommandPalette(props: {
     () => messageOrder.keys.slice(0, messageOrder.shown),
     [messageOrder.keys, messageOrder.shown],
   );
-  const results = useMemo(() => {
-    const ranked = filterCommandPaletteItems(
+  const typedName = query.trim();
+  const results = useMemo(
+    () =>
+      commandPaletteResults(
+        {
+          items,
+          query,
+          tab,
+          now,
+          messageMatchKeys,
+          messageMatches: search.query === typedName ? contentMatchByKey : undefined,
+          createProject: {
+            key: "createProject",
+            kind: "action",
+            title: gt`Create project “${{ name: typedName }}”`,
+            searchTerms: [],
+            run: () => navigation.navigate("AddProjectNew", { name: typedName }),
+          },
+        },
+        m,
+      ),
+    [
+      contentMatchByKey,
+      gt,
       items,
-      query,
+      m,
       messageMatchKeys,
+      navigation,
       now,
-      search.query === query.trim() ? contentMatchByKey : undefined,
-    );
-    // Recent threads leave out the open one, which would always lead them.
-    const activeKey = activeThread
-      ? scopedThreadKey(activeThread.environmentId, activeThread.id)
-      : null;
-    return query.trim() ? ranked : ranked.filter((item) => item.key !== activeKey);
-  }, [activeThread, contentMatchByKey, items, messageMatchKeys, now, query, search.query]);
+      query,
+      search.query,
+      tab,
+      typedName,
+    ],
+  );
   const runResult = (item: CommandPaletteResult) => {
     const thread =
       item.kind === "thread" && query.trim() && !query.startsWith(">")
@@ -811,6 +884,23 @@ export function CommandPalette(props: {
                     }}
                   />
                 </View>
+                <SegmentedControl
+                  className="mt-1.5"
+                  size="compact"
+                  role="tab"
+                  options={[
+                    { value: "all", label: gt`All` },
+                    { value: "bots", label: gt`Bots` },
+                    { value: "threads", label: gt`Threads` },
+                    { value: "commands", label: gt`Commands` },
+                  ]}
+                  selected={tab}
+                  onSelect={(value) => {
+                    setTab(value);
+                    setSelection(null);
+                    listRef.current?.scrollToOffset({ offset: 0, animated: false });
+                  }}
+                />
               </View>
               {/* oxlint-disable-next-line t3code/require-registered-list-scroll -- The palette is a modal with no navigation header to register with. */}
               <LegendList
@@ -837,7 +927,7 @@ export function CommandPalette(props: {
                 }
                 // Message results from slower environments may still arrive below.
                 ListFooterComponent={
-                  results.length > 0 && search.isPending && !query.startsWith(">") ? (
+                  results.length > 0 && search.isPending && searchesThreads ? (
                     <Text className="px-5 pt-2 text-xs text-foreground-muted">
                       <T>Searching messages…</T>
                     </Text>
@@ -845,12 +935,12 @@ export function CommandPalette(props: {
                 }
                 renderItem={({ item, index }) => (
                   <>
-                    {item.fromMessages && !results[index - 1]?.fromMessages ? (
+                    {item.section && item.section !== results[index - 1]?.section ? (
                       <Text
                         className="px-5 pt-2 text-xs text-foreground-muted"
                         style={{ minHeight: 26 }}
                       >
-                        <T>In messages</T>
+                        {item.section}
                       </Text>
                     ) : null}
                     <PaletteRow

@@ -8,6 +8,11 @@ import {
   PullRequestSavedView,
 } from "@t3tools/client-runtime/pull-request-list";
 import { SavedViewIdentity } from "@t3tools/client-runtime/saved-views";
+import {
+  defaultDesktopPreferences,
+  DesktopPreferences,
+  readDesktopPreferences,
+} from "@t3tools/client-runtime/remote-desktop/preferences";
 import { readSearchQueryHistory } from "@t3tools/client-runtime/search-query-history";
 import {
   EnvironmentId,
@@ -21,7 +26,11 @@ import {
 import { ToolCallVisibility } from "@t3tools/contracts/settings";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
-import { MOBILE_THEME_IDS, type MobileThemeId } from "@t3tools/shared/mobileTheme";
+import {
+  MOBILE_THEME_IDS,
+  type MobileThemeId,
+  resolveMobileThemeIds,
+} from "@t3tools/shared/mobileTheme";
 
 import { NAVIGATION_TAB_ORDER, type NavigationTab } from "../navigation/navigationTabs.ts";
 
@@ -263,6 +272,7 @@ const Preferences = Schema.Struct({
   threadListFilters: ThreadListFilters,
   /** Recent Chats searches, newest first, as apps/mobile saves them. */
   threadSearchHistory: Schema.Array(Schema.String),
+  remoteDesktop: DesktopPreferences,
   pullRequestListFilters: PullRequestListPreferences,
   pullRequestMergeMethod: Schema.NullOr(PullRequestMergeMethod),
   pullRequestSavedViews: Schema.Array(PullRequestSavedView),
@@ -333,6 +343,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   projectGroupingMode: "repository",
   threadListFilters: { environmentId: null, projectKey: null },
   threadSearchHistory: [],
+  remoteDesktop: defaultDesktopPreferences,
   pullRequestListFilters: { environmentId: null, controls: {} },
   pullRequestMergeMethod: null,
   pullRequestSavedViews: [],
@@ -445,11 +456,17 @@ export function decodePreferences(raw: string | undefined): Preferences {
     typeof rawCodeSize === "number" && Number.isFinite(rawCodeSize)
       ? normalizeCodeFontSize(rawCodeSize)
       : null;
+  const themeIds = resolveMobileThemeIds(record);
   return {
     language: stringOr(record.language, DEFAULT_PREFERENCES.language),
-    theme: fieldOr(ThemePreference, record.theme, DEFAULT_PREFERENCES.theme),
-    lightThemeId: fieldOr(ThemeId, record.lightThemeId, DEFAULT_PREFERENCES.lightThemeId),
-    darkThemeId: fieldOr(ThemeId, record.darkThemeId, DEFAULT_PREFERENCES.darkThemeId),
+    // Preferences carried over from apps/mobile name the mode `themeMode`, with "system" for "auto".
+    theme: fieldOr(
+      ThemePreference,
+      record.theme ?? (record.themeMode === "system" ? "auto" : record.themeMode),
+      DEFAULT_PREFERENCES.theme,
+    ),
+    lightThemeId: themeIds.light,
+    darkThemeId: themeIds.dark,
     toolCallVisibility: fieldOr(
       ToolCallVisibility,
       record.toolCallVisibility,
@@ -489,6 +506,7 @@ export function decodePreferences(raw: string | undefined): Preferences {
       DEFAULT_PREFERENCES.threadListFilters,
     ),
     threadSearchHistory: readSearchQueryHistory(record.threadSearchHistory),
+    remoteDesktop: readDesktopPreferences(record.remoteDesktop),
     pullRequestListFilters: fieldOr(
       PullRequestListPreferences,
       record.pullRequestListFilters,

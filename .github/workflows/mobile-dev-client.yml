@@ -327,6 +327,14 @@ jobs:
           path: apps/mobile-nitro/Modules/T3Markdown/vendor
           key: nitro-t3markdown-vendor-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('apps/mobile-nitro/Modules/T3Markdown/scripts/vendor.sh', 'apps/mobile/deps/react-native-enriched-markdown-*.tgz', 'apps/mobile/assets/link-icons/**', 'apps/mobile/assets/file-icons/**') }}
 
+      # Modules/SledKit/scripts/vendor.sh unpacks WebRTC from this archive.
+      - name: Cache WebRTC archive
+        if: matrix.app == 'nitro'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .tools/webrtc/*.zip
+          key: webrtc-archive-macos-v1-${{ hashFiles('third-party/webrtc/manifest.json') }}
+
       # Only this login can write to the cache; pull requests never get it.
       - id: login
         name: Log in to the native client cache

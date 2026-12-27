@@ -382,6 +382,10 @@ export function getNewProjectPublishTarget(
   return targets.find((target) => target.definition.kind === kind) ?? targets[0] ?? null;
 }
 
+/** Origin only makes private repositories. */
+export const canPublishNewProjectPublicly = (target: NewProjectPublishTarget): boolean =>
+  target.definition.kind !== "cursor-origin";
+
 export function getNewProjectRepository(
   target: Pick<NewProjectPublishTarget, "owner">,
   workspaceRoot: string,

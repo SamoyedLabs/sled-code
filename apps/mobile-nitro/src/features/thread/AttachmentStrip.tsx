@@ -373,6 +373,7 @@ export function AttachmentStrip(props: {
 }
 
 const COMPACT_TILE = 30;
+const COMPACT_REMOVE_OVERHANG = 7;
 
 /** A failed upload on a compact tile: tap it to retry. */
 function CompactUploadBadge(props: {
@@ -413,6 +414,7 @@ export function CompactAttachments(props: {
   readonly limit: number;
   readonly onPreview: (id: string) => void;
 }) {
+  const m = useMessages();
   const theme = useTheme();
   const rest = props.attachments.length - props.limit;
   return (
@@ -423,9 +425,19 @@ export function CompactAttachments(props: {
         const preview =
           attachment.thumbnailPath || (attachment.kind === "image" ? attachment.path : "");
         return (
-          <View key={attachment.id} layout={{ width: COMPACT_TILE, height: COMPACT_TILE }}>
+          // As tall as the bar and reaching past the thumbnail, so the remove target stays inside:
+          // iOS drops touches outside a view's parent.
+          <View
+            key={attachment.id}
+            layout={{
+              width: COMPACT_TILE + COMPACT_REMOVE_OVERHANG,
+              height: 44,
+              justifyContent: "center",
+            }}
+          >
             <Pressable
               onPress={() => props.onPreview(attachment.id)}
+              accessibility={{ label: m(msg`Open ${{ name: attachment.name }}`) }}
               layout={{
                 width: COMPACT_TILE,
                 height: COMPACT_TILE,
@@ -451,13 +463,14 @@ export function CompactAttachments(props: {
                 onPress={() => props.onRemove?.(attachment.id)}
                 layout={{
                   position: "absolute",
-                  top: -7,
-                  right: -7,
-                  width: 22,
-                  height: 22,
+                  top: 0,
+                  right: 0,
+                  width: 28,
+                  height: 28,
                   justifyContent: "center",
                   alignItems: "center",
                 }}
+                accessibility={{ label: m(msg`Remove ${{ name: attachment.name }}`) }}
               >
                 <View
                   layout={{ width: 14, height: 14, justifyContent: "center", alignItems: "center" }}

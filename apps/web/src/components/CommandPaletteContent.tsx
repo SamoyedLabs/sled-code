@@ -2,6 +2,7 @@ import { T } from "gt-react";
 import { ArrowDownIcon, ArrowUpIcon } from "lucide-react";
 import { type ComponentProps, type ReactNode, type RefObject, useRef } from "react";
 
+import { cn } from "~/lib/utils";
 import { Command, CommandFooter, CommandInput, CommandPanel } from "./ui/command";
 import { Kbd, KbdGroup } from "./ui/kbd";
 
@@ -98,8 +99,14 @@ export function CommandPaletteContent({
         >
           {children}
         </CommandPanel>
-        <CommandFooter className="max-sm:flex-col max-sm:items-start">
-          <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5">
+        <CommandFooter
+          className={cn(
+            "max-sm:flex-col max-sm:items-start",
+            // A phone has no keys to hint at.
+            footerTrailing ? undefined : "max-sm:pointer-coarse:hidden",
+          )}
+        >
+          <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5 max-sm:pointer-coarse:hidden">
             <KbdGroup>
               <Kbd>
                 <ArrowUpIcon />

@@ -129,6 +129,8 @@ class MobileReleaseTest(unittest.TestCase):
                                 script.parent / 'sled/native_signing.py')
                 shutil.copyfile(m.ROOT / 'scripts/sled/native_build_cache.py',
                                 script.parent / 'sled/native_build_cache.py')
+                shutil.copyfile(m.ROOT / 'scripts/sled/nitro_project.py',
+                                script.parent / 'sled/nitro_project.py')
                 ios = root / 'apps/mobile/ios'
                 (ios / 'App.xcodeproj').mkdir(parents=True)
                 (ios / 'App.xcworkspace').mkdir()

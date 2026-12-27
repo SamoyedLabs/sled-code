@@ -9,6 +9,7 @@ import { Button } from "../../ui/Button.tsx";
 import { PdfView } from "../../ui/PdfView.tsx";
 import { useTheme } from "../../ui/theme.ts";
 import { FilePasswordPrompt } from "./FilePasswordPrompt.tsx";
+import { usePinnedUrl } from "./usePinnedUrl.ts";
 
 function pdfInitialPage(url: string): number {
   const hashIndex = url.indexOf("#");
@@ -22,6 +23,7 @@ function pdfInitialPage(url: string): number {
 export function PdfFilePreview(props: { readonly url: string | null }) {
   const theme = useTheme();
   const m = useMessages();
+  const { url, repin } = usePinnedUrl(props.url);
   const [attempt, setAttempt] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -30,7 +32,7 @@ export function PdfFilePreview(props: { readonly url: string | null }) {
     null,
   );
 
-  if (props.url === null) {
+  if (url === null) {
     return (
       <View
         layout={{ flex: 1, alignItems: "center", justifyContent: "center", gap: 12 }}
@@ -67,6 +69,7 @@ export function PdfFilePreview(props: { readonly url: string | null }) {
           label={m(msg("Try again"))}
           tone="secondary"
           onPress={() => {
+            repin();
             setError(null);
             setLoading(true);
             setPasswordPrompt(null);
@@ -80,10 +83,10 @@ export function PdfFilePreview(props: { readonly url: string | null }) {
   return (
     <View layout={{ flex: 1 }} style={{ background: theme.card }}>
       <PdfView
-        key={`${props.url}:${attempt}`}
-        url={props.url}
+        key={`${url}:${attempt}`}
+        url={url}
         password={password}
-        initialPage={pdfInitialPage(props.url)}
+        initialPage={pdfInitialPage(url)}
         layout={{ flex: 1 }}
         onLoadEnd={() => {
           setLoading(false);

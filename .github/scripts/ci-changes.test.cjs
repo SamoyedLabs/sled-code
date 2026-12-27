@@ -33,6 +33,11 @@ test("ordinary web edits avoid native host and mobile lint jobs", () => {
   assert.equal(outputs.test_web, true);
 });
 
+test("a change to the Nitro app or its shared packages compiles it", () => {
+  for (const file of ["apps/mobile-nitro/src/App.tsx", "packages/client-runtime/src/example.ts"])
+    assert.equal(decide([file], packages, false).outputs.mobile_native, true, file);
+});
+
 test("unknown dispatch diff fails open including native gates", () => {
   const { outputs } = decide(null, packages, false);
   assert.equal(outputs.remote_native, true);

@@ -1,6 +1,5 @@
 import {
   EnvironmentId,
-  isListedThreadLineage,
   OrchestrationSearchThreadsInput,
   ProjectId,
   type OrchestrationThreadSearchMatch,
@@ -24,6 +23,7 @@ import { foldLatinDiacritics } from "@t3tools/shared/path";
 import { threadSearchPullRequests } from "@t3tools/shared/threadPullRequests";
 
 import type { EnvironmentThreadShell } from "./models.ts";
+import { isShownUnderParent } from "./threadShell.ts";
 import { getThreadSortTimestamp } from "./threadSort.ts";
 
 /**
@@ -176,22 +176,23 @@ export function threadTitleMatchesQuery(title: string, query: string): boolean {
 }
 
 /**
- * Filters a thread list to top-level searchable conversations: excludes archived
- * threads, subagents, remote delegates (`delegatedFrom`), side chats, workflow
- * steps, and departed handoff copies.
+ * The threads search finds: those with their own row in thread lists. A task delegated from another
+ * machine counts unless it shows under its parent (`delegatedUnderParent`, by thread key).
  */
 export function filterSearchableThreads<
-  T extends Pick<EnvironmentThreadShell, "archivedAt" | "lineage"> & {
-    readonly delegatedFrom?: EnvironmentThreadShell["delegatedFrom"] | undefined;
+  T extends Pick<EnvironmentThreadShell, "environmentId" | "id" | "archivedAt" | "lineage"> & {
     readonly handoff?: EnvironmentThreadShell["handoff"] | undefined;
   },
->(threads: ReadonlyArray<T>): T[] {
+>(threads: ReadonlyArray<T>, delegatedUnderParent: ReadonlySet<string>): T[] {
   return threads.filter(
     (thread) =>
       thread.archivedAt === null &&
       thread.handoff?.state !== "departed" &&
-      thread.delegatedFrom == null &&
-      isListedThreadLineage(thread.lineage),
+      !isShownUnderParent(
+        { environmentId: thread.environmentId, threadId: thread.id },
+        thread.lineage,
+        delegatedUnderParent,
+      ),
   );
 }
 

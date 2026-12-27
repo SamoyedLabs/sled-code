@@ -14,12 +14,14 @@ import { Button } from "../../ui/Button.tsx";
 import { NavigationBar } from "../../ui/NavigationBar.tsx";
 import { ScrollPage } from "../../ui/ScrollPage.tsx";
 import { useTheme } from "../../ui/theme.ts";
+import { useTextRoles } from "../../ui/typography.ts";
 import { optOutOfConnectOnboarding } from "./connectOnboarding.ts";
 import { CloudEnvironmentRows } from "./EnvironmentRows.tsx";
 
 /** apps/mobile's ConnectOnboardingRouteScreen: switch on the account's T3 Connect environments. */
 export function ConnectOnboardingScreen() {
   const theme = useTheme();
+  const size = useTextRoles();
   const m = useMessages();
   const navigation = useNavigation();
   const account = useAtomValue(cloudAccountAtom);
@@ -74,7 +76,7 @@ export function ConnectOnboardingScreen() {
             layout={{ padding: 20 }}
             style={{ background: theme.groupedCard, cornerRadius: 24 }}
           >
-            <Text fontSize={14} color={theme.muted} numberOfLines={0}>
+            <Text fontSize={size("footnote")} color={theme.muted} numberOfLines={0}>
               {m(msg`Sign in to your Sled account to set up ${{ product: "Sled Connect" }}.`)}
             </Text>
           </View>

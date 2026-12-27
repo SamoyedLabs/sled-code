@@ -28,13 +28,13 @@ const excludedThreadSql = (alias: string) => `
       json_extract(${alias}.payload_json, '$.lineage.relationshipToParent') IS 'subagent'
       OR json_extract(${alias}.payload_json, '$.lineage.sideChat') IS 1
       OR json_extract(${alias}.payload_json, '$.lineage.workflowStep') IS 1
-      OR json_type(${alias}.payload_json, '$.delegatedFrom') IS 'object'
       OR json_extract(${alias}.payload_json, '$.handoff.state') IS 'departed'
     )
   )
 `;
 
-/** Threads eligible for thread search (not archived, deleted, delegated, subagent, side chat, workflow step, or departed). */
+/** Threads eligible for thread search (not archived, deleted, subagent, side chat, workflow step, or departed).
+ * Tasks delegated from another machine stay in: only a client knows whether their parent is listed. */
 export const searchableThreadCondition = (sql: SqlClient.SqlClient, alias = "threads") =>
   sql.literal(`(
   ${alias}.deleted_at IS NULL
@@ -45,7 +45,6 @@ export const searchableThreadCondition = (sql: SqlClient.SqlClient, alias = "thr
     json_valid(${alias}.payload_json) IS 1
     AND (
       json_extract(${alias}.payload_json, '$.lineage.workflowStep') IS 1
-      OR json_type(${alias}.payload_json, '$.delegatedFrom') IS 'object'
       OR json_extract(${alias}.payload_json, '$.handoff.state') IS 'departed'
     )
   )
@@ -53,7 +52,7 @@ export const searchableThreadCondition = (sql: SqlClient.SqlClient, alias = "thr
 
 /**
  * Exclude attachment placeholders, generated notices, and non-searchable threads
- * (subagents, remote delegates, side chats, workflow steps, departed moves, archived, deleted).
+ * (subagents, side chats, workflow steps, departed moves, archived, deleted).
  * Migration triggers, backfill, rebuild and scans share this predicate; `row` may be `new`.
  */
 export const indexedMessageCondition = (sql: SqlClient.SqlClient, row = "messages") =>
@@ -583,4 +582,39 @@ export const rebuildMessageSearch = Effect.fn("MessageSearchIndex.rebuild")(func
       }
     }),
   );
+});
+
+/**
+ * Adds the messages of tasks delegated from another machine, which older triggers left out.
+ * Deleting first makes it safe on an index that already holds some.
+ */
+export const indexDelegatedMessages = Effect.fn("MessageSearchIndex.indexDelegated")(function* (
+  sql: SqlClient.SqlClient,
+) {
+  const delegated = sql.literal(`
+    SELECT threads.thread_id FROM orchestration_v2_projection_threads AS threads
+    WHERE json_valid(threads.payload_json)
+      AND json_type(threads.payload_json, '$.delegatedFrom') IS 'object'
+  `);
+  for (const name of ["orchestration_v2_message_search", "orchestration_v2_message_cjk_search"]) {
+    if (!(yield* hasTable(sql, name))) continue;
+    const isCjk = name === "orchestration_v2_message_cjk_search";
+    const text = isCjk ? sql`messages.cjk_bigrams` : (yield* indexedText(sql))("messages");
+    const hasText = isCjk
+      ? sql`messages.cjk_bigrams IS NOT NULL`
+      : sql`json_extract(messages.payload_json, '$.text') IS NOT NULL`;
+    yield* sql`
+      DELETE FROM ${sql(name)}
+      WHERE rowid IN (
+        SELECT messages.rowid FROM orchestration_v2_projection_messages AS messages
+        WHERE messages.thread_id IN (${delegated}) AND messages.streaming = 0 AND ${hasText}
+      )
+    `;
+    yield* sql`
+      INSERT INTO ${sql(name)} (rowid, text)
+      SELECT messages.rowid, ${text}
+      FROM orchestration_v2_projection_messages AS messages
+      WHERE messages.thread_id IN (${delegated}) AND ${indexedMessageCondition(sql)} AND ${hasText}
+    `;
+  }
 });

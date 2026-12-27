@@ -25,16 +25,17 @@ import ImageIO
 /// a window that stopped changing (ScreenCaptureKit sends a frame only when it repaints): what a
 /// device got last is all it gets until a keyframe is asked for, which the encoder makes from the
 /// last frame (HEVCEncoder.requestKeyframe). For the picture's recovery (issue #101, kind 44).
-final class SyntheticCapture: @unchecked Sendable {   // state is confined to `queue` (see above)
+package final class SyntheticCapture: @unchecked Sendable {   // state is confined to `queue` (see above)
     static let noise: Bool = ProcessInfo.processInfo.environment["SILL_TEST_PATTERN"] == "noise"
     /// `SILL_TEST_STILL_AFTER`'s seconds.
     static let stillAfter: Double? = ProcessInfo.processInfo.environment["SILL_TEST_STILL_AFTER"].flatMap(Double.init).flatMap { $0 >= 0 ? $0 : nil }
     /// `SILL_TEST_PATTERN=picture:<path>`'s path.
-    static let picturePath: String? = {
+    package static let picturePath: String? = {
         guard let raw = ProcessInfo.processInfo.environment["SILL_TEST_PATTERN"], raw.hasPrefix("picture:") else { return nil }
         return String(raw.dropFirst("picture:".count))
     }()
-    var onFrame: ((CVPixelBuffer, CMTime) -> Void)?
+    package init() {}
+    package var onFrame: ((CVPixelBuffer, CMTime) -> Void)?
     private let queue = DispatchQueue(label: "sill.synthetic", qos: .userInteractive)
     private var timer: DispatchSourceTimer?
     private var pool: CVPixelBufferPool?
@@ -44,7 +45,7 @@ final class SyntheticCapture: @unchecked Sendable {   // state is confined to `q
     /// The picture's planes at the frame's size (`SILL_TEST_PATTERN=picture:`), nil for the pattern.
     private var picture: SyntheticPicture?
 
-    func start(width: Int, height: Int, fps: Int) {
+    package func start(width: Int, height: Int, fps: Int) {
         timer?.cancel()
         let attrs: [CFString: Any] = [kCVPixelBufferPixelFormatTypeKey: kCVPixelFormatType_420YpCbCr8BiPlanarFullRange,
                                       kCVPixelBufferWidthKey: width, kCVPixelBufferHeightKey: height,
@@ -68,7 +69,7 @@ final class SyntheticCapture: @unchecked Sendable {   // state is confined to `q
     }
 
     /// Returns once no tick is running any more, so no late frame reaches the next encoder.
-    func stop() async {
+    package func stop() async {
         timer?.cancel(); timer = nil
         await withCheckedContinuation { (c: CheckedContinuation<Void, Never>) in
             queue.async { [weak self] in self?.pool = nil; c.resume() }

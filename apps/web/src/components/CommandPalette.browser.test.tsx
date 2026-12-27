@@ -77,85 +77,59 @@ function makeProject(title: string): Project {
 }
 
 describe("CommandPalette open intents", () => {
-  it("opens a searched project's latest listed thread, not a newer subagent, delegated task, or parked thread", async () => {
-    const environmentId = EnvironmentId.make("local");
-    const projectId = ProjectId.make("acme");
-    const parentId = ThreadId.make("parent");
-    const delegatedId = ThreadId.make("delegated");
+  it("lists projects, then threads, then themes and settings that share the name", async () => {
+    const project = makeProject("Sled Code");
     setup({
-      projects: [
-        {
-          id: projectId,
-          environmentId,
-          title: "Acme",
-          workspaceRoot: "/work/acme",
-          repositoryIdentity: null,
-          defaultModelSelection: null,
-          createdAt: "2026-03-01T00:00:00.000Z",
-          updatedAt: "2026-03-01T00:00:00.000Z",
-          scripts: [],
-        },
-      ],
+      projects: [project],
       threads: [
         makeThreadFixture({
-          id: parentId,
-          environmentId,
-          projectId,
-          latestUserMessageAt: "2026-03-02T00:00:00.000Z",
-        }),
-        makeThreadFixture({
-          id: ThreadId.make("subagent"),
-          environmentId,
-          projectId,
-          updatedAt: "2026-03-03T00:00:00.000Z",
-          lineage: {
-            rootThreadId: parentId,
-            parentThreadId: parentId,
-            relationshipToParent: "subagent",
-          },
-        }),
-        makeThreadFixture({
-          id: delegatedId,
-          environmentId,
-          projectId,
-          latestUserMessageAt: "2026-03-04T00:00:00.000Z",
-          delegatedFrom: {
-            environmentId,
-            threadId: parentId,
-            title: "Parent",
-          },
-        }),
-        makeThreadFixture({
-          id: ThreadId.make("settled"),
-          environmentId,
-          projectId,
-          latestUserMessageAt: "2026-03-05T00:00:00.000Z",
-          settledOverride: "settled",
-        }),
-        makeThreadFixture({
-          id: ThreadId.make("snoozed"),
-          environmentId,
-          projectId,
-          latestUserMessageAt: "2026-03-06T00:00:00.000Z",
-          snoozedUntil: "2999-01-01T00:00:00.000Z",
+          id: ThreadId.make("downloads"),
+          environmentId: project.environmentId,
+          projectId: project.id,
+          title: "Slow downloads",
         }),
       ],
     });
-    await using screen = await render(<CommandPalette>{null}</CommandPalette>);
+    await using _screen = await render(<CommandPalette>{null}</CommandPalette>);
 
-    openCommandPalette({ query: "Acme" });
-    await page.getByRole("option", { name: /Acme/ }).first().click();
+    openCommandPalette({ query: "Sled" });
+    await expect
+      .element(page.getByRole("option", { name: /Change theme: Sled Code/ }).first())
+      .toBeVisible();
+    const rows = page
+      .getByRole("option")
+      .elements()
+      .map((row) => row.textContent ?? "");
+    const thread = rows.findIndex((row) => row.includes("Slow downloads"));
+    expect(thread).toBe(1);
+    expect(rows.findIndex((row) => row.includes("Change theme"))).toBeGreaterThan(thread);
+    await userEvent.keyboard("{Enter}");
 
-    await vi.waitFor(() => expect(screen.router?.state.location.pathname).toBe("/local/parent"));
+    await vi.waitFor(() =>
+      expect(entities.handleNewThread).toHaveBeenCalledWith({
+        environmentId: project.environmentId,
+        projectId: project.id,
+      }),
+    );
   });
 
-  it("numbers filtered New thread in... rows from 1 and jumps to them", async () => {
-    using _platform = vi.spyOn(navigator, "platform", "get").mockReturnValue("Linux x86_64");
+  it("offers New project second on the opening view", async () => {
     setup({ projects: [makeProject("server"), makeProject("lima")] });
     await using _screen = await render(<CommandPalette>{null}</CommandPalette>);
 
     openCommandPalette({ open: "new-thread-in" });
-    await userEvent.fill(page.getByPlaceholder("New thread in..."), "li");
+    await expect.element(page.getByRole("option", { name: /^New thread in/ })).toBeVisible();
+    await expect.element(page.getByRole("option").nth(1)).toMatchTextContent(/project/);
+  });
+
+  it("numbers filtered All projects rows from 1 and jumps to them", async () => {
+    using _platform = vi.spyOn(navigator, "platform", "get").mockReturnValue("Linux x86_64");
+    setup({ projects: ["server", "lima", "mono", "kernel"].map(makeProject) });
+    await using _screen = await render(<CommandPalette>{null}</CommandPalette>);
+
+    openCommandPalette({ open: "new-thread-in" });
+    await page.getByRole("option", { name: "All projects" }).click();
+    await page.getByRole("combobox").fill("li");
     await expect.element(page.getByRole("option", { name: /server/ })).not.toBeInTheDocument();
     await expect.element(page.getByRole("option", { name: /lima/ })).toMatchTextContent("Ctrl1");
     await userEvent.keyboard("{Control>}1{/Control}");
@@ -168,7 +142,20 @@ describe("CommandPalette open intents", () => {
     );
   });
 
-  it("hides legacy .t3/scratch No project entries and closes standalone New thread in... on Escape", async () => {
+  it("moves from the row Enter would run, and offers to create what All projects lacks", async () => {
+    setup({ projects: ["server", "lima", "mono", "kernel"].map(makeProject) });
+    await using _screen = await render(<CommandPalette>{null}</CommandPalette>);
+
+    openCommandPalette({ open: "new-thread-in" });
+    await page.getByRole("option", { name: "All projects" }).click();
+    const rows = page.getByRole("option");
+    await expect.element(rows.first()).toHaveAttribute("data-highlighted");
+    await userEvent.keyboard("{ArrowDown}");
+    await expect.element(rows.nth(1)).toHaveAttribute("data-highlighted");
+    await expect.element(rows.first()).not.toHaveAttribute("data-highlighted");
+  });
+
+  it("hides legacy .t3/scratch No project entries and closes the New thread view on Escape", async () => {
     setup({
       projects: [
         makeProject("sled-code"),
@@ -188,7 +175,7 @@ describe("CommandPalette open intents", () => {
     await using _screen = await render(<CommandPalette>{null}</CommandPalette>);
 
     openCommandPalette({ open: "new-thread-in" });
-    await expect.element(page.getByPlaceholder("New thread in...")).toBeVisible();
+    await expect.element(page.getByPlaceholder("Search or start something...")).toBeVisible();
     await expect.element(page.getByRole("option", { name: /sled-code/ })).toBeVisible();
     await expect.element(page.getByRole("option", { name: /No project/ })).not.toBeInTheDocument();
     await expect.element(page.getByRole("button", { name: "Back" })).not.toBeInTheDocument();
@@ -236,7 +223,7 @@ describe("CommandPalette open intents", () => {
 
     const option = page.getByRole("option", { name: /Scratchpad investigation/ });
     await expect.element(option).toBeVisible();
-    await expect.element(option.getByText("Remote")).toBeVisible();
+    await expect.element(option.getByText("No project · Remote")).toBeVisible();
   });
 });
 
@@ -293,6 +280,14 @@ describe("Unified workspace commands", () => {
       .element(page.getByRole("button", { name: "All", exact: true }))
       .toHaveAttribute("aria-pressed", "true");
     await expect.element(input).toHaveFocus();
+  });
+
+  it("opens on bots, without project rows, from the Bots workspace", async () => {
+    setup({ projects: [makeProject("server")] });
+    await using _screen = await render(<CommandPalette>{null}</CommandPalette>);
+    openCommandPalette({ open: "new-bot-chat" });
+    await expect.element(page.getByRole("option", { name: "New bot", exact: true })).toBeVisible();
+    await expect.element(page.getByRole("option", { name: /server/ })).not.toBeInTheDocument();
   });
 
   it("opens a Bots control through the same global palette used for Threads", async () => {

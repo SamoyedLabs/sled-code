@@ -64,6 +64,7 @@ const threadLinkPickerThreadsAtomFamily = Atom.family((environmentId: Environmen
   Atom.make((get) => {
     const searchable = filterSearchableThreads(
       get(environmentThreadShells.visibleThreadShellsAtom),
+      get(environmentThreadShells.delegatedUnderParentAtom),
     ).filter((thread) => thread.archivedAt === null);
     const local = searchable
       .filter((thread) => thread.environmentId === environmentId)

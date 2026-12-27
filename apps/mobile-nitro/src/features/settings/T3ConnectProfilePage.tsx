@@ -37,7 +37,9 @@ import { Pressable } from "../../ui/Pressable.tsx";
 import { ScrollPage } from "../../ui/ScrollPage.tsx";
 import { useAppearanceTypography } from "../../ui/fonts.ts";
 import { useTheme } from "../../ui/theme.ts";
+import { useTextRoles } from "../../ui/typography.ts";
 import { requestConnectOnboarding } from "./connectOnboarding.ts";
+import { PersonalRelaySettings } from "./PersonalRelaySettings.tsx";
 import { chooseOption, confirmAlert, showAlert } from "../../ui/uikit.ts";
 
 const linkedAtFormatter = new Intl.DateTimeFormat(undefined, { dateStyle: "medium" });
@@ -84,6 +86,7 @@ export const accountSheetOpenAtom = Atom.make(false).pipe(
 /** apps/mobile's HostRequestsSection. Mounted only while the sheet is open, since it polls. */
 function HostRequestRows() {
   const theme = useTheme();
+  const size = useTextRoles();
   const typography = useAppearanceTypography();
   const m = useMessages();
   const now = useNowMinuteMs();
@@ -116,7 +119,7 @@ function HostRequestRows() {
   };
 
   const muted = (key: string, text: string, color = theme.clerkForegroundMuted) => (
-    <Text key={key} fontSize={14} color={color} numberOfLines={0}>
+    <Text key={key} fontSize={size("footnote")} color={color} numberOfLines={0}>
       {text}
     </Text>
   );
@@ -128,7 +131,7 @@ function HostRequestRows() {
       style={{ opacity: pendingId === null ? 1 : 0.5 }}
     >
       <Text
-        fontSize={16}
+        fontSize={size("body")}
         fontWeight={primary ? "semibold" : "regular"}
         color={primary ? theme.clerkForeground : theme.clerkForegroundMuted}
       >
@@ -140,7 +143,7 @@ function HostRequestRows() {
   return (
     <View key="host-requests">
       <Text
-        fontSize={12}
+        fontSize={size("caption")}
         fontWeight="medium"
         color={theme.clerkForegroundMuted}
         layout={{ paddingLeft: 24, paddingRight: 24, paddingTop: 32, paddingBottom: 16 }}
@@ -163,7 +166,7 @@ function HostRequestRows() {
           <ClerkCell key={request.requestId}>
             <View layout={{ flex: 1, gap: 4 }}>
               <Text
-                fontSize={16}
+                fontSize={size("body")}
                 color={theme.clerkForeground}
                 numberOfLines={1}
                 iosRenderer="label"
@@ -182,7 +185,7 @@ function HostRequestRows() {
                 <>
                   <Text
                     key="code"
-                    fontSize={16}
+                    fontSize={size("body")}
                     color={theme.clerkForeground}
                     {...(typography.monoFont === undefined ? {} : { font: typography.monoFont })}
                   >
@@ -230,6 +233,7 @@ function HostRequestRows() {
 /** apps/mobile's T3ConnectProfilePage: the account's registered servers, inside Clerk's profile. */
 function T3ConnectProfilePage() {
   const theme = useTheme();
+  const size = useTextRoles();
   const m = useMessages();
   const environmentsState = useManagedRelayEnvironments();
   const sheetOpen = useAtomValue(accountSheetOpenAtom);
@@ -328,7 +332,7 @@ Trace ID: ${{ traceId }}`)
       rows.push(
         <Pressable key="trace" onPress={() => copyText(errorTraceId)}>
           <ClerkCell>
-            <Text fontSize={16} fontWeight="semibold" color={theme.clerkForeground}>
+            <Text fontSize={size("body")} fontWeight="semibold" color={theme.clerkForeground}>
               {m(msg("Copy trace ID"))}
             </Text>
           </ClerkCell>
@@ -338,7 +342,7 @@ Trace ID: ${{ traceId }}`)
   } else if (initialLoad) {
     rows.push(
       <ClerkCell key="loading">
-        <Text fontSize={16} color={theme.clerkForegroundMuted}>
+        <Text fontSize={size("body")} color={theme.clerkForegroundMuted}>
           {m(msg("Loading environments"))}
         </Text>
       </ClerkCell>,
@@ -363,7 +367,7 @@ Trace ID: ${{ traceId }}`)
           subtitle={`${linkedAtLabel(environment.linkedAt, m)} · ${endpointLabel(environment, m)}`}
           accessory={
             busy ? (
-              <Text fontSize={14} color={theme.clerkForegroundMuted}>
+              <Text fontSize={size("footnote")} color={theme.clerkForegroundMuted}>
                 {m(msg("Deregistering…"))}
               </Text>
             ) : (
@@ -395,10 +399,11 @@ Trace ID: ${{ traceId }}`)
         },
       }}
     >
+      <PersonalRelaySettings key="personal-relay" />
       {sheetOpen ? <HostRequestRows key="host-requests" /> : null}
       <View key="header">
         <Text
-          fontSize={12}
+          fontSize={size("caption")}
           fontWeight="medium"
           color={theme.clerkForegroundMuted}
           layout={{ paddingLeft: 24, paddingRight: 24, paddingTop: 32, paddingBottom: 16 }}
@@ -410,7 +415,7 @@ Trace ID: ${{ traceId }}`)
       {rows}
       <Text
         key="footer"
-        fontSize={12}
+        fontSize={size("caption")}
         lineHeight={18}
         color={theme.clerkForegroundMuted}
         numberOfLines={0}
@@ -450,13 +455,19 @@ function ClerkRow(props: {
   readonly accessory?: ReactNode;
 }) {
   const theme = useTheme();
+  const size = useTextRoles();
   return (
     <ClerkCell>
       <View layout={{ flex: 1, gap: 2 }}>
-        <Text fontSize={16} color={theme.clerkForeground} numberOfLines={1} iosRenderer="label">
+        <Text
+          fontSize={size("body")}
+          color={theme.clerkForeground}
+          numberOfLines={1}
+          iosRenderer="label"
+        >
           {props.title}
         </Text>
-        <Text fontSize={14} color={theme.clerkForegroundMuted} numberOfLines={2}>
+        <Text fontSize={size("footnote")} color={theme.clerkForegroundMuted} numberOfLines={2}>
           {props.subtitle}
         </Text>
       </View>

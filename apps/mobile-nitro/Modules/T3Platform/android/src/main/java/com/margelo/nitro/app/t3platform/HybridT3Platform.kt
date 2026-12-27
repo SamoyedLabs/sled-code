@@ -517,6 +517,10 @@ class HybridT3Platform : HybridT3PlatformSpec() {
   override fun hasInstalledWidget(kind: String): Promise<Boolean> =
     Promise.async { T3AndroidWidgetStore.hasInstalledWidget(AndroidHost.context, kind) }
 
+  override fun hasWidgetExtension(): Boolean = true
+
+  override fun dropFailedUpdate(): Boolean = false
+
   override fun areLiveActivitiesEnabled(): Boolean =
     NotificationManagerCompat.from(AndroidHost.context).areNotificationsEnabled()
 

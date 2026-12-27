@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Verify this private Sled iOS archive or exported IPA without disclosing signing secrets."""
 import argparse
+import hashlib
 import json
 from pathlib import Path
 import plistlib
@@ -18,9 +19,40 @@ def signature(bundle):
     return entitlements, profile
 
 
+def is_nitro(app):
+    return (app / 'main.hbc').is_file()
+
+
+def verify_expo_updates(app):
+    updates = plistlib.loads((app / 'Expo.plist').read_bytes())
+    if updates.get('EXUpdatesRuntimeVersion') == 'file:fingerprint':
+        updates['EXUpdatesRuntimeVersion'] = (app / 'EXUpdates.bundle/fingerprint').read_text().strip()
+    assert updates['EXUpdatesEnabled'] is True, 'OTA disabled'
+    assert updates['EXUpdatesURL'] == 'https://u.expo.dev/707658f3-e37c-410c-b0fd-74aadb09e855', 'Wrong OTA destination'
+    assert updates['EXUpdatesRequestHeaders']['expo-channel-name'] == 'sled-private', 'Wrong channel'
+    runtime = updates['EXUpdatesRuntimeVersion']
+    assert re.fullmatch('[0-9a-f]{40}', runtime), 'Expected fingerprint runtime'
+    assert (app / 'main.jsbundle').is_file(), 'Missing embedded JS'
+    return dict(runtimeVersion=runtime, channel='sled-private')
+
+
+def verify_nitro(app, info):
+    runtime = info['SledUpdateRuntime']
+    assert re.fullmatch('[0-9a-f]{64}', runtime), 'Instant updates have no runtime'
+    assert re.fullmatch('[1-9][0-9]*', info['SledUpdateCreatedAt']), 'Instant updates have no date'
+    extensions = []
+    for path in sorted((app / 'PlugIns').glob('*.appex')):
+        extension = plistlib.loads((path / 'Info.plist').read_bytes())
+        signed, _ = signature(path)
+        assert signed['application-identifier'] == 'WYW7983W9W.' + extension['CFBundleIdentifier'], 'Wrong extension identity'
+        extensions.append(extension['CFBundleIdentifier'])
+    return dict(runtimeVersion=runtime, updateUrl=info['SledUpdateURL'], extensions=sorted(extensions),
+                bundleSha256=hashlib.sha256((app / 'main.hbc').read_bytes()).hexdigest())
+
+
 def verify_notifications(app, info, entitlements):
     """A push build without its extension, or whose two halves share no folder, shows no project icons."""
-    extension = app / 'PlugIns/SledNotifications.appex'
+    extension = app / 'PlugIns' / ('ReactNitroNotifications.appex' if is_nitro(app) else 'SledNotifications.appex')
     extension_info = plistlib.loads((extension / 'Info.plist').read_bytes())
     signed, _ = signature(extension)
     groups = signed.get('com.apple.security.application-groups')
@@ -34,9 +66,6 @@ def verify_notifications(app, info, entitlements):
 
 def verify(app, distribution):
     info = plistlib.loads((app / 'Info.plist').read_bytes())
-    updates = plistlib.loads((app / 'Expo.plist').read_bytes())
-    if updates.get('EXUpdatesRuntimeVersion') == 'file:fingerprint':
-        updates['EXUpdatesRuntimeVersion'] = (app / 'EXUpdates.bundle/fingerprint').read_text().strip()
     subprocess.run(['codesign', '--verify', '--deep', '--strict', str(app)], check=True, capture_output=True)
     entitlements, profile = signature(app)
     assert info['CFBundleIdentifier'] == 'com.samoyedlabs.sled', 'Wrong app identity'
@@ -48,17 +77,18 @@ def verify(app, distribution):
         assert 'ProvisionedDevices' not in profile and not profile.get('ProvisionsAllDevices'), 'Not an App Store profile'
     if 'aps-environment' in entitlements:
         verify_notifications(app, info, entitlements)
-    assert updates['EXUpdatesEnabled'] is True, 'OTA disabled'
-    assert updates['EXUpdatesURL'] == 'https://u.expo.dev/707658f3-e37c-410c-b0fd-74aadb09e855', 'Wrong OTA destination'
-    assert updates['EXUpdatesRequestHeaders']['expo-channel-name'] == 'sled-private', 'Wrong channel'
-    runtime = updates['EXUpdatesRuntimeVersion']
-    assert re.fullmatch('[0-9a-f]{40}', runtime), 'Expected fingerprint runtime'
-    assert (app / 'main.jsbundle').is_file(), 'Missing embedded JS'
+    if is_nitro(app):
+        assert 'aps-environment' in entitlements, 'Push notifications not signed'
+        delivery = verify_nitro(app, info)
+    else:
+        delivery = verify_expo_updates(app)
+    if distribution and 'aps-environment' in entitlements:
+        assert entitlements['aps-environment'] == 'production', 'TestFlight needs production push'
     assert (app / 'Frameworks/LiveKitWebRTC.framework/LiveKitWebRTC').is_file(), 'Missing WebRTC binary'
     print(json.dumps({'bundleIdentifier': info['CFBundleIdentifier'], 'version': info['CFBundleShortVersionString'],
                       'build': info['CFBundleVersion'], 'team': profile['TeamIdentifier'][0],
                       'sdkName': info['DTSDKName'],
-                      'runtimeVersion': runtime, 'channel': 'sled-private', 'signatureVerified': True,
+                      **delivery, 'signatureVerified': True,
                       'appStoreProfile': distribution, 'embeddedJS': True, 'webRTC': True}, indent=2))
 
 

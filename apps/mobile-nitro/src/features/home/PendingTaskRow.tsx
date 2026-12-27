@@ -22,6 +22,7 @@ import { useTheme } from "../../ui/theme.ts";
 import { alert, confirmAlert, showAlert } from "../../ui/uikit.ts";
 import { ProjectFavicon } from "../../ui/ProjectFavicon.tsx";
 import { ENVIRONMENT_MACHINE_SYMBOLS, themeRowStyles } from "./ThreadListRow.tsx";
+import { TITLE_TEXT_LAYOUT } from "./ThreadRowLines.tsx";
 
 const TITLE_LINE_HEIGHT = 23;
 const PROJECT_ICON_SIZE = 20;
@@ -214,7 +215,7 @@ export function PendingTaskRow(props: {
             fontWeight="medium"
             color={tone.foreground}
             numberOfLines={2}
-            layout={{ flex: 1 }}
+            layout={{ flex: 1, ...TITLE_TEXT_LAYOUT }}
           >
             {task.title}
           </Text>

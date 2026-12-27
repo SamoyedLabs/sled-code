@@ -173,6 +173,7 @@ type RailRowMap = {
   rail: {
     readonly id: Rail;
     readonly driver: string | null;
+    readonly label: string;
     readonly selected: boolean;
   };
 };
@@ -230,6 +231,7 @@ function RailItemView(props: RailRowMap["rail"]) {
     <View layout={{ alignItems: "center", paddingBottom: 6 }}>
       <Pressable
         onPress={() => actions?.current.selectRail(props.id)}
+        accessibility={{ label: props.label, selected: props.selected }}
         layout={{ width: 44, height: 44, justifyContent: "center", alignItems: "center" }}
         style={{
           background: props.selected ? theme.groupedCard : theme.screenClear,
@@ -363,6 +365,16 @@ function ModelRowView(props: MainRowMap["model"]) {
         <Pressable
           onPress={() => actions?.current.toggleFavorite(props.option)}
           layout={{ width: 44, height: 44, justifyContent: "center", alignItems: "center" }}
+          accessibility={{
+            label: props.favorite
+              ? m(
+                  msg`Remove from favorites: ${{ provider: props.option.providerLabel }}, ${{ model: props.option.label }}`,
+                )
+              : m(
+                  msg`Add to favorites: ${{ provider: props.option.providerLabel }}, ${{ model: props.option.label }}`,
+                ),
+            selected: props.favorite,
+          }}
         >
           <Icon
             name={props.favorite ? "star.fill" : "star"}
@@ -451,9 +463,16 @@ function OptionToggleRow(props: {
   readonly onChange: (value: boolean) => void;
 }) {
   const theme = useTheme();
+  const m = useMessages();
   return (
     <Pressable
       onPress={() => props.onChange(!props.value)}
+      accessibility={{
+        label: props.label,
+        value: props.value
+          ? m(msg({ context: "switch state" })`On`)
+          : m(msg({ context: "switch state" })`Off`),
+      }}
       layout={{
         flexDirection: "row",
         alignItems: "center",
@@ -771,6 +790,7 @@ function ModelPickerContent() {
           rail: (left, right) =>
             left.data.id === right.data.id &&
             left.data.driver === right.data.driver &&
+            left.data.label === right.data.label &&
             left.data.selected === right.data.selected,
         },
       }),
@@ -827,7 +847,12 @@ function ModelPickerContent() {
     {
       type: "rail" as const,
       key: "favorites",
-      data: { id: "favorites" as Rail, driver: null, selected: rail === "favorites" },
+      data: {
+        id: "favorites" as Rail,
+        driver: null,
+        label: m(msg({ context: "section heading for favorite models" })`Favorites`),
+        selected: rail === "favorites",
+      },
     },
     ...groups.map((group) => ({
       type: "rail" as const,
@@ -835,6 +860,7 @@ function ModelPickerContent() {
       data: {
         id: group.providerKey as Rail,
         driver: group.driver as string | null,
+        label: group.providerLabel,
         selected: rail === group.providerKey,
       },
     })),

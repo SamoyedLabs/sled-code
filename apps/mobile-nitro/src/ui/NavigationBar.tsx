@@ -4,13 +4,23 @@ import {
   type NavigationFilter,
   type NavigationMenuItem,
 } from "app-t3uikit";
+import { useAtomValue } from "@effect/atom-react";
+import { MASCOT_ACTIVITY_LABELS } from "@t3tools/client-runtime/state/mascot-activity";
 import { msg } from "gt-i18n";
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import {
+  type ComponentProps,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { Platform } from "nitro-ui-core";
 import { registerView, type SharedViewProps, viewPropsSetters } from "nitro-ui-renderer";
 
 import { useMessages } from "../i18n/messages.ts";
 import { useInspectorPane } from "../navigation/splitView.ts";
+import { mascotActivityAtom } from "../state/mascot.ts";
 import { useTheme } from "./theme.ts";
 
 interface NativeProps extends SharedViewProps {
@@ -26,6 +36,9 @@ interface NativeProps extends SharedViewProps {
   menuTitle?: string;
   leadingTitle?: string;
   leadingTitleBrand?: boolean;
+  brandActivity?: string;
+  brandAccessibilityLabel?: string;
+  brandCompletionKey?: string;
   leadingSubtitle?: string;
   titleMenu?: NavigationFilter[];
   railCompose?: boolean;
@@ -114,6 +127,15 @@ const NativeNavigationBar = registerView("NavigationBarItems", () => new Navigat
   leadingTitleBrand: (view, value) => {
     view.leadingTitleBrand = value ?? false;
   },
+  brandActivity: (view, value) => {
+    view.brandActivity = value;
+  },
+  brandAccessibilityLabel: (view, value) => {
+    view.brandAccessibilityLabel = value;
+  },
+  brandCompletionKey: (view, value) => {
+    view.brandCompletionKey = value;
+  },
   leadingSubtitle: (view, value) => {
     view.leadingSubtitle = value;
   },
@@ -177,6 +199,21 @@ export type HeaderMenu = {
  * The screen's native navigation bar, like apps/mobile's headers: inline title, a search field
  * in the bar (iOS 26 integrated search, allowed into the toolbar) and a filter menu.
  */
+/** Its own component, so an activity change redraws the title and not the screen. */
+function BrandNavigationBar(props: ComponentProps<typeof NativeNavigationBar>) {
+  const m = useMessages();
+  const { state, completionKey } = useAtomValue(mascotActivityAtom);
+  return (
+    <NativeNavigationBar
+      {...props}
+      leadingTitleBrand
+      brandAccessibilityLabel={`${props.leadingTitle}. ${m(MASCOT_ACTIVITY_LABELS[state])}`}
+      brandActivity={state}
+      {...(completionKey === null ? {} : { brandCompletionKey: completionKey })}
+    />
+  );
+}
+
 export function NavigationBar(props: {
   readonly search?: {
     readonly placeholder: string;
@@ -195,7 +232,7 @@ export function NavigationBar(props: {
     readonly onSelect: (id: string) => void;
   };
   /**
-   * A leading-aligned title, like apps/mobile's tab roots; `brand` draws the wordmark, and a
+   * A leading-aligned title, like apps/mobile's tab roots; `brand` draws the mascot and name, and a
    * `menu` makes it a dropdown (one exclusive group).
    */
   readonly title?: {
@@ -402,8 +439,9 @@ export function NavigationBar(props: {
   if (inspectorPane !== null && !inspectorPane.active) {
     return null;
   }
+  const Bar = title?.brand ? BrandNavigationBar : NativeNavigationBar;
   return (
-    <NativeNavigationBar
+    <Bar
       layout={BAR_LAYOUT}
       {...(search === undefined ? {} : { searchPlaceholder: search.placeholder })}
       filters={filters === undefined ? [] : [...filters.items]}
@@ -412,7 +450,6 @@ export function NavigationBar(props: {
       {...(effectiveMenuTitle === undefined ? {} : { menuTitle: effectiveMenuTitle })}
       {...(title === undefined ? {} : { leadingTitle: title.text })}
       {...(title?.subtitle === undefined ? {} : { leadingSubtitle: title.subtitle })}
-      leadingTitleBrand={title?.brand ?? false}
       titleMenu={title?.menu === undefined ? [] : [...title.menu.items]}
       railCompose={props.railCompose ?? false}
       materialBackground={props.materialBackground ?? false}

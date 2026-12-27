@@ -102,6 +102,7 @@ import {
   type EnvironmentPresentation,
 } from "../../state/environments";
 import {
+  useDelegatedUnderParent,
   useDestinationThreadShells,
   useProjects,
   useQuietThreadShellSelector,
@@ -1529,6 +1530,7 @@ function ScheduledTaskDestination({
         ? gt`New thread each run`
         : gt`Started by the first run`;
   const shells = useDestinationThreadShells(open);
+  const delegatedUnderParent = useDelegatedUnderParent();
   // Mounts older settled threads matching the query, which shells may leave out.
   useThreadSearch(open && projectId ? [environmentId] : [], query, {
     titlesOnly: true,
@@ -1536,7 +1538,7 @@ function ScheduledTaskDestination({
       ? { projectIdsByEnvironment: { [environmentId]: [projectId as ProjectId] } }
       : {}),
   });
-  const rows = scheduledTaskDestinationRows(shells, {
+  const rows = scheduledTaskDestinationRows(shells, delegatedUnderParent, {
     environmentId,
     projectId,
     current: threadId === null ? null : { id: threadId, title: currentLabel },

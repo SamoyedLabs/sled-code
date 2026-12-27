@@ -16,7 +16,7 @@ import type {
   TurnItemId,
 } from "@t3tools/contracts";
 
-/** The root stack: just the tabs. `Tabs` params open a screen in a tab's stack. */
+/** The root stack: the tabs, and what covers them. `Tabs` params open a screen in a tab's stack. */
 export type RootRoutes = {
   Tabs:
     | {
@@ -29,6 +29,8 @@ export type RootRoutes = {
         };
       }
     | undefined;
+  /** Above the tabs, so rotating into the split layout keeps the session and its full width. */
+  DesktopStream: { readonly environmentId: EnvironmentId };
 };
 
 /** apps/mobile's Add project flow; the Chats and Settings stacks both hold it. */
@@ -53,7 +55,7 @@ export type AddProjectRoutes = {
     readonly subdirectory?: string;
   };
   AddProjectLocal: { readonly environmentId: EnvironmentId };
-  AddProjectNew: { readonly environmentId?: EnvironmentId } | undefined;
+  AddProjectNew: { readonly environmentId?: EnvironmentId; readonly name?: string } | undefined;
 };
 
 /** Screens a tab pushes onto its own stack, so the tab bar stays (in the iPhone Duo's rail). */
@@ -317,10 +319,25 @@ export type DetailRoutes = AddProjectRoutes & {
 
 export type ServerSettingsPage = "threads" | "source-control" | "worktrees" | "maintenance";
 
-export type SettingsRoutes = {
+/** The Settings pages of apps/mobile's Bots and App Lock, which this app runs as they are. */
+export type SharedSettingsRoutes = {
+  SettingsBots: { readonly environmentId?: EnvironmentId; readonly page?: string } | undefined;
+  SettingsBotNew: object | undefined;
+  SettingsBotDetail: object | undefined;
+  SettingsBotProviders: object | undefined;
+  SettingsBotVoice: undefined;
+  SettingsBotConversations: undefined;
+  SettingsBotQuickActions: undefined;
+  SettingsBotMotion: undefined;
+  SettingsBotHaptics: undefined;
+  SettingsAppLock: undefined;
+};
+
+export type SettingsRoutes = SharedSettingsRoutes & {
   Settings: undefined;
   Environments: undefined;
   Environment: { readonly environmentId: EnvironmentId };
+  DesktopComputers: undefined;
   /** `pairingUrl` (from a pairing link) fills in the address and code. */
   AddEnvironment: { readonly pairingUrl?: string; readonly mode?: "direct" } | undefined;
   Notifications: undefined;

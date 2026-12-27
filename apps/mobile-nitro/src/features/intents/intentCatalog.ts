@@ -41,6 +41,7 @@ const RUNNING = new Set(["working", "preparing"]);
 export interface IntentCatalogSource {
   readonly labels: ReadonlyMap<EnvironmentId, string>;
   readonly threads: ReadonlyArray<EnvironmentThreadShell>;
+  readonly delegatedUnderParent: ReadonlySet<string>;
   readonly projects: ReadonlyArray<{
     readonly environmentId: EnvironmentId;
     readonly id: string;
@@ -62,7 +63,7 @@ export function buildIntentCatalog(
   const projectTitles = new Map(
     source.projects.map((project) => [`${project.environmentId}/${project.id}`, project.title]),
   );
-  const live = filterSearchableThreads(source.threads).filter(
+  const live = filterSearchableThreads(source.threads, source.delegatedUnderParent).filter(
     (thread) => label(thread.environmentId) !== undefined,
   );
 

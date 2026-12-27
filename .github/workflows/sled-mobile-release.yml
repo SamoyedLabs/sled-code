@@ -6,6 +6,10 @@ on:
         description: Verify Linux/Mac OTA fingerprint parity without publishing
         type: boolean
         default: false
+      nitro_dry_run:
+        description: Sign and verify the Nitro app without uploading it
+        type: boolean
+        default: false
       benchmark:
         description: Measure unsigned cold/warm native builds without publishing
         type: boolean
@@ -19,11 +23,13 @@ permissions:
   contents: read
   actions: read
 concurrency:
-  group: ${{ inputs.benchmark && format('sled-mobile-benchmark-{0}', github.ref) || inputs.verify_portability && format('sled-mobile-portability-{0}', github.ref) || 'sled-mobile-release' }}
+  group: ${{ inputs.benchmark && format('sled-mobile-benchmark-{0}', github.ref) || inputs.verify_portability && format('sled-mobile-portability-{0}', github.ref) || inputs.nitro_dry_run && 'sled-nitro-dry-run' || 'sled-mobile-release' }}
   cancel-in-progress: false
+# SLED_MOBILE_CLIENT=nitro releases apps/mobile-nitro as the Sled app; anything else apps/mobile.
 jobs:
   resolve:
     if: >-
+      vars.SLED_MOBILE_CLIENT != 'nitro' && !inputs.nitro_dry_run &&
       !inputs.benchmark && !inputs.verify_portability && github.repository == 'SamoyedLabs/sled-code' &&
       github.ref == 'refs/heads/main' &&
       vars.SLED_MOBILE_RELEASE_ENABLED == 'true' &&
@@ -296,6 +302,107 @@ jobs:
           path: ${{ runner.temp }}/ci-timings.jsonl
           retention-days: 7
           if-no-files-found: ignore
+  nitro_resolve:
+    if: >-
+      (vars.SLED_MOBILE_CLIENT == 'nitro' || inputs.nitro_dry_run) &&
+      !inputs.benchmark && !inputs.verify_portability && github.repository == 'SamoyedLabs/sled-code' &&
+      github.ref == 'refs/heads/main' &&
+      vars.SLED_MOBILE_RELEASE_ENABLED == 'true' &&
+      (github.event_name != 'workflow_run' ||
+       (github.event.workflow_run.conclusion == 'success' &&
+        github.event.workflow_run.head_repository.full_name == github.repository &&
+        github.event.workflow_run.head_branch == 'main'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    # Drafts, which mark interrupted releases, are listed only to a token that can write.
+    permissions:
+      contents: write
+      checks: read
+    outputs:
+      sha: ${{ steps.resolve.outputs.sha }}
+      ios_runner: ${{ steps.capacity.outputs.ios }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: main
+          persist-credentials: false
+          sparse-checkout: |
+            .github
+            config
+            scripts
+      - name: Select an unreleased checked commit
+        id: resolve
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DRY_RUN: ${{ inputs.nitro_dry_run }}
+        run: |
+          if [[ "$DRY_RUN" == true ]]; then
+            echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          else
+            python3 scripts/sled/nitro-mobile-release.py resolve
+          fi
+      - name: Select an available signing Mac
+        id: capacity
+        env:
+          CAPACITY: ${{ vars.SLED_LOCAL_CAPACITY }}
+        run: bash .github/scripts/sled-capacity.sh
+  nitro_release:
+    name: release (Nitro)
+    needs: nitro_resolve
+    if: needs.nitro_resolve.outputs.sha != ''
+    runs-on: ${{ needs.nitro_resolve.outputs.ios_runner || 'xcode-27' }}
+    timeout-minutes: 90
+    env:
+      CI_SOURCE_SHA: ${{ needs.nitro_resolve.outputs.sha }}
+      CI_TIMING_JOB: release (Nitro)
+    permissions:
+      contents: write
+      checks: read
+      actions: read
+    steps:
+      - name: Clear the sparse checkout left by CI jobs
+        run: |
+          if [[ -d .git ]]; then
+            git config --local --unset-all core.sparseCheckout || true
+          fi
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ needs.nitro_resolve.outputs.sha }}
+          persist-credentials: false
+      - uses: ./.github/actions/setup-nitro-ios
+      - name: Test mobile release decisions
+        run: python3 scripts/sled/nitro-mobile-release-test.py
+      - name: Release an update or a TestFlight build
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DRY_RUN: ${{ inputs.nitro_dry_run && '--dry-run' || '' }}
+          SLED_IOS_CSC_LINK: ${{ secrets.SLED_IOS_CSC_LINK }}
+          SLED_IOS_CSC_KEY_PASSWORD: ${{ secrets.SLED_IOS_CSC_KEY_PASSWORD }}
+          SLED_IOS_PROVISIONING_PROFILE: ${{ secrets.SLED_IOS_PROVISIONING_PROFILE }}
+          SLED_IOS_NOTIFICATIONS_PROVISIONING_PROFILE: ${{ secrets.SLED_IOS_NOTIFICATIONS_PROVISIONING_PROFILE }}
+          SLED_IOS_WIDGETS_PROVISIONING_PROFILE: ${{ secrets.SLED_IOS_WIDGETS_PROVISIONING_PROFILE }}
+          SLED_IOS_SHARING_PROVISIONING_PROFILE: ${{ secrets.SLED_IOS_SHARING_PROVISIONING_PROFILE }}
+          SLED_APPLE_API_KEY: ${{ secrets.SLED_APPLE_API_KEY }}
+          SLED_APPLE_API_KEY_ID: ${{ secrets.SLED_APPLE_API_KEY_ID }}
+          SLED_APPLE_API_ISSUER: ${{ secrets.SLED_APPLE_API_ISSUER }}
+        run: python3 scripts/sled/ci_progress.py run --phase "Release an update or a TestFlight build" -- python3 scripts/sled/nitro-mobile-release.py release $DRY_RUN
+      - name: Retain nonsecret validation evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sled-nitro-evidence-${{ github.run_id }}-${{ github.run_attempt }}
+          retention-days: 7
+          if-no-files-found: ignore
+          path: |
+            release-mobile/native/native-progress.json
+            release-mobile/native/*-diagnostics.json
+            release-mobile/native/compilation-cache-statistics.json
+            release-mobile/native/phase-timings.jsonl
+            release-mobile/plan.json
+            release-mobile/update.json
+            release-mobile/baseline.json
+            release-mobile/archive-validation.json
+            release-mobile/ipa-validation.json
   benchmark:
     if: github.event_name == 'workflow_dispatch' && inputs.benchmark
     uses: ./.github/workflows/sled-native-cache-benchmark.yml

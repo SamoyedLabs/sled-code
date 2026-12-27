@@ -156,7 +156,7 @@ const clientApps = {
     name: "nitro",
     directory: "apps/mobile-nitro",
     packageName: "@t3tools/mobile-nitro",
-    bundleId: { ios: "com.t3tools.nitrotrial.dev", android: "com.t3tools.nitrotrial" },
+    bundleId: { ios: "com.samoyedlabs.sled.nitro.dev", android: "com.t3tools.nitrotrial" },
     artifactNames: { ios: "ReactNitro.app", android: "app-debug.apk" },
     variant: "nitro-development",
     install: "vp run mobile:install --app nitro",
@@ -302,8 +302,9 @@ const fingerprint = Effect.fn("nativeClient.fingerprint")(function* (platform: N
   const output = yield* command(yield* HostProcess.ExecutablePath, [
     "--eval",
     // Same hash on every machine: generated native projects and the config's `extra` (env-specific
-    // values a dev client reads from Metro) stay out, so a Mac and a Linux VM share builds.
-    `const f = require('expo/fingerprint'); f.createFingerprintAsync(process.cwd(), { platforms: [process.argv[1]], silent: true, ignorePaths: ['android/**', 'ios/**'], sourceSkips: f.DEFAULT_SOURCE_SKIPS | f.SourceSkips.ExpoConfigExtraSection }).then(fp => console.log('T3_NATIVE_FINGERPRINT=' + fp.hash)).catch(e => { console.error(e); process.exitCode = 1; });`,
+    // values a dev client reads from Metro) stay out, so a Mac and a Linux VM share builds. So does
+    // the WebRTC framework the iOS build downloads.
+    `const f = require('expo/fingerprint'); f.createFingerprintAsync(process.cwd(), { platforms: [process.argv[1]], silent: true, ignorePaths: ['android/**', 'ios/**', 'modules/t3-remote-desktop/Frameworks/**'], sourceSkips: f.DEFAULT_SOURCE_SKIPS | f.SourceSkips.ExpoConfigExtraSection }).then(fp => console.log('T3_NATIVE_FINGERPRINT=' + fp.hash)).catch(e => { console.error(e); process.exitCode = 1; });`,
     platform,
   ]);
   const hash = output
@@ -795,6 +796,8 @@ const buildExpo = Effect.fn("nativeClient.buildExpo")(function* (
       path.join(staging, artifactNames.android),
     );
   }
+  // The pinned WebRTC framework is downloaded, not tracked, and the pods link it.
+  yield* command("python3", ["scripts/sled/prepare-native.py"], true, repo);
   yield* prebuild;
   const output = yield* fs.makeTempDirectoryScoped({ prefix: "t3-native-client-" });
   yield* command("pod", ["install"], true, path.join(app, "ios"));
@@ -861,6 +864,7 @@ const buildNitro = Effect.fn("nativeClient.buildNitro")(function* (
       "-scheme",
       "ReactNitro",
       ...simulatorBuild,
+      "ARCHS=arm64",
       "-derivedDataPath",
       output,
       // Ad-hoc signing keeps the entitlements; without them Keychain reads fail with -34018.
@@ -889,6 +893,10 @@ const build = Effect.fn("nativeClient.build")(function* (
     prefix: ".build-",
   });
   yield* Effect.gen(function* () {
+    if (platform === "ios" && (yield* hasXcode)) {
+      const { repo } = yield* roots;
+      yield* command("python3", ["scripts/sled/prepare-native.py"], true, repo);
+    }
     yield* ((yield* ClientApp).name === "nitro" ? buildNitro : buildExpo)(platform, abi, staging);
     // Native edits during the build would publish this binary under a fingerprint it doesn't match.
     if ((yield* fingerprint(platform)) !== expected)

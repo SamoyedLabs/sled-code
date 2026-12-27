@@ -75,7 +75,12 @@ final class WebHostView: UIView, WKNavigationDelegate, WKUIDelegate {
     window.ReactNativeWebView={postMessage:function(d){window.webkit.messageHandlers.\(messageHandlerName).postMessage(String(d));}};
     """
 
-  var allowedURLs: [String] = [] { didSet { allowedKeys = Set(allowedURLs.compactMap(Self.documentKey)) } }
+  var allowedURLs: [String] = [] {
+    didSet {
+      allowedFolders = allowedURLs.filter { $0.hasSuffix("/*") }.map { String($0.dropLast()) }
+      allowedKeys = Set(allowedURLs.compactMap(Self.documentKey))
+    }
+  }
   var opensLinksExternally = false
   var nested = false { didSet { applyScrollStyle() } }
   var scrollEnabled = true { didSet { webView?.scrollView.isScrollEnabled = scrollEnabled } }
@@ -86,6 +91,7 @@ final class WebHostView: UIView, WKNavigationDelegate, WKUIDelegate {
 
   private var webView: WKWebView?
   private var allowedKeys: Set<String> = []
+  private var allowedFolders: [String] = []
 
   override init(frame: CGRect) {
     super.init(frame: frame)
@@ -184,6 +190,13 @@ final class WebHostView: UIView, WKNavigationDelegate, WKUIDelegate {
     return components.string
   }
 
+  private func allows(_ url: URL) -> Bool {
+    // Resolved first, so `..` cannot climb out of an allowed folder.
+    let address = url.standardized.absoluteString
+    if allowedFolders.contains(where: address.hasPrefix) { return true }
+    return Self.documentKey(url.absoluteString).map(allowedKeys.contains) ?? false
+  }
+
   private func openExternally(_ url: URL?) {
     guard opensLinksExternally, let url,
       let scheme = url.scheme?.lowercased(), ["http", "https", "mailto"].contains(scheme)
@@ -208,9 +221,7 @@ final class WebHostView: UIView, WKNavigationDelegate, WKUIDelegate {
       decisionHandler(.allow)
       return
     }
-    if let url = action.request.url, let key = Self.documentKey(url.absoluteString),
-      allowedKeys.contains(key)
-    {
+    if let url = action.request.url, allows(url) {
       decisionHandler(.allow)
       return
     }

@@ -7,7 +7,7 @@
     "start": "node scripts/preview-stream.ts && nitro-ui start",
     "ios": "nitro-ui ios",
     "android": "nitro-ui android",
-    "prepare:native": "bash Modules/T3Markdown/scripts/vendor.sh && node scripts/preview-stream.ts && nitro-ui prepare",
+    "prepare:native": "bash Modules/T3Markdown/scripts/vendor.sh && bash Modules/SledKit/scripts/vendor.sh && node scripts/preview-stream.ts && nitro-ui prepare",
     "bundle:check": "node scripts/preview-stream.ts && nitro-ui bundle --platform ios --output .nitro/bundle-check.js --asset-catalog .nitro/bundle-check.xcassets",
     "app-icons": "node scripts/app-icons.ts",
     "pierre-symbols": "node scripts/pierre-symbols.ts && vp fmt src/ui/icons/pierreSymbols.ts",
@@ -21,10 +21,12 @@
     "@formatjs/intl-getcanonicallocales": "catalog:",
     "@formatjs/intl-locale": "catalog:",
     "@formatjs/intl-pluralrules": "catalog:",
+    "@noble/hashes": "catalog:",
     "@pierre/diffs": "catalog:",
     "@t3tools/client-runtime": "workspace:*",
     "@t3tools/contracts": "workspace:*",
     "@t3tools/shared": "workspace:*",
+    "app-sledkit": "workspace:*",
     "app-t3clerk": "workspace:*",
     "app-t3highlights": "workspace:*",
     "app-t3markdown": "workspace:*",
@@ -33,6 +35,7 @@
     "app-t3terminal": "workspace:*",
     "app-t3uikit": "workspace:*",
     "app-t3voice": "workspace:*",
+    "clsx": "^2.1.1",
     "diff": "8.0.3",
     "effect": "catalog:",
     "gt-i18n": "12.0.0-samsara.21",
@@ -43,12 +46,17 @@
     "nitro-ui-navigation": "0.6.1",
     "nitro-ui-renderer": "0.6.1",
     "nitro-ui-runtime": "0.6.1",
-    "react": "catalog:"
+    "react": "catalog:",
+    "remark-gfm": "catalog:",
+    "remark-parse": "catalog:",
+    "tailwind-merge": "^3.5.0",
+    "unified": "catalog:"
   },
   "devDependencies": {
     "@effect/vitest": "catalog:",
     "@pierre/icons": "catalog:",
     "@types/react": "catalog:",
+    "mermaid": "12.2.0",
     "vite-plus": "catalog:"
   }
 }

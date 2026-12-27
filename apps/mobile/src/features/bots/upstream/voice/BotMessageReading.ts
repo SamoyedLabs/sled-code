@@ -88,8 +88,8 @@ function subscribe(listener: () => void) {
 }
 
 export function useBotMessageReading(scope: string) {
-  useBotVoiceServer();
-  useBotElevenLabs();
+  const server = useBotVoiceServer()?.routes;
+  const elevenLabs = useBotElevenLabs();
   const current = useSyncExternalStore(subscribe, () => active);
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Stop the native playback and any model download when this conversation unmounts.
   useLayoutEffect(
@@ -99,7 +99,13 @@ export function useBotMessageReading(scope: string) {
     [scope],
   );
   return {
-    available: speechNative !== null,
+    available:
+      Boolean(speechNative?.speak) ||
+      (speechNative !== null &&
+        Boolean(
+          (elevenLabs?.readReplies && elevenLabs.voice) ||
+          (server?.speech && server.speechModel && server.voice),
+        )),
     messageId: current?.scope === scope ? current.messageId : null,
     phase: current?.scope === scope ? current.phase : null,
     progress: current?.scope === scope ? current.progress : 0,
@@ -137,7 +143,7 @@ const TOTAL_BYTES = SUPERTONIC_MODEL_FILES.reduce((total, item) => total + item.
 export const BOT_SPEECH_MODEL_SIZE = `${(TOTAL_BYTES / 1024 ** 2).toFixed(1)} MB`;
 
 export function isBotSpeechModelReady() {
-  return speechNative
+  return speechNative?.modelRoot
     ? hasVerifiedSpeechModel(
         new Directory(speechNative.modelRoot(), SUPERTONIC_MODEL_DIRECTORY),
         SUPERTONIC_MODEL_FILES,
@@ -148,11 +154,12 @@ export function isBotSpeechModelReady() {
 let priorPlayback = Promise.resolve();
 export function removeBotSpeechModel() {
   const native = speechNative;
-  if (!native) return Promise.resolve();
+  if (!native?.modelRoot) return Promise.resolve();
+  const root = native.modelRoot();
   if (active) stop();
   const remove = async () => {
-    await native.unload();
-    const directory = new Directory(native.modelRoot(), SUPERTONIC_MODEL_DIRECTORY);
+    await native.unload?.();
+    const directory = new Directory(root, SUPERTONIC_MODEL_DIRECTORY);
     if (directory.exists) directory.delete();
   };
   const operation = priorPlayback.then(remove);
@@ -188,18 +195,19 @@ function startReading(
 ) {
   const native = speechNative;
   if (!native) return null;
-  if (active) stop();
-  const controller = new AbortController();
-  const { signal } = controller;
-  const reading: Reading = { scope, messageId, controller, phase: "preparing", progress: 0 };
-  const id = String(++sequence);
   const downloadOnly = messageId === DOWNLOAD_MODEL;
-  if (!downloadOnly) native.setSpeed?.(getBotSpeechSpeed());
   const synthesize =
     voiceOverride ??
     (!downloadOnly && !forceLocal
       ? (botElevenLabsSynthesizer() ?? botVoiceServerSynthesizer())
       : null);
+  if (!synthesize && !native.speak) return null;
+  if (active) stop();
+  const controller = new AbortController();
+  const { signal } = controller;
+  const reading: Reading = { scope, messageId, controller, phase: "preparing", progress: 0 };
+  const id = String(++sequence);
+  if (!downloadOnly) native.setSpeed?.(getBotSpeechSpeed());
   const speaker = BOT_SPEECH_VOICES.indexOf(voice);
   const locale = Intl.DateTimeFormat().resolvedOptions().locale.split("-")[0];
   let language: SpeechLanguage = SPEECH_LANGUAGES.find((item) => item === locale) ?? "en";
@@ -247,7 +255,7 @@ function startReading(
         }
         const detected = index === 0 ? speechTextFromMarkdown(markdownSoFar) : part;
         language = speechLanguageOf(detected, language) ?? language;
-        native.speak(`${id}:${index}`, part, language, speaker, SUPERTONIC_DENOISING_STEPS);
+        native.speak?.(`${id}:${index}`, part, language, speaker, SUPERTONIC_DENOISING_STEPS);
       }
     } catch {
       finish(true);
@@ -258,9 +266,10 @@ function startReading(
 
   const prepare = async () => {
     if (signal.aborted) return;
-    const directory = new Directory(native.modelRoot(), SUPERTONIC_MODEL_DIRECTORY);
     try {
       if (!synthesize) {
+        if (!native.modelRoot) throw new Error("This app has no speech model.");
+        const directory = new Directory(native.modelRoot(), SUPERTONIC_MODEL_DIRECTORY);
         await verifySpeechFiles(directory, SUPERTONIC_MODEL_FILES, signal, (progress) => {
           const percent = Math.floor(progress * 100);
           if (active?.controller === controller && percent > active.progress)
@@ -268,7 +277,7 @@ function startReading(
         });
         if (signal.aborted) return;
         if (downloadOnly) return finish(false);
-        await native.load(directory.uri, 4);
+        await native.load?.(directory.uri, 4);
         if (signal.aborted) return;
       }
       const listeners = [

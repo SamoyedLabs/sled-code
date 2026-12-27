@@ -1024,6 +1024,7 @@ export const DESKTOP_FILE_EXCLUSIONS = [
   "!apps/desktop/prod-resources/simslim",
   "!apps/desktop/prod-resources/simslim/**/*",
   // Shipped beside the ASAR, or only needed while packaging.
+  "!apps/desktop/prod-resources/sled-*",
   "!apps/desktop/prod-resources/resource-monitor",
   "!apps/desktop/prod-resources/resource-monitor/**/*",
   "!apps/desktop/prod-resources/dmg",
@@ -3121,6 +3122,7 @@ export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
   arch?: typeof BuildArch.Type,
   bundledOpenbot = false,
   officeUnpack: readonly string[] = [],
+  windowsStreamFiles: readonly string[] = [],
 ) {
   const buildConfig: Record<string, unknown> = {
     afterPack: (yield* Path.Path).join(yield* RepoRoot, "scripts/prepare-server-compile-cache.cjs"),
@@ -3180,6 +3182,10 @@ export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
       ...(platform === "mac" ? MAC_APPLE_SPEECH_EXTRA_RESOURCES : []),
       ...(platform === "mac" && arch !== "x64" ? MAC_SIMSLIM_EXTRA_RESOURCES : []),
       ...(platform === "win" ? WINDOWS_SERVER_EXTRA_RESOURCES : []),
+      // electron-builder signs only what it copies from a folder, not single files.
+      ...(windowsStreamFiles.length > 0
+        ? [{ from: "apps/desktop/prod-resources", to: ".", filter: [...windowsStreamFiles] }]
+        : []),
       ...(platform === "win" && wslRuntimeBundled ? WSL_RUNTIME_EXTRA_RESOURCES : []),
     ],
   };
@@ -4505,6 +4511,57 @@ const buildDesktopArtifactUnlocked = Effect.fn("buildDesktopArtifactUnlocked")(f
   // electron-builder is filtering out stageResourcesDir directory in the AppImage for production
   const stageProdResourcesDir = path.join(stageAppDir, "apps/desktop/prod-resources");
   yield* fs.copy(stageResourcesDir, stageProdResourcesDir);
+  const windowsStream =
+    options.platform === "win" &&
+    (yield* Config.Boolean("SLED_WINDOWS_STREAM").pipe(Config.withDefault(false)));
+  if (windowsStream) {
+    const zig = yield* Config.String("ZIG").pipe(Config.withDefault("zig"));
+    const target = options.arch === "arm64" ? "aarch64-windows-gnu" : "x86_64-windows-gnu";
+    yield* runCommand(
+      ChildProcess.make(zig, [
+        "cc",
+        "-std=c11",
+        "-O2",
+        "-target",
+        target,
+        path.join(repoRoot, "native/sled-stream/windows/monitor.c"),
+        "-lcfgmgr32",
+        "-luser32",
+        "-o",
+        path.join(stageProdResourcesDir, "sled-win.exe"),
+      ]),
+      { label: "Build the Windows desktop host", verbose: options.verbose },
+    );
+  }
+  // The engine needs MSVC, so it only builds on Windows. Without it, Chromium sends the picture.
+  const webrtc = windowsStream
+    ? yield* Config.String("SLED_WEBRTC_DIR").pipe(Config.option)
+    : Option.none();
+  if (Option.isSome(webrtc)) {
+    if (options.arch !== "x64")
+      return yield* new BundleNotSelfContainedError({
+        exitCode: -1,
+        output: "The Windows desktop engine currently requires an x64 build.",
+      });
+    yield* runCommand(
+      ChildProcess.make("cmd.exe", [
+        "/d",
+        "/c",
+        path.join(repoRoot, "native/sled-stream/windows/engine/build.cmd"),
+        webrtc.value,
+        path.join(stageProdResourcesDir, "sled-engine.node"),
+      ]),
+      { label: "Build the Windows desktop engine", verbose: options.verbose },
+    );
+    // Both licenses require their notice next to the binary.
+    const encoder = yield* fs.readFileString(
+      path.join(repoRoot, "native/sled-stream/windows/engine/nvEncodeAPI.h"),
+    );
+    yield* fs.writeFileString(
+      path.join(stageProdResourcesDir, "sled-engine-licenses.txt"),
+      `${encoder.slice(0, encoder.indexOf("*/") + 2)}\n\n${yield* fs.readFileString(path.join(webrtc.value, "LICENSE.md"))}`,
+    );
+  }
   const openbotBundle = yield* Config.String("T3CODE_DESKTOP_OPENBOT_BUNDLE").pipe(Config.option);
   const bundledOpenbot = Option.isSome(openbotBundle);
   if (Option.isSome(openbotBundle)) {
@@ -4625,6 +4682,12 @@ const buildDesktopArtifactUnlocked = Effect.fn("buildDesktopArtifactUnlocked")(f
       options.arch,
       bundledOpenbot,
       options.platform === "mac" ? yield* macOfficeUnpackPatterns(repoRoot, stageAppDir) : [],
+      windowsStream
+        ? [
+            "sled-win.exe",
+            ...(Option.isSome(webrtc) ? ["sled-engine.node", "sled-engine-licenses.txt"] : []),
+          ]
+        : [],
     ),
     dependencies: stageDependencies,
     devDependencies: {

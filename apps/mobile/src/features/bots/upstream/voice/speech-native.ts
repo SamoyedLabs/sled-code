@@ -21,13 +21,16 @@ type SpeechEvents = {
 type CaptureMode = "transcribe" | "stream";
 
 declare class SpeechModule extends NativeModule<SpeechEvents> {
-  /** A `file://` URI of the directory for downloaded voice models, which the device does not back up. */
-  modelRoot(): string;
+  /**
+   * A `file://` URI of the directory for downloaded voice models, which the device does not back up.
+   * `apps/mobile-nitro` only plays and records audio, so it has none of the model functions.
+   */
+  modelRoot?(): string;
   /** Loads Supertonic 3 from its model directory. The same directory keeps the loaded model. */
-  load(directory: string, threads: number): Promise<void>;
-  unload(): Promise<void>;
+  load?(directory: string, threads: number): Promise<void>;
+  unload?(): Promise<void>;
   /** Reads one part of a reply with Supertonic 3, after the parts before it. */
-  speak(id: string, text: string, language: string, speaker: number, steps: number): void;
+  speak?(id: string, text: string, language: string, speaker: number, steps: number): void;
   /** Plays little-endian 16-bit mono PCM after the parts before it. */
   playPcm(id: string, pcm: Uint8Array, sampleRate: number): void;
   /** Applies the preference to the current part and subsequent playback. */

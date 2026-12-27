@@ -211,7 +211,7 @@ function SettingsList(props: { readonly connections: readonly SettingsListRow[] 
           <SettingsSection title={gt`Remote access`}>
             <SettingsRow
               icon="desktopcomputer"
-              label={gt`Remote Desktop (Prototype)`}
+              label={gt`Remote Desktop`}
               onPress={() => navigation.navigate("RemoteDesktop")}
             />
           </SettingsSection>

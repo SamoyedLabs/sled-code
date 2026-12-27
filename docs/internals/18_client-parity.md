@@ -5,8 +5,9 @@ T3 Code is one product on every client. The most common defect in this repo is a
 ## Clients
 
 - **Web** (`apps/web`), which **desktop** (`apps/desktop`) wraps and extends through Electron IPC.
-- **`apps/mobile`**, the React Native app shipping today.
-- **`apps/mobile-nitro`**, the Nitro UI client that will supersede `apps/mobile`. Every mobile change lands there too, not only in `apps/mobile`.
+- **Mobile** (`apps/mobile-nitro`), the Nitro UI app.
+
+The React Native app in `apps/mobile` is retired and is not a client here: never ask for a change to be ported to it, and never count its absence against a change ([Platform scope](../../AGENTS.md#platform-scope)). Bots and Sled's other own screens still run in Nitro from `apps/mobile`'s source ([how](../../apps/mobile-nitro/README.md#screens-shared-with-appsmobile)), so a change to one of those is a Nitro change: make it there and check it in Nitro.
 
 A new feature, or a change to something a user does or sees, ships on every client in the same PR. A follow-up, "deferred", "later", "separate PR", "next PR in the stack" or "out of scope" is not a way to leave a client out: if the work is too large for one PR, the PR is too large, not the client optional.
 
@@ -17,12 +18,12 @@ Android is out of scope ([Platform scope](../../AGENTS.md#platform-scope)): neve
 Leaving a client out needs a reason in the PR's **Surfaces** section, and only these count:
 
 - Desktop and web: Electron windows and pop-outs, desktop install and update flows, hover.
-- Mobile (may skip web and desktop, never one of the two mobile clients): haptics, widgets, Live Activities, camera, swipe gestures, native navigation.
+- Mobile: haptics, widgets, Live Activities, camera, swipe gestures, native navigation.
 - Any client: it does not have the changed feature at all (a fix to a settings page that client never had). Name the feature and entry point it lacks; reviewers check it. A _new_ feature never uses this reason: it is built on every client.
 
 A reason excuses only the omission it explains, and only the platform-bound piece: the rest of the feature still ships everywhere it works without that piece.
 
-Keyboard shortcuts are not on this list. A shortcut for a core command (send, new thread, switch threads, stop, model or effort) belongs on both mobile clients too, because iPad with a hardware keyboard is supported. Only shortcuts for desktop-only features stay on web.
+Keyboard shortcuts are not on this list. A shortcut for a core command (send, new thread, switch threads, stop, model or effort) belongs on mobile too, because iPad with a hardware keyboard is supported. Only shortcuts for desktop-only features stay on web.
 
 ## Shared logic
 
@@ -38,4 +39,4 @@ A capability a user triggers is a service method that an MCP tool (`apps/server/
 
 ## The Surfaces section
 
-Every PR that touches a client, a contract or a user-triggered capability fills in the template's **Surfaces** section: one line each for web/desktop, `apps/mobile`, `apps/mobile-nitro`, `client-runtime` and agents. A client line says "done", or names the feature left out and which reason above applies. The `client-runtime` and agents lines may instead say why none was needed ("rendering only", "no new capability"). "N/A", a follow-up link, "deferred" or a deleted section is not a reason.
+Every PR that touches a client, a contract or a user-triggered capability fills in the template's **Surfaces** section: one line each for web/desktop, mobile (`apps/mobile-nitro`), `client-runtime` and agents. A client line says "done", or names the feature left out and which reason above applies. The `client-runtime` and agents lines may instead say why none was needed ("rendering only", "no new capability"). "N/A", a follow-up link, "deferred" or a deleted section is not a reason.

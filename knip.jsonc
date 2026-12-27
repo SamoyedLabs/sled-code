@@ -169,10 +169,29 @@
     },
     "apps/mobile-nitro": {
       // The archived Nitro release workflow invokes this directly.
-      "entry": ["src/index.tsx", "scripts/ios-release-identity.ts"],
+      // The bundler resolves apps/mobile's imports to the shared-screens files, which Knip cannot follow.
+      "entry": [
+        "src/index.tsx",
+        "scripts/ios-release-identity.ts",
+        "scripts/ios-update.ts",
+        "src/shared-screens/{app,host}/**/*.{ts,tsx}",
+      ],
       // A ui primitive the trial's thread and PR screens adopt next; nothing renders it yet.
-      // Nitro UI loads the bundler plugin by its path in app.json.
-      "ignore": ["src/ui/EnvironmentConnectionNotice.tsx", "bundler/stripImportMetaEnv.ts"],
+      // Nitro UI loads the bundler plugins by their paths in app.json.
+      "ignore": [
+        "src/ui/EnvironmentConnectionNotice.tsx",
+        "bundler/stripImportMetaEnv.ts",
+        "bundler/sharedMobileScreens.ts",
+      ],
+      // Imported by the apps/mobile files this app bundles, which resolve packages from here.
+      "ignoreDependencies": [
+        "@noble/hashes",
+        "clsx",
+        "remark-gfm",
+        "remark-parse",
+        "tailwind-merge",
+        "unified",
+      ],
     },
     "apps/mobile": {
       // Expo loads plugins and the fingerprint config by string; Metro embeds the browser entry in the native WebView.

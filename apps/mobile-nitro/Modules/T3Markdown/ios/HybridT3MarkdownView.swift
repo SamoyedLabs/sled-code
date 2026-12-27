@@ -89,6 +89,10 @@ final class HybridT3MarkdownView: HybridT3MarkdownViewSpec {
     }
   }
 
+  var selectable: Bool = true {
+    didSet { view.selectable = selectable }
+  }
+
   var linkMenusJson: String = "" {
     didSet {
       guard linkMenusJson != oldValue else { return }

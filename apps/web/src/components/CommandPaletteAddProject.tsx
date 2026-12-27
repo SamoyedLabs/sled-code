@@ -3,7 +3,10 @@ import {
   type NewProjectPublishTarget,
 } from "@t3tools/client-runtime/operations/projects";
 import { sourceControlClients } from "@t3tools/client-runtime/source-control-clients";
-import type { SourceControlProviderKind } from "@t3tools/contracts";
+import type {
+  SourceControlProviderKind,
+  SourceControlRepositoryVisibility,
+} from "@t3tools/contracts";
 import { FolderGit2Icon, LinkIcon } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { T, useGT } from "gt-react";
@@ -15,6 +18,7 @@ import { Kbd, KbdGroup } from "./ui/kbd";
 import { PickerRowContent } from "./ui/picker-row-content";
 import { Select, SelectItem, SelectPopup, SelectTrigger, SelectValue } from "./ui/select";
 import { SharedTooltipTrigger } from "./ui/shared-tooltip";
+import { ToggleGroup, ToggleGroupItem } from "./ui/toggle-group";
 import { textDirection } from "~/textDirection";
 
 export function remoteProjectSourceIcon(
@@ -63,7 +67,7 @@ export function CommandPaletteSubmitButton(props: {
       label={props.tooltip}
     >
       <span>{props.label}</span>
-      <KbdGroup className="pointer-events-none -me-0.5">
+      <KbdGroup className="pointer-events-none -me-0.5 max-sm:pointer-coarse:hidden">
         <Kbd>{props.shortcutLabel}</Kbd>
       </KbdGroup>
     </SharedTooltipTrigger>
@@ -123,6 +127,41 @@ export function NewProjectPublishHostPicker(props: {
   );
 }
 
+/** Whether a new project also gets a repository, and who can see it. Its row steps through the same choices. */
+export function NewProjectVisibilityPicker(props: {
+  readonly disabled: boolean;
+  readonly canBePublic: boolean;
+  readonly value: SourceControlRepositoryVisibility | null;
+  readonly onValueChange: (visibility: SourceControlRepositoryVisibility | null) => void;
+}) {
+  const gt = useGT();
+  return (
+    <ToggleGroup
+      aria-label={gt`Create a repository`}
+      disabled={props.disabled}
+      value={[props.value ?? "none"]}
+      onClick={(event) => event.stopPropagation()}
+      onValueChange={(next) => {
+        const value = next[0];
+        if (value === "none") props.onValueChange(null);
+        if (value === "private" || value === "public") props.onValueChange(value);
+      }}
+    >
+      <ToggleGroupItem tabIndex={-1} value="none">
+        <T context="no repository is created">None</T>
+      </ToggleGroupItem>
+      <ToggleGroupItem tabIndex={-1} value="private">
+        <T>Private</T>
+      </ToggleGroupItem>
+      {props.canBePublic ? (
+        <ToggleGroupItem tabIndex={-1} value="public">
+          <T>Public</T>
+        </ToggleGroupItem>
+      ) : null}
+    </ToggleGroup>
+  );
+}
+
 export function NewProjectSummary(props: {
   readonly name: string;
   readonly pathPreview: string;
@@ -147,10 +186,10 @@ export function NewProjectSummary(props: {
               {props.name.length > 0
                 ? environment === null
                   ? gt`Creates ${{ path: props.pathPreview }}`
-                  : gt`Creates ${{ path: props.pathPreview }} on ${{ environment }}`
+                  : gt`On ${{ environment }} · ${{ path: props.pathPreview }}`
                 : environment === null
                   ? gt`Goes in ${{ root: String(props.projectsRoot) }}`
-                  : gt`Goes in ${{ root: String(props.projectsRoot) }} on ${{ environment }}`}
+                  : gt`On ${{ environment }} · ${{ path: String(props.projectsRoot) }}`}
             </span>
           }
         />
@@ -163,7 +202,9 @@ export function RemoteRepositorySummary(props: {
   readonly source: AddProjectRemoteSource;
   readonly title: string;
   readonly description: string;
+  readonly machine: string | null;
 }) {
+  const gt = useGT();
   return (
     <div className="shrink-0 p-2 pb-0">
       <div className="px-2 py-1.5 font-medium text-muted-foreground text-xs">
@@ -175,7 +216,11 @@ export function RemoteRepositorySummary(props: {
           icon={remoteProjectSourceIcon(props.source, ITEM_ICON_CLASS)}
           title={<span className="truncate">{props.title}</span>}
           description={
-            <span className="truncate text-muted-foreground/85 text-xs">{props.description}</span>
+            <span className="truncate text-muted-foreground text-xs">
+              {props.machine === null
+                ? props.description
+                : gt`To ${{ machine: props.machine }} · ${{ url: props.description }}`}
+            </span>
           }
         />
       </div>

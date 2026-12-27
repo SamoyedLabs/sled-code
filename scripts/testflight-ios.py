@@ -15,6 +15,7 @@ import time
 from sled.native_build_diagnostics import publish_progress
 from sled.native_signing import signing_session
 from sled.native_build_cache import NativePreparation, compile_jobs, configure_cache
+from sled.nitro_project import sign_project
 
 
 def build_activity(log):
@@ -99,6 +100,10 @@ root = Path(__file__).resolve().parents[1]
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('action', choices=['archive', 'export', 'upload'])
 parser.add_argument('--team', required=True)
+parser.add_argument('--app', choices=['mobile', 'nitro'], default='mobile',
+                    help='nitro archives apps/mobile-nitro; run its prepare:native first.')
+parser.add_argument('--build-setting', action='append', default=[], metavar='NAME=VALUE',
+                    help='Extra Xcode build setting for a Nitro archive.')
 parser.add_argument('--build-number', default='1')
 parser.add_argument('--bundle-id', default='com.samoyedlabs.sled')
 parser.add_argument('--unsigned', action='store_true', help='Benchmark archive compilation without signing; cannot export or upload.')
@@ -122,6 +127,11 @@ if args.unsigned and (args.action != 'archive' or args.manual_signing):
     parser.error('--unsigned is restricted to benchmark archives without manual signing')
 if args.skip_prebuild and (args.action != 'archive' or not args.prepare):
     parser.error('--skip-prebuild requires archive --prepare')
+nitro = args.app == 'nitro'
+if nitro and (args.prepare or args.enable_ota):
+    parser.error('--prepare and --enable-ota configure the React Native app')
+if args.build_setting and not (nitro and args.action == 'archive'):
+    parser.error('--build-setting applies to a Nitro archive')
 if args.enable_ota:
     project = os.environ.get('SLED_EXPO_PROJECT_ID', '').strip()
     owner = os.environ.get('SLED_EXPO_OWNER', '').strip()
@@ -134,7 +144,7 @@ if args.enable_ota:
         parser.error('--ota-channel must be a simple EAS channel name')
 if args.ota_channel and not args.enable_ota:
     parser.error('--ota-channel requires --enable-ota')
-mobile = root / 'apps/mobile'
+mobile = root / ('apps/mobile-nitro' if nitro else 'apps/mobile')
 output = (args.output_dir or root / '.tools/testflight' / args.bundle_id).resolve()
 output.mkdir(parents=True, exist_ok=True)
 archive = output / 'T3CodeRemote.xcarchive'
@@ -162,9 +172,9 @@ if signing and signing['bundleIdentifier'] != args.bundle_id:
 if args.manual_signing and not signing:
     parser.error('--manual-signing requires distribution-signing.json')
 public_config = args.public_config
-if not public_config.is_file():
+if not nitro and not public_config.is_file():
     raise SystemExit('A validated public connection configuration is required')
-if public_config.exists():
+if not nitro and public_config.exists():
     public = json.loads(public_config.read_text())
     allowed = {'T3CODE_RELAY_URL', 'T3CODE_CLERK_PUBLISHABLE_KEY', 'T3CODE_CLERK_CLI_OAUTH_CLIENT_ID', 'T3CODE_CLERK_JWT_TEMPLATE'}
     if set(public) != allowed or not all(isinstance(v, str) for v in public.values()):
@@ -172,9 +182,24 @@ if public_config.exists():
     env.update(public)
 compiler_cache_flags = []
 if args.action == 'archive':
-    cache = configure_cache(env, root, args.derived_data_path, args.disable_compiler_cache)
+    cache = configure_cache(env, root, args.derived_data_path, args.disable_compiler_cache, app=args.app)
     args.derived_data_path = cache['derivedData']
     package_cache_flags, compiler_cache_flags = cache['packages'], cache['compiler']
+if args.action == 'archive' and nitro:
+    project_path = mobile / 'ios/ReactNitro.xcodeproj'
+    if args.manual_signing:
+        dropped = sign_project(project_path, signing['certificateSha1'], signing['profileUuid'],
+                               signing.get('extensionProfiles', {}))
+        print('[native] extensions left out for lack of a profile: ' + (', '.join(dropped) or 'none'), flush=True)
+    command = ['xcodebuild', 'archive', '-project', str(project_path), '-scheme', 'ReactNitro',
+               '-configuration', 'Release', '-destination', 'generic/platform=iOS',
+               '-jobs', str(compile_jobs(env)), '-derivedDataPath', str(args.derived_data_path.resolve()),
+               '-archivePath', str(archive), 'DEVELOPMENT_TEAM=' + args.team,
+               'CURRENT_PROJECT_VERSION=' + args.build_number,
+               *package_cache_flags, *compiler_cache_flags, *args.build_setting]
+    if args.unsigned:
+        command += ['CODE_SIGNING_ALLOWED=NO', 'CODE_SIGNING_REQUIRED=NO', 'CODE_SIGN_IDENTITY=']
+elif args.action == 'archive':
 
     def native_runtime():
         resolved = subprocess.check_output(['pnpm', 'exec', 'expo-updates', 'runtimeversion:resolve',

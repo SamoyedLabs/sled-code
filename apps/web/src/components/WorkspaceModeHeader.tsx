@@ -3,6 +3,7 @@ import { useAtomValue } from "@effect/atom-react";
 import {
   HouseIcon,
   ListChecksIcon,
+  MonitorIcon,
   WorkflowIcon,
   WaypointsIcon,
   CalendarClockIcon,
@@ -245,6 +246,21 @@ export function WorkspaceModeRail() {
             <TooltipPopup side="right">{label}</TooltipPopup>
           </Tooltip>
         ))}
+        <Tooltip>
+          <TooltipTrigger
+            render={
+              <Link
+                to="/remote-desktop"
+                aria-label={gt`Remote Desktop`}
+                aria-current={location.pathname === "/remote-desktop" ? "page" : undefined}
+                className={item}
+              />
+            }
+          >
+            <MonitorIcon className="size-5" strokeWidth={1.75} aria-hidden="true" />
+          </TooltipTrigger>
+          <TooltipPopup side="right">{gt`Remote Desktop`}</TooltipPopup>
+        </Tooltip>
         <div className="mt-auto" />
         <SidebarHostPressureWarning rail />
         <ul className="m-0 flex list-none flex-col items-center p-0" aria-label={gt`Updates`}>

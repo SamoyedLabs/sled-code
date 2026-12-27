@@ -43,6 +43,25 @@ describe("decodePreferences", () => {
     });
   });
 
+  it("reads what apps/mobile saved", () => {
+    expect(
+      decodePreferences(
+        JSON.stringify({
+          themeMode: "dark",
+          themeId: "grove",
+          darkThemeId: "ocean",
+          baseFontSize: 18,
+        }),
+      ),
+    ).toMatchObject({
+      theme: "dark",
+      lightThemeId: "grove",
+      darkThemeId: "ocean",
+      baseFontSize: 18,
+    });
+    expect(decodePreferences(JSON.stringify({ themeMode: "system" })).theme).toBe("auto");
+  });
+
   it("round-trips what it writes", () => {
     const preferences = {
       language: "de",
@@ -143,6 +162,12 @@ describe("decodePreferences", () => {
       resizeImageAttachments: false,
       openThreadsAtLastUserMessage: true,
       usageLimitsShowUsed: true,
+      remoteDesktop: {
+        quality: "saver",
+        audio: true,
+        trackpad: true,
+        sources: { "env-1": { id: "window:7:1", label: "Notes" } },
+      },
     } as const;
     expect(decodePreferences(encodePreferences(preferences))).toEqual(preferences);
   });

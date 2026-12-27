@@ -22,7 +22,9 @@ final class T3LayoutMetricsView: ExpoView {
       addInteraction(UIHingeInteraction { [weak self] _, update in
         guard let self, self.window != nil else { return }
         // Capability survives temporary detachment and does not follow the hinge angle.
-        let hasHinge = self.hasHinge == true || update.hinge != nil
+        // Phones without a hinge can still report one, with an unknown status.
+        let reported = update.hinge.map { $0.status != .unknown } ?? false
+        let hasHinge = self.hasHinge == true || reported
         guard self.hasHinge != hasHinge else { return }
         self.hasHinge = hasHinge
         self.publishMetrics()
@@ -41,7 +43,7 @@ final class T3LayoutMetricsView: ExpoView {
     publishMetrics()
   }
 
-  /// UIKit only sends hinge updates on devices that have a hinge. Without this,
+  /// UIKit often sends no hinge update to a phone without a hinge. Without this,
   /// an ordinary iPhone never publishes and the navigator never attaches.
   private func assumeNoHingeIfSilent() {
     guard window != nil, hasHinge == nil else { return }
