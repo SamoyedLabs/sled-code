@@ -14,6 +14,7 @@ import { T, useGT, useMessages } from "gt-react";
 import { useState } from "react";
 
 import { useOpenInSystemBrowser } from "../../browser/useOpenInSystemBrowser";
+import { reserveTab } from "../../localApi";
 import { useEnvironmentQuery } from "../../state/query";
 import { serverEnvironment } from "../../state/server";
 import { useAtomCommand } from "../../state/use-atom-command";
@@ -86,16 +87,21 @@ export function ConnectedAppsSettings({
                 size="xs"
                 variant="outline"
                 disabled={busy}
-                onClick={() =>
+                onClick={() => {
+                  const tab = reserveTab();
                   void run(() => openApps({ environmentId, input: {} })).then(async (link) => {
-                    if (link === null) return;
+                    if (link === null) {
+                      tab?.close();
+                      return;
+                    }
                     try {
-                      await openInBrowser(link.url);
+                      await openInBrowser(link.url, tab);
                     } catch (cause) {
+                      tab?.close();
                       setError(cause instanceof Error ? cause.message : gt`Unable to open link.`);
                     }
-                  })
-                }
+                  });
+                }}
               >
                 <T>Manage apps</T>
               </Button>
