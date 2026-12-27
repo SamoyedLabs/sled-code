@@ -151,7 +151,7 @@ std::atomic<size_t> waiting{0};
 
 // Runs on the thread of Node.
 void deliver(napi_env env, napi_value emit, void*, void* data) {
-  const std::unique_ptr<Event> event(static_cast<Event*>(data));
+  const std::unique_ptr<EngineEvent> event(static_cast<EngineEvent*>(data));
   waiting -= event->data.size() + 256;
   napi_value object = nullptr, undefined = nullptr;
   if (!env || !emit || napi_create_object(env, &object)) return;
@@ -191,9 +191,9 @@ napi_value start(napi_env env, napi_callback_info info) {
       napi_create_string_utf8(env, "sled", 4, &name) ||
       napi_create_threadsafe_function(env, emit, nullptr, name, 0, 1, nullptr, nullptr, nullptr, deliver, &events))
     give_up("no event function");
-  engine_start([](Event event) {
+  engine_start([](EngineEvent event) {
     waiting += event.data.size() + 256;
-    auto* copy = new Event(std::move(event));
+    auto* copy = new EngineEvent(std::move(event));
     if (napi_call_threadsafe_function(events, copy, 0)) delete copy;
   });
   return nullptr;
