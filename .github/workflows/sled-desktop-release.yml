@@ -264,6 +264,9 @@ jobs:
         shell: bash
         run: |
           python3 scripts/sled/ci_progress.py run --phase "Stage patched OpenBot runtime" -- node apps/desktop/scripts/stage-openbot.mjs --target v2 --arch '${{ matrix.arch }}' --output "$SLED_OPENBOT_OUT" --cache-dir "$SLED_OPENBOT_CACHE" --github-env
+      - name: Prepare the Windows remote desktop host
+        if: matrix.platform == 'win'
+        uses: ./.github/actions/setup-sled-stream
       - name: Build desktop
         env:
           # Packaging skips its own build, so the bundled server and web app only learn the release version here.
@@ -426,6 +429,9 @@ jobs:
         if: runner.os != 'Linux'
         run: |
           python3 scripts/sled/ci_progress.py run --phase "Stage patched OpenBot runtime" -- node apps/desktop/scripts/stage-openbot.mjs --target v2 --arch '${{ runner.os == 'macOS' && 'arm64' || 'x64' }}' --output "$RUNNER_TEMP/openbot-runtime/v0.92.0-${{ runner.os == 'macOS' && 'mac-arm64' || 'win-x64' }}" --cache-dir "$RUNNER_TEMP/openbot-cache" --github-env
+      - name: Prepare the Windows remote desktop host
+        if: runner.os == 'Windows'
+        uses: ./.github/actions/setup-sled-stream
       - name: Verify actual desktop packaging
         if: runner.os != 'Linux'
         run: |
