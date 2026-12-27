@@ -260,6 +260,7 @@ import * as OrchestrationEventStore from "./persistence/OrchestrationEventStore.
 import { userFacingDispatchErrorMessage } from "./orchestration-v2/UserFacingErrors.ts";
 import * as ProviderRegistry from "./provider/ProviderRegistry.ts";
 import * as ConnectedApps from "./connectedApps/ConnectedApps.ts";
+import * as ConnectedAppsLibrary from "./connectedApps/ConnectedAppsLibrary.ts";
 import * as MachineSync from "./machineSync/MachineSync.ts";
 import * as SavedKeys from "./machineSync/SavedKeys.ts";
 import * as SecretCheck from "./secrets/SecretCheck.ts";
@@ -3613,6 +3614,7 @@ const layerWsRpc = (
         const machineSync = yield* MachineSync.MachineSync;
         const savedKeys = yield* SavedKeys.SavedKeys;
         const connectedApps = yield* ConnectedApps.ConnectedApps;
+        const connectedAppsLibrary = yield* ConnectedAppsLibrary.ConnectedAppsLibrary;
         const otlpEndpointCheck = yield* OtlpEndpointCheck.OtlpEndpointCheck;
         const textGenerators = yield* TextGenerators.TextGenerators;
         const sourceControlRepositories =
@@ -4522,6 +4524,14 @@ const layerWsRpc = (
           [WS_METHODS.connectedAppsStatus]: () => connectedApps.status,
           [WS_METHODS.connectedAppsSetEnabled]: ({ enabled }) => connectedApps.setEnabled(enabled),
           [WS_METHODS.connectedAppsOpen]: () => connectedApps.open,
+          [WS_METHODS.connectedAppsList]: () => connectedAppsLibrary.list,
+          [WS_METHODS.connectedAppsSearch]: connectedAppsLibrary.search,
+          [WS_METHODS.connectedAppsAdd]: connectedAppsLibrary.add,
+          [WS_METHODS.connectedAppsRemove]: ({ app }) => connectedAppsLibrary.remove(app),
+          [WS_METHODS.connectedAppsSignIn]: connectedAppsLibrary.signIn,
+          [WS_METHODS.connectedAppsSaveKey]: connectedAppsLibrary.saveKey,
+          [WS_METHODS.connectedAppsRemoveAccount]: ({ account }) =>
+            connectedAppsLibrary.removeAccount(account),
           [WS_METHODS.savedKeysSet]: (input) => savedKeys.set(input),
           [WS_METHODS.savedKeysRemove]: (input) => savedKeys.remove(input.name),
           [WS_METHODS.serverCheckSecretSource]: (input) => secretCheck.check(input.source),

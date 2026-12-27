@@ -137,6 +137,7 @@ import * as SourceControlSignIn from "./sourceControl/SourceControlSignIn.ts";
 import { sourceControlDefinitions } from "./sourceControl/sourceControlDefinitions.ts";
 import * as TextGeneration from "./textGeneration/TextGeneration.ts";
 import * as ConnectedApps from "./connectedApps/ConnectedApps.ts";
+import * as ConnectedAppsLibrary from "./connectedApps/ConnectedAppsLibrary.ts";
 import * as ConnectedAppsHttp from "./connectedApps/http.ts";
 import * as MachineSync from "./machineSync/MachineSync.ts";
 import * as SavedKeys from "./machineSync/SavedKeys.ts";
@@ -925,7 +926,13 @@ const layerRuntimeCoreDependenciesBase = Layer.mergeAll(
     Layer.provideMerge(
       Layer.mergeAll(ProjectStore.layer, ThreadSearch.layer, PendingSettleScripts.layer),
     ),
-    Layer.provideMerge(Layer.mergeAll(SecretCheck.layer, MachineSync.layer, ConnectedApps.layer)),
+    Layer.provideMerge(
+      Layer.mergeAll(
+        SecretCheck.layer,
+        MachineSync.layer,
+        ConnectedAppsLibrary.layer.pipe(Layer.provideMerge(ConnectedApps.layer)),
+      ),
+    ),
     Layer.provideMerge(SavedKeys.layer),
     Layer.provideMerge(SecretResolver.layer),
     // Above the settings it writes when a theme is applied.

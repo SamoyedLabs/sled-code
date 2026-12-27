@@ -80,7 +80,6 @@ import {
 import {
   useAvailableSettingsSearchItems,
   useHasMcpGatewayEnvironment,
-  useHasSecretProvidersEnvironment,
 } from "./useAvailableSettingsSearchItems";
 import { handleSettingsSectionKeyDown } from "./settingsSectionNavigation";
 import { workspaceAreaProps } from "../../lib/workspaceFocus";
@@ -220,10 +219,7 @@ export function SettingsSidebarNav({ pathname }: { pathname: string }) {
   const [scrollActiveResult, setScrollActiveResult] = useState(true);
   const mcpIssues = useAtomValue(mcpFailuresByEnvironmentAtom);
   const searchableItems = useAvailableSettingsSearchItems();
-  const navGroups = settingsNavGroups(
-    useHasSecretProvidersEnvironment(),
-    useHasMcpGatewayEnvironment(),
-  );
+  const navGroups = settingsNavGroups(useHasMcpGatewayEnvironment());
   const results = searchSettings(query, searchableItems, m);
   const isSearching = query.trim().length > 0;
   const hasResults = results.length > 0;

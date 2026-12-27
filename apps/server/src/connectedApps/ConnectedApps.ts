@@ -120,6 +120,14 @@ const failedAt = (step: string) =>
     isRunError(cause) ? cause : new ConnectedAppsRunError({ step, cause }),
   );
 
+export interface ExecutorConnection {
+  readonly url: string;
+  /** Allows everything on it. It stays on the server. */
+  readonly apiKey: string;
+  /** The link a browser opens to land on this page of Executor's. */
+  readonly pageLink: (path: string, hash: string) => string;
+}
+
 export class ConnectedApps extends Context.Service<
   ConnectedApps,
   {
@@ -127,8 +135,10 @@ export class ConnectedApps extends Context.Service<
     readonly setEnabled: (enabled: boolean) => Effect.Effect<void, ConnectedAppsError>;
     /** A one-time link that signs a browser in. */
     readonly open: Effect.Effect<ConnectedAppsOpenResult, ConnectedAppsError>;
-    /** Where Executor's own page is, while it runs. */
+    /** Where this machine's Executor shows its pages, while it runs. */
     readonly origin: Effect.Effect<string | null>;
+    /** The Executor that agents here use, on this machine or another. */
+    readonly executor: Effect.Effect<ExecutorConnection, ConnectedAppsError>;
   }
 >()("t3/connectedApps/ConnectedApps") {}
 
@@ -387,7 +397,7 @@ const make = Effect.fn("ConnectedApps.make")(function* (
       );
       localOnly = address.localOnly;
       state = "running";
-      yield* addToAgents(saved, address.url ?? `http://127.0.0.1:${port}`);
+      yield* addToAgents(saved, address.url ?? localUrl(port));
       yield* Effect.raceFirst(addressChanged(saved, address), exited);
     },
     Effect.scoped,
@@ -504,43 +514,76 @@ const make = Effect.fn("ConnectedApps.make")(function* (
     yield* launch(saved);
   }, lock.withPermits(1));
 
-  /** This server, on the same site as Executor. */
-  const siblingOrigin = (appsUrl: string | null) => {
-    if (appsUrl === null) {
-      return isLoopbackHost(host) || (host !== undefined && isWildcardHost(host))
-        ? `http://localhost:${serverPort}`
-        : null;
-    }
-    // The relay names a machine's two addresses `sled-<id>` and `apps-<id>`.
-    const machineUrl = appsUrl.replace("://apps-", "://sled-");
-    return machineUrl === appsUrl ? null : machineUrl;
-  };
-
-  const open = Effect.gen(function* () {
+  const running = Effect.gen(function* () {
     const saved = yield* readSaved.pipe(storeFailed);
     if (Option.isNone(saved) || state !== "running") {
       return yield* new ConnectedAppsError({ reason: "not_running" });
     }
-    const output = yield* spawner
-      .string(command(saved.value, saved.value.url, ["service", "pair"]))
-      .pipe(
-        Effect.timeout(COMMAND_TIMEOUT),
-        Effect.mapError((cause) => new ConnectedAppsError({ reason: "open_failed", cause })),
-      );
+    return saved.value;
+  });
+
+  /**
+   * A link to a page of Executor's, by way of the Sled server beside it: Executor shows a blank
+   * page to a browser that arrives from another site with a fragment, as its sign-in links have.
+   */
+  const pageLink =
+    (appsUrl: string, sled: string | null): ExecutorConnection["pageLink"] =>
+    (path, hash) =>
+      sled === null
+        ? `${appsUrl}${path}${hash}`
+        : `${sled}${CONNECTED_APPS_OPEN_PATH}${path === "/" ? "" : `?page=${encodeURIComponent(path)}`}${hash}`;
+  // The relay names a machine's two addresses `sled-<id>` and `apps-<id>`.
+  const publishedPageLink = (appsUrl: string) => {
+    const sled = appsUrl.replace("://apps-", "://sled-");
+    return pageLink(appsUrl, sled === appsUrl ? null : sled);
+  };
+  // Executor signs in under 127.0.0.1, which a browser keeps apart from localhost.
+  const localUrl = (port: number) => `http://127.0.0.1:${port}`;
+  const localPageLink = (port: number) =>
+    pageLink(
+      localUrl(port),
+      isLoopbackHost(host) || (host !== undefined && isWildcardHost(host))
+        ? localUrl(serverPort)
+        : null,
+    );
+  const connectionTo = ({ url, port, apiKey }: Saved): ExecutorConnection => ({
+    url: localUrl(port),
+    apiKey,
+    pageLink: url === null ? localPageLink(port) : publishedPageLink(url),
+  });
+
+  const executor = Effect.gen(function* () {
+    const saved = yield* readSaved.pipe(storeFailed);
+    if (Option.isSome(saved) && saved.value.enabled) return connectionTo(yield* running);
+    const transport = (yield* settings.getSettings.pipe(storeFailed)).mcpServers[
+      CONNECTED_APPS_MCP_SERVER
+    ]?.transport;
+    const apiKey =
+      transport?.type === "http"
+        ? transport.headers
+            .find(({ name }) => name === "Authorization")
+            ?.value?.replace(/^Bearer /u, "")
+        : undefined;
+    if (transport?.type !== "http" || !apiKey) {
+      return yield* new ConnectedAppsError({ reason: "not_running" });
+    }
+    const { origin: url } = new URL(transport.url);
+    return { url, apiKey, pageLink: publishedPageLink(url) };
+  }).pipe(Effect.withSpan("ConnectedApps.executor"));
+
+  const open = Effect.gen(function* () {
+    const saved = yield* running;
+    const output = yield* spawner.string(command(saved, saved.url, ["service", "pair"])).pipe(
+      Effect.timeout(COMMAND_TIMEOUT),
+      Effect.mapError((cause) => new ConnectedAppsError({ reason: "open_failed", cause })),
+    );
     const url = /https?:\/\/\S+#pair=\S+/u.exec(output)?.[0];
     if (url === undefined) return yield* new ConnectedAppsError({ reason: "open_failed" });
-    const sibling = siblingOrigin(saved.value.url);
-    return {
-      url: sibling === null ? url : `${sibling}${CONNECTED_APPS_OPEN_PATH}${new URL(url).hash}`,
-    };
+    return { url: connectionTo(saved).pageLink("/", new URL(url).hash) };
   }).pipe(Effect.withSpan("ConnectedApps.open"));
 
-  const origin = readSaved.pipe(
-    Effect.map((saved) =>
-      Option.isSome(saved) && state === "running"
-        ? (saved.value.url ?? `http://localhost:${saved.value.port}`)
-        : null,
-    ),
+  const origin = running.pipe(
+    Effect.map((saved) => saved.url ?? localUrl(saved.port)),
     Effect.orElseSucceed(() => null),
   );
 
@@ -550,7 +593,7 @@ const make = Effect.fn("ConnectedApps.make")(function* (
     yield* launch(atStart.value);
   }
 
-  return ConnectedApps.of({ status, setEnabled, open, origin });
+  return ConnectedApps.of({ status, setEnabled, open, origin, executor });
 });
 
 export const layerWith = (archives: Readonly<Partial<Record<string, ExecutorArchive>>>) =>

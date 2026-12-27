@@ -9,6 +9,7 @@
   "ee478f4526b4ca8f": "Thread",
   "e059497cb4d3306a": ["Thread on ", ["machine"]],
   "921d084f1108785b": "Machine",
+  "39c5f14d0e330072": "Apps & logins",
   "13da38443f241803": "Sign in to Gmail, Linear, Notion and other apps once, and every agent can use them.",
   "8bf3d9ffc32cef93": "Needs about 500 MB of disk space, and 1 GB of memory while it is on.",
   "0d923042907e4157": "Another of your machines runs them. Agents here use them too.",
@@ -6335,6 +6336,7 @@
   "bb3b6d6f371d34ad": "That machine needs a newer version of Sled Code before it can sync.",
   "e72f3b7075d8c87f": "Couldn’t reach your Sled Connect relay. Try again.",
   "948944db19cec69f": "Couldn’t save this on the machine. Try again.",
+  "7f104cc5ae76f20d": "Your apps didn’t answer. Try again in a moment.",
   "5b3a77f186026b04": "Couldn’t save this. Try again.",
   "33571d2ca388952b": "no files",
   "d5764e8fa31ebfde": [
@@ -6382,7 +6384,8 @@
   "3d7a303d3e2151e2": "Starting…",
   "a4a8858c0b73e647": "They stopped or couldn’t start. This machine keeps trying.",
   "54437e9cc069d16f": "They aren’t running yet. Try again in a moment.",
-  "b81ae5cbd52eb820": "Couldn’t open your apps. Try again.",
+  "c6739fbf719b1302": "Couldn’t open the sign-in page. Try again.",
+  "32f23a4b83b80c53": "Something still uses this. Open Executor to stop it first.",
   "e49538809b0d2537": ["Clone to ", ["machine"]],
   "302c4be415537a44": "Clone to machine",
   "db8a12ebaa37d796": "Over 1 MB",
@@ -6693,6 +6696,7 @@
   "c4a57796810f295b": "Open workflows",
   "8bc6e87b6afb38c0": "Open Bots",
   "2b96e6603708e0e3": "Open Remote Desktop",
+  "7bace04ca3fc4cba": "Open Apps & logins",
   "cb786d50180baabf": "Open usage",
   "43bf8f748f083289": "Focus Next Workspace Area",
   "b67bb846c01caafa": "Focus Previous Workspace Area",
@@ -9899,6 +9903,7 @@
       }
     ]
   ],
+  "ff5d88ad43bb7629": "Sign in with your browser",
   "053874d81eaeaa89": "Usage limits",
   "3cf5edff32d8b019": "Dismiss usage limits",
   "08f979c38ed4282d": ["Using ", ["model"]],
@@ -12054,6 +12059,11 @@
   "2851d4a61427a90d": "You're out of tunnels (they cost us money).",
   "923433741e1c10a2": "Connected",
   "55deb73d09aefc3a": "Waiting for approval…",
+  "d4fd34a7dc28ad2b": "Search apps",
+  "4318a0530bafc503": ["Add ", ["app"]],
+  "5fa9e2b8067b2f4c": "Add an app",
+  "ca756ee32387b905": "Your agents can use it as soon as you sign in.",
+  "af5552f1833662c4": "No app matches this search.",
   "54749e4dbf685fcb": "Reconnecting…",
   "98d972592024c01a": "Could not open the link",
   "66c2203e8ec53f5e": "Could not add backend",
@@ -13402,6 +13412,7 @@
     "."
   ],
   "f77d000c0710f066": "Turn on",
+  "6ee8f36ac0f38501": "Add your first app",
   "867aad9fa51d58df": "Set up all",
   "d45aa3e45e1f98e3": [
     "Checking ",
@@ -13448,6 +13459,14 @@
   "43f0583d93098300": "Sled Connect is on for this computer. Sign in to the app with the same account.",
   "2391a0750128c09e": "Sign in to Sled Connect here, then in the app with the same account.",
   "fc05a3512bf05489": "Checking…",
+  "2e18b2e5fc18697e": "More options for connected apps",
+  "30869591056bb005": "Loading your apps…",
+  "1b02c76beef5e490": "Connected apps are off",
+  "e70799a1f297a952": "No apps yet.",
+  "913a492cc43265de": "Pick from more than a thousand, such as Gmail, GitHub and Notion.",
+  "0d3367c6a0d51486": "Add app",
+  "0d74d5d2051643fa": "Open Executor",
+  "a780192787ba0339": "Turn off",
   "8ea6b18a95b11d41": [
     "Run",
     " ",
@@ -16478,6 +16497,9 @@
   "3dd684fce2f7fd48": "Search transcription models",
   "d6a83a50104ff552": "Couldn’t save this change. Check your connection and try again.",
   "e1a304bf7c2b8eb1": "API key",
+  "261b11cfe558fa99": "You need an OAuth client of your own from this service for that.",
+  "5273dc2926328e5f": "Couldn’t add this app. Try again.",
+  "7ddd9a549acb5d96": "The app didn’t accept this. Check it and try again.",
   "4c5ece9751576cc4": [["company"], " API key"],
   "0dc44541671c825b": [["company"], " API key reference"],
   "3bb51add3e84fb82": "Enter API key",
@@ -16659,8 +16681,6 @@
     }
   ],
   "220872060b083701": "No device has connected through T3 Connect yet.",
-  "dcdad413c1bc6ac1": "Use connected apps",
-  "099c53f578c35abb": "Manage apps",
   "4de11659532e840c": "Failed",
   "1bd6cbce8aeaade3": "Not checked",
   "7c40c7c6662797ee": "Clipboard API is unavailable while copying connection diagnostics.",
@@ -18153,6 +18173,24 @@
   "111a44209dc6e701": "Remove",
   "daafb41c2b3c066f": "In workspace file",
   "2c5c798252f91fdc": "Add",
+  "844ef13e55266be8": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " more. Search to find them."
+  ],
+  "4a60f0faf05b4ef1": "Machine",
+  "7c3936b9a181a736": "No machine is connected",
+  "ef5cf0ab7258ef0d": "Your apps and logins live on your machines. Connect one to see them.",
+  "d8a4d3a05d273d0f": [
+    "Update Sled Code on ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " to use connected apps there."
+  ],
   "7e4d1ce9725c2327": "Track a repository or folder anywhere on this project's machine.",
   "477d4252dc7c3df4": "Folder path",
   "d00aa47a947923ee": "Loading folders…",
@@ -18296,6 +18334,9 @@
   "50c877d9fa8db3ec": "Copy sign-in link",
   "663df6ba60de573b": "Open docs",
   "78a1a02732fc74e8": "Sign out",
+  "224e9048700aaf70": "Finish in your browser. The account shows up here once you’re signed in.",
+  "3bf33cff7c7210b1": "Add another account",
+  "1817338466b4de14": "Account name",
   "cc3ba9e67fbfaf2b": [
     "Enter code",
     " ",
@@ -19258,15 +19299,6 @@
   "719cf16d7d2b9f0a": "Add 1Password or Bitwarden, then pick it as the source of a provider variable. Agents can also ask to sign in with passkeys saved in Bitwarden.",
   "89f807b5e63060fe": "Toggle account visibility",
   "c65abbd37077ac5b": ["Unsupported provider (", ["kind"], ")"],
-  "7cef074bd92029b4": [
-    "Update Sled Code on ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " to manage its secret providers."
-  ],
-  "13d4f258e93f1dc1": "Connect an environment to manage the secret providers its provider variables read from.",
   "613ad09677b05c45": "Environment-wide setting. Select All projects to change it.",
   "086f5a6d6476d383": [
     "Remove ",
@@ -19276,6 +19308,9 @@
     },
     "?"
   ],
+  "939a312ac5835566": "Your agents can’t use it any more, and its accounts are forgotten.",
+  "852d7a2a4a411610": "It stopped working. Sign in again.",
+  "32111e0efc4c768e": "Sign in again",
   "a167bdad5228fa50": "Agents will ask you for it again. Synced machines remove it too.",
   "bfcbc549cdd995e6": "Add a saved key",
   "97b2ec9b4595fe70": "Any agent on this machine, and on machines it syncs with, can use it.",
@@ -21546,7 +21581,6 @@
   "6d094f19f872ffda": "Tools",
   "d539069ef50b4453": "Source control & issues",
   "e3c934558953f8ae": "Sharing & access",
-  "cb42df13dee0dc91": "Secrets",
   "bc8eac5a8919c85d": "Maintenance",
   "65be55ab7a5695a0": "Labs",
   "b9048fe222bb7936": "About",
@@ -23725,6 +23759,8 @@
   "f4abbd30baa9742f": "OpenRouter didn’t accept this code. Sign in again.",
   "3b93e2367d454a12": "Code from OpenRouter",
   "efe494823426a7f9": "Sign in again",
+  "2da10feda785e931": "Not signed in",
+  "adcdb458ae37b010": "Ready. It needs no account.",
   "fa06965dfd9ea0d0": "Sign in with OpenRouter",
   "afbadb4e8f9cf280": "Finish signing in on OpenRouter, then come back here.",
   "394673f8222519ae": "or paste an API key",
@@ -24740,6 +24776,8 @@
   "93578cfe5d20a3bc": "Send to",
   "0c56c3e19450b210": "Workflow finished",
   "53f9c8e2d790a3a5": "Work",
+  "e4d5a77fe6b532c5": "This app needs no account. Your agents can use it now.",
+  "04d2d38f841c1bfe": "Remove app",
   "45fe5317ab5d2fab": "Turning this on didn’t finish. Try again.",
   "d0d18059391a23e1": "Turning this off didn’t finish. Try again.",
   "9a4fd24e385c376e": "Let it send coding work",

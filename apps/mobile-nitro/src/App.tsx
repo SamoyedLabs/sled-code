@@ -1,3 +1,4 @@
+import { APPS_AND_LOGINS } from "@t3tools/client-runtime/connected-apps";
 import { RegistryContext, useAtomValue } from "@effect/atom-react";
 import { Atom } from "effect/reactivity";
 import { msg } from "gt-i18n";
@@ -36,6 +37,9 @@ import { installAppShortcuts } from "./features/shortcuts/appShortcutsRuntime.ts
 import { installAppIntents } from "./features/intents/intentsRuntime.ts";
 import { GlobalVoiceInputControl } from "./features/voice/GlobalVoiceInputControl.tsx";
 import { UsageAccountScreen } from "./features/usage/UsageAccountScreen.tsx";
+import { AddConnectedAppScreen } from "./features/apps/AddConnectedAppScreen.tsx";
+import { AppsScreen } from "./features/apps/AppsScreen.tsx";
+import { ConnectedAppScreen } from "./features/apps/ConnectedAppScreen.tsx";
 import { UsageScreen } from "./features/usage/UsageScreen.tsx";
 import { installNotificationProjectIcons } from "./features/notifications/notificationProjectIcons.ts";
 import { WidgetSyncCoordinator } from "./widgets/WidgetSyncCoordinator.tsx";
@@ -59,7 +63,7 @@ import {
 } from "./navigation/rootNavigation.ts";
 import { SplitEmptyDetail } from "./navigation/SplitEmptyDetail.tsx";
 import { subscribeTabSplitLayout } from "./navigation/splitView.ts";
-import type { RootRoutes, TabRoutes, TabStackRoutes, UsageRoutes } from "./routes.ts";
+import type { AppsRoutes, RootRoutes, TabRoutes, TabStackRoutes, UsageRoutes } from "./routes.ts";
 import { beginNewChat, restoreUnsentNewChats } from "./state/newChat.ts";
 import { preferencesAtom, preferencesLoadedAtom } from "./state/preferences.ts";
 import { installIdleThreadPages } from "./state/threads.ts";
@@ -75,6 +79,7 @@ import { installComposeTab, setAlertButtonTitles, setAndroidNavigationStyle } fr
 const Tabs = createBottomTabNavigator<TabRoutes>();
 const RootStack = createSheetStackNavigator<RootRoutes>();
 const UsageStack = createStackNavigator<UsageRoutes>();
+const AppsStack = createStackNavigator<AppsRoutes>();
 // Tab roots sit in native split navigators (collapsing to a single stack on phones and expanding
 // to sidebar + detail columns on iPad, iPhone Duo, foldables, and tablets).
 const TabStack = createSheetSplitNavigator<TabStackRoutes>();
@@ -159,11 +164,35 @@ function UsageTab() {
   );
 }
 
+function AppsTab() {
+  const m = useMessages();
+  return (
+    <AppsStack.Navigator initialRouteName="Apps">
+      <AppsStack.Screen
+        name="Apps"
+        component={AppsScreen}
+        options={{ title: m(APPS_AND_LOGINS) }}
+      />
+      <AppsStack.Screen
+        name="AddConnectedApp"
+        component={AddConnectedAppScreen}
+        options={{ title: m(msg("Add an app")) }}
+      />
+      <AppsStack.Screen
+        name="ConnectedApp"
+        component={ConnectedAppScreen}
+        options={({ route }) => ({ title: route.params.name })}
+      />
+    </AppsStack.Navigator>
+  );
+}
+
 const ROUTE_FOR_TAB: Readonly<Record<NavigationTab, keyof TabRoutes>> = {
   threads: "Chats",
   pullRequests: "PullRequests",
   issues: "IssuesTab",
   usage: "UsageTab",
+  apps: "AppsTab",
 };
 
 export function App() {
@@ -380,6 +409,18 @@ function TabsScreen() {
                       ios: undefined,
                       android: barChartFillIcon,
                     }),
+                  }}
+                />
+              );
+            case "apps":
+              return (
+                <Tabs.Screen
+                  key="AppsTab"
+                  name="AppsTab"
+                  component={AppsTab}
+                  options={{
+                    title: m(NAVIGATION_TAB_LABELS.apps),
+                    tabBarIcon: { sfSymbol: "key" },
                   }}
                 />
               );

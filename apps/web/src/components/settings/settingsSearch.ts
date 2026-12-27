@@ -4,6 +4,7 @@ import { isElectron } from "~/env";
 import { isMacPlatform, isWindowsPlatform, normalizeSearchText } from "~/lib/utils";
 import { STATIC_KEYBINDING_COMMANDS, type KeybindingCommand } from "@t3tools/contracts";
 import type { EnvironmentId } from "@t3tools/contracts";
+import { APPS_AND_LOGINS } from "@t3tools/client-runtime/connected-apps";
 import type { EnvironmentConnectionPhase } from "@t3tools/client-runtime/connection";
 import {
   sourceControlClients,
@@ -40,6 +41,7 @@ export type SettingsPath =
   | "/settings/worktrees"
   | "/settings/connections"
   | "/settings/access"
+  /** Has no page here: its settings are on the Apps & logins page, where the route leads. */
   | "/settings/secrets"
   | "/settings/maintenance"
   | "/settings/labs"
@@ -124,7 +126,7 @@ export const SETTINGS_SECTION_LABELS: Readonly<Record<SettingsPath, string>> = {
   "/settings/worktrees": msg("Worktrees"),
   "/settings/connections": msg("Environments"),
   "/settings/access": msg("Sharing & access"),
-  "/settings/secrets": msg("Secrets"),
+  "/settings/secrets": APPS_AND_LOGINS,
   "/settings/maintenance": msg("Maintenance"),
   "/settings/labs": msg("Labs"),
   "/settings/about": msg("About"),
@@ -178,7 +180,7 @@ const ALL_SETTINGS_NAV_GROUPS: ReadonlyArray<SettingsNavGroup> = [
   },
   {
     heading: msg("Connections"),
-    paths: ["/settings/connections", "/settings/access", "/settings/secrets"],
+    paths: ["/settings/connections", "/settings/access"],
   },
   {
     heading: msg("More"),
@@ -187,19 +189,6 @@ const ALL_SETTINGS_NAV_GROUPS: ReadonlyArray<SettingsNavGroup> = [
   },
 ];
 
-/**
- * Sidebar groups. Secrets shows only when some environment's server enables secret providers, and
- * Tools when an environment has MCP servers to manage or the Labs gateway on.
- */
-export function settingsNavGroups(
-  hasSecretProvidersEnvironment: boolean,
-  hasMcpGatewayEnvironment: boolean,
-) {
-  return NAV_GROUPS_BY_AVAILABILITY[
-    `${hasSecretProvidersEnvironment ? 1 : 0}${hasMcpGatewayEnvironment ? 1 : 0}`
-  ]!;
-}
-
 const navGroupsWithout = (hidden: ReadonlySet<string>) =>
   ALL_SETTINGS_NAV_GROUPS.map((group) => ({
     ...group,
@@ -207,12 +196,12 @@ const navGroupsWithout = (hidden: ReadonlySet<string>) =>
   }));
 
 /** Built once per combination, so the sidebar gets a stable list. */
-const NAV_GROUPS_BY_AVAILABILITY: Readonly<Record<string, ReturnType<typeof navGroupsWithout>>> = {
-  "11": navGroupsWithout(new Set()),
-  "10": navGroupsWithout(new Set(["/settings/tools"])),
-  "01": navGroupsWithout(new Set(["/settings/secrets"])),
-  "00": navGroupsWithout(new Set(["/settings/secrets", "/settings/tools"])),
-};
+const NAV_GROUPS_WITH_TOOLS = navGroupsWithout(new Set());
+const NAV_GROUPS_WITHOUT_TOOLS = navGroupsWithout(new Set(["/settings/tools"]));
+
+/** Tools shows only when an environment has MCP servers to manage or the Labs gateway on. */
+export const settingsNavGroups = (hasMcpGatewayEnvironment: boolean) =>
+  hasMcpGatewayEnvironment ? NAV_GROUPS_WITH_TOOLS : NAV_GROUPS_WITHOUT_TOOLS;
 
 export function keybindingSearchAnchorId<Command extends KeybindingCommand>(command: Command) {
   return `keybinding-${command}` as const;
@@ -1767,21 +1756,21 @@ const SETTINGS_SEARCH_ITEMS = [
     title: msg("Connected apps"),
     to: "/settings/secrets",
     searchTerms: [msg("gmail linear notion slack google integrations accounts sign in executor")],
-    secretProvidersOnly: true,
+    environmentOnly: true,
   },
   {
     id: "saved-keys",
     title: msg("Saved keys"),
     to: "/settings/secrets",
     searchTerms: [msg("api key token ssh private key password credentials agents")],
-    secretProvidersOnly: true,
+    environmentOnly: true,
   },
   {
     id: "synced-machines",
     title: msg("Synced machines"),
     to: "/settings/secrets",
     searchTerms: [msg("sync skills mcp servers keys share computers devices")],
-    secretProvidersOnly: true,
+    environmentOnly: true,
   },
   {
     id: "archive",

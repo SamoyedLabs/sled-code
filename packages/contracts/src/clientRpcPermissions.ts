@@ -91,6 +91,11 @@ export const CLIENT_GUARDED_RPC_SCOPES = {
   [WS_METHODS.connectedAppsSetEnabled]: AuthSettingsWriteScope,
   // The link signs a browser in to every account connected there.
   [WS_METHODS.connectedAppsOpen]: AuthSettingsWriteScope,
+  [WS_METHODS.connectedAppsAdd]: AuthSettingsWriteScope,
+  [WS_METHODS.connectedAppsRemove]: AuthSettingsWriteScope,
+  [WS_METHODS.connectedAppsSignIn]: AuthSettingsWriteScope,
+  [WS_METHODS.connectedAppsSaveKey]: AuthSettingsWriteScope,
+  [WS_METHODS.connectedAppsRemoveAccount]: AuthSettingsWriteScope,
   [WS_METHODS.savedKeysRemove]: AuthSettingsWriteScope,
   // The agent's commands can read the stored key, as they can read what a sent message names.
   [WS_METHODS.secretsStorePasted]: AuthOrchestrationOperateScope,

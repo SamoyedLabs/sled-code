@@ -1,19 +1,11 @@
-import { createFileRoute, Navigate } from "@tanstack/react-router";
-
-import { SecretsSettingsPanel } from "../components/settings/SecretsSettings";
-import { useHasSecretProvidersEnvironment } from "../components/settings/useAvailableSettingsSearchItems";
-import { useEnvironments } from "../state/environments";
+import { createFileRoute, Navigate, useLocation } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/_chat/settings/secrets")({
-  component: SecretsSettingsRoute,
+  component: MovedToAppsAndLogins,
 });
 
-function SecretsSettingsRoute() {
-  const enabled = useHasSecretProvidersEnvironment();
-  // Only redirect once every environment reported flags; one may enable them after another loads.
-  const { isReady, environments } = useEnvironments();
-  const allReported =
-    isReady && environments.every((environment) => environment.serverConfig !== null);
-  if (!enabled && allReported) return <Navigate to="/settings/general" replace />;
-  return <SecretsSettingsPanel />;
+/** Settings search and older links still lead here. */
+function MovedToAppsAndLogins() {
+  const hash = useLocation({ select: (location) => location.hash });
+  return <Navigate to="/apps" hash={hash} hashScrollIntoView={false} replace />;
 }

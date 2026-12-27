@@ -1,4 +1,5 @@
 import { sourceControlClients } from "@t3tools/client-runtime/source-control-clients";
+import { APPS_AND_LOGINS } from "@t3tools/client-runtime/connected-apps";
 import { msg } from "gt-i18n";
 import type { ComponentType } from "react";
 import { Platform } from "nitro-ui-core";
@@ -26,6 +27,9 @@ import {
 } from "./AboutScreens.tsx";
 import { AddEnvironmentScreen } from "./AddEnvironmentScreen.tsx";
 import { AppearanceScreen } from "./AppearanceScreen.tsx";
+import { AddConnectedAppScreen } from "../apps/AddConnectedAppScreen.tsx";
+import { AppsScreen } from "../apps/AppsScreen.tsx";
+import { ConnectedAppScreen } from "../apps/ConnectedAppScreen.tsx";
 import { ArchiveScreen } from "./ArchiveScreen.tsx";
 import { ConnectOnboardingScreen } from "./ConnectOnboardingScreen.tsx";
 import { DesktopComputersScreen } from "./DesktopComputersScreen.tsx";
@@ -340,6 +344,22 @@ export function SettingsTab() {
         component={UsageScreen}
         getId={() => "OverflowUsage"}
         options={{ title: m(msg({ context: "navigation tab, provider usage limits" })`Usage`) }}
+      />
+      <SettingsStack.Screen
+        name="OverflowApps"
+        component={AppsScreen}
+        getId={() => "OverflowApps"}
+        options={{ title: m(APPS_AND_LOGINS) }}
+      />
+      <SettingsStack.Screen
+        name="AddConnectedApp"
+        component={AddConnectedAppScreen}
+        options={{ title: m(msg("Add an app")) }}
+      />
+      <SettingsStack.Screen
+        name="ConnectedApp"
+        component={ConnectedAppScreen}
+        options={({ route }) => ({ title: route.params.name })}
       />
       <SettingsStack.Screen
         name="UsageAccount"

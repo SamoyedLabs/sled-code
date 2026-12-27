@@ -1385,6 +1385,21 @@ export function createServerEnvironmentAtoms<R, E>(
     // Downloading and starting happen while the page is open.
     refreshIntervalMs: 5_000,
   });
+  const bumpConnectedApps = (registry: AtomRegistry.AtomRegistry, environmentId: EnvironmentId) =>
+    Effect.sync(() => registry.update(connectedAppsRevision(environmentId), (count) => count + 1));
+  const connectedAppsList = createEnvironmentRpcQueryAtomFamily(runtime, {
+    label: "environment-data:server:connected-apps-list",
+    tag: WS_METHODS.connectedAppsList,
+    refreshTrigger: ({ environmentId }) => connectedAppsRevision(environmentId),
+    // Signing in finishes in a browser, which tells nobody here.
+    refreshIntervalMs: 5_000,
+  });
+  const connectedAppsSearch = createEnvironmentRpcQueryAtomFamily(runtime, {
+    label: "environment-data:server:connected-apps-search",
+    tag: WS_METHODS.connectedAppsSearch,
+    refreshTrigger: ({ environmentId }) => connectedAppsRevision(environmentId),
+    idleTtlMs: 60_000,
+  });
   // Keyed by a JSON array of environment ids so one notice can list every machine.
   const databaseCompactionRecommendations = Atom.family((environmentIdsKey: string) => {
     const sources = (JSON.parse(environmentIdsKey) as EnvironmentId[]).map((environmentId) => ({
@@ -2267,14 +2282,37 @@ export function createServerEnvironmentAtoms<R, E>(
     setConnectedAppsEnabled: createEnvironmentRpcCommand(runtime, {
       label: "environment-data:server:set-connected-apps-enabled",
       tag: WS_METHODS.connectedAppsSetEnabled,
-      onSuccess: ({ environmentId }, registry) =>
-        Effect.sync(() =>
-          registry.update(connectedAppsRevision(environmentId), (count) => count + 1),
-        ),
+      onSuccess: ({ environmentId }, registry) => bumpConnectedApps(registry, environmentId),
     }),
     openConnectedApps: createEnvironmentRpcCommand(runtime, {
       label: "environment-data:server:open-connected-apps",
       tag: WS_METHODS.connectedAppsOpen,
+    }),
+    connectedAppsList,
+    connectedAppsSearch,
+    addConnectedApp: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:server:add-connected-app",
+      tag: WS_METHODS.connectedAppsAdd,
+      onSuccess: ({ environmentId }, registry) => bumpConnectedApps(registry, environmentId),
+    }),
+    removeConnectedApp: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:server:remove-connected-app",
+      tag: WS_METHODS.connectedAppsRemove,
+      onSuccess: ({ environmentId }, registry) => bumpConnectedApps(registry, environmentId),
+    }),
+    signInToConnectedApp: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:server:sign-in-to-connected-app",
+      tag: WS_METHODS.connectedAppsSignIn,
+    }),
+    saveConnectedAppKey: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:server:save-connected-app-key",
+      tag: WS_METHODS.connectedAppsSaveKey,
+      onSuccess: ({ environmentId }, registry) => bumpConnectedApps(registry, environmentId),
+    }),
+    removeConnectedAppAccount: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:server:remove-connected-app-account",
+      tag: WS_METHODS.connectedAppsRemoveAccount,
+      onSuccess: ({ environmentId }, registry) => bumpConnectedApps(registry, environmentId),
     }),
     checkSecretSource: createEnvironmentRpcCommand(runtime, {
       label: "environment-data:server:check-secret-source",

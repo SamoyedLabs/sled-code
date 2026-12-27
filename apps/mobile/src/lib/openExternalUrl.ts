@@ -8,7 +8,6 @@ const ExternalUrlTarget = Schema.Literals([
   "provider-auth",
   "mcp-app",
   "secret-request",
-  "connected-apps",
   "external-link",
 ]);
 

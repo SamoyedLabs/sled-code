@@ -60,6 +60,11 @@ const chosenEnvironmentAtom = Atom.make<EnvironmentId | null>(null).pipe(
   Atom.withLabel("nitro:settings-environment"),
 );
 
+/** Picks the environment that single-target pages edit. */
+export function chooseSettingsTarget(environmentId: EnvironmentId): void {
+  appAtomRegistry.set(chosenEnvironmentAtom, environmentId);
+}
+
 export function selectSettingsProject(projectKey: string | null): void {
   appAtomRegistry.set(selectedSettingsProjectKeyAtom, projectKey);
 }
@@ -267,7 +272,7 @@ export function EnvironmentPicker(props: {
           key={target.environmentId}
           title={target.label}
           selected={target.environmentId === props.selected?.environmentId}
-          onPress={() => appAtomRegistry.set(chosenEnvironmentAtom, target.environmentId)}
+          onPress={() => chooseSettingsTarget(target.environmentId)}
         />
       ))}
     </GroupedSection>

@@ -3,6 +3,7 @@ import {
   ArrowLeftIcon,
   ArrowRightIcon,
   ChartNoAxesColumnIcon,
+  KeyRoundIcon,
   MonitorIcon,
   SettingsIcon,
 } from "lucide-react";
@@ -12,6 +13,7 @@ import { memo } from "react";
 import { Link, useLocation, useNavigate, useRouter } from "@tanstack/react-router";
 
 import { useAtomValue } from "@effect/atom-react";
+import { APPS_AND_LOGINS } from "@t3tools/client-runtime/connected-apps";
 import { MASCOT_ACTIVITY_LABELS } from "@t3tools/client-runtime/state/mascot-activity";
 import { useEnvironmentIdentificationMode } from "../../hooks/useSettings";
 import { useHiddenNavigationEntries } from "../../hooks/useHiddenNavigationEntries";
@@ -259,6 +261,7 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
   const navigate = useNavigate();
   const navigateToMainApp = useNavigateToMainApp();
   const gt = useGT();
+  const m = useMessages();
   const { isMobile, setOpenMobile } = useSidebarMobile();
   const isOnUtilityPage = useLocation({
     select: (location) => isSidebarUtilityPage(location.pathname),
@@ -357,6 +360,14 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
             onClick={() => {
               closeMobileSidebar();
               void navigate({ to: "/remote-desktop" });
+            }}
+          />
+          <SidebarUtilityItem
+            icon={<KeyRoundIcon />}
+            label={m(APPS_AND_LOGINS)}
+            onClick={() => {
+              closeMobileSidebar();
+              void navigate({ to: "/apps" });
             }}
           />
           {!hiddenEntries.includes("usage") ? (

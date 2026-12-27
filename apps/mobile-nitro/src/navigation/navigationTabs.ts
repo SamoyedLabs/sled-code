@@ -1,16 +1,18 @@
+import { APPS_AND_LOGINS } from "@t3tools/client-runtime/connected-apps";
 import { msg, type Msg } from "gt-i18n";
 
-export const NAVIGATION_TAB_ORDER = ["threads", "pullRequests", "usage", "issues"] as const;
+export const NAVIGATION_TAB_ORDER = ["threads", "pullRequests", "usage", "apps", "issues"] as const;
 export type NavigationTab = (typeof NAVIGATION_TAB_ORDER)[number];
 
-/** Maximum customizable tabs shown in the bottom bar beside Settings (total 4 tabs + compose). */
-export const DEFAULT_NAVIGATION_TAB_CAPACITY = 3;
+/** Maximum customizable tabs shown in the bottom bar beside Settings (total 5 tabs + compose). */
+export const DEFAULT_NAVIGATION_TAB_CAPACITY = 4;
 
 export const NAVIGATION_TAB_LABELS: Readonly<Record<NavigationTab, string | Msg>> = {
   threads: msg({ context: "navigation tab, list of chat threads" })`Chats`,
   pullRequests: msg({ context: "navigation tab, pull requests" })`PRs`,
   issues: msg({ context: "navigation tab, issues from an issue tracker" })`Issues`,
   usage: msg({ context: "navigation tab, provider usage limits" })`Usage`,
+  apps: msg({ context: "navigation tab, connected apps and saved keys" })`Apps`,
 };
 
 export const NAVIGATION_TAB_SETTINGS_LABELS: Readonly<Record<NavigationTab, string | Msg>> = {
@@ -18,6 +20,7 @@ export const NAVIGATION_TAB_SETTINGS_LABELS: Readonly<Record<NavigationTab, stri
   pullRequests: msg("Pull requests"),
   issues: msg({ context: "navigation tab, issues from an issue tracker" })`Issues`,
   usage: msg({ context: "navigation tab, provider usage limits" })`Usage`,
+  apps: APPS_AND_LOGINS,
 };
 
 export function isNavigationTab(value: unknown): value is NavigationTab {

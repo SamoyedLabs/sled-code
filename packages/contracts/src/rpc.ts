@@ -603,9 +603,17 @@ import {
   SavedKeySetInput,
 } from "./machineSync.ts";
 import {
+  ConnectedAppsAccountInput,
+  ConnectedAppsAddInput,
+  ConnectedAppsAppInput,
   ConnectedAppsError,
+  ConnectedAppsListResult,
   ConnectedAppsOpenResult,
+  ConnectedAppsSaveKeyInput,
+  ConnectedAppsSearchInput,
+  ConnectedAppsSearchResult,
   ConnectedAppsSetEnabledInput,
+  ConnectedAppsSignInInput,
   ConnectedAppsStatus,
 } from "./connectedApps.ts";
 import {
@@ -795,6 +803,13 @@ export const WS_METHODS = {
   connectedAppsStatus: "connectedApps.status",
   connectedAppsSetEnabled: "connectedApps.setEnabled",
   connectedAppsOpen: "connectedApps.open",
+  connectedAppsList: "connectedApps.list",
+  connectedAppsSearch: "connectedApps.search",
+  connectedAppsAdd: "connectedApps.add",
+  connectedAppsRemove: "connectedApps.remove",
+  connectedAppsSignIn: "connectedApps.signIn",
+  connectedAppsSaveKey: "connectedApps.saveKey",
+  connectedAppsRemoveAccount: "connectedApps.removeAccount",
   savedKeysSet: "savedKeys.set",
   savedKeysRemove: "savedKeys.remove",
   serverSearchAcpRegistry: "server.searchAcpRegistry",
@@ -1416,6 +1431,45 @@ const WsConnectedAppsSetEnabledRpc = Rpc.make(WS_METHODS.connectedAppsSetEnabled
 const WsConnectedAppsOpenRpc = Rpc.make(WS_METHODS.connectedAppsOpen, {
   payload: Schema.Struct({}),
   success: ConnectedAppsOpenResult,
+  error: Schema.Union([ConnectedAppsError, EnvironmentAuthorizationError]),
+});
+
+const WsConnectedAppsListRpc = Rpc.make(WS_METHODS.connectedAppsList, {
+  payload: Schema.Struct({}),
+  success: ConnectedAppsListResult,
+  error: Schema.Union([ConnectedAppsError, EnvironmentAuthorizationError]),
+});
+
+const WsConnectedAppsSearchRpc = Rpc.make(WS_METHODS.connectedAppsSearch, {
+  payload: ConnectedAppsSearchInput,
+  success: ConnectedAppsSearchResult,
+  error: Schema.Union([ConnectedAppsError, EnvironmentAuthorizationError]),
+});
+
+const WsConnectedAppsAddRpc = Rpc.make(WS_METHODS.connectedAppsAdd, {
+  payload: ConnectedAppsAddInput,
+  success: ConnectedAppsAppInput,
+  error: Schema.Union([ConnectedAppsError, EnvironmentAuthorizationError]),
+});
+
+const WsConnectedAppsRemoveRpc = Rpc.make(WS_METHODS.connectedAppsRemove, {
+  payload: ConnectedAppsAppInput,
+  error: Schema.Union([ConnectedAppsError, EnvironmentAuthorizationError]),
+});
+
+const WsConnectedAppsSignInRpc = Rpc.make(WS_METHODS.connectedAppsSignIn, {
+  payload: ConnectedAppsSignInInput,
+  success: ConnectedAppsOpenResult,
+  error: Schema.Union([ConnectedAppsError, EnvironmentAuthorizationError]),
+});
+
+const WsConnectedAppsSaveKeyRpc = Rpc.make(WS_METHODS.connectedAppsSaveKey, {
+  payload: ConnectedAppsSaveKeyInput,
+  error: Schema.Union([ConnectedAppsError, EnvironmentAuthorizationError]),
+});
+
+const WsConnectedAppsRemoveAccountRpc = Rpc.make(WS_METHODS.connectedAppsRemoveAccount, {
+  payload: ConnectedAppsAccountInput,
   error: Schema.Union([ConnectedAppsError, EnvironmentAuthorizationError]),
 });
 
@@ -3387,6 +3441,13 @@ export const WsRpcGroup = RpcGroup.make(
   WsConnectedAppsStatusRpc,
   WsConnectedAppsSetEnabledRpc,
   WsConnectedAppsOpenRpc,
+  WsConnectedAppsListRpc,
+  WsConnectedAppsSearchRpc,
+  WsConnectedAppsAddRpc,
+  WsConnectedAppsRemoveRpc,
+  WsConnectedAppsSignInRpc,
+  WsConnectedAppsSaveKeyRpc,
+  WsConnectedAppsRemoveAccountRpc,
   WsSavedKeysSetRpc,
   WsSavedKeysRemoveRpc,
   WsServerSearchAcpRegistryRpc,

@@ -21,7 +21,7 @@ import { appAtomRegistry } from "../../state/registry.ts";
 import { serverEnvironment } from "../../state/server.ts";
 import { GroupedSection } from "../../ui/Grouped.tsx";
 import { confirmAlert, promptSecrets } from "../../ui/uikit.ts";
-import { ActionRow, Note, ToggleRow } from "./controls.tsx";
+import { ActionRow, Note, ToggleRow } from "../settings/controls.tsx";
 
 // A failure's cause can hold the typed key; keep it out of the console.
 const quiet = { reportFailure: false, reportDefect: false } as const;

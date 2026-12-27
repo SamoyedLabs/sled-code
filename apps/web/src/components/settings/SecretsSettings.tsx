@@ -17,8 +17,6 @@ import {
   AlertDialogTitle,
 } from "../ui/alert-dialog";
 import { Button } from "../ui/button";
-import { ConnectedAppsSettings } from "./ConnectedAppsSettings";
-import { MachineSyncSettings } from "./MachineSyncSettings";
 import { SecretProviderDialog } from "./SecretProviderDialog";
 import { classifySecretProvider, SECRET_PROVIDER_NAMES } from "./SecretProviderDialog.logic";
 import { secretProviderUses } from "./SecretsSettings.logic";
@@ -26,65 +24,15 @@ import {
   classifyProviderEnvironmentAccess,
   resolveRemoteOperateAccess,
 } from "./ProviderSettingsPanel.logic";
-import { useSettingsScope } from "./SettingsScopeContext";
 import { RedactedSensitiveText } from "./RedactedSensitiveText";
 import { useSearchableSetting } from "./settingsSearch";
-import { SettingsPageContainer, SettingsRow, SettingsSection } from "./settingsLayout";
+import { SettingsRow, SettingsSection } from "./settingsLayout";
 
-export function SecretsSettingsPanel() {
-  const setting = useSearchableSetting();
-  const { scope, environment } = useSettingsScope();
-  const connected = environment?.connection.phase === "connected";
-  return (
-    <SettingsPageContainer>
-      {connected &&
-      environment.serverConfig !== null &&
-      environment.serverConfig.secretProviderSettings !== true ? (
-        <SettingsSection {...setting("secret-providers")}>
-          <p className="px-4 py-3 text-sm text-muted-foreground">
-            <T>
-              Update Sled Code on <Var>{environment.label}</Var> to manage its secret providers.
-            </T>
-          </p>
-        </SettingsSection>
-      ) : connected ? (
-        <EnvironmentSecretProviders
-          key={environment.environmentId}
-          environment={environment}
-          projectScoped={scope.kind === "project" || scope.kind === "checkout"}
-        />
-      ) : (
-        <SettingsSection {...setting("secret-providers")}>
-          <p className="px-4 py-3 text-sm text-muted-foreground">
-            <T>
-              Connect an environment to manage the secret providers its provider variables read
-              from.
-            </T>
-          </p>
-        </SettingsSection>
-      )}
-      {connected && environment.serverConfig?.environment.capabilities.connectedApps === true ? (
-        <ConnectedAppsSettings
-          key={`apps-${environment.environmentId}`}
-          environmentId={environment.environmentId}
-        />
-      ) : null}
-      {connected && environment.serverConfig?.environment.capabilities.machineSync === true ? (
-        <MachineSyncSettings
-          key={`sync-${environment.environmentId}`}
-          environmentId={environment.environmentId}
-        />
-      ) : null}
-    </SettingsPageContainer>
-  );
-}
-
-function EnvironmentSecretProviders({
+/** The vaults a machine reads passwords and keys from. */
+export function SecretProvidersSection({
   environment,
-  projectScoped,
 }: {
   readonly environment: EnvironmentPresentation;
-  readonly projectScoped: boolean;
 }) {
   const setting = useSearchableSetting();
   const gt = useGT();
@@ -100,7 +48,7 @@ function EnvironmentSecretProviders({
       hasError: sessionState.hasError,
     }),
   });
-  const readOnly = access.kind !== "editable" || projectScoped;
+  const readOnly = access.kind !== "editable";
   const providers = useEnvironmentSettings(environmentId, (settings) => settings.secretProviders);
   const updateSettings = useUpdateEnvironmentSettings(environmentId);
   const [dialog, setDialog] = useState<
@@ -125,11 +73,6 @@ function EnvironmentSecretProviders({
           ) : null
         }
       >
-        {projectScoped ? (
-          <p className="px-4 pt-3 text-xs text-muted-foreground">
-            <T>Environment-wide setting. Select All projects to change it.</T>
-          </p>
-        ) : null}
         {entries.length === 0 ? (
           <SettingsRow
             title={gt`No secret providers configured.`}

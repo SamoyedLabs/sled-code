@@ -931,7 +931,7 @@ final class ComposeTab: UIView, UITabBarDelegate {
   private let tabBar = WorkspaceTabBar()
   private let composeButton = UIButton(type: .system)
   private var tabItems: [UITabBarItem] = []
-  private var observation: NSKeyValueObservation?
+  private var observations: [NSKeyValueObservation] = []
   /// Tab icons that load asynchronously (bundled images) arrive after the items are built.
   private var imageObservations: [NSKeyValueObservation] = []
 
@@ -1044,7 +1044,7 @@ final class ComposeTab: UIView, UITabBarDelegate {
     configureCompose()
 
     rebuildItems()
-    observation = controller.observe(\.selectedViewController) { [weak self] _, _ in
+    let selectionChanged = { [weak self] in
       MainActor.assumeIsolated {
         self?.updateSelection()
         self?.applyPlacement()
@@ -1052,6 +1052,11 @@ final class ComposeTab: UIView, UITabBarDelegate {
         DispatchQueue.main.async { self?.applyPlacement() }
       }
     }
+    // Navigation selects by index, which UIKit does not report as a new view controller.
+    observations = [
+      controller.observe(\.selectedViewController) { _, _ in selectionChanged() },
+      controller.observe(\.selectedIndex) { _, _ in selectionChanged() },
+    ]
     NotificationCenter.default.addObserver(
       self, selector: #selector(handleSplitLayoutChanged), name: Self.splitLayoutChanged, object: nil)
     if #available(iOS 17.0, *) {

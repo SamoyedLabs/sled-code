@@ -13,6 +13,7 @@ import type { ServerSettingsPage, SettingsRoutes } from "../routes.ts";
 export type AppLink =
   | { readonly kind: "chats" }
   | { readonly kind: "usage" }
+  | { readonly kind: "apps" }
   | { readonly kind: "workflows" }
   | { readonly kind: "workflow-run"; readonly environmentId: string; readonly runId: string }
   | { readonly kind: "new-chat"; readonly promptSearch?: string }
@@ -122,6 +123,9 @@ export type SettingsLinkScreen =
         | "OverflowPullRequests"
         | "OverflowIssues"
         | "OverflowUsage"
+        | "OverflowApps"
+        | "AddConnectedApp"
+        | "ConnectedApp"
       >;
     };
 
@@ -361,6 +365,8 @@ export function parseAppLink(href: string): AppLink | null {
       return segments.length === 1
         ? { kind: "settings", screen: { name: "DesktopComputers" } }
         : null;
+    case "apps":
+      return segments.length === 1 ? { kind: "apps" } : null;
     case "connect-onboarding":
       return segments.length === 1
         ? { kind: "settings", screen: { name: "ConnectOnboarding" } }

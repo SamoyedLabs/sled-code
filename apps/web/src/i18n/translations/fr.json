@@ -9,6 +9,7 @@
   "ee478f4526b4ca8f": "Fil",
   "e059497cb4d3306a": ["Fil sur ", ["machine"]],
   "921d084f1108785b": "Machine",
+  "39c5f14d0e330072": "Apps et connexions",
   "13da38443f241803": "Connectez-vous une seule fois à Gmail, Linear, Notion et d’autres apps, et tous les agents pourront les utiliser.",
   "8bf3d9ffc32cef93": "Nécessite environ 500 Mo d’espace disque, et 1 Go de mémoire tant que c’est activé.",
   "0d923042907e4157": "Une autre de vos machines les exécute. Les agents d’ici les utilisent aussi.",
@@ -6502,6 +6503,7 @@
   "bb3b6d6f371d34ad": "Cette machine a besoin d'une version plus récente de Sled Code pour se synchroniser.",
   "e72f3b7075d8c87f": "Impossible de joindre votre relais Sled Connect. Réessayez.",
   "948944db19cec69f": "Impossible d'enregistrer sur la machine. Réessayez.",
+  "7f104cc5ae76f20d": "Vos apps n’ont pas répondu. Réessayez dans un instant.",
   "5b3a77f186026b04": "Impossible d'enregistrer. Réessayez.",
   "33571d2ca388952b": "aucun fichier",
   "d5764e8fa31ebfde": [
@@ -6553,7 +6555,8 @@
   "3d7a303d3e2151e2": "Démarrage…",
   "a4a8858c0b73e647": "Elles se sont arrêtées ou n’ont pas pu démarrer. Cette machine réessaie.",
   "54437e9cc069d16f": "Elles ne sont pas encore prêtes. Réessayez dans un instant.",
-  "b81ae5cbd52eb820": "Impossible d’ouvrir vos apps. Réessayez.",
+  "c6739fbf719b1302": "Impossible d’ouvrir la page de connexion. Réessayez.",
+  "32f23a4b83b80c53": "Cet élément est encore utilisé. Ouvrez Executor pour arrêter d’abord son utilisation.",
   "e49538809b0d2537": ["Cloner sur ", ["machine"]],
   "302c4be415537a44": "Cloner sur une machine",
   "db8a12ebaa37d796": "Plus de 1 Mo",
@@ -6870,6 +6873,7 @@
   "c4a57796810f295b": "Ouvrir les workflows",
   "8bc6e87b6afb38c0": "Open Bots",
   "2b96e6603708e0e3": "Ouvrir Remote Desktop",
+  "7bace04ca3fc4cba": "Ouvrir Apps et connexions",
   "cb786d50180baabf": "Ouvrir l’utilisation",
   "43bf8f748f083289": "Activer la zone de travail suivante",
   "b67bb846c01caafa": "Activer la zone de travail précédente",
@@ -10128,6 +10132,7 @@
       }
     ]
   ],
+  "ff5d88ad43bb7629": "Se connecter avec le navigateur",
   "053874d81eaeaa89": "Limites d’utilisation",
   "3cf5edff32d8b019": "Masquer les limites d’utilisation",
   "08f979c38ed4282d": ["Utilisation de ", ["model"]],
@@ -12324,6 +12329,11 @@
   "2851d4a61427a90d": "Vous n’avez plus de tunnels (ils nous coûtent de l’argent).",
   "923433741e1c10a2": "Connecté",
   "55deb73d09aefc3a": "En attente d’approbation…",
+  "d4fd34a7dc28ad2b": "Rechercher des apps",
+  "4318a0530bafc503": ["Ajouter ", ["app"]],
+  "5fa9e2b8067b2f4c": "Ajouter une app",
+  "ca756ee32387b905": "Vos agents pourront l’utiliser dès que vous serez connecté.",
+  "af5552f1833662c4": "Aucune app ne correspond à cette recherche.",
   "54749e4dbf685fcb": "Reconnexion…",
   "98d972592024c01a": "Impossible d’ouvrir le lien",
   "66c2203e8ec53f5e": "Impossible d’ajouter le backend",
@@ -13694,6 +13704,7 @@
     "."
   ],
   "f77d000c0710f066": "Activer",
+  "6ee8f36ac0f38501": "Ajouter votre première app",
   "867aad9fa51d58df": "Tout configurer",
   "d45aa3e45e1f98e3": [
     "Vérification de ",
@@ -13739,6 +13750,14 @@
   "43f0583d93098300": "Sled Connect est activé pour cet ordinateur. Connectez-vous à l’app avec le même compte.",
   "2391a0750128c09e": "Connectez-vous à Sled Connect ici, puis dans l’app avec le même compte.",
   "fc05a3512bf05489": "Vérification…",
+  "2e18b2e5fc18697e": "Plus d’options pour les apps connectées",
+  "30869591056bb005": "Chargement de vos apps…",
+  "1b02c76beef5e490": "Les apps connectées sont désactivées",
+  "e70799a1f297a952": "Aucune app pour l’instant.",
+  "913a492cc43265de": "Choisissez parmi plus de mille apps, comme Gmail, GitHub et Notion.",
+  "0d3367c6a0d51486": "Ajouter une app",
+  "0d74d5d2051643fa": "Ouvrir Executor",
+  "a780192787ba0339": "Désactiver",
   "8ea6b18a95b11d41": [
     "Exécutez",
     " ",
@@ -16761,6 +16780,9 @@
   "3dd684fce2f7fd48": "Rechercher des modèles de transcription",
   "d6a83a50104ff552": "Impossible d’enregistrer cette modification. Vérifiez votre connexion et réessayez.",
   "e1a304bf7c2b8eb1": "Clé API",
+  "261b11cfe558fa99": "Il vous faut pour cela votre propre client OAuth auprès de ce service.",
+  "5273dc2926328e5f": "Impossible d’ajouter cette app. Réessayez.",
+  "7ddd9a549acb5d96": "L’app ne l’a pas accepté. Vérifiez et réessayez.",
   "4c5ece9751576cc4": ["Clé API ", ["company"]],
   "0dc44541671c825b": ["Référence de la clé API ", ["company"]],
   "3bb51add3e84fb82": "Saisissez la clé API",
@@ -16942,8 +16964,6 @@
     }
   ],
   "220872060b083701": "Aucun appareil ne s’est encore connecté via Sled Connect.",
-  "dcdad413c1bc6ac1": "Utiliser les apps connectées",
-  "099c53f578c35abb": "Gérer les apps",
   "4de11659532e840c": "Échec",
   "1bd6cbce8aeaade3": "Non vérifié",
   "7c40c7c6662797ee": "L’API Presse-papiers n’est pas disponible pour copier les diagnostics de connexion.",
@@ -18462,6 +18482,24 @@
   "111a44209dc6e701": "Supprimer",
   "daafb41c2b3c066f": "Dans le fichier d’espace de travail",
   "2c5c798252f91fdc": "Ajouter",
+  "844ef13e55266be8": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " de plus. Faites une recherche pour les trouver."
+  ],
+  "4a60f0faf05b4ef1": "Machine",
+  "7c3936b9a181a736": "Aucune machine n’est connectée",
+  "ef5cf0ab7258ef0d": "Vos apps et connexions se trouvent sur vos machines. Connectez-en une pour les voir.",
+  "d8a4d3a05d273d0f": [
+    "Mettez à jour Sled Code sur ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " pour y utiliser les apps connectées."
+  ],
   "7e4d1ce9725c2327": "Suivez un dépôt ou un dossier situé n’importe où sur la machine de ce projet.",
   "477d4252dc7c3df4": "Chemin du dossier",
   "d00aa47a947923ee": "Chargement des dossiers…",
@@ -18606,6 +18644,9 @@
   "50c877d9fa8db3ec": "Copier le lien de connexion",
   "663df6ba60de573b": "Ouvrir la documentation",
   "78a1a02732fc74e8": "Se déconnecter",
+  "224e9048700aaf70": "Terminez dans votre navigateur. Le compte apparaîtra ici une fois connecté.",
+  "3bf33cff7c7210b1": "Ajouter un autre compte",
+  "1817338466b4de14": "Nom du compte",
   "cc3ba9e67fbfaf2b": [
     "Saisissez le code",
     " ",
@@ -19585,15 +19626,6 @@
   "719cf16d7d2b9f0a": "Ajoutez 1Password ou Bitwarden, puis choisissez-le comme source d’une variable de fournisseur. Les agents peuvent aussi demander à se connecter avec des clés d’accès enregistrées dans Bitwarden.",
   "89f807b5e63060fe": "Afficher ou masquer le compte",
   "c65abbd37077ac5b": ["Fournisseur non pris en charge (", ["kind"], ")"],
-  "7cef074bd92029b4": [
-    "Mettez à jour Sled Code sur ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " pour gérer ses fournisseurs de secrets."
-  ],
-  "13d4f258e93f1dc1": "Connectez un environnement pour gérer les fournisseurs de secrets lus par ses variables de fournisseur.",
   "613ad09677b05c45": "Paramètre propre à l’environnement. Sélectionnez Tous les projets pour le modifier.",
   "086f5a6d6476d383": [
     "Supprimer ",
@@ -19603,6 +19635,9 @@
     },
     " ?"
   ],
+  "939a312ac5835566": "Vos agents ne pourront plus l’utiliser et ses comptes seront oubliés.",
+  "852d7a2a4a411610": "Ce compte ne fonctionne plus. Reconnectez-vous.",
+  "32111e0efc4c768e": "Se reconnecter",
   "a167bdad5228fa50": "Les agents vous la redemanderont. Les machines synchronisées la suppriment aussi.",
   "bfcbc549cdd995e6": "Ajouter une clé enregistrée",
   "97b2ec9b4595fe70": "Tous les agents de cette machine, et des machines avec lesquelles elle se synchronise, peuvent l'utiliser.",
@@ -21929,7 +21964,6 @@
   "6d094f19f872ffda": "Outils",
   "d539069ef50b4453": "Gestion de versions et tickets",
   "e3c934558953f8ae": "Partage et accès",
-  "cb42df13dee0dc91": "Secrets",
   "bc8eac5a8919c85d": "Maintenance",
   "65be55ab7a5695a0": "Labs",
   "b9048fe222bb7936": "À propos",
@@ -24137,6 +24171,8 @@
   "f4abbd30baa9742f": "OpenRouter n’a pas accepté ce code. Reconnectez-vous.",
   "3b93e2367d454a12": "Code d’OpenRouter",
   "efe494823426a7f9": "Se reconnecter",
+  "2da10feda785e931": "Non connecté",
+  "adcdb458ae37b010": "Prête. Aucun compte nécessaire.",
   "fa06965dfd9ea0d0": "Se connecter avec OpenRouter",
   "afbadb4e8f9cf280": "Terminez la connexion sur OpenRouter, puis revenez ici.",
   "394673f8222519ae": "ou collez une clé d’API",
@@ -25157,6 +25193,8 @@
   "93578cfe5d20a3bc": "Send to",
   "0c56c3e19450b210": "Workflow finished",
   "53f9c8e2d790a3a5": "Travail",
+  "e4d5a77fe6b532c5": "Cette app ne nécessite aucun compte. Vos agents peuvent déjà l’utiliser.",
+  "04d2d38f841c1bfe": "Retirer l’app",
   "45fe5317ab5d2fab": "Turning this on didn’t finish. Try again.",
   "d0d18059391a23e1": "Turning this off didn’t finish. Try again.",
   "9a4fd24e385c376e": "Let it send coding work",

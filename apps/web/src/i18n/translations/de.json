@@ -9,6 +9,7 @@
   "ee478f4526b4ca8f": "Thread",
   "e059497cb4d3306a": ["Thread auf ", ["machine"]],
   "921d084f1108785b": "Rechner",
+  "39c5f14d0e330072": "Apps & Logins",
   "13da38443f241803": "Melde dich einmal bei Gmail, Linear, Notion und anderen Apps an, und jeder Agent kann sie nutzen.",
   "8bf3d9ffc32cef93": "Benötigt etwa 500 MB Speicherplatz und 1 GB Arbeitsspeicher, solange es eingeschaltet ist.",
   "0d923042907e4157": "Ein anderes deiner Geräte führt sie aus. Agenten hier nutzen sie ebenfalls.",
@@ -6530,6 +6531,7 @@
   "bb3b6d6f371d34ad": "Dieses Gerät braucht eine neuere Version von Sled Code, bevor es synchronisieren kann.",
   "e72f3b7075d8c87f": "Dein Sled Connect-Relay ist nicht erreichbar. Versuche es erneut.",
   "948944db19cec69f": "Das konnte auf dem Gerät nicht gespeichert werden. Versuche es erneut.",
+  "7f104cc5ae76f20d": "Deine Apps haben nicht geantwortet. Versuche es gleich noch einmal.",
   "5b3a77f186026b04": "Das konnte nicht gespeichert werden. Versuche es erneut.",
   "33571d2ca388952b": "keine Dateien",
   "d5764e8fa31ebfde": [
@@ -6581,7 +6583,8 @@
   "3d7a303d3e2151e2": "Wird gestartet…",
   "a4a8858c0b73e647": "Sie wurden beendet oder konnten nicht starten. Dieses Gerät versucht es weiter.",
   "54437e9cc069d16f": "Sie laufen noch nicht. Versuche es gleich noch einmal.",
-  "b81ae5cbd52eb820": "Deine Apps konnten nicht geöffnet werden. Versuche es noch einmal.",
+  "c6739fbf719b1302": "Die Anmeldeseite konnte nicht geöffnet werden. Versuche es erneut.",
+  "32f23a4b83b80c53": "Das wird noch verwendet. Öffne Executor, um die Verwendung zuerst zu beenden.",
   "e49538809b0d2537": ["Auf ", ["machine"], " klonen"],
   "302c4be415537a44": "Auf Rechner klonen",
   "db8a12ebaa37d796": "Über 1 MB",
@@ -6896,6 +6899,7 @@
   "c4a57796810f295b": "Workflows öffnen",
   "8bc6e87b6afb38c0": "Open Bots",
   "2b96e6603708e0e3": "Remote Desktop öffnen",
+  "7bace04ca3fc4cba": "Apps & Logins öffnen",
   "cb786d50180baabf": "Nutzung öffnen",
   "43bf8f748f083289": "Nächsten Arbeitsbereich fokussieren",
   "b67bb846c01caafa": "Vorherigen Arbeitsbereich fokussieren",
@@ -10144,6 +10148,7 @@
       }
     ]
   ],
+  "ff5d88ad43bb7629": "Mit dem Browser anmelden",
   "053874d81eaeaa89": "Nutzungslimits",
   "3cf5edff32d8b019": "Nutzungslimits ausblenden",
   "08f979c38ed4282d": ["Verwendet ", ["model"]],
@@ -12368,6 +12373,11 @@
   "2851d4a61427a90d": "Du hast keine Tunnel mehr (sie kosten uns Geld).",
   "923433741e1c10a2": "Verbunden",
   "55deb73d09aefc3a": "Warte auf Genehmigung…",
+  "d4fd34a7dc28ad2b": "Apps suchen",
+  "4318a0530bafc503": [["app"], " hinzufügen"],
+  "5fa9e2b8067b2f4c": "App hinzufügen",
+  "ca756ee32387b905": "Deine Agenten können sie nutzen, sobald du dich anmeldest.",
+  "af5552f1833662c4": "Keine App passt zu dieser Suche.",
   "54749e4dbf685fcb": "Verbinde neu…",
   "98d972592024c01a": "Der Link konnte nicht geöffnet werden",
   "66c2203e8ec53f5e": "Backend konnte nicht hinzugefügt werden",
@@ -13759,6 +13769,7 @@
     "."
   ],
   "f77d000c0710f066": "Aktivieren",
+  "6ee8f36ac0f38501": "Erste App hinzufügen",
   "867aad9fa51d58df": "Alle einrichten",
   "d45aa3e45e1f98e3": [
     {
@@ -13804,6 +13815,14 @@
   "43f0583d93098300": "Sled Connect ist für diesen Computer aktiv. Melde dich in der App mit demselben Konto an.",
   "2391a0750128c09e": "Melde dich hier bei Sled Connect an und dann in der App mit demselben Konto.",
   "fc05a3512bf05489": "Wird geprüft…",
+  "2e18b2e5fc18697e": "Weitere Optionen für verbundene Apps",
+  "30869591056bb005": "Deine Apps werden geladen…",
+  "1b02c76beef5e490": "Verbundene Apps sind ausgeschaltet",
+  "e70799a1f297a952": "Noch keine Apps.",
+  "913a492cc43265de": "Wähle aus über tausend Apps wie Gmail, GitHub und Notion.",
+  "0d3367c6a0d51486": "App hinzufügen",
+  "0d74d5d2051643fa": "Executor öffnen",
+  "a780192787ba0339": "Ausschalten",
   "8ea6b18a95b11d41": [
     "Führe",
     " ",
@@ -16752,6 +16771,9 @@
   "3dd684fce2f7fd48": "Transkriptionsmodelle durchsuchen",
   "d6a83a50104ff552": "Diese Änderung konnte nicht gespeichert werden. Prüfe deine Verbindung und versuche es erneut.",
   "e1a304bf7c2b8eb1": "API-Schlüssel",
+  "261b11cfe558fa99": "Dafür brauchst du einen eigenen OAuth-Client bei diesem Dienst.",
+  "5273dc2926328e5f": "Diese App konnte nicht hinzugefügt werden. Versuche es erneut.",
+  "7ddd9a549acb5d96": "Die App hat das nicht akzeptiert. Prüfe es und versuche es erneut.",
   "4c5ece9751576cc4": [["company"], "-API-Schlüssel"],
   "0dc44541671c825b": ["Referenz auf ", ["company"], "-API-Schlüssel"],
   "3bb51add3e84fb82": "API-Schlüssel eingeben",
@@ -16933,8 +16955,6 @@
     }
   ],
   "220872060b083701": "Noch kein Gerät hat sich über Sled Connect verbunden.",
-  "dcdad413c1bc6ac1": "Verbundene Apps nutzen",
-  "099c53f578c35abb": "Apps verwalten",
   "4de11659532e840c": "Fehlgeschlagen",
   "1bd6cbce8aeaade3": "Nicht geprüft",
   "7c40c7c6662797ee": "Die Zwischenablage-API ist beim Kopieren der Verbindungsdiagnose nicht verfügbar.",
@@ -18452,6 +18472,24 @@
   "111a44209dc6e701": "Entfernen",
   "daafb41c2b3c066f": "In Arbeitsbereichsdatei",
   "2c5c798252f91fdc": "Hinzufügen",
+  "844ef13e55266be8": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " weitere. Suche danach, um sie zu finden."
+  ],
+  "4a60f0faf05b4ef1": "Gerät",
+  "7c3936b9a181a736": "Kein Gerät ist verbunden",
+  "ef5cf0ab7258ef0d": "Deine Apps und Logins liegen auf deinen Geräten. Verbinde eines, um sie zu sehen.",
+  "d8a4d3a05d273d0f": [
+    "Aktualisiere Sled Code auf ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    ", um dort verbundene Apps zu nutzen."
+  ],
   "7e4d1ce9725c2327": "Verfolge ein Repository oder einen Ordner an beliebiger Stelle auf dem Rechner dieses Projekts.",
   "477d4252dc7c3df4": "Ordnerpfad",
   "d00aa47a947923ee": "Ordner werden geladen…",
@@ -18600,6 +18638,9 @@
   "50c877d9fa8db3ec": "Anmeldelink kopieren",
   "663df6ba60de573b": "Dokumentation öffnen",
   "78a1a02732fc74e8": "Abmelden",
+  "224e9048700aaf70": "Schließe die Anmeldung im Browser ab. Das Konto erscheint hier, sobald du angemeldet bist.",
+  "3bf33cff7c7210b1": "Weiteres Konto hinzufügen",
+  "1817338466b4de14": "Kontoname",
   "cc3ba9e67fbfaf2b": [
     "Gib den Code",
     " ",
@@ -19547,15 +19588,6 @@
   "719cf16d7d2b9f0a": "Füge 1Password oder Bitwarden hinzu und wähle es dann als Quelle einer Anbietervariable. Agenten können auch darum bitten, sich mit in Bitwarden gespeicherten Passkeys anzumelden.",
   "89f807b5e63060fe": "Kontosichtbarkeit umschalten",
   "c65abbd37077ac5b": ["Nicht unterstützter Anbieter (", ["kind"], ")"],
-  "7cef074bd92029b4": [
-    "Aktualisiere Sled Code auf ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    ", um seine Geheimnisanbieter zu verwalten."
-  ],
-  "13d4f258e93f1dc1": "Verbinde eine Umgebung, um die Geheimnisanbieter zu verwalten, aus denen ihre Anbietervariablen lesen.",
   "613ad09677b05c45": "Umgebungsweite Einstellung. Wähle „Alle Projekte“, um sie zu ändern.",
   "086f5a6d6476d383": [
     {
@@ -19564,6 +19596,9 @@
     },
     " entfernen?"
   ],
+  "939a312ac5835566": "Deine Agenten können sie dann nicht mehr nutzen, und ihre Konten werden vergessen.",
+  "852d7a2a4a411610": "Das Konto funktioniert nicht mehr. Melde dich erneut an.",
+  "32111e0efc4c768e": "Erneut anmelden",
   "a167bdad5228fa50": "Agenten werden dich wieder danach fragen. Synchronisierte Geräte entfernen ihn ebenfalls.",
   "bfcbc549cdd995e6": "Gespeicherten Schlüssel hinzufügen",
   "97b2ec9b4595fe70": "Jeder Agent auf diesem Gerät und auf den damit synchronisierten Geräten kann ihn verwenden.",
@@ -21883,7 +21918,6 @@
   "6d094f19f872ffda": "Werkzeuge",
   "d539069ef50b4453": "Versionskontrolle & Issues",
   "e3c934558953f8ae": "Freigabe & Zugriff",
-  "cb42df13dee0dc91": "Geheimnisse",
   "bc8eac5a8919c85d": "Wartung",
   "65be55ab7a5695a0": "Labs",
   "b9048fe222bb7936": "Info",
@@ -24101,6 +24135,8 @@
   "f4abbd30baa9742f": "OpenRouter hat diesen Code nicht akzeptiert. Melde dich erneut an.",
   "3b93e2367d454a12": "Code von OpenRouter",
   "efe494823426a7f9": "Erneut anmelden",
+  "2da10feda785e931": "Nicht angemeldet",
+  "adcdb458ae37b010": "Bereit. Kein Konto nötig.",
   "fa06965dfd9ea0d0": "Mit OpenRouter anmelden",
   "afbadb4e8f9cf280": "Schließe die Anmeldung bei OpenRouter ab und komm dann hierher zurück.",
   "394673f8222519ae": "oder füge einen API-Schlüssel ein",
@@ -25116,6 +25152,8 @@
   "93578cfe5d20a3bc": "Send to",
   "0c56c3e19450b210": "Workflow finished",
   "53f9c8e2d790a3a5": "Arbeit",
+  "e4d5a77fe6b532c5": "Diese App braucht kein Konto. Deine Agenten können sie jetzt nutzen.",
+  "04d2d38f841c1bfe": "App entfernen",
   "45fe5317ab5d2fab": "Turning this on didn’t finish. Try again.",
   "d0d18059391a23e1": "Turning this off didn’t finish. Try again.",
   "9a4fd24e385c376e": "Let it send coding work",

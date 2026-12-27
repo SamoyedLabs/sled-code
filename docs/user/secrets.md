@@ -6,7 +6,7 @@ Keep credentials in 1Password or Bitwarden instead of storing raw values in T3 C
 
 Install and sign in to the [1Password CLI](https://developer.1password.com/docs/cli/) (`op`) on the **T3 Code server machine**. On headless or remote servers, use a [1Password service account](./secrets-1password-service-account.md) or [1Password Connect](./secrets-1password-connect.md) so `op` doesn't wait for desktop approval.
 
-1. Open **Settings → Secrets → Add provider** (configured per environment).
+1. Open **Apps & logins → Secret providers → Add provider** (configured per environment).
 2. Enter a name and the 1Password account shorthand, sign-in address (without `https://`), or ID from `op account list`.
 
 ## Connect Bitwarden
@@ -23,7 +23,7 @@ Works with bitwarden.com and self-hosted Bitwarden-compatible servers. To run yo
    ```
 
 2. Save the account's master password in a file named `password` in that folder, readable only by you (`chmod 600`). T3 Code unlocks the vault with it.
-3. Open **Settings → Secrets → Add provider**, choose **Bitwarden** and enter the folder.
+3. Open **Apps & logins → Secret providers → Add provider**, choose **Bitwarden** and enter the folder.
 
 References look like `bw://item/field`, where `field` is `password`, `username`, `private key` for an SSH key, or the name of a custom field.
 
@@ -37,7 +37,7 @@ Credential fields in Settings (provider env vars, source control tokens, usage k
 
 ## Save keys for your agents
 
-Under **Settings → Secrets → Saved keys**, save an API key, token or private SSH key once. Any agent on that machine can then use it without asking you.
+Under **Apps & logins → Saved keys**, save an API key, token or private SSH key once. Any agent on that machine can then use it without asking you.
 
 - When an agent asks for a key that it can use again, its card offers to save the key under a name. Agents that need that key later get it straight away.
 - **Remove** a key to make agents ask again. If a key stops working, an agent can ask you for a new one, which replaces it.
@@ -45,7 +45,7 @@ Under **Settings → Secrets → Saved keys**, save an API key, token or private
 
 ## Keep your machines in sync
 
-Machines connected through your own [Sled Connect relay](../../infra/sled-connect/README.md) can share saved keys, MCP servers and personal skills. Under **Settings → Secrets → Synced machines**, switch on the machine you're using first, then switch on the others from there.
+Machines connected through your own [Sled Connect relay](../../infra/sled-connect/README.md) can share saved keys, MCP servers and personal skills. Under **Apps & logins → Synced machines**, switch on the machine you're using first, then switch on the others from there.
 
 - A machine you add later gets everything already shared. Changes reach the others within a couple of minutes, or as soon as you open this page there.
 - Everything is encrypted before it leaves a machine. Your relay stores it but can't read it.

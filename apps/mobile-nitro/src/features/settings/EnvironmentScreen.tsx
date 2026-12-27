@@ -15,8 +15,6 @@ import { environmentSession } from "../../state/server.ts";
 import { GroupedSection } from "../../ui/Grouped.tsx";
 import { useTheme } from "../../ui/theme.ts";
 import { Note, SettingsPage, ToggleRow } from "./controls.tsx";
-import { ConnectedAppsSection } from "./ConnectedAppsSection.tsx";
-import { MachineSyncSections } from "./MachineSyncSections.tsx";
 import { ProvidersSection, RoutesSection, ServerUpdateSection } from "./EnvironmentSections.tsx";
 import { DesktopStreamRow } from "./DesktopComputersScreen.tsx";
 import { ConnectionEnvironmentRow, setEnvironmentPinned } from "./EnvironmentRows.tsx";
@@ -85,16 +83,6 @@ export function EnvironmentScreen() {
         />
       </GroupedSection>
       <RoutesSection environmentId={environmentId} />
-      {connected &&
-      presentation.serverConfig?.environment.capabilities.connectedApps === true &&
-      !outdated ? (
-        <ConnectedAppsSection environmentId={environmentId} />
-      ) : null}
-      {connected &&
-      presentation.serverConfig?.environment.capabilities.machineSync === true &&
-      !outdated ? (
-        <MachineSyncSections environmentId={environmentId} />
-      ) : null}
       {outdated ? (
         <ServerUpdateSection environmentId={environmentId} connected={connected} outdated />
       ) : null}

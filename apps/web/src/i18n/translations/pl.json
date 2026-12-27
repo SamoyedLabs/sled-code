@@ -9,6 +9,7 @@
   "ee478f4526b4ca8f": "Wątek",
   "e059497cb4d3306a": ["Wątek na ", ["machine"]],
   "921d084f1108785b": "Komputer",
+  "39c5f14d0e330072": "Aplikacje i logowania",
   "13da38443f241803": "Zaloguj się raz do Gmaila, Linear, Notion i innych aplikacji, a każdy agent będzie mógł z nich korzystać.",
   "8bf3d9ffc32cef93": "Wymaga około 500 MB miejsca na dysku oraz 1 GB pamięci, gdy jest włączone.",
   "0d923042907e4157": "Działają na innym z twoich komputerów. Agenci tutaj też z nich korzystają.",
@@ -7177,6 +7178,7 @@
   "bb3b6d6f371d34ad": "Ten komputer wymaga nowszej wersji Sled Code, aby się synchronizować.",
   "e72f3b7075d8c87f": "Nie można połączyć się z przekaźnikiem Sled Connect. Spróbuj ponownie.",
   "948944db19cec69f": "Nie udało się zapisać na komputerze. Spróbuj ponownie.",
+  "7f104cc5ae76f20d": "Twoje aplikacje nie odpowiedziały. Spróbuj ponownie za chwilę.",
   "5b3a77f186026b04": "Nie udało się zapisać. Spróbuj ponownie.",
   "33571d2ca388952b": "brak plików",
   "d5764e8fa31ebfde": [
@@ -7242,7 +7244,8 @@
   "3d7a303d3e2151e2": "Uruchamianie…",
   "a4a8858c0b73e647": "Zatrzymały się lub nie mogły się uruchomić. Ten komputer próbuje dalej.",
   "54437e9cc069d16f": "Jeszcze nie działają. Spróbuj ponownie za chwilę.",
-  "b81ae5cbd52eb820": "Nie udało się otworzyć aplikacji. Spróbuj ponownie.",
+  "c6739fbf719b1302": "Nie udało się otworzyć strony logowania. Spróbuj ponownie.",
+  "32f23a4b83b80c53": "Coś nadal z tego korzysta. Najpierw otwórz Executor i to zatrzymaj.",
   "e49538809b0d2537": ["Klonuj na ", ["machine"]],
   "302c4be415537a44": "Klonuj na komputer",
   "db8a12ebaa37d796": "Ponad 1 MB",
@@ -7560,6 +7563,7 @@
   "c4a57796810f295b": "Otwórz przepływy pracy",
   "8bc6e87b6afb38c0": "Open Bots",
   "2b96e6603708e0e3": "Otwórz Remote Desktop",
+  "7bace04ca3fc4cba": "Otwórz Aplikacje i logowania",
   "cb786d50180baabf": "Otwórz użycie",
   "43bf8f748f083289": "Przejdź do następnego obszaru workspace",
   "b67bb846c01caafa": "Przejdź do poprzedniego obszaru workspace",
@@ -11091,6 +11095,7 @@
       }
     ]
   ],
+  "ff5d88ad43bb7629": "Zaloguj się w przeglądarce",
   "053874d81eaeaa89": "Limity użycia",
   "3cf5edff32d8b019": "Zamknij limity użycia",
   "08f979c38ed4282d": ["Użycie ", ["model"]],
@@ -13405,6 +13410,11 @@
   "2851d4a61427a90d": "Skończyły Ci się tunele (kosztują nas pieniądze).",
   "923433741e1c10a2": "Połączono",
   "55deb73d09aefc3a": "Oczekiwanie na zatwierdzenie…",
+  "d4fd34a7dc28ad2b": "Szukaj aplikacji",
+  "4318a0530bafc503": ["Dodaj ", ["app"]],
+  "5fa9e2b8067b2f4c": "Dodaj aplikację",
+  "ca756ee32387b905": "Twoi agenci będą mogli z niej korzystać, gdy tylko się zalogujesz.",
+  "af5552f1833662c4": "Żadna aplikacja nie pasuje do wyszukiwania.",
   "54749e4dbf685fcb": "Ponowne łączenie…",
   "98d972592024c01a": "Nie udało się otworzyć linku",
   "66c2203e8ec53f5e": "Nie udało się dodać backendu",
@@ -14863,6 +14873,7 @@
     "."
   ],
   "f77d000c0710f066": "Włącz",
+  "6ee8f36ac0f38501": "Dodaj pierwszą aplikację",
   "867aad9fa51d58df": "Skonfiguruj wszystkie",
   "d45aa3e45e1f98e3": [
     "Sprawdzanie ",
@@ -14909,6 +14920,14 @@
   "43f0583d93098300": "Sled Connect jest włączone dla tego komputera. Zaloguj się do aplikacji tym samym kontem.",
   "2391a0750128c09e": "Zaloguj się do Sled Connect tutaj, a następnie w aplikacji tym samym kontem.",
   "fc05a3512bf05489": "Sprawdzanie…",
+  "2e18b2e5fc18697e": "Więcej opcji połączonych aplikacji",
+  "30869591056bb005": "Wczytywanie aplikacji…",
+  "1b02c76beef5e490": "Połączone aplikacje są wyłączone",
+  "e70799a1f297a952": "Nie ma jeszcze aplikacji.",
+  "913a492cc43265de": "Wybierz spośród ponad tysiąca, na przykład Gmail, GitHub i Notion.",
+  "0d3367c6a0d51486": "Dodaj aplikację",
+  "0d74d5d2051643fa": "Otwórz Executor",
+  "a780192787ba0339": "Wyłącz",
   "8ea6b18a95b11d41": [
     "Uruchom",
     " ",
@@ -18265,6 +18284,9 @@
   "3dd684fce2f7fd48": "Wyszukaj modele transkrypcji",
   "d6a83a50104ff552": "Nie udało się zapisać tej zmiany. Sprawdź połączenie i spróbuj ponownie.",
   "e1a304bf7c2b8eb1": "Klucz API",
+  "261b11cfe558fa99": "Potrzebujesz do tego własnego klienta OAuth w tej usłudze.",
+  "5273dc2926328e5f": "Nie udało się dodać tej aplikacji. Spróbuj ponownie.",
+  "7ddd9a549acb5d96": "Aplikacja tego nie przyjęła. Sprawdź i spróbuj ponownie.",
   "4c5ece9751576cc4": ["Klucz API ", ["company"]],
   "0dc44541671c825b": ["Referencja klucza API ", ["company"]],
   "3bb51add3e84fb82": "Podaj klucz API",
@@ -18481,8 +18503,6 @@
     }
   ],
   "220872060b083701": "Żadne urządzenie nie połączyło się jeszcze przez T3 Connect.",
-  "dcdad413c1bc6ac1": "Używaj połączonych aplikacji",
-  "099c53f578c35abb": "Zarządzaj aplikacjami",
   "4de11659532e840c": "Niepowodzenie",
   "1bd6cbce8aeaade3": "Nie sprawdzono",
   "7c40c7c6662797ee": "API schowka jest niedostępne podczas kopiowania diagnostyki połączenia.",
@@ -20167,6 +20187,25 @@
   "111a44209dc6e701": "Usuń",
   "daafb41c2b3c066f": "W pliku workspace",
   "2c5c798252f91fdc": "Dodaj",
+  "844ef13e55266be8": [
+    "Jeszcze ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    ". Znajdziesz je przez wyszukiwanie."
+  ],
+  "4a60f0faf05b4ef1": "Komputer",
+  "7c3936b9a181a736": "Żaden komputer nie jest połączony",
+  "ef5cf0ab7258ef0d": "Twoje aplikacje i logowania są na Twoich komputerach. Połącz któryś, aby je zobaczyć.",
+  "d8a4d3a05d273d0f": [
+    "Zaktualizuj Sled Code na ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    ", aby korzystać tam z połączonych aplikacji."
+  ],
   "7e4d1ce9725c2327": "Śledź repozytorium lub folder w dowolnym miejscu na komputerze tego projektu.",
   "477d4252dc7c3df4": "Ścieżka folderu",
   "d00aa47a947923ee": "Wczytywanie folderów…",
@@ -20310,6 +20349,9 @@
   "50c877d9fa8db3ec": "Skopiuj link logowania",
   "663df6ba60de573b": "Otwórz dokumentację",
   "78a1a02732fc74e8": "Wyloguj się",
+  "224e9048700aaf70": "Dokończ w przeglądarce. Konto pojawi się tutaj po zalogowaniu.",
+  "3bf33cff7c7210b1": "Dodaj kolejne konto",
+  "1817338466b4de14": "Nazwa konta",
   "cc3ba9e67fbfaf2b": [
     "Wpisz kod",
     " ",
@@ -21366,15 +21408,6 @@
   "719cf16d7d2b9f0a": "Dodaj 1Password lub Bitwarden, a następnie wybierz go jako źródło zmiennej dostawcy. Agenci mogą też prosić o zalogowanie się kluczami dostępu zapisanymi w Bitwarden.",
   "89f807b5e63060fe": "Przełącz widoczność konta",
   "c65abbd37077ac5b": ["Nieobsługiwany dostawca (", ["kind"], ")"],
-  "7cef074bd92029b4": [
-    "Zaktualizuj Sled Code na ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " i zarządzaj jego dostawcami sekretów."
-  ],
-  "13d4f258e93f1dc1": "Połącz środowisko, aby zarządzać dostawcami sekretów, które odczytują jego zmienne dostawcy.",
   "613ad09677b05c45": "Ustawienie dla całego środowiska. Wybierz Wszystkie projekty, aby je zmienić.",
   "086f5a6d6476d383": [
     "Usunąć ",
@@ -21384,6 +21417,9 @@
     },
     "?"
   ],
+  "939a312ac5835566": "Twoi agenci nie będą mogli z niej korzystać, a jej konta zostaną zapomniane.",
+  "852d7a2a4a411610": "Przestało działać. Zaloguj się ponownie.",
+  "32111e0efc4c768e": "Zaloguj się ponownie",
   "a167bdad5228fa50": "Agenci poproszą o niego ponownie. Synchronizowane komputery też go usuną.",
   "bfcbc549cdd995e6": "Dodaj zapisany klucz",
   "97b2ec9b4595fe70": "Może go używać każdy agent na tym komputerze i na komputerach, z którymi się synchronizuje.",
@@ -21501,6 +21537,8 @@
   "93578cfe5d20a3bc": "Send to",
   "0c56c3e19450b210": "Workflow finished",
   "53f9c8e2d790a3a5": "Praca",
+  "e4d5a77fe6b532c5": "Ta aplikacja nie wymaga konta. Twoi agenci mogą już z niej korzystać.",
+  "04d2d38f841c1bfe": "Usuń aplikację",
   "45fe5317ab5d2fab": "Turning this on didn’t finish. Try again.",
   "d0d18059391a23e1": "Turning this off didn’t finish. Try again.",
   "9a4fd24e385c376e": "Let it send coding work",
@@ -23852,7 +23890,6 @@
   "6d094f19f872ffda": "Narzędzia",
   "d539069ef50b4453": "Kontrola wersji i zgłoszenia",
   "e3c934558953f8ae": "Udostępnianie i dostęp",
-  "cb42df13dee0dc91": "Sekrety",
   "bc8eac5a8919c85d": "Konserwacja",
   "65be55ab7a5695a0": "Laboratorium",
   "b9048fe222bb7936": "O aplikacji",
@@ -27854,6 +27891,8 @@
   "f4abbd30baa9742f": "OpenRouter nie zaakceptował tego kodu. Zaloguj się ponownie.",
   "3b93e2367d454a12": "Kod z OpenRouter",
   "efe494823426a7f9": "Zaloguj się ponownie",
+  "2da10feda785e931": "Nie zalogowano",
+  "adcdb458ae37b010": "Gotowe. Konto nie jest potrzebne.",
   "fa06965dfd9ea0d0": "Zaloguj się przez OpenRouter",
   "afbadb4e8f9cf280": "Dokończ logowanie w OpenRouter, a potem wróć tutaj.",
   "394673f8222519ae": "lub wklej klucz API",

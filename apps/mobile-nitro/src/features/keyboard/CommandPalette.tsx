@@ -5,6 +5,7 @@ import {
   type CommandPaletteTab,
   nextPaletteIndex,
 } from "@t3tools/client-runtime/command-palette";
+import { APPS_AND_LOGINS } from "@t3tools/client-runtime/connected-apps";
 import { offersLinkedEnvironments } from "@t3tools/client-runtime/link-request";
 import { canShareWithGuest } from "@t3tools/client-runtime/state/guest-share";
 import { threadRuntimeCanArchive } from "@t3tools/client-runtime/state/models";
@@ -139,6 +140,7 @@ const ACTION_ICONS: Readonly<Record<string, string>> = {
   newBot: "plus",
   newBotGroup: "person.2",
   usage: "chart.bar.xaxis",
+  apps: "key",
   archive: "archivebox",
   triage: "stethoscope",
   agents: "person.2",
@@ -520,6 +522,14 @@ function OpenCommandPaletteContent() {
         title: m(msg({ context: "command, opens usage settings" })`Usage`),
         searchTerms: ["limits", "accounts", "quota"],
         run: () => openAppLink({ kind: "usage" }),
+      },
+      {
+        key: "apps",
+        kind: "action",
+        group: "go",
+        title: m(APPS_AND_LOGINS),
+        searchTerms: ["executor", "integrations", "connectors", "api keys", "ssh", "secrets"],
+        run: () => openAppLink({ kind: "apps" }),
       },
       {
         key: "archive",

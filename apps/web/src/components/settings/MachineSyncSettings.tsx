@@ -47,27 +47,18 @@ import { useSearchableSetting } from "./settingsSearch";
 // A failure's cause can hold the typed key; keep it out of the console.
 const quiet = { reportFailure: false, reportDefect: false } as const;
 
-/** Keys agents may use without asking, and the machines that share them, MCP servers and skills. */
-export function MachineSyncSettings({ environmentId }: { readonly environmentId: EnvironmentId }) {
+/** Keys agents may use without asking. */
+export function SavedKeysSection({ environmentId }: { readonly environmentId: EnvironmentId }) {
   const setting = useSearchableSetting();
   const gt = useGT();
   const messages = useMessages();
   const query = useEnvironmentQuery(serverEnvironment.machineSync({ environmentId, input: {} }));
   const canWrite = useAtomValue(serverEnvironment.setSavedKey.permissionAtom(environmentId));
-  const setSyncedMachine = useAtomCommand(serverEnvironment.setSyncedMachine, quiet);
   const removeSavedKey = useAtomCommand(serverEnvironment.removeSavedKey, quiet);
   const [adding, setAdding] = useState(false);
   const [removing, setRemoving] = useState<SavedKeyName | null>(null);
-  const [changing, setChanging] = useState<EnvironmentId | null>(null);
   const [error, setError] = useState<string | null>(null);
   const status = query.data;
-  const machines = status === null ? null : syncedMachines(status, messages);
-
-  const report = (result: AtomCommandResult<unknown, unknown>) => {
-    if (result._tag === "Failure" && !isAtomCommandInterrupted(result)) {
-      setError(machineSyncFailureMessage(squashAtomCommandFailure(result), messages));
-    }
-  };
 
   return (
     <>
@@ -103,45 +94,6 @@ export function MachineSyncSettings({ environmentId }: { readonly environmentId:
               }
             />
           ))
-        )}
-      </SettingsSection>
-      <SettingsSection {...setting("synced-machines")}>
-        <p className="px-4 py-3 text-xs text-muted-foreground">
-          <T>
-            Synced machines share saved keys, MCP servers and your personal skills. A machine you
-            turn off keeps what it already has.
-          </T>
-        </p>
-        {machines?.rows.map((machine) => (
-          <SettingsRow
-            key={machine.environmentId}
-            title={<span className="min-w-0 wrap-anywhere">{machine.label}</span>}
-            description={machine.detail}
-            control={
-              <Switch
-                checked={machine.synced}
-                disabled={!canWrite || !machine.canChange || changing !== null}
-                aria-label={gt`Sync ${{ machine: machine.label }}`}
-                onCheckedChange={(synced) => {
-                  setChanging(machine.environmentId);
-                  setError(null);
-                  void setSyncedMachine({
-                    environmentId,
-                    input: { environmentId: machine.environmentId, synced },
-                  })
-                    .then(report)
-                    .finally(() => setChanging(null));
-                }}
-              />
-            }
-          />
-        ))}
-        {[machines?.notice, machines?.summary, machines?.skipped].map((line) =>
-          line ? (
-            <p key={line} className="px-4 py-3 text-sm wrap-anywhere text-muted-foreground">
-              {line}
-            </p>
-          ) : null,
         )}
         {error !== null ? (
           <p role="alert" className="px-4 py-3 text-sm text-destructive">
@@ -183,7 +135,11 @@ export function MachineSyncSettings({ environmentId }: { readonly environmentId:
                 if (removing === null) return;
                 setRemoving(null);
                 setError(null);
-                void removeSavedKey({ environmentId, input: { name: removing } }).then(report);
+                void removeSavedKey({ environmentId, input: { name: removing } }).then((result) => {
+                  if (result._tag === "Failure" && !isAtomCommandInterrupted(result)) {
+                    setError(machineSyncFailureMessage(squashAtomCommandFailure(result), messages));
+                  }
+                });
               }}
             >
               <T>Remove key</T>
@@ -192,6 +148,76 @@ export function MachineSyncSettings({ environmentId }: { readonly environmentId:
         </AlertDialogPopup>
       </AlertDialog>
     </>
+  );
+}
+
+/** The machines that share saved keys, MCP servers and skills. */
+export function SyncedMachinesSection({
+  environmentId,
+}: {
+  readonly environmentId: EnvironmentId;
+}) {
+  const setting = useSearchableSetting();
+  const gt = useGT();
+  const messages = useMessages();
+  const query = useEnvironmentQuery(serverEnvironment.machineSync({ environmentId, input: {} }));
+  const canWrite = useAtomValue(serverEnvironment.setSavedKey.permissionAtom(environmentId));
+  const setSyncedMachine = useAtomCommand(serverEnvironment.setSyncedMachine, quiet);
+  const [changing, setChanging] = useState<EnvironmentId | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const machines = query.data === null ? null : syncedMachines(query.data, messages);
+
+  const report = (result: AtomCommandResult<unknown, unknown>) => {
+    if (result._tag === "Failure" && !isAtomCommandInterrupted(result)) {
+      setError(machineSyncFailureMessage(squashAtomCommandFailure(result), messages));
+    }
+  };
+
+  return (
+    <SettingsSection {...setting("synced-machines")}>
+      <p className="px-4 py-3 text-xs text-muted-foreground">
+        <T>
+          Synced machines share saved keys, MCP servers and your personal skills. A machine you turn
+          off keeps what it already has.
+        </T>
+      </p>
+      {machines?.rows.map((machine) => (
+        <SettingsRow
+          key={machine.environmentId}
+          title={<span className="min-w-0 wrap-anywhere">{machine.label}</span>}
+          description={machine.detail}
+          control={
+            <Switch
+              checked={machine.synced}
+              disabled={!canWrite || !machine.canChange || changing !== null}
+              aria-label={gt`Sync ${{ machine: machine.label }}`}
+              onCheckedChange={(synced) => {
+                setChanging(machine.environmentId);
+                setError(null);
+                void setSyncedMachine({
+                  environmentId,
+                  input: { environmentId: machine.environmentId, synced },
+                })
+                  .then(report)
+                  .finally(() => setChanging(null));
+              }}
+            />
+          }
+        />
+      ))}
+      {[machines?.notice, machines?.summary, machines?.skipped].map((line) =>
+        line ? (
+          <p key={line} className="px-4 py-3 text-sm wrap-anywhere text-muted-foreground">
+            {line}
+          </p>
+        ) : null,
+      )}
+      {error !== null ? (
+        <p role="alert" className="px-4 py-3 text-sm text-destructive">
+          {error}
+        </p>
+      ) : null}
+    </SettingsSection>
   );
 }
 
