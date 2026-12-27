@@ -17,8 +17,7 @@ let swiftSources = ["ios", "\(generated)/apple/swift"]
 let bridgeSources = ["c++", "SledKit-Swift-Cxx-Bridge.cpp", "SledKitAutolinking.cpp"]
 // Handwritten C++ in cpp/ is shared with Android and compiles with the generated shared C++.
 let userCxxSources = ["cpp"].filter(exists)
-// WebRTC for bot voice calls, prepared by scripts/vendor.sh with its licence notices.
-let webRTC = "vendor/LiveKitWebRTC.xcframework"
+// WebRTC's licence notices; scripts/vendor.sh also puts the framework where t3-remote-desktop links it.
 let notices = "vendor/notices"
 let cxxSources = ["\(generated)/shared/c++"] + userCxxSources
 func userHeaderSearchPaths(relativeTo targetPath: String) -> [CXXSetting] {
@@ -46,10 +45,10 @@ let package = Package(
     .library(name: name, targets: ["\(name)Cxx", name, "\(name)SwiftBridge"])
   ],
   dependencies: [
+    .package(path: "../../../../mobile/modules/t3-remote-desktop"),
     .package(path: "../nitro-core")
   ],
   targets: [
-    .binaryTarget(name: "LiveKitWebRTC", path: webRTC),
     .target(
       name: "\(name)Cxx",
       dependencies: nitroDependencies,
@@ -67,8 +66,10 @@ let package = Package(
     ),
     .target(
       name: name,
-      dependencies: [.target(name: "\(name)AppleCxx"), .target(name: "LiveKitWebRTC")]
-        + nitroDependencies,
+      dependencies: [
+        .target(name: "\(name)AppleCxx"),
+        .product(name: "LiveKitWebRTC", package: "t3-remote-desktop"),
+      ] + nitroDependencies,
       path: ".",
       exclude: excludes(in: ".", keeping: swiftSources + [notices]),
       sources: swiftSources,

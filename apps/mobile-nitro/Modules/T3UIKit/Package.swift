@@ -44,6 +44,7 @@ let package = Package(
     .library(name: name, targets: ["\(name)Cxx", name, "\(name)SwiftBridge"])
   ],
   dependencies: [
+    .package(path: "../../../../mobile/modules/t3-remote-desktop"),
     .package(path: "../nitro-core"),
     .package(path: "../nitro-ui-renderer"),
     .package(path: "../nitro-ui-layout")
@@ -66,7 +67,8 @@ let package = Package(
     ),
     .target(
       name: name,
-      dependencies: [.target(name: "\(name)AppleCxx")] + nitroDependencies,
+      dependencies: [.target(name: "\(name)AppleCxx"),
+                     .product(name: "SledDesktopViewer", package: "t3-remote-desktop")] + nitroDependencies,
       path: ".",
       exclude: excludes(in: ".", keeping: swiftSources),
       sources: swiftSources,

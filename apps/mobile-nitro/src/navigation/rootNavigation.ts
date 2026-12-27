@@ -169,8 +169,19 @@ export function syncComposeTabVisibility(): void {
   setComposeTabHidden(shouldHideComposeTabBar({ platform, splitLayout, visibleBaseRouteCount }));
 }
 
-/** Whether the active tab stack has a poppable screen (respecting expanded split root depth). */
+function coversTabs(): boolean {
+  return (container?.getRootState()?.index ?? 0) > 0;
+}
+
+/** `navigate("Tabs")` alone would put a second set of tabs on top. */
+function uncoverTabs(): void {
+  const root = container?.getRootState();
+  if (coversTabs()) container?.dispatch({ type: "POP_TO_TOP", target: root?.key });
+}
+
+/** Whether a screen can be popped off the tabs or the active tab (respecting split root depth). */
 export function canGoBackInActiveStack(): boolean {
+  if (coversTabs()) return true;
   const active = activeTabEntry();
   if (active === undefined) return false;
   const layout = getTabSplitLayout(active.name);
@@ -180,10 +191,11 @@ export function canGoBackInActiveStack(): boolean {
   return active.stack.routes.length > minDepth;
 }
 
-/** Pops the active tab stack when a poppable screen is open. */
+/** Pops the screen `canGoBackInActiveStack` found. */
 export function goBackInActiveStack(): void {
   if (container === null || !container.isReady()) return;
   if (!canGoBackInActiveStack()) return;
+  if (coversTabs()) return uncoverTabs();
   const active = activeTabEntry();
   if (active === undefined) return;
   container.dispatch({ type: "POP", payload: { count: 1 }, target: active.stack.key });
@@ -242,6 +254,7 @@ export function toggleActiveInspector(): boolean {
 /** Navigates to NewChat using the already-prepared `newChatDraftAtom`. */
 export function openNewChatWithDraft(): void {
   if (container === null || !container.isReady()) return;
+  uncoverTabs();
   const targetTab: keyof TabRoutes = hasTab("Chats") ? "Chats" : "SettingsTab";
   showDetailInTab(targetTab, { name: "NewChat" }, [], (route) => route.name === "NewChat");
 }
@@ -249,6 +262,7 @@ export function openNewChatWithDraft(): void {
 /** Opens a scheduled task in Settings, with the ScheduledTasks list underneath it. */
 export function openScheduledTask(environmentId: EnvironmentId, taskId: ScheduledTaskId): void {
   if (container === null || !container.isReady()) return;
+  uncoverTabs();
   showDetailInTab(
     "SettingsTab",
     { name: "ScheduledTasks" },
@@ -263,6 +277,7 @@ export function openScheduledTask(environmentId: EnvironmentId, taskId: Schedule
 /** Pushes a drill-in detail screen onto `tab`'s stack (used by Command Palette and global shortcuts). */
 export function openTabDetail(tab: keyof TabRoutes, name: string, params?: object): void {
   if (container === null || !container.isReady()) return;
+  uncoverTabs();
   // The user can take a tab off the bar; Settings hosts its pages then.
   const host = hasTab(tab) ? tab : "SettingsTab";
   pushInTab(host, [{ name, ...(params === undefined ? {} : { params }) }], (route) => {
@@ -426,6 +441,11 @@ export function openAppLink(link: AppLink): void {
   }
   if (link.kind === "bots") return openBots(link.route);
   closeBots();
+  if (link.kind === "desktop") {
+    container.navigate("DesktopStream", { environmentId: link.environmentId });
+    return;
+  }
+  uncoverTabs();
   switch (link.kind) {
     case "chats":
       showTabOr("Chats", "OverflowChats");

@@ -15,8 +15,9 @@ export declare class ModalScreen extends View {
   /** The presented controller whose view holds the children. */
   readonly viewController: ViewController;
   /**
-   * `formSheet`, `pageSheet`, `fullScreenModal`, `overlay` (clear, over the screens below) or
-   * `cover` (a window over everything); read when it presents. Sheets show a grabber.
+   * `formSheet`, `pageSheet`, `fullScreenModal`, `immersive` (full screen without the status bar),
+   * `overlay` (clear, over the screens below) or `cover` (a window over everything); read when it
+   * presents. Sheets show a grabber.
    */
   presentation: string;
   /** Sheet heights as fractions of the largest; 1 is the large detent. Empty is large only. */

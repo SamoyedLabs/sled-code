@@ -55,7 +55,7 @@ package struct KeyStrokes: Sendable {
     package typealias Device = ObjectIdentifier
 
     /// Every key whose down went to the Mac and whose up has not, with the device that pressed it
-    /// (the last to, if two did). Only usages with a Mac key (`virtualKeys`), so at most 82.
+    /// (the last to, if two did). Only usages with a Mac key (`virtualKeys`).
     package private(set) var down: [UInt16: Device] = [:]
 
     package init() {}
@@ -222,6 +222,12 @@ package struct KeyStrokes: Sendable {
         0x50: 123,  // Left
         0x51: 125,  // Down
         0x52: 126,  // Up
+        // Keypad, 0x53 Clear, / * - + Enter, 1…9 then 0, . and =
+        0x53: 71, 0x54: 75, 0x55: 67, 0x56: 78, 0x57: 69, 0x58: 76,
+        0x59: 83, 0x5A: 84, 0x5B: 85, 0x5C: 86, 0x5D: 87, 0x5E: 88, 0x5F: 89, 0x60: 91, 0x61: 92,
+        0x62: 82, 0x63: 65, 0x67: 81,
+        0x49: 114,  // Insert, a Mac's Help
+        0x64: 10,   // The key beside the left Shift on European keyboards
         // Modifiers, in case the client sends them as keys as well as flags
         0xE0: 59,   // Left Control
         0xE1: 56,   // Left Shift

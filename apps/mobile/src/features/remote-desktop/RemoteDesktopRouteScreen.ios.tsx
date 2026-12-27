@@ -1,6 +1,7 @@
-import { useGT } from "gt-react-native";
+import { useGT, useMessages } from "gt-react-native";
 import {
   RemoteDesktopView,
+  appleStreamAvailable,
   getRemoteDesktopPreview,
   remoteDesktopAcceptanceEnabled,
   type RemoteDesktopHandle,
@@ -9,20 +10,36 @@ import {
   squashAtomCommandFailure,
   type AtomCommandResult,
 } from "@t3tools/client-runtime/state/runtime";
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { useFocusEffect, useNavigation } from "@react-navigation/native";
+import {
+  useCallback,
+  useContext,
+  useMemo,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
+import { useFocusEffect, useNavigation, type StaticScreenProps } from "@react-navigation/native";
 import { activateKeepAwakeAsync, deactivateKeepAwake } from "expo-keep-awake";
 import { AppState, View } from "react-native";
 import type { EnvironmentId, RemoteDesktopStatus } from "@t3tools/contracts";
 import { AsyncResult } from "effect/reactivity";
-import { Button } from "../../components/ui/Button";
 import { IconButton } from "../../components/ui/IconButton";
 import { AppText } from "../../components/ui/AppText";
-import { useAtomCommand } from "../../state/use-atom-command";
+import { RegistryContext } from "@effect/atom-react";
 import { useConnectionController } from "../connection/useConnectionController";
 import { useControlTheme } from "../../components/ui/useControlTheme";
 import { remoteDesktopCommands } from "./remoteDesktopCommands";
-import { RemoteDesktopSession } from "./RemoteDesktopSession";
+import { RemoteDesktopSession } from "@t3tools/client-runtime/remote-desktop/session";
+import { appleTransport, createAppleStream } from "@t3tools/client-runtime/remote-desktop/apple";
+import {
+  desktopBlocked,
+  desktopFileMessage,
+  desktopTakenOver,
+} from "@t3tools/client-runtime/remote-desktop/copy";
+import { Menu } from "../../components/ui/Menu";
+import { useRemoteDesktopPreferences } from "./remoteDesktopPreferences";
+import { createNativeTransport } from "./nativeTransport";
 import {
   RemoteDesktopComputerPicker,
   type RemoteDesktopPickerComputer,
@@ -61,13 +78,10 @@ interface ComputerCheck {
 
 async function probeComputerReadiness(
   id: EnvironmentId,
-  fetchStatus: (input: {
-    readonly environmentId: EnvironmentId;
-    readonly input: Record<string, never>;
-  }) => Promise<AtomCommandResult<RemoteDesktopStatus, unknown>>,
+  fetchStatus: (id: EnvironmentId) => Promise<RemoteDesktopStatus>,
 ): Promise<{ readonly check: ComputerCheck; readonly cacheable: boolean }> {
   try {
-    const status = value(await fetchStatus({ environmentId: id, input: {} }));
+    const status = await fetchStatus(id);
     const nextState = readiness(status);
     return {
       check: {
@@ -96,8 +110,11 @@ function errorMessage(error: unknown, fallback: string): string {
   return error instanceof Error ? error.message : fallback;
 }
 
-export function RemoteDesktopRouteScreen() {
+export function RemoteDesktopRouteScreen({
+  route,
+}: StaticScreenProps<{ readonly environmentId: EnvironmentId } | undefined>) {
   const gt = useGT();
+  const m = useMessages();
   useFocusEffect(
     useCallback(() => {
       const activation = activateKeepAwakeAsync("t3-remote-desktop");
@@ -118,31 +135,15 @@ export function RemoteDesktopRouteScreen() {
   useEffect(() => {
     connectionsRef.current = connections;
   }, [connections]);
-  const status = useAtomCommand(remoteDesktopCommands.status, {
-    reportFailure: false,
-    reportDefect: false,
-  });
-  const start = useAtomCommand(remoteDesktopCommands.start, {
-    reportFailure: false,
-    reportDefect: false,
-  });
-  const renew = useAtomCommand(remoteDesktopCommands.renew, {
-    reportFailure: false,
-    reportDefect: false,
-  });
-  const restart = useAtomCommand(remoteDesktopCommands.restart, {
-    reportFailure: false,
-    reportDefect: false,
-  });
-  const stop = useAtomCommand(remoteDesktopCommands.stop, {
-    reportFailure: false,
-    reportDefect: false,
-  });
-  const rpcRef = useRef({ status, start, renew, restart, stop });
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- The imperative session reads the current registry-bound RPC callbacks after commit.
-  useEffect(() => {
-    rpcRef.current = { status, start, renew, restart, stop };
-  }, [status, start, renew, restart, stop]);
+  const registry = useContext(RegistryContext);
+  const rpc = useMemo(() => remoteDesktopCommands.bind(registry), [registry]);
+  const [preferStream, setPreferStream] = useState(!remoteDesktopAcceptanceEnabled);
+  const [choose, setChoose] = useState(false);
+  const [preferences, savePreferences] = useRemoteDesktopPreferences();
+  const { audio, trackpad = false, quality, sources: savedSources } = preferences;
+  const [sources, setSources] = useState<{ id: string; label: string; onPress: () => void }[]>();
+  const [transfer, setTransfer] = useState<string | null>(null);
+  const hint = gt`Slide to move, tap to click, two fingers to scroll`;
   const [session, setSession] = useState<RemoteDesktopSession | null>(null);
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Own the native session and app-background subscription for this mounted route.
   useEffect(() => {
@@ -171,40 +172,46 @@ export function RemoteDesktopRouteScreen() {
             },
           }
         : {}),
-      native: () => native.current,
-      rpc: {
-        status: async (environmentId) =>
-          value(await rpcRef.current.status({ environmentId, input: {} })),
-        start: async (environmentId, input) =>
-          value(await rpcRef.current.start({ environmentId, input })),
-        renew: async (environmentId, input) =>
-          value(await rpcRef.current.renew({ environmentId, input })),
-        restart: async (environmentId, input) =>
-          value(await rpcRef.current.restart({ environmentId, input })),
-        stop: async (environmentId, input) => {
-          value(await rpcRef.current.stop({ environmentId, input }));
-        },
+      transport: (status) =>
+        appleStreamAvailable ? appleTransport(status, preferStream) : undefined,
+      createTransport: (_, mode, playAudio, useTrackpad) => {
+        const view = native.current;
+        if (mode === "rtp-v1" && view)
+          return {
+            ...createAppleStream(view, {
+              hint,
+              windows: false,
+              audio: playAudio,
+              trackpad: useTrackpad,
+            }),
+            close: () => view.closeNativeSession(),
+          };
+        return createNativeTransport(view);
       },
+      rpc,
     });
     setSession(owner);
     const subscription = AppState.addEventListener("change", (state) => {
       if (state === "background") {
         pickerGeneration.current++;
-        owner.stop();
-      }
+        owner.pause();
+      } else if (state === "active") owner.resume();
     });
     return () => {
       subscription.remove();
       owner.stop();
     };
-  }, []);
+  }, [rpc, preferStream, hint]);
   const state = useSyncExternalStore(
     session?.subscribe ?? subscribeIdle,
     session?.snapshot ?? snapshotIdle,
   );
-  const [pickerOpen, setPickerOpen] = useState(true);
+  const requested = route.params?.environmentId;
+  const openedRequest = useRef<EnvironmentId | null>(null);
+  const [pickerOpen, setPickerOpen] = useState(!requested);
   const closePicker = useCallback(() => {
     pickerGeneration.current++;
+    setSources(undefined);
     setPickerOpen(false);
   }, []);
   const [refreshing, setRefreshing] = useState<EnvironmentId | null>(null);
@@ -232,7 +239,7 @@ export function RemoteDesktopRouteScreen() {
         if (previous && Date.now() - previous.checkedAt < 10_000) {
           check = previous;
         } else {
-          const probed = await probeComputerReadiness(id, rpcRef.current.status);
+          const probed = await probeComputerReadiness(id, rpc.status);
           check = probed.check;
           if (!cancelled && probed.cacheable) {
             cache.current.set(id, { ...check, checkedAt: Date.now() });
@@ -258,7 +265,7 @@ export function RemoteDesktopRouteScreen() {
     return () => {
       cancelled = true;
     };
-  }, [pickerOpen]);
+  }, [pickerOpen, rpc]);
 
   const chooseHost = useCallback(() => {
     const connections = connectionsRef.current;
@@ -269,10 +276,54 @@ export function RemoteDesktopRouteScreen() {
   }, []);
   useFocusEffect(
     useCallback(() => {
-      chooseHost();
+      const opening =
+        openedRequest.current !== requested &&
+        connectionsRef.current.connectedEnvironments.some(
+          (entry) =>
+            entry.environmentId === requested &&
+            entry.isEnabled &&
+            entry.connectionState === "connected",
+        );
+      if (!opening) chooseHost();
       return closePicker;
-    }, [chooseHost, closePicker]),
+    }, [chooseHost, closePicker, requested]),
   );
+
+  const requestedEntry = connections.connectedEnvironments.find(
+    (entry) =>
+      entry.environmentId === requested && entry.isEnabled && entry.connectionState === "connected",
+  );
+  const requestedLabel = requestedEntry?.environmentLabel;
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- A bot's computer opens once, as soon as this route owns a session for it.
+  useEffect(() => {
+    if (!session || !requested || requestedLabel === undefined) return;
+    if (openedRequest.current === requested) return;
+    openedRequest.current = requested;
+    closePicker();
+    void session.connect({
+      environmentId: requested,
+      label: requestedLabel,
+      audio: preferStream && audio,
+      trackpad,
+      ...(preferStream ? { quality } : {}),
+    });
+  }, [session, requested, requestedLabel, closePicker, preferStream, audio, trackpad, quality]);
+
+  const moveFile = async (kind: "photos" | "file" | "receive") => {
+    if (!session) return;
+    setTransfer(gt`Transferring file…`);
+    const receiving = kind === "receive";
+    const result = receiving
+      ? await session.receiveFile(() => {})
+      : await session.sendFile(() => {}, undefined, kind === "photos");
+    const message =
+      receiving && result === "done"
+        ? null
+        : desktopFileMessage(result, receiving ? "receive" : "send");
+    const text = message && m(message);
+    setTransfer(text);
+    if (text) setTimeout(() => setTransfer((shown) => (shown === text ? null : shown)), 5000);
+  };
 
   const readinessLabel = (readinessState: ReadinessState | undefined): string => {
     switch (readinessState) {
@@ -296,6 +347,53 @@ export function RemoteDesktopRouteScreen() {
   const computers: RemoteDesktopPickerComputer[] = connections.connectedEnvironments.map(
     (entry) => {
       const id = entry.environmentId;
+      const saved = preferStream && appleStreamAvailable ? savedSources[id] : undefined;
+      const nameOf = (source: { readonly id: string; readonly label: string }) =>
+        source.id === "virtual" ? gt`Virtual display` : source.label;
+      const address = connectionAddress(entry.displayUrl);
+      const details: string[] = [];
+      if (address && labels.filter((existing) => existing === entry.environmentLabel).length > 1)
+        details.push(address);
+      if (saved) details.push(nameOf(saved));
+      const connect = async () => {
+        const target = {
+          environmentId: id,
+          label: entry.environmentLabel,
+          audio: preferStream && audio,
+          trackpad,
+          saved,
+          ...(preferStream ? { quality } : {}),
+        };
+        if (choose && preferStream && appleStreamAvailable && session && state.phase === "idle") {
+          const generation = ++pickerGeneration.current;
+          setPickerError(null);
+          setRefreshing(id);
+          const list = await session.sources(id).catch(() => []);
+          setRefreshing(null);
+          if (generation !== pickerGeneration.current) return;
+          if (!list.length) {
+            setPickerError(gt`No displays or windows available`);
+            return;
+          }
+          setSources(
+            list.map((source) => ({
+              id: source.id,
+              label: nameOf(source),
+              onPress: () => {
+                if (generation !== pickerGeneration.current) return;
+                closePicker();
+                savePreferences({
+                  sources: { ...savedSources, [id]: { id: source.id, label: source.label } },
+                });
+                void session.connect({ ...target, source });
+              },
+            })),
+          );
+          return;
+        }
+        closePicker();
+        void session?.connect(target);
+      };
       const selected = current === id;
       const connection = entry.connectionState;
       const check = checks.get(id);
@@ -328,10 +426,7 @@ export function RemoteDesktopRouteScreen() {
         id,
         name: entry.environmentLabel,
         preview: checkState === "ready" ? check?.preview : undefined,
-        detail:
-          labels.filter((existing) => existing === entry.environmentLabel).length > 1
-            ? connectionAddress(entry.displayUrl)
-            : undefined,
+        detail: details.join(" · ") || undefined,
         section:
           !selected &&
           (!entry.isEnabled ||
@@ -377,14 +472,12 @@ export function RemoteDesktopRouteScreen() {
             setRefreshing(null);
             if (refreshed && generation === pickerGeneration.current) {
               cache.current.delete(id);
-              closePicker();
-              void session?.connect({ environmentId: id, label: entry.environmentLabel });
+              void connect();
             }
             return;
           }
-          closePicker();
-          if (!selected)
-            void session?.connect({ environmentId: id, label: entry.environmentLabel });
+          if (selected) closePicker();
+          else void connect();
         },
       };
     },
@@ -410,7 +503,11 @@ export function RemoteDesktopRouteScreen() {
     });
   }
 
-  const error = state.error;
+  const error = state.takenOver
+    ? m(desktopTakenOver)
+    : state.blocked
+      ? m(desktopBlocked)
+      : state.error && m(state.error);
   const inlinePicker = pickerOpen && state.phase === "idle";
   const pathSuffix = state.path ? ` · ${state.path === "direct" ? gt`Direct` : gt`Relayed`}` : "";
   const headerStatus =
@@ -427,11 +524,17 @@ export function RemoteDesktopRouteScreen() {
         className="flex-1"
         accessibilityElementsHidden={inlinePicker}
         pointerEvents={inlinePicker ? "none" : "auto"}
-        style={{ paddingTop: insets.top, paddingBottom: insets.bottom }}
+        style={{
+          paddingTop: insets.top,
+          // Sled Stream keeps its picture clear of the home indicator itself.
+          paddingBottom: preferStream && appleStreamAvailable ? 0 : insets.bottom,
+          opacity: inlinePicker ? 0 : 1,
+        }}
       >
         <View className="gap-2 border-b border-border px-4 py-3">
           <View className="flex-row items-center justify-between gap-3">
             <IconButton
+              minimumTargetSize={44}
               icon="chevron.left"
               accessibilityLabel={gt`Back`}
               onPress={() => {
@@ -439,14 +542,59 @@ export function RemoteDesktopRouteScreen() {
                 chooseHost();
               }}
             />
-            <AppText className="min-w-0 flex-1" textRole="footnote">
+            <AppText className="min-w-0 flex-1" textRole="footnote" numberOfLines={2}>
               {headerStatus}
             </AppText>
-            <Button
-              label={state.phase === "idle" ? gt`Connect to computer` : gt`Switch computer`}
-              size="compact"
+            {state.phase === "connected" && state.keyboardAvailable && session ? (
+              <IconButton
+                minimumTargetSize={44}
+                icon="keyboard"
+                accessibilityLabel={gt`Keyboard`}
+                onPress={session.toggleKeyboard}
+              />
+            ) : null}
+            {state.phase === "connected" && session?.canMoveFiles ? (
+              <Menu
+                actions={[
+                  ...(state.appWindow
+                    ? [
+                        {
+                          id: "fit",
+                          title: gt`Fit window to this screen`,
+                          image: "rectangle.expand.diagonal",
+                        },
+                      ]
+                    : []),
+                  { id: "photos", title: gt`Send photo or video`, image: "photo" },
+                  { id: "file", title: gt`Send file`, image: "arrow.up.doc" },
+                  { id: "receive", title: gt`Get copied file`, image: "arrow.down.doc" },
+                ]}
+                onPressAction={({ nativeEvent }) => {
+                  switch (nativeEvent.event) {
+                    case "fit":
+                      session.resize(0, 0);
+                      return;
+                    case "photos":
+                    case "file":
+                    case "receive":
+                      void moveFile(nativeEvent.event);
+                  }
+                }}
+              >
+                <IconButton
+                  minimumTargetSize={44}
+                  icon="ellipsis"
+                  accessibilityLabel={gt`More actions`}
+                />
+              </Menu>
+            ) : null}
+            <IconButton
+              minimumTargetSize={44}
+              icon="desktopcomputer"
+              accessibilityLabel={
+                state.phase === "idle" ? gt`Connect to computer` : gt`Switch computer`
+              }
               disabled={session === null}
-              tone="secondary"
               onPress={chooseHost}
             />
           </View>
@@ -458,6 +606,14 @@ export function RemoteDesktopRouteScreen() {
             >
               {error}
             </AppText>
+          ) : transfer && state.phase === "connected" ? (
+            <AppText
+              textRole="footnote"
+              accessibilityLiveRegion="polite"
+              className="text-foreground-muted"
+            >
+              {transfer}
+            </AppText>
           ) : null}
         </View>
         <RemoteDesktopView
@@ -467,12 +623,30 @@ export function RemoteDesktopRouteScreen() {
           pointerEvents={
             state.phase === "connecting" || state.phase === "recovering" ? "none" : "auto"
           }
-          onNativeState={(event) => session?.nativeState(event.nativeEvent)}
+          onNativeState={(event) => session?.transportState(event.nativeEvent)}
         />
       </View>
       <RemoteDesktopComputerPicker
+        sources={sources}
+        cancelSources={() => setSources(undefined)}
         visible={pickerOpen}
         inline={state.phase === "idle"}
+        stream={
+          appleStreamAvailable
+            ? {
+                enabled: preferStream,
+                set: setPreferStream,
+                audio,
+                setAudio: (audio) => savePreferences({ audio }),
+                choose,
+                setChoose,
+                trackpad,
+                setTrackpad: (trackpad) => savePreferences({ trackpad }),
+                quality,
+                setQuality: (quality) => savePreferences({ quality }),
+              }
+            : undefined
+        }
         title={current ? gt`Switch computer` : gt`Computers`}
         computers={computers}
         emptyMessage={
@@ -519,7 +693,7 @@ function readiness(status: RemoteDesktopStatus): ReadinessState {
     !status.enabled ||
     !status.remoteEnabled ||
     !status.internetEnabled ||
-    !status.hostFingerprint
+    !(status.hostFingerprint || (appleStreamAvailable && status.rtpFingerprint))
   ) {
     return "disabled";
   }

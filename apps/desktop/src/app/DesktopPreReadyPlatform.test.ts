@@ -79,6 +79,29 @@ describe("DesktopPreReadyPlatform", () => {
   });
 
   it.effect.each([
+    { platform: "win32" as const, given: "", expected: "WebRtcAllowWgcUsingTexture" },
+    { platform: "win32" as const, given: "Foo", expected: "Foo,WebRtcAllowWgcUsingTexture" },
+    { platform: "darwin" as const, given: "Foo", expected: undefined },
+  ])("captures into textures on Windows only ($platform, '$given')", (test) => {
+    hasSwitchMock.mockReturnValue(true);
+    getSwitchValueMock.mockReturnValue(test.given);
+    return Effect.scoped(
+      Effect.gen(function* () {
+        yield* Layer.build(
+          DesktopPreReadyPlatform.layer.pipe(
+            Layer.provide(Layer.succeed(HostProcess.Platform, test.platform)),
+            Layer.provide(DesktopConfig.layerTest({})),
+          ),
+        );
+        assert.deepEqual(
+          appendSwitchMock.mock.calls,
+          test.expected === undefined ? [] : [["enable-features", test.expected]],
+        );
+      }),
+    );
+  });
+
+  it.effect.each([
     { previousEntry: undefined, label: "missing" },
     { previousEntry: 'Exec="/Applications/deleted-previous.AppImage" %U', label: "stale" },
   ])("prepares a $label Linux desktop entry before startup yields", ({ previousEntry }) => {

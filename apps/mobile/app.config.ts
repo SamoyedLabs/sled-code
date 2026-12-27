@@ -335,6 +335,8 @@ const config: ExpoConfig = {
       NSLocalNetworkUsageDescription: `Allow ${variant.appName} to connect to Sled Code servers on your local network or tailnet.`,
       NSPhotoLibraryAddUsageDescription: `Allow ${variant.appName} to save images and videos to your photo library.`,
       UIViewControllerBasedStatusBarAppearance: true,
+      // Without it, iPadOS hides which mouse button was pressed.
+      UIApplicationSupportsIndirectInputEvents: true,
       // System picture in picture needs background audio to start and survive outside the app.
       UIBackgroundModes: ["audio"],
       ITSAppUsesNonExemptEncryption: false,

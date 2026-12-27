@@ -122,6 +122,12 @@ private final class ModalScreenController: UIViewController, UIAdaptivePresentat
     content.didMove(toParent: self)
   }
 
+  private var isImmersive: Bool { presentation == "immersive" }
+  override var prefersStatusBarHidden: Bool { isImmersive }
+  override var prefersHomeIndicatorAutoHidden: Bool { isImmersive }
+  // Swipes that start on the screen's edge belong to the content first, such as a remote taskbar.
+  override var preferredScreenEdgesDeferringSystemGestures: UIRectEdge { isImmersive ? .all : [] }
+
   /// Presents over the window's top controller once no transition is running there.
   func presentWhenIdle() {
     guard wantsPresented, presentingViewController == nil, coverWindow == nil else { return }
@@ -135,6 +141,10 @@ private final class ModalScreenController: UIViewController, UIAdaptivePresentat
     }
     switch presentation {
     case "fullScreenModal": modalPresentationStyle = .fullScreen
+    case "immersive":
+      modalPresentationStyle = .fullScreen
+      view.backgroundColor = .black
+      overrideUserInterfaceStyle = .dark
     case "pageSheet": modalPresentationStyle = .pageSheet
     case "overlay":
       // The content draws its own way in over the screens below, which stay in the hierarchy.
@@ -181,7 +191,7 @@ private final class ModalScreenController: UIViewController, UIAdaptivePresentat
   /// unless it set its own leading item. Inspector sheets (`inspectorSheet`) supply their own
   /// trailing close button via NavigationBar, matching apps/mobile's WorkspaceInspectorSheet.
   func installCloseButton() {
-    guard !["inspectorSheet", "overlay", "cover"].contains(presentation) else { return }
+    guard !["inspectorSheet", "overlay", "cover", "immersive"].contains(presentation) else { return }
     guard let navigation = Self.firstNavigationController(in: content) else { return }
     if let coordinator = navigation.transitionCoordinator {
       coordinator.animate(alongsideTransition: nil) { [weak self] _ in

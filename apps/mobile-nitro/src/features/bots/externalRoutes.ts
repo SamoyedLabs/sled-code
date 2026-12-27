@@ -1,6 +1,7 @@
 import { EnvironmentId, ThreadId } from "@t3tools/contracts";
 
 import { openAppLink } from "../../navigation/rootNavigation.ts";
+import type { RootRoutes } from "../../routes.ts";
 import { closeBots, openBots } from "./botsLayer.ts";
 
 interface ThreadParams {
@@ -21,6 +22,8 @@ export function openExternalRoute(name: string, params?: object): void {
       return openAppLink({ kind: "settings", screen: { name: "Settings" } });
     case "SettingsEnvironmentNew":
       return openAppLink({ kind: "settings", screen: { name: "AddEnvironment" } });
+    case "RemoteDesktop":
+      return openAppLink({ kind: "desktop", ...(params as RootRoutes["DesktopStream"]) });
     default:
       return openBots(params === undefined ? { name } : { name, params });
   }

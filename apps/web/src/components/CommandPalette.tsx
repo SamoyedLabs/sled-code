@@ -2365,6 +2365,17 @@ function OpenCommandPaletteDialog(props: {
 
   actionItems.push({
     kind: "action",
+    value: "action:remote-desktop",
+    searchTerms: ["remote desktop", "computer", "screen", "control", "connect", "rdp", "vnc"],
+    title: gt`Open Remote Desktop`,
+    icon: <MonitorIcon className={ITEM_ICON_CLASS} />,
+    run: async () => {
+      await navigate({ to: "/remote-desktop" });
+    },
+  });
+
+  actionItems.push({
+    kind: "action",
     value: "action:usage",
     searchTerms: ["usage", "use", "tokens", "cost", "spend", "limits", "stats", "analytics"],
     title: gt`Open usage`,

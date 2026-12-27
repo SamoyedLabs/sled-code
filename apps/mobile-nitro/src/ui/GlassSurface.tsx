@@ -14,6 +14,8 @@ const glassSupported = Platform.OS === "ios" && isLiquidGlassSupported;
 export function GlassSurface(props: {
   readonly cornerRadius: number;
   readonly interactive?: boolean;
+  /** Keeps text readable when anything can be behind the glass. */
+  readonly tintColor?: string;
   readonly layout?: ViewProps["layout"];
   readonly children?: ReactNode;
 }) {
@@ -22,6 +24,7 @@ export function GlassSurface(props: {
     return (
       <LiquidGlassView
         interactive={props.interactive ?? false}
+        {...(props.tintColor === undefined ? {} : { tintColor: props.tintColor })}
         style={{ cornerRadius: props.cornerRadius }}
         layout={props.layout}
       >

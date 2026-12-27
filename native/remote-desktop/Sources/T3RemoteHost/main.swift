@@ -3,9 +3,11 @@ import Foundation
 import SillHostCore
 import ApplicationServices
 import StreamProtocol
+import SledStream
 import LiveKitWebRTC
 import Darwin
 
+if CommandLine.arguments.contains(WindowKeeper.argument) { WindowKeeper.run() }
 setvbuf(stdout, nil, _IOLBF, 0)
 signal(SIGPIPE, SIG_IGN)
 let eventDescriptor = ProcessInfo.processInfo.environment["T3_REMOTE_EVENTS_FD"].flatMap(Int32.init)
@@ -37,13 +39,31 @@ func event(_ value: [String: Any]) {
 }
 
 let synthetic = CommandLine.arguments.contains("--synthetic")
+if CommandLine.arguments.contains("--request-clipboard") {
+    guard !synthetic else { exit(1) }
+    let app = NSApplication.shared
+    app.setActivationPolicy(.accessory)
+    let showSettings: @Sendable () -> Void = {
+        DispatchQueue.main.async {
+            let root = "x-apple.systempreferences:com.apple.preference.security"
+            if !NSWorkspace.shared.open(URL(string: root + "?Privacy_Pasteboard")!) {
+                NSWorkspace.shared.open(URL(string: root)!)
+            }
+            exit(0)
+        }
+    }
+    if MacClipboard.access() == .notAsked { MacClipboard.askOnce(then: showSettings) }
+    else { showSettings() }
+    app.run()
+    exit(0)
+}
 if CommandLine.arguments.contains("--permission-status") || CommandLine.arguments.contains("--request-screen-recording") || CommandLine.arguments.contains("--request-accessibility") {
     if CommandLine.arguments.contains("--request-screen-recording") { _ = CGRequestScreenCaptureAccess() }
     if CommandLine.arguments.contains("--request-accessibility") {
         _ = AXIsProcessTrustedWithOptions([kAXTrustedCheckOptionPrompt.takeUnretainedValue(): true] as CFDictionary)
     }
     event(["type": "permissions", "screenRecording": CGPreflightScreenCaptureAccess(),
-           "accessibility": AXIsProcessTrusted()])
+           "accessibility": AXIsProcessTrusted(), "clipboard": !synthetic && ClipboardPolicy.hostLooks(MacClipboard.access())])
     exit(0)
 }
 _ = CGMainDisplayID()
@@ -53,6 +73,7 @@ var statusItem: RemoteDesktopStatusItem?
 var coordinator: StreamCoordinator?
 var remote: RemoteAccess?
 var nativeSessions: T3NativeSessions?
+DesktopEncoders.prepare()
 precondition(LKRTCInitializeSSL())
 HostShutdown.install(coordinator: { coordinator })
 
@@ -91,17 +112,13 @@ Task { @MainActor in
         var announced = false
         host.t3ObserveNetwork { [weak host] network in
             switch network {
-            case .advertising where !announced:
+            // Bonjour takes seconds to confirm a name, which Sled never looks up.
+            case .registering, .advertising, .notAdvertised:
+                guard !announced else { return }
                 announced = true
                 statusItem?.update(online: true)
                 event(["type": "ready", "synthetic": synthetic, "transport": "tls-tcp-lan",
                        "port": Int(host?.t3HomePort ?? 0),
-                       "hostFingerprint": access.identity.map { Base64URL.encode($0.fingerprint) } ?? "",
-                       "nativeTransportReady": true, "permissions":["screenRecording":CGPreflightScreenCaptureAccess(),"accessibility":AXIsProcessTrusted()]])
-            case .notAdvertised(let port) where !announced:
-                announced = true
-                statusItem?.update(online: true)
-                event(["type": "ready", "synthetic": synthetic, "transport": "tls-tcp-lan", "port": port,
                        "hostFingerprint": access.identity.map { Base64URL.encode($0.fingerprint) } ?? "",
                        "nativeTransportReady": true, "permissions":["screenRecording":CGPreflightScreenCaptureAccess(),"accessibility":AXIsProcessTrusted()]])
             case .failed(let problem):
@@ -160,8 +177,10 @@ DispatchQueue.global(qos: .utility).async {
                 case "direct-wireless": next.directWireless = enabled
                 case "remote": next.remoteAccess = enabled
                 case "internet": next.internetAccess = enabled
+                case "files": nativeSessions?.filesEnabled = enabled
                 default: return
                 }
+                if !next.remoteAccess || !next.internetAccess { nativeSessions?.closeAll() }
                 host.setTarget(next)
                 statusItem?.update(setting: String(parts[1]), enabled: enabled)
             }

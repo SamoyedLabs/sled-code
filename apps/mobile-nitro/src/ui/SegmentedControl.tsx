@@ -85,6 +85,8 @@ export function SegmentedControl<Value extends string | number>(props: {
   readonly apportionsSegmentWidthsByContent?: boolean;
   readonly fontSize?: number;
   readonly flex?: number;
+  /** For a surface other than the theme's cards. */
+  readonly selectedColor?: string;
 }) {
   const theme = useTheme();
   const colors = segmentedColors(theme);
@@ -117,7 +119,7 @@ export function SegmentedControl<Value extends string | number>(props: {
       apportionsSegmentWidthsByContent={apportionsByContent}
       fontSize={fontSize}
       trackColor={colors.trackColor}
-      selectedColor={colors.selectedColor}
+      selectedColor={props.selectedColor ?? colors.selectedColor}
       textColor={colors.textColor}
       mutedColor={colors.mutedColor}
       appearance={theme.appearance}

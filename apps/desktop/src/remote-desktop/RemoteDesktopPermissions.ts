@@ -6,6 +6,7 @@ import * as Schema from "effect/Schema";
 const Permissions = Schema.Struct({
   screenRecording: Schema.Boolean,
   accessibility: Schema.Boolean,
+  clipboard: Schema.optionalKey(Schema.Boolean),
 });
 const decode = Schema.decodeUnknownSync(Permissions);
 export type Permissions = typeof Permissions.Type;
@@ -50,8 +51,13 @@ export async function setUpRemoteDesktopPermissions(
       state.screenRecording && state.accessibility
         ? "This Mac is ready to share and control."
         : "Allow screen sharing and remote control on this Mac.",
-    detail: `Screen Recording: ${state.screenRecording ? "Allowed" : "Needs access"}\nAccessibility: ${state.accessibility ? "Allowed" : "Needs access"}\n\nEnable Sled Code, or Sled Remote Desktop if macOS lists the helper. Reopen Sled Code if macOS asks. Clipboard, audio and virtual displays remain available.`,
-    buttons: ["Done", "Screen Recording…", "Accessibility…"],
+    detail: `Screen Recording: ${state.screenRecording ? "Allowed" : "Needs access"}\nAccessibility: ${state.accessibility ? "Allowed" : "Needs access"}\n\nEnable Sled Code, or Sled Remote Desktop if macOS lists the helper. Reopen Sled Code if macOS asks. To copy text from this Mac, allow Paste from Other Apps.`,
+    buttons: [
+      "Done",
+      "Screen Recording…",
+      "Accessibility…",
+      ...(state.clipboard === false ? ["Clipboard…"] : []),
+    ],
     defaultId: 0,
     cancelId: 0,
   });
@@ -61,12 +67,12 @@ export async function setUpRemoteDesktopPermissions(
       : result.response === 2
         ? "accessibility"
         : undefined;
-  if (!permission) return;
+  if (!permission && result.response !== 3) return;
   const env = { ...process.env };
   delete env.T3_REMOTE_EVENTS_FD;
   const request = NodeChildProcess.spawn(
     executable,
-    [permission === "screen-recording" ? "--request-screen-recording" : "--request-accessibility"],
+    [permission ? `--request-${permission}` : "--request-clipboard"],
     { env, stdio: "ignore" },
   );
   request.on("error", () => {});
@@ -75,6 +81,7 @@ export async function setUpRemoteDesktopPermissions(
   };
   app.once("before-quit", stopRequest);
   request.once("exit", () => app.removeListener("before-quit", stopRequest));
+  if (!permission) return;
   await showHelper(permission, async () => {
     const current = await inspectRemoteDesktopPermissions(executable);
     return permission === "screen-recording" ? current.screenRecording : current.accessibility;

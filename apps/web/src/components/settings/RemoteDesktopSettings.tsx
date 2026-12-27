@@ -10,11 +10,16 @@ import { SettingsRow, SettingsSection } from "./settingsLayout";
 
 const sharing = [
   ["clipboard", "Clipboard sharing", "Copy and paste between your Mac and paired devices."],
+  [
+    "files",
+    "File transfer",
+    "Save files sent from connected devices in Downloads, and let them copy a file you copied during the session.",
+  ],
   ["audio", "Mac audio", "Play your Mac’s audio on the connected device."],
   [
     "virtual-display",
     "Virtual displays",
-    "Give streamed windows their own display and resolution.",
+    "Fit the whole desktop to the connected device. Your Mac’s monitors mirror it until the device disconnects.",
   ],
 ] as const;
 const networking = [
@@ -34,7 +39,8 @@ const networking = [
 export function RemoteDesktopSettings() {
   const gt = useGT();
   const bridge = window.desktopBridge?.remoteDesktop;
-  const supported = !!bridge && window.desktopBridge?.getClientPlatform() === "darwin";
+  const platform = window.desktopBridge?.getClientPlatform();
+  const supported = !!bridge && (platform === "darwin" || platform === "win32");
   const query = useEnvironmentQuery(supported ? desktopRemoteDesktopAtom : null);
   const state = query.data;
   const [pending, setPending] = useState(false);
@@ -49,7 +55,7 @@ export function RemoteDesktopSettings() {
       window.removeEventListener("focus", refreshRemoteDesktop);
     };
   }, [supported]);
-  if (!supported) return null;
+  if (!supported || (platform === "win32" && !state?.available)) return null;
   const change = (command: DesktopRemoteDesktopCommand) => {
     if (!bridge || pending) return;
     setPending(true);
@@ -61,6 +67,84 @@ export function RemoteDesktopSettings() {
       .finally(() => setPending(false));
   };
   const unavailable = !state || pending;
+  const sharingDescription = gt`Allow trusted devices to view and control this computer. Turning this off disconnects active sessions.`;
+  if (platform === "win32")
+    return (
+      <SettingsSection id="remote-desktop" title={gt`Remote Desktop`}>
+        <SettingsRow
+          title={gt`Allow Remote Desktop`}
+          description={sharingDescription}
+          status={
+            state?.inUse
+              ? gt`Connected`
+              : state?.enabled
+                ? state.ready
+                  ? gt`Ready`
+                  : gt`Starting…`
+                : gt`Off`
+          }
+          control={
+            <Switch
+              aria-label={gt`Allow Remote Desktop`}
+              checked={!!state?.enabled}
+              disabled={unavailable}
+              onCheckedChange={(enabled) => change({ action: enabled ? "enable" : "disable" })}
+            />
+          }
+        />
+        <SettingsRow
+          title="SudoVDA"
+          description={gt`Use one virtual display sized for the viewer, and turn this PC’s monitors off until the viewer disconnects. Requires the SudoVDA driver. Turn off to share the main screen.`}
+          control={
+            <Switch
+              aria-label="SudoVDA"
+              checked={!!state?.preferences["virtual-display"]}
+              disabled={unavailable}
+              onCheckedChange={(value) =>
+                change({ action: "setting", key: "virtual-display", value })
+              }
+            />
+          }
+        />
+        <SettingsRow
+          title={gt`Share computer audio`}
+          description={gt`Allow viewers to hear system audio. Turning this off disconnects viewers using audio.`}
+          control={
+            <Switch
+              aria-label={gt`Share computer audio`}
+              checked={!!state?.preferences.audio}
+              disabled={unavailable}
+              onCheckedChange={(value) => change({ action: "setting", key: "audio", value })}
+            />
+          }
+        />
+        <SettingsRow
+          title={gt`Clipboard sharing`}
+          description={gt`Allow connected devices to send text and read text copied during the session.`}
+          control={
+            <Switch
+              aria-label={gt`Clipboard sharing`}
+              checked={!!state?.preferences.clipboard}
+              disabled={unavailable}
+              onCheckedChange={(value) => change({ action: "setting", key: "clipboard", value })}
+            />
+          }
+        />
+        <SettingsRow
+          title={gt`File transfer`}
+          description={gt`Save files sent from connected devices in Downloads, and let them copy a file you copied during the session.`}
+          control={
+            <Switch
+              aria-label={gt`File transfer`}
+              checked={!!state?.preferences.files}
+              disabled={unavailable}
+              onCheckedChange={(value) => change({ action: "setting", key: "files", value })}
+            />
+          }
+        />
+        {error && <p role="alert">{error}</p>}
+      </SettingsSection>
+    );
   const permissionsReady = state?.permissions?.screenRecording && state.permissions.accessibility;
   const status = !state
     ? "Loading…"
@@ -75,7 +159,7 @@ export function RemoteDesktopSettings() {
     <SettingsSection id="remote-desktop" title={gt`Remote Desktop`}>
       <SettingsRow
         title={gt`Allow Remote Desktop`}
-        description={gt`View and control this Mac from your iPhone or iPad. Turning this off disconnects active sessions. Applies only to this Mac.`}
+        description={sharingDescription}
         status={
           <span role="status" className="text-xs text-muted-foreground">
             {status}
@@ -184,7 +268,7 @@ export function RemoteDesktopSettings() {
             control={
               <Switch
                 aria-label={title}
-                checked={state?.preferences[key] ?? true}
+                checked={state?.preferences[key] ?? key !== "files"}
                 disabled={unavailable}
                 onCheckedChange={(value) => change({ action: "setting", key, value })}
               />

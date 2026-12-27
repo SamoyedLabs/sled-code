@@ -120,6 +120,15 @@
       "types": "./src/handoff.ts",
       "default": "./src/handoff.ts"
     },
+    "./remote-desktop/session": "./src/remoteDesktop/RemoteDesktopSession.ts",
+    "./remote-desktop/commands": "./src/remoteDesktop/commands.ts",
+    "./remote-desktop/apple": "./src/remoteDesktop/apple.ts",
+    "./remote-desktop/copy": "./src/remoteDesktop/copy.ts",
+    "./remote-desktop/preferences": "./src/remoteDesktop/preferences.ts",
+    "./remote-desktop/files": "./src/remoteDesktop/files.ts",
+    "./remote-desktop/text": "./src/remoteDesktop/text.ts",
+    "./remote-desktop/rtc": "./src/remoteDesktop/rtc.ts",
+    "./remote-desktop/browser": "./src/remoteDesktop/browser.ts",
     "./device/stream": {
       "types": "./src/device/stream.ts",
       "default": "./src/device/stream.ts"

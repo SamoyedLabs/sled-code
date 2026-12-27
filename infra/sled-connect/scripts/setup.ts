@@ -39,6 +39,10 @@ try {
     "SLED_RELAY_URL",
     "Relay HTTPS address (leave blank to use workers.dev): ",
   );
+  const turnKeyId = await ask(
+    "SLED_TURN_KEY_ID",
+    "Cloudflare TURN key ID for Remote Desktop (leave blank to skip): ",
+  );
   const name = process.env.SLED_WORKER_NAME ?? "sled-connect";
   const configPath = NodePath.resolve(generated, "wrangler.json");
   if (
@@ -46,9 +50,12 @@ try {
     !/^[a-f0-9]{32}$/u.test(zone) ||
     !owner.startsWith("user_") ||
     !/^[a-z0-9][a-z0-9-]{0,62}$/u.test(name) ||
-    !/^(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}$/u.test(domain)
+    !/^(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}$/u.test(domain) ||
+    !/^[A-Za-z0-9_-]{0,128}$/u.test(turnKeyId)
   )
-    throw new Error("Check the account and zone IDs, domain, Worker name, and Sled user ID.");
+    throw new Error(
+      "Check the account and zone IDs, domain, TURN key ID, Worker name, and Sled user ID.",
+    );
   const deployment = {
     name,
     main: "../src/worker.ts",
@@ -105,24 +112,20 @@ try {
     });
     NodeFS.writeFileSync(keyFile, JSON.stringify(keys), { mode: 0o600 });
   }
-  const cloudflareToken = process.env.SLED_TUNNEL_API_TOKEN;
-  if (cloudflareToken)
-    wrangler(["secret", "put", "CLOUDFLARE_API_TOKEN", "--config", configPath], cloudflareToken);
-  else {
+  // Without a value, Wrangler asks for it, so this script never sees it.
+  const putToken = (name: string, value: string | undefined) => {
+    if (value) return void wrangler(["secret", "put", name, "--config", configPath], value);
     const child = NodeChildProcess.spawnSync(
       "npx",
-      [
-        "--yes",
-        "wrangler@4.156.0",
-        "secret",
-        "put",
-        "CLOUDFLARE_API_TOKEN",
-        "--config",
-        configPath,
-      ],
+      ["--yes", "wrangler@4.156.0", "secret", "put", name, "--config", configPath],
       { cwd: root, stdio: "inherit" },
     );
-    if (child.status !== 0) throw new Error("Cloudflare token setup failed.");
+    if (child.status !== 0) throw new Error(`Could not store ${name}.`);
+  };
+  putToken("CLOUDFLARE_API_TOKEN", process.env.SLED_TUNNEL_API_TOKEN);
+  if (turnKeyId) {
+    putToken("TURN_KEY_API_TOKEN", process.env.SLED_TURN_KEY_API_TOKEN);
+    putToken("TURN_KEY_ID", turnKeyId);
   }
   wrangler(["secret", "put", "MINT_PRIVATE_KEY", "--config", configPath], keys.privateKey);
   wrangler(["secret", "put", "MINT_PUBLIC_KEY", "--config", configPath], keys.publicKey);
