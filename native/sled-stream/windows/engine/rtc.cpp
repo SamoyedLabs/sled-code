@@ -669,7 +669,7 @@ class Addresses : public BasicPortAllocator {
 };
 
 struct Engine {
-  std::function<void(Event)> emit;
+  std::function<void(EngineEvent)> emit;
   std::unique_ptr<Thread> network, worker, signaling;
   std::unique_ptr<Graphics> graphics;
   std::optional<Environment> env;
@@ -1241,7 +1241,7 @@ void obey(const Command& c) {
 }
 }  // namespace
 
-void engine_start(std::function<void(Event)> emit) {
+void engine_start(std::function<void(EngineEvent)> emit) {
   WSADATA sockets;
   if (engine || WSAStartup(MAKEWORD(2, 2), &sockets)) return;
   SetPriorityClass(GetCurrentProcess(), HIGH_PRIORITY_CLASS);

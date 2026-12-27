@@ -18,7 +18,7 @@ struct Command {
   double refresh = 60, expires_ms = 0;
   Target target;
 };
-struct Event {
+struct EngineEvent {
   std::string type;     // ready, answer, message or ended
   std::string id;       // the pin, request or session
   std::string channel;  // of a message
@@ -27,7 +27,7 @@ struct Event {
 };
 
 // Both return at once. Events come from the engine's own threads.
-void engine_start(std::function<void(Event)> emit);
+void engine_start(std::function<void(EngineEvent)> emit);
 void engine_command(Command command);
 /** The size of the events that the app has not taken yet. */
 size_t engine_undelivered();
