@@ -68,6 +68,42 @@ through `/api/preview/tunnel` on the environment's own origin:
   on Linux, `lsof` on macOS), and a connection whose owner cannot be read is refused. On Windows
   the listeners do not check the owner.
 
+## Sled Stream waits at the computer, not in the network
+
+Sled Stream shows and controls a computer over WebRTC. The
+[viewer](../../packages/client-runtime/src/remoteDesktop/RemoteDesktopSession.ts) signals through the
+environment's authenticated connection and pins the certificate it learns there, so relays and ICE
+servers stay untrusted. The engines are native and separate for Windows and Mac.
+
+- **The link paces the pictures.** On a slow link, a picture that queues in a router delays every
+  click after it by seconds, and WebRTC's own control notices too late. Hosts therefore hold a
+  picture back until the link has carried the last one, send only the newest, and let pictures get
+  blurrier before they get rarer. The resolution never follows the link: scaled text is unreadable,
+  and a new size costs a full picture.
+- **The same rules live in several languages.** Pacing is in
+  [`pace.h`](../../native/sled-stream/windows/engine/pace.h) and
+  [`rate.h`](../../native/sled-stream/windows/engine/rate.h) for Windows, and in
+  [`SledStream`](../../native/sled-stream/Sources/SledStream) for Mac hosts. Files are sent by
+  [`files.ts`](../../packages/client-runtime/src/remoteDesktop/files.ts) (web viewers and Windows
+  hosts), [`DesktopFiles.swift`](../../native/remote-desktop/Sources/T3RemoteHost/DesktopFiles.swift)
+  (Mac hosts) and
+  [`DesktopFileChannel.swift`](../../apps/mobile/modules/t3-remote-desktop/ios/Stream/DesktopFileChannel.swift)
+  (iPhone and iPad). Change them together.
+- **Files bring their own window.** A data channel fills every queue on the way, which holds up
+  typing, and then needs many seconds to recover from what a full queue drops. The receiver confirms
+  every piece, and the sender keeps only as much underway as the link carries in a round trip.
+- **Windows gives windowless processes slow timers.** Since Windows 11, a 1 ms wait takes 15.6 ms in
+  the engine unless it opts out of both power throttling states in a single call (a second call
+  replaces the first). WebRTC then silently drops most of its speed probes, and the picture stays
+  far below what the link could carry.
+- **The TURN relay stays optional.** Linked computers get one-hour logins from the
+  [Connect Worker](../../infra/sled-connect/src/turn.ts), which alone holds the provider's key. Most
+  sessions never use them, so a session waits at most a second for its login, and a provider that is
+  down neither blocks a new session nor ends a running one.
+- **Whoever changes the monitors outlives the app.** Monitors and windows are put back by helper
+  processes that act when their input closes, so a crash of the host restores them too. A lost viewer
+  can't say goodbye, so sessions end when it stops renewing its lease.
+
 ## Access and process ownership are separate
 
 - Tailscale supplies an endpoint for normal pairing; auth remains the environment's responsibility.

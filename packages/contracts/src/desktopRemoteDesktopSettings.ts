@@ -1,6 +1,7 @@
 import * as Schema from "effect/Schema";
 export const DesktopRemoteDesktopSetting = Schema.Literals([
   "clipboard",
+  "files",
   "virtual-display",
   "audio",
   "direct-wireless",
@@ -30,11 +31,22 @@ export const DesktopRemoteDesktopCommand = Schema.Union([
 ]);
 export type DesktopRemoteDesktopCommand = typeof DesktopRemoteDesktopCommand.Type;
 export const DesktopRemoteDesktopState = Schema.Struct({
+  available: Schema.optionalKey(Schema.Boolean),
+  inUse: Schema.optionalKey(Schema.Boolean),
   lifecycle: Schema.Literals(["with-t3", "persistent"]),
   enabled: Schema.Boolean,
   ready: Schema.Boolean,
   pairing: Schema.Boolean,
-  preferences: Schema.Record(DesktopRemoteDesktopSetting, Schema.Boolean),
+  preferences: Schema.Struct({
+    clipboard: Schema.Boolean,
+    // A background host from an older app keeps running through an update.
+    files: Schema.optionalKey(Schema.Boolean),
+    "virtual-display": Schema.Boolean,
+    audio: Schema.Boolean,
+    "direct-wireless": Schema.Boolean,
+    remote: Schema.Boolean,
+    internet: Schema.Boolean,
+  }),
   permissions: Schema.NullOr(
     Schema.Struct({
       screenRecording: Schema.Boolean,

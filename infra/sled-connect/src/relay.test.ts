@@ -218,6 +218,37 @@ describe("personal relay authorization and lifecycle", () => {
     ).rejects.toMatchObject({ reason: "proof_replayed" });
   });
 
+  it("gives linked computers short relay logins, never the TURN key", async () => {
+    using sql = sqliteD1();
+    const f = await fixture(sql.db);
+    using fetchMock = cloudflareFetch(f.jwk);
+    const { environmentCredential } = await f.relay.link("user_owner", await f.makeLink());
+    const env = { ...f.env, TURN_KEY_ID: "turn-key", TURN_KEY_API_TOKEN: "turn-key-token" };
+    const login = { iceServers: [{ urls: ["turn:turn.example.test"], username: "u" }] };
+    const ask = (bindings: RelayBindings, credential: string, ttl = 3600) =>
+      worker.fetch(
+        new Request("https://relay.example.test/v1/environments/env-test/turn", {
+          method: "POST",
+          headers: { authorization: `Bearer ${credential}` },
+          body: JSON.stringify({ ttl }),
+        }),
+        bindings,
+        { waitUntil() {} } as unknown as ExecutionContext,
+      );
+    fetchMock.mockClear().mockImplementation(async () => Response.json(login, { status: 201 }));
+    expect((await ask(env, "someone-else")).status).toBe(401);
+    expect((await ask(env, environmentCredential, 86_400)).status).toBe(400);
+    expect((await ask(f.env, environmentCredential)).status).toBe(404);
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(await (await ask(env, environmentCredential)).json()).toEqual(login);
+    expect(fetchMock).toHaveBeenCalledExactlyOnceWith(
+      "https://rtc.live.cloudflare.com/v1/turn/keys/turn-key/credentials/generate-ice-servers",
+      expect.objectContaining({ body: '{"ttl":3600}' }),
+    );
+    await f.relay.remove("user_owner", "env-test", false).catch(() => undefined);
+    expect((await ask(env, environmentCredential)).status).toBe(403);
+  });
+
   it("rejects non-loopback origins before making Cloudflare requests", async () => {
     using sql = sqliteD1();
     const f = await fixture(sql.db);

@@ -227,7 +227,7 @@ function makeNodesWithThisDocument(child: Document): void {
   });
 }
 
-function createPopoutContainer(child: Document): HTMLElement {
+export function createPopoutContainer(child: Document): HTMLElement {
   const container = document.createElement("div");
   child.body.appendChild(container);
   return container;
@@ -237,7 +237,7 @@ function createPopoutContainer(child: Document): HTMLElement {
  * The packaged app loads its styles from files. A chat drawn before they arrive is measured
  * unstyled, and the timeline keeps the widest width it has measured.
  */
-function stylesLoaded(child: Document): Promise<unknown> {
+export function stylesLoaded(child: Document): Promise<unknown> {
   const pending = [
     ...child.head.querySelectorAll<HTMLLinkElement>('link[rel="stylesheet"]'),
   ].filter((link) => link.sheet === null);
@@ -250,6 +250,26 @@ function stylesLoaded(child: Document): Promise<unknown> {
         }),
     ),
   );
+}
+
+/** Opens an empty window with this page's styles. Null when the window could not be made. */
+export async function openPopoutDocument(name: string, features = "popup") {
+  await window.desktopBridge?.allowThreadPopout(name);
+  const child = window.open("about:blank", name, features);
+  if (child === null) return null;
+  makeNodesWithThisDocument(child.document);
+  trackPenPresses(child.document);
+  const stopMirroringDocument = mirrorDocumentStyles(child.document);
+  const stopTrackingWindowButtons = isElectron
+    ? trackWindowButtons(child.document, name)
+    : () => {};
+  return {
+    window: child,
+    stopMirroringStyles: () => {
+      stopMirroringDocument();
+      stopTrackingWindowButtons();
+    },
+  };
 }
 
 const opening = new Set<string>();
@@ -284,19 +304,11 @@ export async function openThreadPopout(
   try {
     openedPopouts += 1;
     const name = `t3-thread-popout:${openedPopouts}`;
-    await window.desktopBridge?.allowThreadPopout(name);
+    const opened = await openPopoutDocument(name);
+    if (opened === null) return false;
+    pending = opened;
     if (cancelled) return true;
-    const child = window.open("about:blank", name, "popup");
-    if (child === null) return false;
-    makeNodesWithThisDocument(child.document);
-    trackPenPresses(child.document);
-    const stopMirroringDocument = mirrorDocumentStyles(child.document);
-    const stopTrackingWindowButtons = trackWindowButtons(child.document, name);
-    const stopMirroringStyles = () => {
-      stopMirroringDocument();
-      stopTrackingWindowButtons();
-    };
-    pending = { window: child, stopMirroringStyles };
+    const { window: child, stopMirroringStyles } = opened;
     // A window closed while it gets ready never reports its styles as loaded.
     const closed = new Promise<"closed">((resolve) => {
       child.addEventListener("pagehide", () => resolve("closed"), { once: true });

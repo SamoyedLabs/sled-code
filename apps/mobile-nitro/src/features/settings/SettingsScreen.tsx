@@ -1,6 +1,7 @@
 import { useAtomValue } from "@effect/atom-react";
 import { msg, type Msg } from "gt-i18n";
 import { useMemo, useState } from "react";
+import { Platform } from "nitro-ui-core";
 import { useNavigation } from "nitro-ui-navigation";
 import type { StackNavigationProp } from "nitro-ui-navigation";
 import { Text, View } from "nitro-ui-renderer";
@@ -86,6 +87,8 @@ function selectedSettingsRowId(detail: SelectedSplitDetail | null): string | nul
     case "Environment":
     case "AddEnvironment":
       return "environments";
+    case "DesktopComputers":
+      return "remote-desktop";
     case "Notifications":
       return "notifications";
     case "General":
@@ -226,6 +229,17 @@ function settingsSections(input: {
           ],
           open: openPage("Environments"),
         },
+        ...(Platform.OS === "ios"
+          ? [
+              {
+                id: "remote-desktop",
+                icon: "rectangle.on.rectangle",
+                title: m(msg("Remote Desktop")),
+                terms: ["Sled Stream"],
+                open: openPage("DesktopComputers"),
+              },
+            ]
+          : []),
         {
           id: "notifications",
           icon: "bell.badge",

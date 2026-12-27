@@ -85,3 +85,17 @@ An offline host can also request delivery immediately when it returns.
 
 Free-tier usage limits apply to the owner's Cloudflare account, shared with that
 account's other applications. Domains and native app distribution are separate.
+
+## Remote Desktop
+
+Remote Desktop sends its picture directly between the two devices, not through the
+tunnel. Networks that block UDP prevent that. To connect from those too:
+
+1. Create a [Cloudflare TURN key](https://developers.cloudflare.com/realtime/turn/generate-credentials/).
+2. Rerun setup and supply the key's ID and API token. They are stored as the Worker
+   secrets `TURN_KEY_ID` and `TURN_KEY_API_TOKEN`.
+
+Linked computers then get TURN logins from the relay whenever someone connects. The
+logins last an hour, and the key stays in the Worker. The picture passes through
+Cloudflare encrypted, and only when there is no direct connection. Cloudflare charges
+for [traffic beyond the free allowance](https://developers.cloudflare.com/realtime/turn/faq/).

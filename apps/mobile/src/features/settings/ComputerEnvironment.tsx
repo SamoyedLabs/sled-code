@@ -24,6 +24,7 @@ export function ComputerEnvironment({
   const execute = useAtomCommand(openbot.adminToHost, { reportFailure: false });
   return (
     <BotComputer
+      environmentId={environmentId}
       actions={{
         viewer,
         canCheckSetup,

@@ -39,6 +39,8 @@ export type Presentation =
   | "formSheet"
   | "pageSheet"
   | "fullScreenModal"
+  /** Full screen on black, without the status bar or a header, for a live picture. */
+  | "immersive"
   /** At once and clear over the screens below, for a route that draws its own way in. */
   | "overlay";
 

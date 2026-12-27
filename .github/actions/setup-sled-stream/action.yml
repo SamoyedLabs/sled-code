@@ -1,0 +1,23 @@
+name: Setup Sled Stream for Windows
+description: Fetch the pinned compiler and WebRTC build that put the remote desktop host in the Windows app
+
+runs:
+  using: composite
+  steps:
+    - shell: pwsh
+      run: |
+        $ErrorActionPreference = 'Stop'
+        $tools = Join-Path $env:RUNNER_TEMP 'sled-stream'
+        New-Item -ItemType Directory -Force $tools | Out-Null
+        function Get-Pinned($url, $sha256) {
+          $zip = Join-Path $env:RUNNER_TEMP ([IO.Path]::GetFileName($url))
+          curl.exe -fsSL --retry 3 -o $zip $url
+          if ($LASTEXITCODE -or (Get-FileHash $zip -Algorithm SHA256).Hash -ne $sha256) { throw "Bad download: $url" }
+          & "$env:SystemRoot\System32\tar.exe" -xf $zip -C $tools
+          if ($LASTEXITCODE) { throw "Cannot unpack: $url" }
+        }
+        Get-Pinned 'https://ziglang.org/download/0.16.0/zig-x86_64-windows-0.16.0.zip' '68659eb5f1e4eb1437a722f1dd889c5a322c9954607f5edcf337bc3684a75a7e'
+        Get-Pinned 'https://github.com/livekit/rust-sdks/releases/download/webrtc-a6e4448/webrtc-win-x64-release.zip' '464c2aff2ff84f78e08c205a21cff82ef093a2532cf0bd800bb34347a0f0360c'
+        "SLED_WINDOWS_STREAM=true" >> $env:GITHUB_ENV
+        "ZIG=$tools\zig-x86_64-windows-0.16.0\zig.exe" >> $env:GITHUB_ENV
+        "SLED_WEBRTC_DIR=$tools\win-x64-release" >> $env:GITHUB_ENV

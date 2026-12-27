@@ -162,6 +162,12 @@ describe("decodePreferences", () => {
       resizeImageAttachments: false,
       openThreadsAtLastUserMessage: true,
       usageLimitsShowUsed: true,
+      remoteDesktop: {
+        quality: "saver",
+        audio: true,
+        trackpad: true,
+        sources: { "env-1": { id: "window:7:1", label: "Notes" } },
+      },
     } as const;
     expect(decodePreferences(encodePreferences(preferences))).toEqual(preferences);
   });

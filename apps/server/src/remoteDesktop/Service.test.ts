@@ -8,6 +8,7 @@ import {
   type RemoteDesktopNativeEvent,
   type RemoteDesktopNativeResult,
 } from "@t3tools/contracts";
+import * as HostProcess from "@t3tools/shared/HostProcess";
 import * as Context from "effect/Context";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
@@ -39,6 +40,8 @@ const relayOffer = "v=0\r\na=candidate:1 1 udp 1 192.0.2.1 50000 typ relay\r\n";
 const directOffer = "v=0\r\na=candidate:1 1 udp 1 192.0.2.1 50000 typ host\r\n";
 const setup = Effect.fn("RemoteDesktopTest.setup")(function* (
   options: {
+    rtpFingerprint?: string;
+    oneStream?: boolean;
     holdStart?: boolean;
     wrongAnswer?: boolean;
     refuseAfterStart?: boolean;
@@ -55,6 +58,7 @@ const setup = Effect.fn("RemoteDesktopTest.setup")(function* (
   } = {},
 ) {
   const commands: RemoteDesktopNativeCommand[] = [];
+  const live = new Set<string>();
   const credentialRequests: string[] = [];
   const stopped = yield* Queue.unbounded<string>();
   const invalidated = yield* Deferred.make<void>();
@@ -94,10 +98,14 @@ const setup = Effect.fn("RemoteDesktopTest.setup")(function* (
                 remoteEnabled: !options.disabled,
                 internetEnabled: true,
                 hostFingerprint: input.hostFingerprint,
+                ...(options.rtpFingerprint ? { rtpFingerprint: options.rtpFingerprint } : {}),
               },
             };
           case "start":
             yield* Deferred.succeed(started, command);
+            if (options.oneStream && live.size)
+              return { type: "error" as const, reason: "limit" as const };
+            live.add(command.sessionId);
             if (options.holdStart) return yield* Deferred.await(answer);
             return {
               type: "answer" as const,
@@ -119,6 +127,7 @@ const setup = Effect.fn("RemoteDesktopTest.setup")(function* (
                 : command.hostFingerprint,
             };
           case "stop":
+            live.delete(command.sessionId);
             yield* Queue.offer(stopped, command.sessionId);
             return { ...command, type: "stopped" as const };
         }
@@ -178,6 +187,78 @@ const setup = Effect.fn("RemoteDesktopTest.setup")(function* (
 });
 
 describe("RemoteDesktop session ownership and leases", () => {
+  it.effect("binds virtual displays to the authenticated pairing across new stream leases", () =>
+    Effect.gen(function* () {
+      const rtpFingerprint = "C".repeat(43);
+      const f = yield* setup({ rtpFingerprint });
+      for (const client of [owner, owner, other]) {
+        const { sessionId } = yield* f.service.start(client, {
+          ...input,
+          hostFingerprint: rtpFingerprint,
+          transport: "rtp-v1",
+          display: { width: 1920, height: 1080, refreshHz: 120 },
+        });
+        yield* f.service.stop(client, { sessionId });
+      }
+      const ids = f.commands.filter((c) => c.type === "start").map((c) => c.displayId);
+      expect(ids[0]).toMatch(/^[0-9a-f]{32}$/);
+      expect(ids[1]).toBe(ids[0]);
+      expect(ids[2]).toMatch(/^[0-9a-f]{32}$/);
+      expect(ids[2]).not.toBe(ids[0]);
+    }),
+  );
+  it.effect("hands the computer to the device a person connects from, never to a reconnect", () =>
+    Effect.gen(function* () {
+      const rtpFingerprint = "C".repeat(43);
+      const f = yield* setup({ rtpFingerprint, oneStream: true });
+      const stream = { ...input, hostFingerprint: rtpFingerprint, transport: "rtp-v1" as const };
+      const nonce = (n: number) => ({
+        clientNonce: `10000000-0000-4000-8000-${String(n).padStart(12, "0")}`,
+      });
+      const first = yield* f.service.start(owner, { ...stream, takeover: true });
+      expect(
+        yield* f.service.start(other, { ...stream, ...nonce(2) }).pipe(Effect.flip),
+      ).toMatchObject({ reason: "in_use" });
+      expect(yield* f.service.renew(owner, first)).toMatchObject({ sessionId: first.sessionId });
+
+      yield* f.service.start(other, { ...stream, ...nonce(3), takeover: true });
+      expect(yield* Queue.take(f.stopped)).toBe(first.sessionId);
+      expect(
+        yield* f.service.start(owner, { ...stream, ...nonce(4) }).pipe(Effect.flip),
+      ).toMatchObject({ reason: "in_use" });
+
+      // The same device reloads its page before its old lease ends, on a host with one stream.
+      const reloaded = yield* f.service.start(other, { ...stream, ...nonce(5), takeover: true });
+      expect(yield* f.service.renew(other, reloaded)).toMatchObject({
+        sessionId: reloaded.sessionId,
+      });
+    }).pipe(Effect.scoped),
+  );
+  it.effect("keeps the RTP certificate separate from the inner TLS identity through restart", () =>
+    Effect.gen(function* () {
+      const rtpFingerprint = "C".repeat(43);
+      const f = yield* setup({ rtpFingerprint });
+      const request = { ...input, transport: "rtp-v1" as const, hostFingerprint: rtpFingerprint };
+      for (const bad of [
+        { ...request, hostFingerprint: input.hostFingerprint },
+        { ...input, hostFingerprint: rtpFingerprint },
+      ]) {
+        expect(yield* f.service.start(owner, bad).pipe(Effect.flip)).toMatchObject({
+          reason: "identity_mismatch",
+        });
+      }
+      const legacy = yield* setup();
+      expect(yield* legacy.service.start(owner, request).pipe(Effect.flip)).toMatchObject({
+        reason: "identity_mismatch",
+      });
+      const { sessionId } = yield* f.service.start(owner, request);
+      expect(f.commands.find((c) => c.type === "start")).toMatchObject(request);
+      const next = yield* f.service.restart(owner, { sessionId, offer: input.offer });
+      expect(next.hostFingerprint).toBe(rtpFingerprint);
+      yield* f.revoke;
+      expect(yield* Queue.take(f.stopped)).toBe(sessionId);
+    }),
+  );
   it.effect("requires relay candidates on both sides of a relay-only admission", () =>
     Effect.gen(function* () {
       const f = yield* setup({ relay: true, relayOnly: true, nativeAnswer: relayOffer });
@@ -197,6 +278,45 @@ describe("RemoteDesktop session ownership and leases", () => {
         (yield* Deferred.await(brokenHost.started)).sessionId,
       );
     }).pipe(Effect.scoped),
+  );
+  it.effect("prefers IPv4 for viewers in the same home network, and only for them", () =>
+    Effect.gen(function* () {
+      const ipv4 = "a=candidate:1 1 udp 2113937151 b.local 60000 typ host\r\n";
+      const ipv6 = (address: string) =>
+        "a=candidate:2 1 udp 2113939711 a.local 60001 typ host\r\n" +
+        `a=candidate:3 1 udp 1677732095 ${address} 60001 typ srflx raddr :: rport 0\r\n`;
+      const hostAnswer = (priority: number) =>
+        "a=candidate:4 1 udp 2122194687 192.168.1.9 50000 typ host\r\n" +
+        `a=candidate:5 1 udp ${priority} 2001:db8:1:2::9 50001 typ host\r\n`;
+      const f = yield* setup({ nativeAnswer: hostAnswer(2122262783) });
+      const offered = () => f.commands.flatMap((c) => ("offer" in c ? [c.offer] : [])).at(-1);
+      const { answer, sessionId } = yield* f.service.start(owner, {
+        ...input,
+        offer: ipv4 + ipv6("2001:db8:1:2:a::7"),
+      });
+      expect(offered()).toBe(ipv4);
+      expect(answer).toBe(hostAnswer(2105485567));
+      for (const offer of [ipv4 + ipv6("2001:db8:1:3::7"), ipv6("2001:db8:1:2:a::7")]) {
+        const other = yield* f.service.restart(owner, { sessionId, offer });
+        expect(offered()).toBe(offer);
+        expect(other.answer).toBe(hostAnswer(2122262783));
+      }
+    }).pipe(
+      Effect.scoped,
+      Effect.provideService(HostProcess.NetworkInterfaces, () => ({
+        en0: [
+          {
+            address: "2001:db8:1:2::9",
+            cidr: "2001:db8:1:2::9/64",
+            family: "IPv6",
+            internal: false,
+            mac: "02:00:00:00:00:01",
+            netmask: "ffff:ffff:ffff:ffff::",
+            scopeid: 0,
+          },
+        ],
+      })),
+    ),
   );
   it.effect("keeps an active relay-only path when a restart cannot obtain TURN", () =>
     Effect.gen(function* () {
@@ -299,6 +419,8 @@ describe("RemoteDesktop session ownership and leases", () => {
       expect(disabled.credentialRequests).toHaveLength(0);
       const denied = yield* setup({ deniedPermissions: true });
       expect((yield* denied.service.status(owner)).permissions?.screenRecording).toBe(false);
+      const listed = yield* denied.service.status(owner, { includePicture: true });
+      expect(listed.permissions?.screenRecording).toBe(false);
       expect(yield* denied.service.start(owner, input).pipe(Effect.flip)).toMatchObject({
         reason: "disabled",
       });

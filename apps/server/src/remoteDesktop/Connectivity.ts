@@ -10,15 +10,19 @@ import * as Digest from "effect/crypto/Digest";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
+import * as Fiber from "effect/Fiber";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Redacted from "effect/Redacted";
 import * as Schema from "effect/Schema";
+import * as Scope from "effect/Scope";
 import * as Semaphore from "effect/Semaphore";
 import * as Stream from "effect/Stream";
 import * as HttpClient from "effect/http/HttpClient";
 import * as HttpClientRequest from "effect/http/HttpClientRequest";
 import * as ServerSecretStore from "../auth/ServerSecretStore.ts";
+import { readRelayConnection } from "../cloud/config.ts";
+import * as ServerEnvironment from "../environment/ServerEnvironment.ts";
 
 const Secret = Schema.RedactedFromValue(
   Schema.String.check(Schema.isMinLength(16), Schema.isMaxLength(4096)),
@@ -79,6 +83,12 @@ const readConfiguration = Effect.fn("RemoteDesktopConnectivity.readConfiguration
 });
 const connectivityError = (cause: unknown) =>
   new ConnectivityError({ cause: Redacted.make(cause) });
+const directOnly = (now: number) => ({
+  iceServers: [{ urls: ["stun:stun.cloudflare.com:3478"] }],
+  expiresAt: now + 600_000,
+  relayOnly: false,
+  relayAvailable: false,
+});
 
 export const setTurnConfiguration = Effect.fn("RemoteDesktopConnectivity.setTurnConfiguration")(
   function* (bytes: Uint8Array) {
@@ -102,27 +112,88 @@ const make = Effect.gen(function* () {
   const http = yield* HttpClient.HttpClient;
   const random = yield* SecureRandom.SecureRandom;
   const digest = yield* Digest.Digest;
+  const scope = yield* Scope.Scope;
+  const identity = yield* ServerEnvironment.ServerEnvironmentIdentity;
+  const environmentId = yield* identity.getEnvironmentId;
   const lock = yield* Semaphore.make(1);
   // An owner gets its own TURN credentials. Cache and provider calls are bounded;
   // reading config each time makes removal/key rotation take effect immediately.
   const cache = new Map<string, { marker: string; config: RemoteDesktopConnectivity }>();
+  // Each connection asks at least twice, and only the first should wait for a provider that is down.
+  let down = { marker: "", until: 0 };
+
+  /** This computer's own relay, or else the one Sled Connect offers to the computers linked to it. */
+  const readSource = Effect.fn("RemoteDesktopConnectivity.readSource")(function* () {
+    const own = yield* secrets.get(turnSecretName);
+    if (Option.isSome(own))
+      return { secret: own.value, configuration: yield* readConfiguration(own.value) };
+    const linked = yield* readRelayConnection.pipe(
+      Effect.provideService(ServerSecretStore.ServerSecretStore, secrets),
+    );
+    if (linked === null) return undefined;
+    return {
+      secret: new TextEncoder().encode(`${linked.url} ${linked.environmentCredential}`),
+      configuration: {
+        provider: "sled-connect" as const,
+        url: `${linked.url}/v1/environments/${encodeURIComponent(environmentId)}/turn`,
+        apiToken: Redacted.make(linked.environmentCredential),
+        relayOnly: false,
+        ttlSeconds: 3600,
+      },
+    };
+  });
+
+  /** Sled Connect answers like Cloudflare, whose key it holds. */
+  const requestLogin = Effect.fn("RemoteDesktopConnectivity.requestLogin")(function* (
+    url: string,
+    token: Redacted.Redacted,
+    ttl: number,
+  ) {
+    const request = yield* HttpClientRequest.bodyJson({ ttl })(
+      HttpClientRequest.post(url).pipe(HttpClientRequest.bearerToken(token)),
+    );
+    const response = yield* http.execute(request);
+    // Read a bounded byte stream; response.json can buffer an unlimited fetch body.
+    const decoder = new TextDecoder();
+    const body = yield* response.stream.pipe(
+      Stream.runFoldEffect(
+        () => ({ size: 0, text: "" }),
+        (state, chunk) =>
+          state.size + chunk.byteLength > 16_384
+            ? Effect.fail("provider-response-limit")
+            : Effect.succeed({
+                size: state.size + chunk.byteLength,
+                text: state.text + decoder.decode(chunk, { stream: true }),
+              }),
+      ),
+    );
+    if (response.status < 200 || response.status > 299)
+      return yield* Effect.fail(`provider-refused-${response.status}`);
+    const issued = yield* decodeIssued(body.text + decoder.decode());
+    const iceServers = issued.iceServers
+      .map((server) => ({
+        ...server,
+        urls: server.urls.filter((url) => !/:53(?:\?|$)/.test(url)),
+      }))
+      .filter((server) => server.urls.length > 0);
+    if (!iceServers.some((server) => server.urls.some(isRemoteDesktopTurnUrl)))
+      return yield* Effect.fail("provider-missing-relay");
+    return iceServers;
+  });
+
   const get = Effect.fn("RemoteDesktopConnectivity.get")(
     function* (ownerId: string) {
       const now = (yield* DateTime.now).epochMilliseconds;
-      const stored = yield* secrets.get(turnSecretName);
-      if (Option.isNone(stored)) {
+      const source = yield* readSource();
+      if (!source) {
         cache.clear();
-        return {
-          iceServers: [{ urls: ["stun:stun.cloudflare.com:3478"] }],
-          expiresAt: now + 600_000,
-          relayOnly: false,
-          relayAvailable: false,
-        };
+        return directOnly(now);
       }
-      const configuration = yield* readConfiguration(stored.value);
-      const markerBytes = yield* digest.digest(Digest.sha256, stored.value);
+      const { configuration } = source;
+      const markerBytes = yield* digest.digest(Digest.sha256, source.secret);
       const marker = Array.from(markerBytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
       const ttl = configuration.ttlSeconds ?? 3600;
+      const relayOnly = configuration.relayOnly ?? false;
       const refreshWindow = Math.min(600_000, ttl * 500);
       for (const [key, entry] of cache) {
         if (entry.marker !== marker || entry.config.expiresAt <= now + refreshWindow)
@@ -130,60 +201,59 @@ const make = Effect.gen(function* () {
       }
       const cached = cache.get(ownerId);
       if (cached) return cached.config;
-      if (cache.size >= 32) return yield* Effect.fail("credential-limit");
-      const expiresAt = now + ttl * 1000;
-      let config: RemoteDesktopConnectivity;
-      if (configuration.provider === "coturn") {
-        const suffix = yield* random.uuidV4();
-        const username = `${Math.floor(expiresAt / 1000)}:${suffix}`;
-        const credential = NodeCrypto.createHmac("sha1", Redacted.value(configuration.sharedSecret))
-          .update(username)
-          .digest("base64");
-        config = yield* decodeConnectivity({
-          iceServers: [{ urls: configuration.urls, username, credential }],
-          expiresAt,
-          relayOnly: configuration.relayOnly ?? false,
-          relayAvailable: true,
-        });
-      } else {
-        const request = yield* HttpClientRequest.bodyJson({ ttl })(
-          HttpClientRequest.post(
-            `https://rtc.live.cloudflare.com/v1/turn/keys/${configuration.keyId}/credentials/generate-ice-servers`,
-          ).pipe(HttpClientRequest.bearerToken(configuration.apiToken)),
-        );
-        const response = yield* http.execute(request);
-        // Read a bounded byte stream; response.json can buffer an unlimited fetch body.
-        const decoder = new TextDecoder();
-        const body = yield* response.stream.pipe(
-          Stream.runFoldEffect(
-            () => ({ size: 0, text: "" }),
-            (state, chunk) =>
-              state.size + chunk.byteLength > 16_384
-                ? Effect.fail("provider-response-limit")
-                : Effect.succeed({
-                    size: state.size + chunk.byteLength,
-                    text: state.text + decoder.decode(chunk, { stream: true }),
-                  }),
-          ),
-        );
-        if (response.status !== 201) return yield* Effect.fail("provider-refused");
-        const issued = yield* decodeIssued(body.text + decoder.decode());
-        const iceServers = issued.iceServers
-          .map((server) => ({
-            ...server,
-            urls: server.urls.filter((url) => !/:53(?:\?|$)/.test(url)),
-          }))
-          .filter((server) => server.urls.length > 0);
-        config = yield* decodeConnectivity({
+      const full = cache.size >= 32;
+      const issue = Effect.gen(function* () {
+        const expiresAt = now + ttl * 1000;
+        let iceServers: RemoteDesktopConnectivity["iceServers"];
+        if (configuration.provider === "coturn") {
+          const suffix = yield* random.uuidV4();
+          const username = `${Math.floor(expiresAt / 1000)}:${suffix}`;
+          const credential = NodeCrypto.createHmac(
+            "sha1",
+            Redacted.value(configuration.sharedSecret),
+          )
+            .update(username)
+            .digest("base64");
+          iceServers = [{ urls: configuration.urls, username, credential }];
+        } else {
+          const url =
+            configuration.provider === "sled-connect"
+              ? configuration.url
+              : `https://rtc.live.cloudflare.com/v1/turn/keys/${configuration.keyId}/credentials/generate-ice-servers`;
+          iceServers = yield* requestLogin(url, configuration.apiToken, ttl);
+        }
+        const config = yield* decodeConnectivity({
           iceServers,
           expiresAt,
-          relayOnly: configuration.relayOnly ?? false,
-          relayAvailable: iceServers.some((server) => server.urls.some(isRemoteDesktopTurnUrl)),
+          relayOnly,
+          relayAvailable: true,
         });
-        if (!config.relayAvailable) return yield* Effect.fail("provider-missing-relay");
-      }
-      cache.set(ownerId, { marker, config });
-      return config;
+        cache.set(ownerId, { marker, config });
+        return config;
+      });
+      if (relayOnly) return yield* full ? Effect.fail("credential-limit") : issue;
+      if (full || (down.marker === marker && now < down.until)) return directOnly(now);
+      down = { marker, until: now + 20_000 };
+      // Most connections never use the relay, so they don't wait long for a login. One that
+      // comes later still serves the next connection.
+      const issued = yield* issue.pipe(
+        Effect.tap(() => Effect.sync(() => (down = { marker, until: 0 }))),
+        Effect.timeout("10 seconds"),
+        Effect.tapError((cause) => {
+          const reason = typeof cause === "string" ? cause : cause._tag;
+          // A provider that says no, such as a Sled Connect without a TURN key, will say it again.
+          if (reason.startsWith("provider-refused-4")) down = { marker, until: now + 600_000 };
+          return Effect.logWarning("Remote Desktop has no relay login and only connects directly", {
+            provider: configuration.provider,
+            reason,
+          });
+        }),
+        Effect.option,
+        Effect.forkIn(scope),
+        Effect.flatMap(Fiber.join),
+        Effect.timeoutOption("1 second"),
+      );
+      return Option.getOrElse(Option.flatten(issued), () => directOnly(now));
     },
     lock.withPermits(1),
     Effect.timeout("10 seconds"),

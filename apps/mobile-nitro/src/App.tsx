@@ -28,6 +28,7 @@ import { HomeScreen } from "./features/home/HomeScreen.tsx";
 import { IssuesScreen } from "./features/issues/IssuesScreen.tsx";
 import { HardwareKeyboardCommandProvider } from "./features/keyboard/HardwareKeyboardCommandProvider.tsx";
 import { ForgeListScreen } from "./features/forge/forgeList.tsx";
+import { DesktopStreamScreen } from "./features/settings/DesktopStreamScreen.tsx";
 import { SettingsTab } from "./features/settings/SettingsTab.tsx";
 import { installIncomingShareRuntime } from "./features/sharing/incomingShareRuntime.ts";
 import { installAgentThreadRowLayout } from "./features/home/agentThreadRowLayout.ts";
@@ -39,6 +40,7 @@ import { UsageScreen } from "./features/usage/UsageScreen.tsx";
 import { installNotificationProjectIcons } from "./features/notifications/notificationProjectIcons.ts";
 import { WidgetSyncCoordinator } from "./widgets/WidgetSyncCoordinator.tsx";
 import { useMessages } from "./i18n/messages.ts";
+import { createSheetStackNavigator } from "./navigation/createSheetStackNavigator.tsx";
 import { createSheetSplitNavigator } from "./navigation/createSheetSplitNavigator.tsx";
 import { detailScreens } from "./navigation/detailScreens.tsx";
 import {
@@ -71,7 +73,7 @@ import { buildAndroidChromeConfigJson, useTheme } from "./ui/theme.ts";
 import { installComposeTab, setAlertButtonTitles, setAndroidNavigationStyle } from "./ui/uikit.ts";
 
 const Tabs = createBottomTabNavigator<TabRoutes>();
-const RootStack = createStackNavigator<RootRoutes>();
+const RootStack = createSheetStackNavigator<RootRoutes>();
 const UsageStack = createStackNavigator<UsageRoutes>();
 // Tab roots sit in native split navigators (collapsing to a single stack on phones and expanding
 // to sidebar + detail columns on iPad, iPhone Duo, foldables, and tablets).
@@ -212,15 +214,26 @@ export function App() {
             recordRootNavigationState();
           }}
         >
-          <RootStack.Navigator initialRouteName="Tabs">
-            <RootStack.Screen name="Tabs" component={TabsScreen} options={{ headerShown: false }} />
-          </RootStack.Navigator>
+          <RootScreens />
         </NavigationContainer>
         <WelcomeCoordinator />
         <GlobalVoiceInputControl />
         <HardwareKeyboardCommandProvider />
       </SledServices>
     </RegistryContext.Provider>
+  );
+}
+
+function RootScreens() {
+  return (
+    <RootStack.Navigator initialRouteName="Tabs">
+      <RootStack.Screen name="Tabs" component={TabsScreen} options={{ headerShown: false }} />
+      <RootStack.Screen
+        name="DesktopStream"
+        component={DesktopStreamScreen}
+        options={{ presentation: "immersive", headerShown: false }}
+      />
+    </RootStack.Navigator>
   );
 }
 

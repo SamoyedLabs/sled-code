@@ -81,7 +81,9 @@ final class ContextMenuHostView: UIView, UIContextMenuInteractionDelegate {
   private func targetedPreview() -> UITargetedPreview? {
     guard window != nil else { return nil }
     let parameters = UIPreviewParameters()
-    parameters.visiblePath = UIBezierPath(roundedRect: bounds, cornerRadius: 16)
+    let corner = subviews.first?.layer.cornerRadius ?? 0
+    parameters.visiblePath = UIBezierPath(
+      roundedRect: bounds, cornerRadius: corner > 0 ? corner : 16)
     return UITargetedPreview(view: self, parameters: parameters)
   }
 }

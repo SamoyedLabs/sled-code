@@ -46,6 +46,13 @@ it("changes only for the platform whose native inputs changed", () => {
     assert.notStrictEqual(iosEdited, ios);
     assert.deepStrictEqual(both(), [iosEdited, android], "a module's iOS source");
 
+    write("apps/mobile/modules/t3-remote-desktop/ios/Stream/SledDesktopSurface.swift", "viewer");
+    const iosWithViewer = nativeFingerprint("ios", repo);
+    assert.notStrictEqual(iosWithViewer, iosEdited, "the shared desktop viewer");
+    write("sources.lock.json", "{}");
+    assert.notStrictEqual(nativeFingerprint("ios", repo), iosWithViewer, "the WebRTC binary pin");
+    assert.strictEqual(nativeFingerprint("android", repo), android);
+
     write("apps/mobile/modules/terminal/Terminal.swift", "two");
     const androidLinked = nativeFingerprint("android", repo);
     assert.notStrictEqual(androidLinked, android, "a linked source");

@@ -27,7 +27,7 @@ public struct WindowsInputAdapter {
             case .rightDown: buttons.insert(.rightDown)
             case .leftUp: buttons.remove(.leftDown)
             case .rightUp: buttons.remove(.rightDown)
-            case .move: break
+            case .move, .middleDown, .middleUp: break
             }
             return [value]
         case let .scroll(x, y, dx, dy):
