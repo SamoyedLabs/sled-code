@@ -1024,6 +1024,7 @@ export const DESKTOP_FILE_EXCLUSIONS = [
   "!apps/desktop/prod-resources/simslim",
   "!apps/desktop/prod-resources/simslim/**/*",
   // Shipped beside the ASAR, or only needed while packaging.
+  "!apps/desktop/prod-resources/sled-*",
   "!apps/desktop/prod-resources/resource-monitor",
   "!apps/desktop/prod-resources/resource-monitor/**/*",
   "!apps/desktop/prod-resources/dmg",
@@ -3181,10 +3182,10 @@ export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
       ...(platform === "mac" ? MAC_APPLE_SPEECH_EXTRA_RESOURCES : []),
       ...(platform === "mac" && arch !== "x64" ? MAC_SIMSLIM_EXTRA_RESOURCES : []),
       ...(platform === "win" ? WINDOWS_SERVER_EXTRA_RESOURCES : []),
-      ...windowsStreamFiles.map((file) => ({
-        from: `apps/desktop/prod-resources/${file}`,
-        to: file,
-      })),
+      // electron-builder signs only what it copies from a folder, not single files.
+      ...(windowsStreamFiles.length > 0
+        ? [{ from: "apps/desktop/prod-resources", to: ".", filter: [...windowsStreamFiles] }]
+        : []),
       ...(platform === "win" && wslRuntimeBundled ? WSL_RUNTIME_EXTRA_RESOURCES : []),
     ],
   };

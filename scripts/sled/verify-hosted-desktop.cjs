@@ -142,7 +142,19 @@ async function main() {
       await assertCookieEncryption(executable);
       const signatures = [];
       let signaturesValid = true;
-      for (const file of [artifact, executable, remoteDesktop]) {
+      const streamHost = ["sled-win.exe", "sled-engine.node"].map((name) => {
+        const file = path.join(resources, name);
+        assert(fs.existsSync(file), "Expected the remote desktop host's " + name);
+        return file;
+      });
+      // Windows can't start a program from inside the ASAR, and the app looks there first.
+      assert(
+        !asar
+          .listPackage(path.join(resources, "app.asar"))
+          .some((entry) => /sled-(?:win\.exe|engine\.node)$/.test(entry)),
+        "The remote desktop host must ship beside the ASAR only",
+      );
+      for (const file of [artifact, executable, remoteDesktop, ...streamHost]) {
         const result = cp.spawnSync(
           "pwsh",
           ["-NoProfile", "-NonInteractive", "-File", "scripts/sled/verify-windows-signature.ps1"],
