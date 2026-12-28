@@ -447,6 +447,20 @@ export function takeDraftAttachments(
     });
 }
 
+/**
+ * Ends a successful send of {@linkcode takeDraftAttachments}: drops the files and their saved copy,
+ * which a relaunch would otherwise put back in the composer. Anything picked since stays.
+ */
+export function discardSentAttachments(
+  key: string,
+  environmentId: EnvironmentId,
+  sent: ReadonlyArray<DraftAttachment>,
+): void {
+  if (sent.length === 0) return;
+  setDraft(key, environmentId, readDraftAttachments(key));
+  discardAttachmentFiles(sent);
+}
+
 /** apps/mobile's composerAttachmentUploadBlockReason: a failed upload blocks send until retried. */
 export function attachmentSendBlockReason(
   environmentId: EnvironmentId,
