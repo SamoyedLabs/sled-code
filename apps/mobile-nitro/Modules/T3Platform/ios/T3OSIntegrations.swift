@@ -184,13 +184,14 @@ enum T3AppGroupStore {
 }
 
 /// Manages iOS ActivityKit Live Activities for `AgentActivity`.
-final class T3LiveActivityManager: @unchecked Sendable {
-  static let shared = T3LiveActivityManager()
+public final class T3LiveActivityManager: @unchecked Sendable {
+  public static let shared = T3LiveActivityManager()
   private static let activityName = "AgentActivity"
 
   private let lock = NSLock()
   private var pushTokenListener: (any Callback<(String, String), Void>)?
   private var observerTasks: [String: Task<Void, Never>] = [:]
+  private var settledIds: Set<String> = []
 
   func areLiveActivitiesEnabled() -> Bool {
     #if canImport(ActivityKit)
@@ -283,6 +284,98 @@ final class T3LiveActivityManager: @unchecked Sendable {
       await activity.update(ActivityContent(state: state, staleDate: staleDate))
     }
     #endif
+  }
+
+  /// iOS marks an island it has just put on the screen, and the first update after that closes it,
+  /// even one someone opened by hand. An update that changes nothing uses the mark up unnoticed.
+  public func settleNewIslands() {
+    #if canImport(ActivityKit)
+    if #available(iOS 16.2, *) {
+      let activities = Activity<LiveActivityAttributes>.activities.filter { activity in
+        activity.content.state.name == Self.activityName && activity.activityState == .active
+          && lock.withLock { !settledIds.contains(activity.id) }
+      }
+      guard !activities.isEmpty else { return }
+      let time = UIApplication.shared.beginBackgroundTask()
+      Task { @MainActor in
+        // The island appears as the app leaves the screen.
+        try? await Task.sleep(for: .seconds(1))
+        for activity in activities {
+          lock.withLock { _ = settledIds.insert(activity.id) }
+          var state = activity.content.state
+          state.props = (state.props ?? "") + " "
+          await activity.update(
+            ActivityContent(state: state, staleDate: activity.content.staleDate))
+        }
+        UIApplication.shared.endBackgroundTask(time)
+      }
+    }
+    #endif
+  }
+
+  /// Plays an answer on the card before the host confirms it. Returns how to take it back.
+  public func showAnswer(_ answer: String, to requestId: String) async
+    -> (@Sendable () async -> Void)?
+  {
+    #if canImport(ActivityKit)
+    if #available(iOS 16.2, *) {
+      for activity in Activity<LiveActivityAttributes>.activities {
+        guard let card = Self.object(activity.content.state.props),
+          let asked = card["now"] as? [String: Any], let sequence = card["sequence"] as? Int,
+          answer == "retry"
+            ? asked["scene"] as? String == "failed" : asked["requestId"] as? String == requestId
+        else { continue }
+        let before = activity.content
+        var working = asked
+        working["scene"] = "work"
+        working["others"] = [Any]()
+        for key in ["detail", "requestId", "requestThreadId", "requestKind", "choices"] {
+          working[key] = nil
+        }
+        if answer == "retry" { working["startedAt"] = Self.now() }
+        let state = Self.state(
+          card, now: working, was: asked, sequence: sequence + 1, tapped: answer)
+        await activity.update(
+          ActivityContent(state: state, staleDate: Date().addingTimeInterval(10 * 60)))
+        let played = working
+        return {
+          // Anything newer than the answer already says how things are.
+          guard activity.content.state == state else { return }
+          await activity.update(
+            ActivityContent(
+              state: Self.state(card, now: asked, was: played, sequence: sequence + 2, tapped: nil),
+              staleDate: before.staleDate))
+        }
+      }
+    }
+    #endif
+    return nil
+  }
+
+  #if canImport(ActivityKit)
+  @available(iOS 16.2, *)
+  private static func state(
+    _ card: [String: Any], now: [String: Any], was: [String: Any], sequence: Int, tapped: String?
+  ) -> LiveActivityAttributes.ContentState {
+    var card = card
+    card["now"] = now
+    card["was"] = was
+    card["sequence"] = sequence
+    card["sentAt"] = Self.now()
+    card["tapped"] = tapped
+    let data = try? JSONSerialization.data(withJSONObject: card)
+    return LiveActivityAttributes.ContentState(
+      name: activityName, props: data.map { String(decoding: $0, as: UTF8.self) })
+  }
+  #endif
+
+  private static func now() -> String {
+    Date().ISO8601Format(.init(includingFractionalSeconds: true))
+  }
+
+  private static func object(_ json: String?) -> [String: Any]? {
+    guard let json else { return nil }
+    return (try? JSONSerialization.jsonObject(with: Data(json.utf8))) as? [String: Any]
   }
 
   func endAll() async {

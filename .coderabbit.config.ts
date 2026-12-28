@@ -95,7 +95,7 @@ const DOC_RULES = [
     applyTo:
       "{apps/web/src,apps/mobile/src,apps/desktop/src,packages/client-runtime/src,packages/shared/src}/**/*.{ts,tsx}",
     instructions:
-      "Hold user-facing copy and translations to the rules in docs/internals/14_i18n.md.",
+      "Hold user-facing copy to the rules in docs/internals/14_i18n.md. Copy is English only: never ask for a translation.",
   },
   {
     files: "docs/internals/15_testing.md",

@@ -1,4 +1,9 @@
 import { runAtomCommand, squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
+import { threadRuntimeIsActive } from "@t3tools/client-runtime/state/shell";
+import {
+  deriveResumableRunId,
+  deriveThreadRuntime,
+} from "@t3tools/client-runtime/state/thread-execution";
 import { EnvironmentId, ProjectId, ScheduledTaskId, ThreadId } from "@t3tools/contracts";
 import * as Schema from "effect/Schema";
 import { AsyncResult, Atom } from "effect/reactivity";
@@ -7,10 +12,12 @@ import { Platform } from "nitro-ui-core";
 
 import { m } from "../../i18n/messages.ts";
 import { openAppLink } from "../../navigation/rootNavigation.ts";
+import { announceBackgroundRequest } from "../../platform/deviceSignals.ts";
 import { randomUUID, t3Platform } from "../../platform/native.ts";
 import { environmentPresentations } from "../../state/environments.ts";
 import { startNewChat } from "../../state/newChat.ts";
-import { readThreadCanSteer } from "../../state/threadRun.ts";
+import { respondToApproval, submitUserInputOption } from "../../state/threadRequests.ts";
+import { readThreadCanSteer, resumeThreadRun } from "../../state/threadRun.ts";
 import { waitForProject } from "../../state/projects.ts";
 import { appAtomRegistry } from "../../state/registry.ts";
 import { serverEnvironment } from "../../state/server.ts";
@@ -70,6 +77,14 @@ const IntentRequest = Schema.Union([
     action: Schema.Literal("runScheduledTask"),
     environmentId: EnvironmentId,
     taskId: ScheduledTaskId,
+  }),
+  // A button on the Live Activity.
+  Schema.Struct({
+    action: Schema.Literal("answerCard"),
+    environmentId: EnvironmentId,
+    threadId: ThreadId,
+    requestId: Schema.String,
+    answer: Schema.Literals(["approve", "deny", "choice:0", "choice:1", "retry"]),
   }),
 ]);
 type IntentRequest = typeof IntentRequest.Type;
@@ -214,7 +229,86 @@ async function perform(request: IntentRequest, expiresAt: number | undefined): P
       }
       return { ok: true, message: m(msg`Started ${{ title: outcome.value.task.title }}.`) };
     }
+    case "answerCard": {
+      announceBackgroundRequest();
+      const outcome = await sendCardAnswer(request, expiresAt ?? Date.now() + 15_000);
+      if (outcome?._tag === "Success") return { ok: true };
+      return {
+        ok: false,
+        message:
+          outcome?._tag === "Failure"
+            ? String(squashAtomCommandFailure(outcome))
+            : m(msg("Sled Code couldn't send your answer. Open the chat to answer it there.")),
+      };
+    }
   }
+}
+
+type CardAnswer = Extract<IntentRequest, { readonly action: "answerCard" }>;
+
+/** Null once the request is gone or its computer never connected, so nothing was sent. */
+async function sendCardAnswer(request: CardAnswer, expiresAt: number) {
+  const ref = { environmentId: request.environmentId, threadId: request.threadId };
+  const waitFor = <A>(atom: Atom.Atom<A | null>) =>
+    waitForValue(atom, Math.max(0, expiresAt - Date.now()));
+  // The card shows the question again after this; an answer sent later would surprise the user.
+  const untilExpired = () => {
+    const controller = new AbortController();
+    setTimeout(() => controller.abort(), Math.max(0, expiresAt - Date.now()));
+    return { signal: controller.signal };
+  };
+
+  const phase = environmentPresentations.connectionPhaseAtom(request.environmentId);
+  // A saved copy of the thread loads before its computer connects, and sending then fails at once.
+  if ((await waitFor(Atom.map(phase, (now) => (now === "connected" ? now : null)))) === null) {
+    return null;
+  }
+  if (request.answer === "retry") {
+    const thread = await waitFor(environmentThreadDetails.threadAtom(ref));
+    if (thread === null) return null;
+    const runtime = deriveThreadRuntime(thread.projection);
+    // The card can lag behind: someone already restarted this chat elsewhere.
+    if (threadRuntimeIsActive(runtime)) return null;
+    if (deriveResumableRunId(thread.projection, runtime) !== null) {
+      return resumeThreadRun(ref, null, untilExpired());
+    }
+    return sendMessage(
+      { ...ref, text: m(msg("Try again.")), canSteer: readThreadCanSteer(ref) },
+      untilExpired(),
+    );
+  }
+  const pending = environmentThreadDetails.pendingRequestsAtom(ref);
+  if (request.answer === "approve" || request.answer === "deny") {
+    const approval = await waitFor(
+      Atom.map(
+        pending,
+        (requests) =>
+          requests?.approvals.find((entry) => entry.requestId === request.requestId) ?? null,
+      ),
+    );
+    if (approval === null) return null;
+    return respondToApproval(
+      ref,
+      approval.requestId,
+      request.answer === "approve" ? "accept" : "decline",
+      undefined,
+      untilExpired(),
+    );
+  }
+  const question = await waitFor(
+    Atom.map(
+      pending,
+      (requests) =>
+        requests?.userInputs.find((entry) => entry.requestId === request.requestId) ?? null,
+    ),
+  );
+  if (question === null) return null;
+  return submitUserInputOption(
+    ref,
+    question,
+    request.answer === "choice:0" ? 0 : 1,
+    untilExpired(),
+  );
 }
 
 /**

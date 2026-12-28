@@ -1,9 +1,11 @@
 import { errors as joseErrors } from "jose";
 import * as Schema from "effect/Schema";
+import { apnsConfiguration } from "./apns.ts";
 import { RelayError, validateConfiguration, type RelayBindings } from "./config.ts";
 import { RelayHooks } from "./hooks.ts";
-import { apnsConfiguration, RelayNotifications } from "./notifications.ts";
+import { RelayNotifications } from "./notifications.ts";
 import { PersonalRelay } from "./relay.ts";
+import { workerUuid } from "./platform.ts";
 import { bearer } from "./security.ts";
 import { turnLogin } from "./turn.ts";
 
@@ -48,7 +50,7 @@ async function dispatch(
       decodeURIComponent(hooks[3]),
     );
   }
-  const notifications = new RelayNotifications(relay);
+  const notifications = new RelayNotifications(relay, (work) => context.waitUntil(work));
   const server = path.match(
     /^\/v1\/environments\/([^/]+)\/(tunnel(?:\/recovery)?|link-preferences|hooks\/wake|bot-attention|threads\/([^/]+)\/agent-activity)$/u,
   );
@@ -93,7 +95,21 @@ async function dispatch(
     if (device?.[1] && request.method === "DELETE")
       return json(await notifications.unregister(userId, decodeURIComponent(device[1])));
     if (request.method === "GET" && path === "/v1/mobile/agent-activity")
-      return json({ aggregate: null });
+      return json({ aggregate: null, card: await notifications.cards.card(userId) });
+    if (request.method === "POST" && path === "/v1/mobile/live-activities") {
+      const outcome = await notifications.cards.register(userId, await request.json());
+      if (outcome === "registered") return json({ ok: true });
+      if (outcome === "missing-device")
+        // Typed, so the app knows to register the phone first and try again.
+        return Response.json(
+          {
+            _tag: "RelayMobileDeviceNotRegisteredError",
+            code: "mobile_device_not_registered",
+            traceId: workerUuid(),
+          },
+          { status: 404 },
+        );
+    }
     throw new RelayError(404, "not_found");
   }
   const connection = path.match(/^\/v1\/environments\/([^/]+)\/(connect|status)$/u);
@@ -116,8 +132,12 @@ async function dispatch(
       return json(await relay.link(userId, await request.json()));
   }
   const unlink = path.match(/^\/v1\/client\/environment-links\/([^/]+)(\/tunnel)?$/u);
-  if (unlink?.[1] && request.method === "DELETE")
-    return json(await relay.remove(userId, decodeURIComponent(unlink[1]), Boolean(unlink[2])));
+  if (unlink?.[1] && request.method === "DELETE") {
+    const id = decodeURIComponent(unlink[1]);
+    const removed = await relay.remove(userId, id, Boolean(unlink[2]));
+    if (!unlink[2]) context.waitUntil(notifications.cards.forgetEnvironment(userId, id));
+    return json(removed);
+  }
   throw new RelayError(404, "not_found");
 }
 
@@ -179,10 +199,15 @@ export default {
     headers.set("access-control-max-age", "86400");
     return new Response(response.body, { status: response.status, headers });
   },
-  async scheduled(_event: ScheduledEvent, env: RelayBindings): Promise<void> {
+  async scheduled(event: ScheduledEvent, env: RelayBindings): Promise<void> {
     validateConfiguration(env);
     const relay = new PersonalRelay(env);
+    const notifications = new RelayNotifications(relay);
+    await notifications.cards.checkHosts((hostname) => relay.tunnels.reaches(hostname));
+    // One job does both, because Cloudflare's free plan allows an account only five.
+    if (Math.floor(event.scheduledTime / 60_000) % 5 !== 0) return;
     await new RelayHooks(relay).drain();
-    await new RelayNotifications(relay).forgetOldAlerts();
+    await notifications.forgetOldAlerts();
+    await notifications.cards.endIdle();
   },
 };

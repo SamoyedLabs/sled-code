@@ -42,6 +42,11 @@ Of note: Most T3 Code contributions will come from T3 Code itself, often control
 
 ## Platform scope
 
+**Every language except English is out of scope in Sled.** Do not translate copy, check or fix how other languages look, or list languages as a gap, a risk, a follow-up or a "not tested" item. This overrides every mention of translating in this file, `docs/internals/`, skills, review checks and the upstream code you port.
+
+- Write new copy in English only. CI still compares the catalogs with the source, so run `vp run i18n:generate` in the app after adding or changing a string. It fills every language with the English text; commit that as it is.
+- Leave the translations that already exist alone.
+
 **Android is out of scope in Sled.** Do not build, test, polish or review for Android, and do not list it as a gap, a risk, a follow-up or a "not tested" item. The phone client is iOS only. This overrides every mention of Android in this file, `docs/internals/`, skills and review checks.
 
 - Do not write new Android-only code. When you change a shared component, do not delete or break its existing Android branch, but do not extend it or spend time on it either.
@@ -75,7 +80,6 @@ The most common defect in this repo is a change that works on the path you teste
 - **Contracts.** Wire changes go in `packages/contracts` so server, web, mobile, and desktop follow.
 - **Reverse states.** Every way in needs a way out and a way to see it (snooze/unsnooze, close/reopen). A one-way door is a bug.
 - **Connection modes.** Local, remote/relay, and tunnel; multi-device and multi-environment.
-- **Languages.** Translate user-facing copy in `apps/{web,mobile}/src/i18n/translations` (`vp run i18n:generate` / `vp run i18n:check`) and `apps/marketing/src/i18n`. See [14_i18n.md](docs/internals/14_i18n.md).
 - **Docs.** Check whether the change makes existing guidance inaccurate. Follow [Documentation](#documentation).
 
 ## Dev servers and test data
@@ -151,7 +155,7 @@ Read the matching doc before changing code in that area; code review enforces th
 | Client connection & sync runtime           | [09_connection-runtime.md](docs/internals/09_connection-runtime.md)                                                                                                                               |
 | Web UI primitives, styles & React Compiler | [10_web-ui.md](docs/internals/10_web-ui.md)                                                                                                                                                       |
 | Mobile layout, navigation & dev lifecycle  | [11_mobile-layout.md](docs/internals/11_mobile-layout.md), [12_mobile-navigation.md](docs/internals/12_mobile-navigation.md), [13_mobile-development.md](docs/internals/13_mobile-development.md) |
-| Translations & UI copy                     | [14_i18n.md](docs/internals/14_i18n.md)                                                                                                                                                           |
+| UI copy (English only)                     | [14_i18n.md](docs/internals/14_i18n.md)                                                                                                                                                           |
 | Writing & reviewing tests                  | [15_testing.md](docs/internals/15_testing.md)                                                                                                                                                     |
 | Wire budgets, server metrics & perf        | [16_performance-regressions.md](docs/internals/16_performance-regressions.md)                                                                                                                     |
 | Repo & package scripts                     | [17_scripts.md](docs/internals/17_scripts.md)                                                                                                                                                     |

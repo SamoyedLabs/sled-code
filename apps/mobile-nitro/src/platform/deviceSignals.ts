@@ -55,3 +55,19 @@ export function onNetworkPathChange(listener: Listener<NetworkPath>): () => void
     if (networkPathListeners.size === 0) t3Platform().setNetworkPathListener(undefined);
   };
 }
+
+const backgroundRequestListeners = new Set<() => void>();
+
+/** Calls `listener` when the system wakes the app to do something without showing it. */
+export function onBackgroundRequest(listener: () => void): () => void {
+  backgroundRequestListeners.add(listener);
+  return () => {
+    backgroundRequestListeners.delete(listener);
+  };
+}
+
+/** The app may have been suspended for hours, so its connections have to prove they still work. */
+export function announceBackgroundRequest(): void {
+  if (currentAppState() !== "background") return;
+  for (const each of backgroundRequestListeners) each();
+}

@@ -1676,8 +1676,10 @@ export type AgentAwarenessThread = ProjectThreadAwarenessV2Input["thread"] &
     OrchestrationV2ThreadShell,
     | "projectId"
     | "creationSource"
+    | "activityRunStartedAt"
     | "latestRunCompletedAt"
     | "archivedAt"
+    | "pinnedAt"
     | "snoozedUntil"
     | "snoozedAt"
     | "pendingGuestMessageCount"
@@ -13671,6 +13673,7 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, ProjectionStoreService
               projectId: state.thread.projectId,
               creationSource: state.thread.creationSource,
               archivedAt: state.thread.archivedAt,
+              pinnedAt: state.thread.pinnedAt ?? null,
               snoozedUntil: state.thread.snoozedUntil ?? null,
               snoozedAt: state.thread.snoozedAt ?? null,
               pendingGuestMessageCount: pendingGuestMessageCount(state.thread.guestShare),
@@ -13687,6 +13690,7 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, ProjectionStoreService
               updatedAt: state.updatedAt,
               status: state.latestRunStatus,
               activityRunStatus: state.activityRunStatus,
+              activityRunStartedAt: state.activityRunStartedAt,
               latestRunCompletedAt: state.latestRunCompletedAt,
               latestRunStopRequested: state.latestRunStopRequested,
               latestRunBackgroundWake: state.latestRunBackgroundWake,

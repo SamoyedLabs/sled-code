@@ -1,4 +1,4 @@
-import { workerNow, workerUuid } from "./platform.ts";
+import { workerIsoDate, workerNow, workerUuid } from "./platform.ts";
 // oxlint-disable effecttsgo/node-builtin-import -- SQLite is the real persistence boundary for the D1 adapter tests.
 import * as NodeSqlite from "node:sqlite";
 import * as NodeFS from "node:fs";
@@ -21,7 +21,11 @@ import worker from "./worker.ts";
 
 function sqliteD1() {
   const sqlite = new NodeSqlite.DatabaseSync(":memory:");
-  for (const migration of ["0001_connect.sql", "0002_notifications.sql"])
+  for (const migration of [
+    "0001_connect.sql",
+    "0002_notifications.sql",
+    "0005_live_activities.sql",
+  ])
     sqlite.exec(
       NodeFS.readFileSync(new URL(`../migrations/${migration}`, import.meta.url), "utf8"),
     );
@@ -516,10 +520,19 @@ describe("phone notifications", () => {
       APNS_KEY_ID: "ABCDE12345",
       APNS_TEAM_ID: "TEAM123456",
     });
-    const notifications = new RelayNotifications(f.relay);
+    const later: Promise<unknown>[] = [];
+    const notifications = new RelayNotifications(f.relay, (work) => later.push(work));
     await notifications.register("user_owner", device);
     const environment = await f.relay.store.environment("env-test", "user_owner");
-    const publish = async (state: object | null) => {
+    let lastSignedAt = 0;
+    const publish = async (
+      state: object | null,
+      threadId = "thread-1",
+      environmentLabel?: string,
+      /** Null for a host from before updates said when they were signed. */
+      signedAt: number | null = Math.max(workerNow(), lastSignedAt + 1),
+    ) => {
+      lastSignedAt = Math.max(lastSignedAt, signedAt ?? 0);
       const now = Math.floor(workerNow() / 1000);
       const proof = await new SignJWT({
         iss: "t3-env:env-test",
@@ -529,14 +542,16 @@ describe("phone notifications", () => {
         iat: now,
         exp: now + 120,
         environmentId: "env-test",
-        threadId: "thread-1",
+        threadId,
+        environmentLabel,
+        ...(signedAt === null ? {} : { signedAt }),
         state,
       })
         .setProtectedHeader({ alg: "EdDSA", typ: "t3-env-activity+jwt" })
         .sign(f.environment.privateKey);
-      return notifications.publishThread(environment, "thread-1", { proof, state });
+      return notifications.publishThread(environment, threadId, { proof, state });
     };
-    return { publish, notifications };
+    return { publish, notifications, later };
   }
   const apple = (respond = () => new Response(null, { status: 200 })) =>
     vi.spyOn(globalThis, "fetch").mockImplementation(async () => respond());
@@ -605,5 +620,323 @@ describe("phone notifications", () => {
     });
     await publish({ ...thread, alertId: "request-2" });
     expect(sent).toHaveBeenCalledTimes(2);
+  });
+
+  describe("the Live Activity card", () => {
+    const at = Date.parse("2026-12-24T12:00:00.000Z");
+    const iso = () => workerIsoDate();
+    const working = (step: string, previousStep?: string) => ({
+      ...thread,
+      phase: "running",
+      alertId: undefined,
+      detail: undefined,
+      step: { kind: step },
+      ...(previousStep === undefined ? {} : { previousStep: { kind: previousStep } }),
+      startedAt: "2026-12-24T11:58:00.000Z",
+      updatedAt: iso(),
+    });
+    async function card(db: D1Database) {
+      vi.useFakeTimers({ now: at, toFake: ["Date", "setTimeout"] });
+      const f = await phone(db);
+      const sent = apple();
+      const start = () =>
+        f.notifications.cards.register("user_owner", {
+          deviceId: "phone",
+          activityPushToken: "card-1",
+          cardVersion: 1,
+        });
+      const pushes = () =>
+        sent.mock.calls.map((call) => {
+          const body = payload(call);
+          const headers = new Headers(call[1]?.headers);
+          const props = body.aps["content-state"]?.props;
+          return {
+            to: String(call[0]).split("/").at(-1),
+            type: headers.get("apns-push-type"),
+            priority: headers.get("apns-priority"),
+            aps: body.aps,
+            content: props === undefined ? null : JSON.parse(props),
+          };
+        });
+      return {
+        ...f,
+        start,
+        pushes,
+        last: () => pushes().at(-1)!,
+        lastCard: () => pushes().findLast((push) => push.type === "liveactivity")!,
+        [Symbol.dispose]: () => {
+          sent.mockRestore();
+          vi.useRealTimers();
+        },
+      };
+    }
+
+    it("follows one chat's steps quietly, each carrying the step it replaces", async () => {
+      using sql = sqliteD1();
+      using f = await card(sql.db);
+      expect(await f.publish(working("read"))).toMatchObject({ showsSteps: false });
+      expect(f.pushes()).toEqual([]);
+
+      expect(await f.start()).toBe("registered");
+      expect(f.last()).toMatchObject({ to: "card-1", type: "liveactivity", priority: "5" });
+      expect(f.last().content).toMatchObject({
+        now: { scene: "work", title: "Fix checkout", step: { kind: "read" } },
+        sequence: 1,
+      });
+
+      vi.advanceTimersByTime(10_000);
+      expect(await f.publish(working("edit", "read"))).toMatchObject({ showsSteps: true });
+      expect(f.last()).toMatchObject({
+        priority: "5",
+        aps: { event: "update", "stale-date": at / 1000 + 10 + 600 },
+        content: {
+          now: { step: { kind: "edit" }, previousStep: { kind: "read" } },
+          was: { step: { kind: "read" } },
+          sequence: 2,
+        },
+      });
+      expect(f.last().content.rolls).toBe(2);
+
+      // The app registers again each time it opens. Nothing changed, so nothing is sent.
+      const count = f.pushes().length;
+      await f.start();
+      await f.publish(working("edit", "read"));
+      expect(f.pushes()).toHaveLength(count);
+      // Later the same card is only renewed, and does not play its change twice.
+      vi.advanceTimersByTime(4 * 60_000);
+      await f.publish(working("edit", "read"));
+      expect(f.pushes()).toHaveLength(count + 1);
+      expect(f.last().content.sequence).toBe(2);
+    });
+
+    it("rings on the card, and leaves a quiet notification beside it", async () => {
+      using sql = sqliteD1();
+      using f = await card(sql.db);
+      await f.notifications.register("user_owner", {
+        ...device,
+        preferences: { ...device.preferences, notifyOnCompletion: true },
+      });
+      await f.publish(working("read"));
+      await f.start();
+      const before = f.pushes().length;
+
+      vi.advanceTimersByTime(5000);
+      await f.publish({ ...thread, choices: ["Postgres", "SQLite"], updatedAt: iso() });
+      expect(f.pushes()).toHaveLength(before + 2);
+      // Apple accepts an update for a card that was swiped away, so the list always gets a copy.
+      expect(f.last()).toMatchObject({ to: "token-1", aps: { "interruption-level": "passive" } });
+      expect(f.lastCard()).toMatchObject({
+        type: "liveactivity",
+        priority: "10",
+        aps: { alert: { title: "Fix checkout" } },
+        content: {
+          now: { scene: "ask", requestId: "request-1", choices: ["Postgres", "SQLite"] },
+          was: { scene: "work" },
+        },
+      });
+      expect(f.lastCard().aps["stale-date"]).toBeUndefined();
+
+      vi.advanceTimersByTime(5000);
+      await f.publish({ ...thread, phase: "completed", alertId: "run-1", updatedAt: iso() });
+      const [done, notification] = f.pushes().slice(-2);
+      expect(done).toMatchObject({ type: "liveactivity", content: { now: { scene: "done" } } });
+      expect(notification).toMatchObject({
+        to: "token-1",
+        aps: { "interruption-level": "passive" },
+      });
+      expect(notification?.aps.sound).toBeUndefined();
+
+      await vi.advanceTimersByTimeAsync(12_000);
+      await Promise.all(f.later);
+      expect(f.last().aps).toMatchObject({ event: "end", "dismissal-date": at / 1000 + 10 + 900 });
+      // The next chat needs a new card, which must not open on the result of the last one.
+      await f.start();
+      expect(f.last().aps.event).toBe("end");
+    });
+
+    it("shows several chats as one card, and the one that needs the user first", async () => {
+      using sql = sqliteD1();
+      using f = await card(sql.db);
+      await f.publish(working("read"));
+      await f.start();
+      const second = { ...working("test"), threadId: "thread-2", threadTitle: "Dark mode" };
+      const link = { deepLink: `${thread.deepLink}-2` };
+      expect(await f.publish({ ...second, ...link }, "thread-2")).toMatchObject({
+        showsSteps: true,
+      });
+      expect(f.last().content.now).toMatchObject({
+        scene: "many",
+        title: "Fix checkout",
+        count: 2,
+        others: [{ title: "Dark mode", phase: "running", step: { kind: "test" } }],
+      });
+      await f.publish({ ...second, ...link, pinned: true }, "thread-2");
+      expect(f.last().content.now).toMatchObject({
+        title: "Dark mode",
+        others: [{ title: "Fix checkout" }],
+      });
+      await f.publish(
+        { ...second, phase: "waiting_for_approval", alertId: "request-9", detail: "Run: npm test" },
+        "thread-2",
+      );
+      expect(f.lastCard().content.now).toMatchObject({ scene: "approve", title: "Dark mode" });
+      await f.publish(null, "thread-2");
+      expect(f.last().content.now).toMatchObject({ scene: "work", title: "Fix checkout" });
+      await f.publish(null);
+      expect(f.last().aps.event).toBe("end");
+    });
+
+    it("falls back to a notification when the card is gone, and tells a stale card it was lost", async () => {
+      using sql = sqliteD1();
+      using f = await card(sql.db);
+      await f.publish(working("read"));
+      await f.start();
+      vi.advanceTimersByTime(11 * 60_000);
+      await f.publish(working("read"));
+      expect(f.last().content.was.scene).toBe("lost");
+
+      vi.mocked(globalThis.fetch).mockImplementation(async (url) =>
+        String(url).endsWith("card-1")
+          ? Response.json({ reason: "ExpiredToken" }, { status: 410 })
+          : new Response(null, { status: 200 }),
+      );
+      vi.advanceTimersByTime(1000);
+      await f.publish({ ...thread, updatedAt: iso() });
+      expect(f.last()).toMatchObject({ to: "token-1", aps: { sound: "default" } });
+      const count = f.pushes().length;
+      await f.publish(working("edit"));
+      expect(f.pushes()).toHaveLength(count);
+    });
+
+    it("keeps every update within Apple's 4 KB", async () => {
+      using sql = sqliteD1();
+      using f = await card(sql.db);
+      const long = "\u8bbe\u8ba1".repeat(400);
+      const wordy = (id: string) => ({
+        ...working("read"),
+        threadId: id,
+        threadTitle: long,
+        projectTitle: long,
+      });
+      await f.publish(wordy("thread-1"));
+      await f.start();
+      for (const id of ["a", "b", "c", "d", "e"]) await f.publish(wordy(id), id);
+      await f.publish({ ...wordy("a"), phase: "waiting_for_input", detail: long }, "a");
+      const bodies = vi.mocked(globalThis.fetch).mock.calls.map(([, init]) => String(init?.body));
+      expect(Math.max(...bodies.map((body) => new TextEncoder().encode(body).length))).toBeLessThan(
+        4097,
+      );
+      expect(f.lastCard().content.now).toMatchObject({ scene: "ask" });
+    });
+
+    it("never says a silent host is working, and clears an unlinked one", async () => {
+      using sql = sqliteD1();
+      using f = await card(sql.db);
+      await f.publish(working("read"));
+      await f.start();
+      const count = f.pushes().length;
+      for (let minutes = 0; minutes < 60; minutes += 5) {
+        vi.advanceTimersByTime(5 * 60_000);
+        await f.notifications.cards.endIdle();
+        await f.start();
+      }
+      expect(f.pushes()).toHaveLength(count + 1);
+      expect(f.last().content.now).toMatchObject({ scene: "lost", host: "Test" });
+      await f.publish(working("read"));
+      expect(f.last().content).toMatchObject({
+        now: { scene: "work", host: "Test" },
+        was: { scene: "lost", host: "Test" },
+      });
+      await f.publish(working("read"), "thread-1", "Studio PC");
+      expect(f.last().content.now.host).toBe("Studio PC");
+
+      await f.publish({ ...thread, updatedAt: iso() });
+      expect(f.lastCard().content.now.scene).toBe("ask");
+      await f.notifications.cards.forgetEnvironment("user_owner", "env-test");
+      expect(f.last().aps.event).toBe("end");
+    });
+
+    it("asks a quiet host if it is there, and says so when it is not", async () => {
+      using sql = sqliteD1();
+      using f = await card(sql.db);
+      await f.publish(working("read"));
+      await f.start();
+      const count = f.pushes().length;
+      const answers: boolean[] = [];
+      const reaches = vi.fn(async () => answers.shift() ?? false);
+      const check = async () => {
+        const checked = f.notifications.cards.checkHosts(reaches);
+        await vi.advanceTimersByTimeAsync(20_000);
+        await checked;
+      };
+
+      await check();
+      expect(reaches).not.toHaveBeenCalled();
+      vi.advanceTimersByTime(60_000);
+      answers.push(true);
+      await check();
+      answers.push(false, true);
+      await check();
+      expect(reaches).toHaveBeenCalledTimes(3);
+      expect(f.pushes()).toHaveLength(count);
+
+      await check();
+      expect(f.pushes()).toHaveLength(count + 1);
+      expect(f.last()).toMatchObject({
+        priority: "10",
+        content: { now: { scene: "lost", host: "Test" }, was: { scene: "work" } },
+      });
+      await check();
+      expect(f.pushes()).toHaveLength(count + 1);
+      answers.push(true);
+      await check();
+      expect(f.pushes()).toHaveLength(count + 2);
+      expect(f.last().content).toMatchObject({ now: { scene: "work" }, was: { scene: "lost" } });
+    });
+
+    it("ignores a copy of an older signed update, also once the chat is off the card", async () => {
+      using sql = sqliteD1();
+      using f = await card(sql.db);
+      const at = workerNow();
+      const send = (state: object | null, signedAt: number | null) =>
+        f.publish(state, "thread-1", undefined, signedAt);
+      await send(working("read"), at);
+      await send(working("edit"), at + 1);
+      const stale = { status: 409, reason: "stale_activity" };
+      await expect(send(working("edit"), at + 1)).rejects.toMatchObject(stale);
+      await expect(send(working("read"), at)).rejects.toMatchObject(stale);
+      expect(await f.notifications.cards.card("user_owner")).toMatchObject({
+        step: { kind: "edit" },
+      });
+      await send(null, at + 2);
+      vi.advanceTimersByTime(5 * 60_000);
+      await f.notifications.cards.endIdle();
+      await expect(send(working("edit"), at + 1)).rejects.toMatchObject(stale);
+      expect(await f.notifications.cards.card("user_owner")).toBeNull();
+
+      vi.advanceTimersByTime(1000);
+      await send(working("test"), null);
+      expect(await f.notifications.cards.card("user_owner")).toMatchObject({
+        step: { kind: "test" },
+      });
+    });
+
+    it("lets the host retry a result that only the card got, in silence", async () => {
+      using sql = sqliteD1();
+      using f = await card(sql.db);
+      await f.publish(working("read"));
+      await f.start();
+      let status = 503;
+      vi.mocked(globalThis.fetch).mockImplementation(async (url) =>
+        String(url).endsWith("card-1")
+          ? new Response(null, { status: 200 })
+          : new Response(null, { status }),
+      );
+      const failed = { ...thread, phase: "failed", threadId: "thread-2", updatedAt: iso() };
+      await expect(f.publish(failed, "thread-2")).rejects.toMatchObject({ status: 503 });
+      status = 200;
+      await f.publish(failed, "thread-2");
+      expect(f.last()).toMatchObject({ to: "token-1", aps: { sound: "default" } });
+    });
   });
 });

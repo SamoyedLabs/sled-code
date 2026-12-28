@@ -63,7 +63,7 @@ remove a machine from the Sled Connect account page or run `t3 connect unlink`
 on that host.
 
 A relay with an Apple push key also sends [iPhone notifications](./mobile-notifications.md)
-while the app is closed. Remote Live Activity updates are not available.
+and updates the Live Activity while the app is closed.
 
 ### Control a computer with Sled Stream
 

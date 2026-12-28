@@ -4,7 +4,7 @@
   "main": "src/worker.ts",
   "compatibility_date": "2026-11-01",
   "workers_dev": true,
-  "triggers": { "crons": ["*/5 * * * *"] },
+  "triggers": { "crons": ["* * * * *"] },
   "vars": {
     "RELAY_URL": "https://replace-with-your-worker.workers.dev",
     "CLERK_ISSUER": "https://clerk.samoyedlabs.com",

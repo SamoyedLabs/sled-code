@@ -126,6 +126,8 @@ export const RelayListDevicesResponseV1 = Schema.Struct({
 export const RelayLiveActivityRegistrationRequest = Schema.Struct({
   deviceId: TrimmedNonEmptyString,
   activityPushToken: TrimmedNonEmptyString,
+  /** The `RelayLiveActivityContent` version this app draws. Absent means the older row layout. */
+  cardVersion: Schema.optional(Schema.Int),
 });
 export type RelayLiveActivityRegistrationRequest = typeof RelayLiveActivityRegistrationRequest.Type;
 
@@ -133,6 +135,15 @@ export const RelayDeviceUnregistrationParams = Schema.Struct({
   deviceId: TrimmedNonEmptyString,
 });
 export type RelayDeviceUnregistrationParams = typeof RelayDeviceUnregistrationParams.Type;
+
+/** What an agent is doing, by kind only. The command, file or page behind it stays on the host. */
+export const RelayAgentStep = Schema.Struct({
+  /** An `AgentStepKind`, left open so an older relay passes on kinds it does not know. */
+  kind: TrimmedNonEmptyString,
+  /** Every other time a run comes back to this kind, so a client can word it differently. */
+  repeat: Schema.optional(Schema.Boolean),
+});
+export type RelayAgentStep = typeof RelayAgentStep.Type;
 
 export const RelayAgentActivityState = Schema.Struct({
   environmentId: EnvironmentId,
@@ -149,6 +160,23 @@ export const RelayAgentActivityState = Schema.Struct({
   detail: Schema.optional(TrimmedNonEmptyString),
   /** The request or run behind this state, so one wait or result alerts exactly once. */
   alertId: Schema.optional(TrimmedNonEmptyString),
+  /** The subagent's own thread, when the request is not `threadId`'s. An answer goes there. */
+  requestThreadId: Schema.optional(TrimmedNonEmptyString),
+  /** The bare command, file or question of a request, without the label `detail` adds to it. */
+  subject: Schema.optional(TrimmedNonEmptyString),
+  /**
+   * What an approval is for, as `OrchestrationV2RuntimeRequest` names it, or "secret" or "secrets"
+   * when the user has to type something only they know.
+   */
+  requestKind: Schema.optional(TrimmedNonEmptyString),
+  /** The answers to pick from, when `subject` is one question that a single tap can answer. */
+  choices: Schema.optional(Schema.Array(TrimmedNonEmptyString)),
+  /** When the work this state is about began. */
+  startedAt: Schema.optional(TrimmedNonEmptyString),
+  /** The user pinned this chat, so it keeps a place on the card while it works. */
+  pinned: Schema.optional(Schema.Boolean),
+  step: Schema.optional(RelayAgentStep),
+  previousStep: Schema.optional(RelayAgentStep),
   modelTitle: TrimmedNonEmptyString,
   updatedAt: TrimmedNonEmptyString,
   deepLink: TrimmedNonEmptyString,
@@ -176,6 +204,68 @@ export const RelayAgentActivityAggregateState = Schema.Struct({
   activities: Schema.Array(RelayAgentActivityAggregateRow),
 });
 export type RelayAgentActivityAggregateState = typeof RelayAgentActivityAggregateState.Type;
+
+export const RelayLiveCardScene = Schema.Literals([
+  "work",
+  "many",
+  "approve",
+  "ask",
+  "secret",
+  "failed",
+  "done",
+  /** The device the work runs on does not answer. */
+  "lost",
+]);
+export type RelayLiveCardScene = typeof RelayLiveCardScene.Type;
+
+/** Everything a Live Activity shows at one moment. */
+export const RelayLiveCard = Schema.Struct({
+  scene: RelayLiveCardScene,
+  environmentId: Schema.String,
+  threadId: Schema.String,
+  title: Schema.String,
+  projectTitle: Schema.String,
+  deepLink: Schema.String,
+  startedAt: Schema.optional(Schema.String),
+  step: Schema.optional(RelayAgentStep),
+  previousStep: Schema.optional(RelayAgentStep),
+  detail: Schema.optional(Schema.String),
+  requestId: Schema.optional(Schema.String),
+  requestThreadId: Schema.optional(Schema.String),
+  requestKind: Schema.optional(Schema.String),
+  choices: Schema.optional(Schema.Array(Schema.String)),
+  /** How many chats there are in all, when the card shows several. */
+  count: Schema.optional(Schema.Int),
+  /** The name of the one device the work runs on. The card names it when nobody can reach it. */
+  host: Schema.optional(Schema.String),
+  /** The other chats beside this one, most important first. */
+  others: Schema.Array(
+    Schema.Struct({
+      title: Schema.String,
+      phase: RelayAgentAwarenessPhase,
+      step: Schema.optional(RelayAgentStep),
+      deepLink: Schema.String,
+    }),
+  ),
+});
+export type RelayLiveCard = typeof RelayLiveCard.Type;
+
+export const RELAY_LIVE_CARD_VERSION = 1;
+
+/**
+ * The Live Activity's content state. The widget has no memory between updates, so each one also
+ * carries the card it replaces: what leaves the screen, and how, depends on it.
+ */
+export const RelayLiveActivityContent = Schema.Struct({
+  now: RelayLiveCard,
+  was: Schema.NullOr(RelayLiveCard),
+  /** Goes up with every change the card plays. A resend keeps it, so nothing plays twice. */
+  sequence: Schema.Int,
+  /** How many times the step list has moved on. */
+  rolls: Schema.Int,
+  sentAt: Schema.String,
+});
+export type RelayLiveActivityContent = typeof RelayLiveActivityContent.Type;
 
 export const RelayManagedEndpointProviderKind = Schema.Literals([
   "manual",
@@ -310,6 +400,10 @@ export const RelayAgentActivityPublishProofPayload = Schema.Struct({
   ...RelaySignedJwtRegisteredClaims,
   environmentId: EnvironmentId,
   threadId: ThreadId,
+  /** The environment's name right now, so a rename reaches the relay without linking again. */
+  environmentLabel: Schema.optional(TrimmedNonEmptyString),
+  /** Milliseconds, and later than every update this environment signed before it. */
+  signedAt: Schema.optional(Schema.Int),
   state: Schema.NullOr(RelayAgentActivityState),
 });
 export type RelayAgentActivityPublishProofPayload =
@@ -1085,6 +1179,8 @@ export type RelayT3ChatLinkRequestResponse = typeof RelayT3ChatLinkRequestRespon
 export const RelayPublishResponse = Schema.Struct({
   ok: Schema.Boolean,
   deliveries: Schema.Array(RelayDeliveryResult),
+  /** A phone is showing this thread's steps right now, so the host should keep sending them. */
+  showsSteps: Schema.optional(Schema.Boolean),
 });
 export type RelayPublishResponse = typeof RelayPublishResponse.Type;
 
@@ -1138,6 +1234,8 @@ export const RelayRegisterLiveActivityEndpoint = HttpApiEndpoint.post(
 
 export const RelayAgentActivitySnapshotResponse = Schema.Struct({
   aggregate: Schema.NullOr(RelayAgentActivityAggregateState),
+  /** What a Live Activity started now should show. */
+  card: Schema.optional(Schema.NullOr(RelayLiveCard)),
 });
 export type RelayAgentActivitySnapshotResponse = typeof RelayAgentActivitySnapshotResponse.Type;
 

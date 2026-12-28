@@ -2,6 +2,7 @@ import AppIntents
 import CoreSpotlight
 import Foundation
 import T3Platform
+import UIKit
 
 /// Connects the shared intents to the JS runtime and keeps Siri and Spotlight in step with the catalog.
 enum T3IntentsBridge {
@@ -15,6 +16,12 @@ enum T3IntentsBridge {
         throw T3IntentError.timedOut
       }
     }
+    T3IntentDispatch.showAnswer = { requestId, answer in
+      await T3LiveActivityManager.shared.showAnswer(answer, to: requestId)
+    }
+    NotificationCenter.default.addObserver(
+      forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main
+    ) { _ in T3LiveActivityManager.shared.settleNewIslands() }
     NotificationCenter.default.addObserver(
       forName: T3AppEvents.intentCatalogDidChange,
       object: nil,

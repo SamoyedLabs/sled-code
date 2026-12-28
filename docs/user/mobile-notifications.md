@@ -6,11 +6,13 @@ Get push alerts, Live Activities, and home-screen widgets on iOS and Android whe
 
 - Sign in to **T3 Connect** on both your phone and host machine (direct/Tailscale connections alone do not deliver background push notifications).
 - Enable **Device Notifications** in **Settings → Notifications** on mobile (Android requires Android 7.0+ and Google Play services). This also turns on **Publish agent activity** for every host you are connected to. A host that still sends nothing is listed there with **Turn on for…**.
-- A personal relay needs an Apple push key and an app build with push turned on. Live Activities and widgets are not part of personal builds.
+- A personal relay needs an Apple push key and an app build with push turned on.
 
 ## Live updates and widgets
 
 - **Live progress**: Enable **Live Activity Updates** (iOS), **Agent Live Updates** (Android 16+, check **Live Update Settings** if missing), or **Ongoing Agent Activity** (older Android). Finished results stay visible for up to 15 minutes.
+- **Answer from the card (iOS 18+)**: Press **Deny**, **Approve**, one of two short answers, or **Try again** on the Lock Screen or in the open Dynamic Island. iOS unlocks the phone first, and Sled Code stays closed. If your computer cannot be reached, the question comes back.
+- **Several chats, one card (iOS)**: Pinned chats come first, and the card has room for four. When a chat needs you, it takes over the card. Tap a chat to open it. If you swipe the card away, it stays away until new work starts.
 - **Silent live updates (Android 8+)**: Keep **Ongoing agent activity** on and disable **Agent alerts** in Android system notification settings.
 - **iOS widget**: Add the **Agent Activity** widget to your Home Screen or Lock Screen (refreshes when you open T3; marks unfinished work stale after 10 minutes).
 

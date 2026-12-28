@@ -67,6 +67,21 @@ export class Tunnels {
     return data.result;
   }
 
+  /** Whether the host itself answers through its tunnel. Cloudflare answers 5xx in its place. */
+  async reaches(hostname: string): Promise<boolean> {
+    try {
+      const response = await workerFetch(`https://${hostname}/.well-known/t3/environment`, {
+        headers: { accept: "application/json" },
+        signal: AbortSignal.timeout(8000),
+        redirect: "manual",
+      });
+      await response.body?.cancel();
+      return response.status < 500;
+    } catch {
+      return false;
+    }
+  }
+
   async identity(environmentId: string, userId: string) {
     const suffix = (await hash(`${this.env.RELAY_URL}:${userId}:${environmentId}`)).slice(0, 16);
     return {

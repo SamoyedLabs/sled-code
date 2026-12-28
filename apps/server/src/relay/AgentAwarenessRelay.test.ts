@@ -282,7 +282,19 @@ const makeTestRelay = Effect.fnUntraced(function* (
     Effect.provide(
       Layer.mergeAll(
         EnvironmentKeys.layer,
-        ServerEnvironment.layerIdentity,
+        Layer.succeed(
+          ServerEnvironment.ServerEnvironment,
+          ServerEnvironment.ServerEnvironment.of({
+            getEnvironmentId: Effect.succeed(EnvironmentId.make("environment-1")),
+            getDescriptor: Effect.succeed({
+              environmentId: EnvironmentId.make("environment-1"),
+              label: "Desk PC",
+              platform: { os: "linux", arch: "x64" },
+              serverVersion: "0.0.0-test",
+              capabilities: { repositoryIdentity: true },
+            }),
+          }),
+        ),
         FetchHttpClient.layer,
       ).pipe(
         Layer.provideMerge(layerSecrets),
@@ -633,6 +645,92 @@ describe("AgentAwarenessRelay", () => {
       yield* TestClock.adjust("5 seconds");
       yield* relay.drain;
       assert.equal(publications.at(-1)?.state?.phase, "completed");
+    }),
+  );
+
+  it.effect("sends each step only while a phone shows it", () =>
+    Effect.gen(function* () {
+      const events = yield* Queue.unbounded<OrchestrationV2DomainEvent>();
+      const pulls = yield* Queue.unbounded<void>();
+      let showsSteps: boolean | undefined;
+      const { relay, currentShell, publications } = yield* makeTestRelay({
+        domainEvents: Stream.fromEffectRepeat(
+          Queue.offer(pulls, undefined).pipe(Effect.andThen(Queue.take(events))),
+        ),
+        respond: () => Response.json({ ok: true, deliveries: [], showsSteps }),
+      });
+      const now = yield* DateTime.now;
+      let ordinal = 0;
+      const runs = Effect.fnUntraced(function* (input: string) {
+        ordinal += 1;
+        yield* Queue.offer(events, {
+          id: EventId.make(`event:${ordinal}`),
+          type: "turn-item.updated",
+          threadId: THREAD_ID,
+          occurredAt: now,
+          payload: {
+            id: TurnItemId.make(`command:${ordinal}`),
+            type: "command_execution",
+            threadId: THREAD_ID,
+            runId: RunId.make("run-1"),
+            nodeId: null,
+            providerThreadId: null,
+            providerTurnId: null,
+            nativeItemRef: null,
+            parentItemId: null,
+            ordinal,
+            title: null,
+            input,
+            status: "running",
+            startedAt: now,
+            completedAt: null,
+            updatedAt: now,
+          },
+        });
+        yield* Queue.take(pulls);
+        yield* relay.drain;
+      });
+      const steps = () =>
+        publications.map(({ state }) => [state?.previousStep?.kind, state?.step?.kind]);
+      yield* relay.start();
+      yield* Queue.take(pulls);
+      yield* relay.publishThread(THREAD_ID);
+
+      // A relay that never mentions steps is not asked about them.
+      yield* TestClock.adjust("1 minute");
+      yield* runs("vp test run");
+      assert.lengthOf(publications, 1);
+
+      // Any other update brings the step along, and tells whether a phone shows it.
+      showsSteps = false;
+      yield* Ref.set(currentShell, shell({ title: "Renamed" }));
+      yield* relay.publishThread(THREAD_ID);
+      assert.deepStrictEqual(steps().at(-1), [undefined, "test"]);
+
+      // While none does, the odd step still goes out to find out, less and less often.
+      for (const input of ["git commit -m one", "vp run build", "git push", "vp test run"]) {
+        yield* TestClock.adjust("10 seconds");
+        yield* runs(input);
+      }
+      assert.deepStrictEqual(steps().slice(2), [
+        ["test", "save"],
+        ["save", "build"],
+        ["save", "test"],
+      ]);
+
+      showsSteps = true;
+      yield* TestClock.adjust("30 seconds");
+      yield* runs("git commit -m two");
+      yield* TestClock.adjust("5 seconds");
+      yield* runs("vp run build");
+      assert.lengthOf(publications, 6);
+      // The last step had not been up long enough. The next one follows without another action.
+      yield* TestClock.adjust("5 seconds");
+      yield* relay.drain;
+      assert.deepStrictEqual(steps().slice(5), [
+        ["test", "save"],
+        ["save", "build"],
+      ]);
     }),
   );
 
@@ -1179,6 +1277,9 @@ it.effect("catches up after startup without polling after success", () =>
     yield* TestClock.adjust("1 second");
     yield* relay.drain;
     assert.equal(catchUp.activitySnapshotReads, 1);
+    // The relay still holds the chat, and nothing else would take it off the phone's card.
+    assert.equal(publications.length, 2);
+    assert.equal(publications[1]?.state, null);
 
     yield* secrets.set(PUBLISH_AGENT_ACTIVITY_SECRET, new TextEncoder().encode("true"));
     yield* relay.requestCatchUp();
@@ -1200,7 +1301,7 @@ it.effect("catches up after startup without polling after success", () =>
     yield* TestClock.adjust("1 second");
     yield* relay.drain;
     assert.equal(catchUp.activitySnapshotReads, 3);
-    assert.equal(publications.length, 2);
-    assert.equal(publications[1]?.state?.threadId, THREAD_ID);
+    assert.equal(publications.length, 4);
+    assert.equal(publications[3]?.state?.threadId, THREAD_ID);
   }),
 );
