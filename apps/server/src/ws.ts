@@ -3534,6 +3534,9 @@ const layerWsRpc = (
             if (Option.isSome(botVault) && CHANGES_VAULT_KEYS.has(request.operation)) {
               yield* botVault.value.shareKeys({ reset: request.operation === "vault.reset" });
             }
+            if (Option.isSome(botVault) && request.operation === "vault.list") {
+              return yield* botVault.value.nameIssuers(hostId, answer);
+            }
             return answer;
           },
           (effect) =>

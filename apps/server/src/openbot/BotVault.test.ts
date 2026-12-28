@@ -36,6 +36,7 @@ function fixture() {
       };
     }
     if (request.operation === "vault.reveal") {
+      if (request.id === "world") return { value: "5178 0500 0000 0000" };
       const found = [...vault.values()].find(({ id }) => id === request.id);
       return { value: found?.value ?? "hunter2" };
     }
@@ -113,5 +114,37 @@ it.effect("finds the vault's login for a site and its subdomains", () => {
     assert.strictEqual(found?.username, "qa@acme.test");
     assert.strictEqual(found?.password, "hunter2");
     assert.deepEqual(yield* find("notacme.test"), []);
+  }).pipe(Effect.provide(layer));
+});
+
+it.effect("names a card's bank and leaves its number out", () => {
+  const { layer } = fixture();
+  const card = {
+    kind: "card" as const,
+    id: "card",
+    label: "",
+    nameOnCard: "Person",
+    expMonth: 12,
+    expYear: 2031,
+    billingContactId: null,
+    brand: "mastercard" as const,
+    last4: "0000",
+    fillSites: [],
+  };
+  return Effect.gen(function* () {
+    const { nameIssuers } = yield* BotVault.BotVault;
+    const list = { status: "ready", items: [card] };
+    // A number that no bank has, then one of Capital One's.
+    assert.deepEqual(yield* nameIssuers("host", list), list);
+    assert.deepEqual(yield* nameIssuers("host", { ...list, items: [{ ...card, id: "world" }] }), {
+      status: "ready",
+      items: [
+        {
+          ...card,
+          id: "world",
+          issuer: { name: "Capital One", site: "capitalone.com", tier: "World" },
+        },
+      ],
+    });
   }).pipe(Effect.provide(layer));
 });

@@ -2,6 +2,7 @@
 // agents and bots, and coding agents can sign in with the vault's logins. Bots only read their own
 // vault, so keys are copied into it; everything else is read from it when needed.
 import {
+  type OpenbotApiResponse,
   OpenbotVaultSecret,
   OpenbotVaultState,
   SavedKeyName,
@@ -21,6 +22,7 @@ import * as Stream from "effect/Stream";
 import * as ServerSecretStore from "../auth/ServerSecretStore.ts";
 import * as SavedKeys from "../machineSync/SavedKeys.ts";
 import * as SavedSiteLogins from "../secrets/SavedSiteLogins.ts";
+import { cardIssuer, type CardIssuer } from "./cardIssuers.ts";
 import * as Integration from "./Integration.ts";
 
 const STATE_STORE = "bot-vault-keys";
@@ -36,10 +38,14 @@ const State = Schema.fromJsonString(
 );
 const encodeState = Schema.encodeEffect(State);
 const decodeState = Schema.decodeUnknownOption(State);
+const decodeAnswer = Schema.decodeUnknownEffect(Schema.Json);
+const readVault = Schema.decodeUnknownOption(OpenbotVaultState);
 const decodeVault = Schema.decodeUnknownEffect(OpenbotVaultState);
 const decodeSecret = Schema.decodeUnknownEffect(OpenbotVaultSecret);
 const decodeKeyName = Schema.decodeUnknownOption(SavedKeyName);
 
+type VaultAnswer = typeof OpenbotApiResponse.Type;
+type VaultCard = Extract<OpenbotVaultItem, { kind: "card" }>;
 type VaultKey = Extract<OpenbotVaultItem, { kind: "apiKey" }>;
 
 /** A vault login names its site as the user typed it, such as `github.com` or a full address. */
@@ -55,6 +61,8 @@ export class BotVault extends Context.Service<
   {
     /** Makes both sides hold the same keys. After a reset the vault is filled again, not the saved keys emptied. */
     readonly shareKeys: (change?: { readonly reset: boolean }) => Effect.Effect<void>;
+    /** Adds each card's bank to a list of the vault. The card's number stays on this machine. */
+    readonly nameIssuers: (hostId: string, list: VaultAnswer) => Effect.Effect<VaultAnswer>;
   }
 >()("t3/openbot/BotVault") {}
 
@@ -79,7 +87,7 @@ const make = Effect.fn("BotVault.make")(function* (integration: VaultHost) {
       .pipe(Effect.flatMap(decodeVault));
     return vault.status === "ready" ? vault.items : undefined;
   });
-  const reveal = (hostId: string, id: string, field: "key" | "password") =>
+  const reveal = (hostId: string, id: string, field: "key" | "password" | "number") =>
     integration
       .apiAdminToHost(hostId, { operation: "vault.reveal", version: "v2", id, field })
       .pipe(
@@ -207,6 +215,34 @@ const make = Effect.fn("BotVault.make")(function* (integration: VaultHost) {
     ),
   );
 
+  const issuers = new Map<string, CardIssuer | null>();
+  const issuerOf = Effect.fn("BotVault.issuerOf")(function* (hostId: string, card: VaultCard) {
+    // A card edited to another number nearly always changes one of these.
+    const key = [hostId, card.id, card.last4, card.expMonth, card.expYear].join("\n");
+    const known = issuers.get(key);
+    if (known !== undefined) return known;
+    const issuer = cardIssuer(yield* reveal(hostId, card.id, "number"));
+    issuers.set(key, issuer);
+    return issuer;
+  });
+  const nameIssuers = Effect.fn("BotVault.nameIssuers")(function* (
+    hostId: string,
+    list: VaultAnswer,
+  ) {
+    const vault = Option.getOrUndefined(readVault(list));
+    if (vault === undefined || !vault.items.some(({ kind }) => kind === "card")) return list;
+    const items = yield* Effect.forEach(vault.items, (item) =>
+      // The other networks issue their own cards.
+      item.kind !== "card" || item.brand === "amex" || item.brand === "discover"
+        ? Effect.succeed(item)
+        : issuerOf(hostId, item).pipe(
+            Effect.map((issuer) => (issuer === null ? item : { ...item, issuer })),
+            Effect.orElseSucceed(() => item),
+          ),
+    );
+    return yield* decodeAnswer({ ...vault, items }).pipe(Effect.orElseSucceed(() => list));
+  });
+
   yield* Stream.merge(integration.readyChanges, savedKeys.changes).pipe(
     Stream.runForEach(() => shareKeys()),
     Effect.forkScoped,
@@ -214,7 +250,7 @@ const make = Effect.fn("BotVault.make")(function* (integration: VaultHost) {
 
   yield* siteLogins.readFrom(loginsFor);
 
-  return BotVault.of({ shareKeys });
+  return BotVault.of({ shareKeys, nameIssuers });
 });
 
 export const layerFor = (host: VaultHost) =>

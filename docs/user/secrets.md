@@ -58,6 +58,7 @@ Machines connected through your own [Sled Connect relay](../../infra/sled-connec
 
 - A machine you add later gets everything already shared. Changes reach the others within a couple of minutes, or as soon as you open this page there.
 - Website logins and cards stay on the machine you saved them on.
+- The list shows each site's icon and each card's bank. The bank is looked up from the card number on your machine, and the number is never sent. Icons come from Google's icon service, which gets the site's name but not your account. Addresses on your own network are not looked up.
 - Everything is encrypted before it leaves a machine. Your relay stores it but can't read it.
 - Removing a key, server or skill on one synced machine removes it from all of them. A machine you switch off keeps what it already has, so change any key it shouldn't have.
 - If two machines change the same thing at once, the first change to reach the relay wins. Skills that sync replaces or removes are kept in `replaced-skills` in T3 Code's data folder.

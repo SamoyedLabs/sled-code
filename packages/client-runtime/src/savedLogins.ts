@@ -82,12 +82,19 @@ export function savedLogins(
       ];
     }
     if (item.kind === "card") {
-      const brand = item.brand === null ? resolve(msg("Card")) : BRANDS[item.brand];
+      const network = item.brand === null ? undefined : BRANDS[item.brand];
+      const name =
+        [item.issuer?.name, network, item.issuer?.tier].filter(Boolean).join(" ") ||
+        resolve(msg("Card"));
       return [
         {
           ...row,
-          title: item.label || brand,
-          detail: `${item.label === "" ? "" : `${brand} `}•••• ${item.last4} · ${expiryText(item.expMonth, item.expYear)}`,
+          title: item.label || name,
+          detail: [
+            `•••• ${item.last4}`,
+            expiryText(item.expMonth, item.expYear),
+            ...(item.label === "" ? [] : [name]),
+          ].join(" · "),
         },
       ];
     }

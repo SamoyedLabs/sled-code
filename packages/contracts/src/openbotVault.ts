@@ -90,6 +90,8 @@ export const OpenbotVaultItem = Schema.Union([
     brand: Schema.NullOr(Schema.Literals(["visa", "mastercard", "amex", "discover"])),
     last4: Schema.String.check(Schema.isMaxLength(4)),
     fillSites: sites,
+    /** The bank, which this server looks up from the card's number. */
+    issuer: Schema.optional(Schema.Struct({ name: text, site: text, tier: Schema.optional(text) })),
     ...origin,
   }),
   Schema.Struct({ kind: Schema.Literal("contact"), id, ...contact, ...origin }),

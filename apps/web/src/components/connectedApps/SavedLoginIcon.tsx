@@ -1,64 +1,62 @@
-/* oxlint-disable shadcn/no-raw-colors -- Card marks keep their brands' colours. */
+import {
+  savedLoginImages,
+  savedLoginSymbol,
+  type SavedLoginSymbol,
+} from "@t3tools/client-runtime/saved-login-icon";
 import type { SavedLogin } from "@t3tools/client-runtime/saved-logins";
-import { CreditCardIcon, KeyRoundIcon, UserRoundIcon } from "lucide-react";
+import {
+  CreditCardIcon,
+  GlobeIcon,
+  KeyRoundIcon,
+  SquareTerminalIcon,
+  UserRoundIcon,
+  type LucideIcon,
+} from "lucide-react";
+import { useState } from "react";
 
-type Card = Extract<NonNullable<SavedLogin["item"]>, { kind: "card" }>;
+const SYMBOLS: Record<SavedLoginSymbol, LucideIcon> = {
+  login: GlobeIcon,
+  key: KeyRoundIcon,
+  ssh: SquareTerminalIcon,
+  card: CreditCardIcon,
+  contact: UserRoundIcon,
+};
 
-/** No icon is fetched from a login's site: that would tell others which sites the user has. */
+const failedImages = new Set<string>();
+
 export function SavedLoginIcon({ login }: { readonly login: SavedLogin }) {
-  const { kind, item, title } = login;
-  if (item?.kind === "card" && item.brand !== null && item.brand !== "discover") {
+  const [, setFailed] = useState<string | null>(null);
+  const image = savedLoginImages(login).find((url) => !failedImages.has(url));
+  if (image !== undefined) {
     return (
-      <span className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-border/60 bg-white">
-        <CardMark brand={item.brand} />
+      <span
+        aria-hidden
+        className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-border/60 bg-white"
+      >
+        <img
+          key={image}
+          src={image}
+          alt=""
+          loading="lazy"
+          draggable={false}
+          className="max-h-6 max-w-6"
+          onError={() => {
+            failedImages.add(image);
+            setFailed(image);
+          }}
+        />
       </span>
     );
   }
-  const letter = /[\p{L}\p{N}]/u.exec(title)?.[0]?.toUpperCase();
+  const Symbol = SYMBOLS[savedLoginSymbol(login)];
+  const letter =
+    login.kind === "login" ? /[\p{L}\p{N}]/u.exec(login.title)?.[0]?.toUpperCase() : undefined;
   return (
     <span
       aria-hidden
-      className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-border/60 bg-muted/50 text-sm font-semibold text-muted-foreground [&_svg]:size-4"
+      className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-border/60 bg-muted/50 text-sm font-semibold text-muted-foreground"
     >
-      {kind === "login" && letter !== undefined ? (
-        letter
-      ) : kind === "contact" ? (
-        <UserRoundIcon />
-      ) : kind === "card" ? (
-        <CreditCardIcon />
-      ) : (
-        <KeyRoundIcon />
-      )}
+      {letter ?? <Symbol className="size-4" />}
     </span>
-  );
-}
-
-function CardMark({ brand }: { readonly brand: Exclude<Card["brand"], null | "discover"> }) {
-  if (brand === "mastercard") {
-    return (
-      <svg viewBox="0 0 24 16" className="w-6">
-        <circle cx="9" cy="8" r="6" fill="#eb001b" />
-        <circle cx="15" cy="8" r="6" fill="#f79e1b" />
-        <path d="M12 2.8A6 6 0 0 1 12 13.2 6 6 0 0 1 12 2.8Z" fill="#ff5f00" />
-      </svg>
-    );
-  }
-  const visa = brand === "visa";
-  return (
-    <svg viewBox="0 0 40 14" className="w-7">
-      {visa ? null : <rect width="40" height="14" rx="2" fill="#2e77bc" />}
-      <text
-        x="20"
-        y={visa ? 11.5 : 10.5}
-        fill={visa ? "#1a1f71" : "#ffffff"}
-        fontFamily="Arial, Helvetica, sans-serif"
-        fontSize={visa ? 13 : 9}
-        fontStyle={visa ? "italic" : undefined}
-        fontWeight="800"
-        textAnchor="middle"
-      >
-        {visa ? "VISA" : "AMEX"}
-      </text>
-    </svg>
   );
 }

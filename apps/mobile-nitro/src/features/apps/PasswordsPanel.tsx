@@ -22,7 +22,8 @@ import { useTheme } from "../../ui/theme.ts";
 import { confirmAlert } from "../../ui/uikit.ts";
 import { ActionRow, Note } from "../settings/controls.tsx";
 import { CenteredText, Invite } from "./AppsPanel.tsx";
-import { EntryRow, SavedLoginIcon } from "./EntryRow.tsx";
+import { EntryRow } from "./EntryRow.tsx";
+import { SavedLoginIcon } from "./SavedLoginIcon.tsx";
 import { QUIET } from "./useConnectedAppsAction.ts";
 import type { SavedLoginsAccess } from "./useSavedLogins.ts";
 

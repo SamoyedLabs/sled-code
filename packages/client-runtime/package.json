@@ -177,6 +177,10 @@
       "types": "./src/savedLogins.ts",
       "default": "./src/savedLogins.ts"
     },
+    "./saved-login-icon": {
+      "types": "./src/savedLoginIcon.ts",
+      "default": "./src/savedLoginIcon.ts"
+    },
     "./machine-sync": {
       "types": "./src/machineSync.ts",
       "default": "./src/machineSync.ts"

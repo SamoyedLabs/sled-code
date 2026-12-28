@@ -1,4 +1,3 @@
-import type { SavedLogin } from "@t3tools/client-runtime/saved-logins";
 import type { ConnectedAppIcon as AppIcon } from "@t3tools/contracts";
 import { Image, Text, View } from "nitro-ui-renderer";
 import type { ReactNode } from "react";
@@ -14,14 +13,18 @@ const ICON_PIXELS = 160;
 const TILE = 40;
 const LARGE_TILE = 72;
 
-function Tile(props: { readonly large?: boolean; readonly children: ReactNode }) {
+export function Tile(props: {
+  readonly large?: boolean;
+  readonly background?: string;
+  readonly children: ReactNode;
+}) {
   const theme = useTheme();
   const size = props.large === true ? LARGE_TILE : TILE;
   return (
     <View
       layout={{ width: size, height: size, alignItems: "center", justifyContent: "center" }}
       style={{
-        background: theme.subtle,
+        background: props.background ?? theme.subtle,
         cornerRadius: Math.round(size * 0.26),
         cornerCurve: "continuous",
       }}
@@ -49,31 +52,6 @@ export function ConnectedAppIcon(props: {
           resizeMode="contain"
           layout={{ width: size, height: size }}
         />
-      )}
-    </Tile>
-  );
-}
-
-const LOGIN_ICONS = {
-  apiKey: "key",
-  card: "creditcard",
-  contact: "person",
-  login: "globe",
-} as const;
-
-/** No icon is fetched from a login's site: that would tell others which sites the user has. */
-export function SavedLoginIcon({ login }: { readonly login: SavedLogin }) {
-  const theme = useTheme();
-  const letter =
-    login.kind === "login" ? /[\p{L}\p{N}]/u.exec(login.title)?.[0]?.toUpperCase() : undefined;
-  return (
-    <Tile>
-      {letter === undefined ? (
-        <Icon name={LOGIN_ICONS[login.kind]} size={20} color={theme.icon} />
-      ) : (
-        <Text fontSize={18} fontWeight="semibold" color={theme.muted}>
-          {letter}
-        </Text>
       )}
     </Tile>
   );

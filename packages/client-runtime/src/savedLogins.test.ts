@@ -1,6 +1,7 @@
 import type { SavedKeyName } from "@t3tools/contracts";
 import { expect, it } from "vite-plus/test";
 
+import { savedLoginImages, savedLoginSymbol } from "./savedLoginIcon.ts";
 import {
   savedLoginDraft,
   savedLoginMatches,
@@ -61,4 +62,46 @@ it("keeps a saved card's number, address and approved sites when only its label 
   });
   expect(savedLoginSave("card", null, draft)).toBeNull();
   expect(savedLoginSave("card", card, { ...draft, expiry: "13/31" })).toBeNull();
+});
+
+it("finds pictures for logins, keys and cards without sending more than a site's name", () => {
+  const login = (website: string) => ({
+    kind: "login" as const,
+    id: website,
+    website,
+    username: "octo",
+    notes: "",
+    hasPassword: true,
+  });
+  const issuer = { name: "Chase", site: "chase.com", tier: "Signature" };
+  const rows = savedLogins({
+    savedKeys: ["HUGGING_FACE_TOKEN", "acme-key", "server-ssh"] as Array<SavedKeyName>,
+    items: [
+      login("https://app.example.com/reset?token=private"),
+      login("http://192.168.1.4:8080"),
+      { ...card, issuer },
+    ],
+  });
+  const sites = rows.map((row) => [
+    row.title,
+    savedLoginImages(row).map((url) =>
+      url.startsWith("data:") ? "mark" : new URL(url).searchParams.get("url"),
+    ),
+    savedLoginSymbol(row),
+  ]);
+  expect(sites.toSorted()).toEqual([
+    ["192.168.1.4:8080", [], "login"],
+    ["HUGGING_FACE_TOKEN", ["http://huggingface.co"], "key"],
+    ["Work", ["http://chase.com", "mark"], "card"],
+    ["acme-key", [], "key"],
+    [
+      "app.example.com/reset?token=private",
+      ["http://app.example.com", "http://example.com"],
+      "login",
+    ],
+    ["server-ssh", [], "ssh"],
+  ]);
+  expect(rows.find(({ kind }) => kind === "card")?.detail).toBe(
+    "•••• 1234 · 12/31 · Chase Visa Signature",
+  );
 });
