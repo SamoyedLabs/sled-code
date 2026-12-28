@@ -131,14 +131,18 @@ const projectFileThreadEnvMode = Effect.fn("mcp.projectFileThreadEnvMode")(funct
 const NON_REPOSITORY_FATAL =
   /^fatal: (?:not a git repository|gitfile does not point to a valid repository)/im;
 
-/** Branches from the checkout's current branch, as the composer does; a checkout with no commit or a detached HEAD stays shared. */
+/** Branches from the checkout's current branch, as the composer does; a missing folder, a checkout with no commit, or a detached HEAD stays shared. */
 const defaultWorktreeStrategy = Effect.fn("mcp.defaultWorktreeStrategy")(function* (
   workspaceRoot: string,
 ): Effect.fn.Return<
   OrchestrationV2ThreadLaunchWorkspaceStrategy | undefined,
   OrchestratorMcpFailure,
-  GitVcsDriver.GitVcsDriver
+  GitVcsDriver.GitVcsDriver | FileSystem.FileSystem
 > {
+  const fileSystem = yield* FileSystem.FileSystem;
+  if (!(yield* fileSystem.exists(workspaceRoot).pipe(Effect.orElseSucceed(() => false)))) {
+    return undefined;
+  }
   const git = yield* GitVcsDriver.GitVcsDriver;
   const unreadable = new OrchestratorMcpFailure({
     code: "orchestration_error",

@@ -89,11 +89,9 @@ const clientLaunchHarness = (input: {
       ...(input.defaultRuntimeMode === undefined
         ? {}
         : { defaultRuntimeMode: input.defaultRuntimeMode }),
-      ...(input.defaultThreadEnvMode !== undefined
-        ? { defaultThreadEnvMode: input.defaultThreadEnvMode }
-        : input.workspaceRoot === undefined
-          ? { defaultThreadEnvMode: "local" as const }
-          : {}),
+      ...(input.defaultThreadEnvMode === undefined
+        ? {}
+        : { defaultThreadEnvMode: input.defaultThreadEnvMode }),
       ...(input.overrideModel === undefined
         ? {}
         : {
