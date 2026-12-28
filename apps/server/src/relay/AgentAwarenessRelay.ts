@@ -18,6 +18,7 @@ import {
 import {
   type SubagentRequestAwareness,
   describeAgentAlertItem,
+  describeAgentAlertRequest,
   projectThreadAwarenessV2,
   subagentUserWait,
   turnItemCanChangeUserWait,
@@ -61,6 +62,7 @@ import * as ThreadManagement from "../orchestration-v2/ThreadManagementService.t
 import { isSnoozed } from "../orchestration-v2/ThreadSettlementService.ts";
 import * as ProjectService from "../project/ProjectService.ts";
 import { forkParked } from "../serverActivation.ts";
+import { makeAgentStepTracker } from "./agentStepTracker.ts";
 
 export class AgentAwarenessRelay extends Context.Service<
   AgentAwarenessRelay,
@@ -216,6 +218,11 @@ function resolveAgentActivityPublishingStartupState(input: {
 // change must be re-published sooner or iOS shows "Out of date".
 const RELAY_AGENT_ACTIVITY_HEARTBEAT_INTERVAL_MS = 4 * 60 * 1000;
 
+// Every step sent is a database write at the relay, so steps go out only while a phone shows them.
+// A lone step now and then finds out when one starts to, sooner right after the work changed.
+const STEP_PROBE_FIRST_MS = 3_000;
+const STEP_PROBE_MAX_MS = 30_000;
+
 // Waiting phases are left out: Android keys alerts by phase and time, so a fresh time would re-alert.
 function isHeartbeatPhase(phase: RelayAgentActivityState["phase"] | undefined): boolean {
   return phase === "starting" || phase === "running";
@@ -304,8 +311,10 @@ function deliveryStats(
 const makePublishProof = Effect.fn("makePublishProof")(function* (input: {
   readonly relayIssuer: string;
   readonly environmentId: string;
+  readonly environmentLabel: string;
   readonly threadId: ThreadId;
   readonly state: RelayAgentActivityState | null;
+  readonly signedAt: number;
   readonly jti: string;
 }) {
   const now = yield* DateTime.now;
@@ -318,7 +327,9 @@ const makePublishProof = Effect.fn("makePublishProof")(function* (input: {
     iat: Math.floor(now.epochMilliseconds / 1_000),
     exp: Math.floor(expiresAt.epochMilliseconds / 1_000),
     environmentId: input.environmentId as RelayAgentActivityPublishProofPayload["environmentId"],
+    environmentLabel: input.environmentLabel,
     threadId: input.threadId,
+    signedAt: input.signedAt,
     state: input.state,
   } satisfies RelayAgentActivityPublishProofPayload;
   const signingKey = yield* EnvironmentSigningKey;
@@ -479,7 +490,7 @@ export const makeWithSource = Effect.fn("AgentAwarenessRelay.makeWithSource")(fu
   projects,
 }: AgentAwarenessSource) {
   const secrets = yield* ServerSecretStore.ServerSecretStore;
-  const serverEnvironment = yield* ServerEnvironment.ServerEnvironmentIdentity;
+  const serverEnvironment = yield* ServerEnvironment.ServerEnvironment;
   const random = yield* SecureRandom.SecureRandom;
   const signingKey = yield* EnvironmentSigningKey;
   const scope = yield* Effect.scope;
@@ -490,6 +501,13 @@ export const makeWithSource = Effect.fn("AgentAwarenessRelay.makeWithSource")(fu
   // Threads last published as starting or running, the only ones the heartbeat renews. True once
   // the sweep owes one a re-publish, and until that publish succeeds, so a failed one is retried.
   const heartbeatDueByWorkingThread = new Map<ThreadId, boolean>();
+  const steps = makeAgentStepTracker();
+  const stepsShownForThread = new Set<ThreadId>();
+  const stepDueByThread = new Set<ThreadId>();
+  const stepTimers = new Set<ThreadId>();
+  // Infinity until a relay that knows about steps has answered.
+  let stepProbeAt = Number.POSITIVE_INFINITY;
+  let stepProbeDelayMs = STEP_PROBE_FIRST_MS;
   // A project rename emits no thread event, so the sweep re-reads waiting threads. The thread's time
   // can move without a new wait, so a rename keeps the published time and Android does not re-alert.
   const publishedWaitByThread = new Map<
@@ -671,15 +689,108 @@ export const makeWithSource = Effect.fn("AgentAwarenessRelay.makeWithSource")(fu
     publishConfirmDeadlines.clear();
     heldCompletions.clear();
     heartbeatDueByWorkingThread.clear();
+    stepsShownForThread.clear();
+    stepDueByThread.clear();
+    stepProbeAt = Number.POSITIVE_INFINITY;
     publishedWaitByThread.clear();
     yield* Ref.set(publishedStateByThreadRef, new Map());
+  });
+
+  // The relay ignores an update signed no later than the last, so a clock set back must not repeat.
+  let lastSignedAt = 0;
+  const publishState = Effect.fn("relay.agent_activity.publish")(function* (input: {
+    readonly relayConfig: NonNullable<Effect.Success<typeof readRelayConfig>>;
+    readonly environmentId: EnvironmentId;
+    readonly threadId: ThreadId;
+    readonly projectId: string | null;
+    readonly state: RelayAgentActivityState | null;
+    readonly reason: string;
+    readonly renewal?: boolean;
+  }) {
+    const { relayConfig, environmentId, threadId } = input;
+    const log = input.renewal === true ? Effect.logDebug : Effect.logInfo;
+    if (cachedRelayClient === undefined) {
+      cachedRelayClient = yield* makeRelayClient(relayConfig);
+    }
+    const relayClient = cachedRelayClient;
+    lastSignedAt = Math.max(yield* Clock.currentTimeMillis, lastSignedAt + 1);
+    const proof = yield* makePublishProof({
+      relayIssuer: relayConfig.issuer,
+      environmentId,
+      environmentLabel: (yield* serverEnvironment.getDescriptor).label,
+      threadId,
+      state: input.state,
+      signedAt: lastSignedAt,
+      jti: yield* random.uuidV4(),
+    }).pipe(Effect.provideService(EnvironmentSigningKey, signingKey));
+
+    yield* log("publishing agent activity for thread", {
+      environmentId,
+      threadId,
+      projectId: input.projectId,
+      statePhase: input.state?.phase ?? null,
+      hasState: input.state !== null,
+      reason: input.reason,
+    });
+
+    const response = yield* relayClient.server
+      .publishAgentActivity({
+        params: {
+          environmentId,
+          threadId,
+        },
+        payload: {
+          state: input.state,
+          proof,
+        },
+      })
+      .pipe(
+        Effect.timeout("10 seconds"),
+        Effect.tapCause(() => Effect.sync(() => stepsShownForThread.delete(threadId))),
+      );
+
+    yield* log("agent activity publish completed", {
+      environmentId,
+      threadId,
+      ok: response.ok,
+      deliveries: deliveryStats(response.deliveries),
+    });
+    if (response.showsSteps === true) stepsShownForThread.add(threadId);
+    else stepsShownForThread.delete(threadId);
+    return response.showsSteps !== undefined;
+  });
+
+  /** Once publishing is off nothing else takes this host's chats off the phone's card. */
+  const withdrawPublishedThreads = Effect.gen(function* () {
+    const relayConfig = publishedRelayConfig;
+    const published = yield* Ref.get(publishedStateByThreadRef);
+    yield* resetPublishedConnection;
+    if (relayConfig === undefined) return;
+    const environmentId = yield* serverEnvironment.getEnvironmentId;
+    for (const threadId of published.keys()) {
+      if (!hasLivePublishedState(published, threadId)) continue;
+      yield* publishState({
+        relayConfig,
+        environmentId,
+        threadId,
+        projectId: null,
+        state: null,
+        reason: "publishing-disabled",
+      }).pipe(
+        withRelayClientTracing,
+        Effect.catch((error) =>
+          Effect.logWarning("could not withdraw agent activity", { threadId, error }),
+        ),
+      );
+    }
+    cachedRelayClient = undefined;
   });
 
   const publishThreadUnsafe = Effect.fn("publishThreadUnsafe")(function* (threadId: ThreadId) {
     const publishAgentActivity = yield* readPublishAgentActivityEnabled;
     if (!publishAgentActivity) {
       yield* cancelPublishRetries;
-      yield* resetPublishedConnection;
+      yield* withdrawPublishedThreads;
       yield* Effect.logDebug("agent activity publish skipped; publication disabled", {
         threadId,
       });
@@ -710,53 +821,6 @@ export const makeWithSource = Effect.fn("AgentAwarenessRelay.makeWithSource")(fu
       publishedRelayConfig = relayConfig;
     }
     const environmentId = yield* serverEnvironment.getEnvironmentId;
-
-    const publishState = Effect.fn("relay.agent_activity.publish")(function* (input: {
-      readonly projectId: string | null;
-      readonly state: RelayAgentActivityState | null;
-      readonly reason: string;
-    }) {
-      if (cachedRelayClient === undefined) {
-        cachedRelayClient = yield* makeRelayClient(relayConfig);
-      }
-      const relayClient = cachedRelayClient;
-      const proof = yield* makePublishProof({
-        relayIssuer: relayConfig.issuer,
-        environmentId,
-        threadId,
-        state: input.state,
-        jti: yield* random.uuidV4(),
-      }).pipe(Effect.provideService(EnvironmentSigningKey, signingKey));
-
-      yield* Effect.logInfo("publishing agent activity for thread", {
-        environmentId,
-        threadId,
-        projectId: input.projectId,
-        statePhase: input.state?.phase ?? null,
-        hasState: input.state !== null,
-        reason: input.reason,
-      });
-
-      const response = yield* relayClient.server
-        .publishAgentActivity({
-          params: {
-            environmentId,
-            threadId,
-          },
-          payload: {
-            state: input.state,
-            proof,
-          },
-        })
-        .pipe(Effect.timeout("10 seconds"));
-
-      yield* Effect.logInfo("agent activity publish completed", {
-        environmentId,
-        threadId,
-        ok: response.ok,
-        deliveries: deliveryStats(response.deliveries),
-      });
-    });
 
     // Read only this thread; full shell reads would make each activity event scale with all threads.
     const threadShell = yield* readAwarenessThread(threadId);
@@ -792,13 +856,15 @@ export const makeWithSource = Effect.fn("AgentAwarenessRelay.makeWithSource")(fu
     ) {
       if (Option.isNone(thread) || !terminalWorkSinceStart(thread.value, startedAt)) return;
     }
-    const heartbeatDue =
-      heartbeatDueByWorkingThread.get(threadId) === true &&
+    const stillWorking =
       isHeartbeatPhase(snapshot.state?.phase) &&
       publishedStateByThread.get(threadId) === publishIdentity;
+    const renewalDue =
+      stillWorking &&
+      (heartbeatDueByWorkingThread.get(threadId) === true || stepDueByThread.has(threadId));
     if (
       publishedStateByThread.get(threadId) === publishIdentity &&
-      !heartbeatDue &&
+      !renewalDue &&
       // A held completion settled after an earlier clear still has to alert.
       !(snapshot.state === null && heldCompletions.has(threadId))
     ) {
@@ -867,6 +933,9 @@ export const makeWithSource = Effect.fn("AgentAwarenessRelay.makeWithSource")(fu
         const completion = unsettled.state;
         yield* setPendingRemoval(threadId, true);
         yield* publishState({
+          relayConfig,
+          environmentId,
+          threadId,
           projectId: unsettled.projectId,
           state: yield* describeAlert(completion, threadShell, null, null),
           reason: unsettled.reason,
@@ -916,14 +985,26 @@ export const makeWithSource = Effect.fn("AgentAwarenessRelay.makeWithSource")(fu
           : snapshot.state;
     // A fresh time makes the relay push again, which renews the activity's stale date.
     const state =
-      heartbeatDue && projectedState !== null
+      renewalDue && projectedState !== null
         ? { ...projectedState, updatedAt: DateTime.formatIso(yield* DateTime.now) }
         : projectedState;
-    yield* publishState({
+    stepDueByThread.delete(threadId);
+    const relayKnowsSteps = yield* publishState({
+      relayConfig,
+      environmentId,
+      threadId,
       projectId: snapshot.projectId,
-      state: yield* describeAlert(state, threadShell, childWait, snapshot.waitRequestId),
+      state: withProgress(
+        yield* describeAlert(state, threadShell, childWait, snapshot.waitRequestId),
+        threadShell,
+      ),
       reason: snapshot.reason,
+      renewal: renewalDue,
     }).pipe(withRelayClientTracing);
+    if (!renewalDue) stepProbeDelayMs = STEP_PROBE_FIRST_MS;
+    stepProbeAt = relayKnowsSteps
+      ? (yield* Clock.currentTimeMillis) + stepProbeDelayMs
+      : Number.POSITIVE_INFINITY;
     if (state !== null && childWait !== null) {
       childWait.child.alert = { requestId: childWait.requestId, updatedAt: state.updatedAt };
     }
@@ -948,6 +1029,21 @@ export const makeWithSource = Effect.fn("AgentAwarenessRelay.makeWithSource")(fu
     yield* setPendingRemoval(threadId, false);
   });
 
+  const withProgress = (
+    state: RelayAgentActivityState | null,
+    thread: AgentAwarenessThread | null,
+  ): RelayAgentActivityState | null =>
+    state === null
+      ? null
+      : {
+          ...state,
+          ...(thread?.activityRunStartedAt == null
+            ? {}
+            : { startedAt: DateTime.formatIso(thread.activityRunStartedAt) }),
+          ...(thread?.pinnedAt == null ? {} : { pinned: true }),
+          ...(isHeartbeatPhase(state.phase) ? steps.read(state.threadId) : {}),
+        };
+
   // Read only once a publish is due, so quoting the agent never adds work to an unchanged event.
   const describeAlert = Effect.fnUntraced(function* (
     state: RelayAgentActivityState | null,
@@ -959,7 +1055,9 @@ export const makeWithSource = Effect.fn("AgentAwarenessRelay.makeWithSource")(fu
     const quote = Effect.fnUntraced(
       function* (...args: Parameters<typeof threads.getAgentAlertItem>) {
         const item = yield* threads.getAgentAlertItem(...args);
-        return item === null ? null : { detail: describeAgentAlertItem(item) };
+        return item === null
+          ? null
+          : { detail: describeAgentAlertItem(item), request: describeAgentAlertRequest(item) };
       },
       Effect.catch((error) =>
         Effect.logWarning("could not read what an agent notification should quote", {
@@ -982,12 +1080,13 @@ export const makeWithSource = Effect.fn("AgentAwarenessRelay.makeWithSource")(fu
       const task = userActionTaskWait(waiting);
       const alertId = waitRequestId ?? task?.id ?? null;
       if (alertId !== null && alertId === task?.id) return withAlert(alertId, task.description);
-      return withAlert(
-        alertId,
-        alertId === null
-          ? undefined
-          : (yield* quote(waiting.id, { type: "wait", requestId: alertId }))?.detail,
-      );
+      const wait =
+        alertId === null ? null : yield* quote(waiting.id, { type: "wait", requestId: alertId });
+      return {
+        ...withAlert(alertId, wait?.detail),
+        ...wait?.request,
+        ...(subagentWait === null ? {} : { requestThreadId: subagentWait.thread.id }),
+      };
     }
     const runId = thread.latestRunId;
     if (runId === null) return state;
@@ -1172,6 +1271,9 @@ export const makeWithSource = Effect.fn("AgentAwarenessRelay.makeWithSource")(fu
     );
     if (!publishAgentActivity) {
       yield* Effect.logDebug("agent activity snapshot skipped; publication disabled");
+      // Any one thread that notices takes all of them off the card, in the publish worker's order.
+      const [threadId] = (yield* Ref.get(publishedStateByThreadRef)).keys();
+      if (threadId !== undefined) yield* enqueueThreadPublish(threadId);
       return "disabled" as const;
     }
     const relayConfig = yield* readRelayConfig.pipe(Effect.orElseSucceed(() => null));
@@ -1258,6 +1360,32 @@ export const makeWithSource = Effect.fn("AgentAwarenessRelay.makeWithSource")(fu
       scope,
     ).pipe(Effect.asVoid);
 
+  // A step can become due while nothing else happens, so a shown thread's next one has a timer.
+  const followStep: (threadId: ThreadId, changed: boolean) => Effect.Effect<void> =
+    Effect.fnUntraced(function* (threadId, changed) {
+      if (!heartbeatDueByWorkingThread.has(threadId)) return;
+      const now = yield* Clock.currentTimeMillis;
+      const shown = stepsShownForThread.has(threadId);
+      const probes = now >= stepProbeAt;
+      if (changed && (shown || probes)) {
+        if (!shown) stepProbeDelayMs = Math.min(stepProbeDelayMs * 2, STEP_PROBE_MAX_MS);
+        stepProbeAt = now + stepProbeDelayMs;
+        stepDueByThread.add(threadId);
+        yield* enqueueThreadPublish(threadId);
+      }
+      const dueAt = steps.dueAt(threadId);
+      if (!shown || dueAt === null || stepTimers.has(threadId)) return;
+      stepTimers.add(threadId);
+      yield* Effect.sleep(Math.max(0, dueAt - now)).pipe(
+        Effect.andThen(Clock.currentTimeMillis),
+        Effect.flatMap((later) => {
+          stepTimers.delete(threadId);
+          return followStep(threadId, steps.settle(threadId, later));
+        }),
+        Effect.forkIn(scope),
+      );
+    });
+
   const start: AgentAwarenessRelay["Service"]["start"] = Effect.fn("AgentAwarenessRelay.start")(
     function* () {
       const [relayConfig, publishEnabled] = yield* Effect.all([
@@ -1315,16 +1443,28 @@ export const makeWithSource = Effect.fn("AgentAwarenessRelay.makeWithSource")(fu
       );
       const isForegroundItem = makeForegroundWorkTracker();
       yield* forkParked(
-        Stream.runForEach(threads.streamReactorEvents("withTurnItems"), (event) => {
-          const threadId = eventThreadId(event);
-          if (!shouldPublishAgentAwarenessEvent(event, isForegroundItem(event))) {
-            return Effect.void;
-          }
-          return Effect.logDebug("agent activity publishing queued thread publish", {
-            eventType: event.type,
-            threadId,
-          }).pipe(Effect.andThen(enqueueThreadPublish(threadId)));
-        }),
+        Stream.runForEach(
+          threads.streamReactorEvents("withTurnItems"),
+          Effect.fnUntraced(function* (event) {
+            const threadId = eventThreadId(event);
+            yield* followStep(threadId, steps.observe(event, yield* Clock.currentTimeMillis));
+            // A pin only moves a chat that is on the card because it works.
+            if (
+              (event.type === "thread.pinned" || event.type === "thread.unpinned") &&
+              heartbeatDueByWorkingThread.has(threadId)
+            ) {
+              stepDueByThread.add(threadId);
+              yield* enqueueThreadPublish(threadId);
+              return;
+            }
+            if (!shouldPublishAgentAwarenessEvent(event, isForegroundItem(event))) return;
+            yield* Effect.logDebug("agent activity publishing queued thread publish", {
+              eventType: event.type,
+              threadId,
+            });
+            yield* enqueueThreadPublish(threadId);
+          }),
+        ),
       );
     },
   );

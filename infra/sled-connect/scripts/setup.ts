@@ -55,7 +55,7 @@ try {
     compatibility_date: "2026-11-01",
     workers_dev: true,
     account_id: account,
-    triggers: { crons: ["*/5 * * * *"] },
+    triggers: { crons: ["* * * * *"] },
     vars: {
       RELAY_URL: relayUrl ? secureOrigin(relayUrl) : "https://setup.invalid",
       CLERK_ISSUER: secureOrigin(issuer),

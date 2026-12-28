@@ -3,7 +3,7 @@
 Deploy one relay into your Cloudflare account. Sign in with Sled, then use your own
 Cloudflare tunnels and D1 database. No Clerk secret key, PlanetScale subscription,
 or T3 Chat account is required. With an Apple push key it also sends iPhone
-notifications; remote Live Activity updates are not supported.
+notifications and keeps the app's Live Activity up to date.
 
 ## Deploy
 
@@ -65,8 +65,16 @@ key, so both sides have to match.
 
 A notification carries the thread title and what the agent said: its question, the
 command it wants to run, its last reply, or the error. That text passes through this
-relay and Apple. The relay keeps the phone's push token and a hash of each alert, not
-the text. Project icons stay on the phone, and the relay never sees them.
+relay and Apple. Project icons stay on the phone, and the relay never sees them.
+
+A Live Activity also shows what an agent is doing, such as "Running the tests". The host
+sends only the kind of step, never the command, file or page behind it.
+
+The relay keeps each phone's push tokens and a hash of each alert. For the Live Activity
+it also keeps the latest state of every current chat: its title, its step and the text
+above. A finished chat goes after 15 minutes, one that waits for you after a day, and one
+whose host went silent after two hours. While a phone shows a card, the relay asks a quiet
+host every minute whether it is still there.
 
 ## Behavior
 
@@ -80,7 +88,7 @@ Normal terminal, agent, and device traffic goes through the machine's tunnel.
 The relay coordinates credentials, DNS, tunnel provisioning, and recovery. It
 forwards automation webhooks and can hold them while a host is offline if the
 host enables that preference. The personal inbox retains at most 20 requests per
-environment, 10 MiB total, for 24 hours. A five-minute job retries held requests.
+environment, 10 MiB total, for 24 hours. Held requests are retried every five minutes.
 An offline host can also request delivery immediately when it returns.
 
 Free-tier usage limits apply to the owner's Cloudflare account, shared with that

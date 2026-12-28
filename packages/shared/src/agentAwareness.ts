@@ -10,6 +10,7 @@ import {
 } from "@t3tools/contracts";
 import * as DateTime from "effect/DateTime";
 
+import { clipMiddle } from "./liveActivityCard.ts";
 import {
   backgroundWorkHoldsCompletion,
   backgroundWorkNeedsUserAction,
@@ -116,7 +117,7 @@ export interface AgentAwarenessState {
   readonly deepLink: string;
 }
 
-function buildAgentAwarenessDeepLink(input: {
+export function buildAgentAwarenessDeepLink(input: {
   readonly environmentId: EnvironmentId;
   readonly threadId: ThreadId;
 }): string {
@@ -285,6 +286,22 @@ export function agentAlertText(markdown: string): string | undefined {
   return `${text.slice(0, AGENT_ALERT_TEXT_MAX_LENGTH - 1).trimEnd()}…`;
 }
 
+// A command keeps every character. Read as Markdown, `**` and backticks would vanish from it.
+function approvalSubject(
+  item: Extract<OrchestrationV2TurnItem, { readonly type: "approval_request" }>,
+): string | undefined {
+  if (item.requestKind !== "command" || item.prompt == null) {
+    return agentAlertText(item.prompt ?? item.reason ?? item.appName ?? "");
+  }
+  const command = item.prompt.replace(/\s+/g, " ").trim();
+  return command === "" ? undefined : clipMiddle(command, AGENT_ALERT_TEXT_MAX_LENGTH);
+}
+
+// What the secret is for stays in the app: anyone near a locked phone can read its screen.
+const asksForSeveral = (
+  item: Extract<OrchestrationV2TurnItem, { readonly type: "secret_request" }>,
+) => (item.fields?.length ?? 0) > 1;
+
 const APPROVAL_LABELS = {
   command: "Run",
   "file-read": "Read",
@@ -309,11 +326,11 @@ export function describeAgentAlertItem(item: OrchestrationV2TurnItem): string | 
       );
     }
     case "approval_request": {
-      const subject = agentAlertText(item.prompt ?? item.reason ?? item.appName ?? "");
+      const subject = approvalSubject(item);
       return subject === undefined ? undefined : `${APPROVAL_LABELS[item.requestKind]}: ${subject}`;
     }
     case "secret_request":
-      return agentAlertText([item.label, item.reason].filter(Boolean).join(": "));
+      return asksForSeveral(item) ? "Requesting secrets" : "Requesting a secret";
     case "link_request":
       return agentAlertText(item.reason);
     case "assistant_message":
@@ -327,6 +344,36 @@ export function describeAgentAlertItem(item: OrchestrationV2TurnItem): string | 
     default:
       return undefined;
   }
+}
+
+export interface AgentAlertRequest {
+  readonly subject?: string;
+  readonly requestKind?: string;
+  readonly choices?: ReadonlyArray<string>;
+}
+
+/** What a request asks for, in parts, for a card that words and lays it out itself. */
+export function describeAgentAlertRequest(item: OrchestrationV2TurnItem): AgentAlertRequest {
+  if (item.type === "approval_request") {
+    const subject = approvalSubject(item);
+    return { requestKind: item.requestKind, ...(subject === undefined ? {} : { subject }) };
+  }
+  if (item.type === "secret_request") {
+    return { requestKind: asksForSeveral(item) ? "secrets" : "secret" };
+  }
+  if (item.type !== "user_input_request") return {};
+  const [question, ...rest] = item.questions;
+  if (question === undefined) return {};
+  const subject = agentAlertText(question.question);
+  // Several questions, or one with several answers, need more than a tap.
+  const choices =
+    rest.length === 0 && question.multiSelect !== true
+      ? question.options.map((option) => option.label)
+      : [];
+  return {
+    ...(subject === undefined ? {} : { subject }),
+    ...(choices.length === 0 ? {} : { choices }),
+  };
 }
 
 export interface BotNotificationTarget {

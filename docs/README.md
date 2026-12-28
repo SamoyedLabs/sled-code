@@ -57,7 +57,7 @@ anything.
 - [11 · Mobile layout](./internals/11_mobile-layout.md)
 - [12 · Mobile navigation](./internals/12_mobile-navigation.md)
 - [13 · Mobile development lifecycle](./internals/13_mobile-development.md)
-- [14 · Translating the UI (i18n)](./internals/14_i18n.md)
+- [14 · UI copy (English only)](./internals/14_i18n.md)
 - [15 · Testing](./internals/15_testing.md)
 - [16 · Performance regression checks](./internals/16_performance-regressions.md)
 - [17 · Scripts](./internals/17_scripts.md)

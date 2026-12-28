@@ -49,7 +49,7 @@ for (const app of APPS) {
 if (failed) {
   if (drifted) {
     console.error(
-      "\nIf catalogs drifted, run `vp run i18n:generate` in the app and translate any new keys.",
+      "\nIf catalogs drifted, run `vp run i18n:generate` in the app and commit the result. Leave new keys in English.",
     );
   }
   process.exitCode = 1;

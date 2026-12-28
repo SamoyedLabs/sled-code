@@ -406,13 +406,27 @@ function resolveScheduledTaskEnvironmentId(preferred?: string): EnvironmentId | 
   return connected?.entry.target.environmentId ?? ordered[0]?.entry.target.environmentId ?? null;
 }
 
-/** Shows `tab`, or its page under Settings when the user took it off the tab bar. */
+function isTabSplitExpanded(tab: keyof TabRoutes): boolean {
+  const layout = getTabSplitLayout(tab);
+  return layout !== null && !layout.isCollapsed;
+}
+
+/** Shows `tab`'s first screen, or its page under Settings when the user took it off the tab bar. */
 function showTabOr(
   tab: keyof TabRoutes,
   overflow: "OverflowChats" | "OverflowPullRequests" | "OverflowUsage",
 ) {
   if (hasTab(tab)) {
     container?.navigate("Tabs", { screen: tab });
+    const stack = stackOf(tab);
+    // Beside an open sidebar the list is already in view.
+    if (stack !== undefined && stack.routes.length > 1 && !isTabSplitExpanded(tab)) {
+      container?.dispatch({
+        type: "POP",
+        payload: { count: stack.routes.length - 1 },
+        target: stack.key,
+      });
+    }
     return;
   }
   showDetailInTab("SettingsTab", { name: overflow }, [], (route) => route.name === overflow);

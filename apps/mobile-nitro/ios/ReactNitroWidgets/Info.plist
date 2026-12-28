@@ -11,5 +11,47 @@
 		<key>NSExtensionPointIdentifier</key>
 		<string>com.apple.widgetkit-extension</string>
 	</dict>
+	<key>UIAppFonts</key>
+	<array>
+		<string>SledCardAsk.ttf</string>
+		<string>SledCardAskOne.ttf</string>
+		<string>SledCardAskOneTall.ttf</string>
+		<string>SledCardAskTall.ttf</string>
+		<string>SledCardDeny.ttf</string>
+		<string>SledCardDenyTall.ttf</string>
+		<string>SledCardDrop.ttf</string>
+		<string>SledCardFinish.ttf</string>
+		<string>SledCardFound.ttf</string>
+		<string>SledCardGroup.ttf</string>
+		<string>SledCardHeard.ttf</string>
+		<string>SledCardHeardOne.ttf</string>
+		<string>SledCardHeardOneTall.ttf</string>
+		<string>SledCardHeardTall.ttf</string>
+		<string>SledCardHunt.ttf</string>
+		<string>SledCardHush.ttf</string>
+		<string>SledCardIcons.ttf</string>
+		<string>SledCardMerge.ttf</string>
+		<string>SledCardMiniAsk.ttf</string>
+		<string>SledCardMiniDone.ttf</string>
+		<string>SledCardMiniFail.ttf</string>
+		<string>SledCardMiniWork.ttf</string>
+		<string>SledCardPicked.ttf</string>
+		<string>SledCardPickedL.ttf</string>
+		<string>SledCardPickedLTall.ttf</string>
+		<string>SledCardPickedTall.ttf</string>
+		<string>SledCardPrompt.ttf</string>
+		<string>SledCardPromptTall.ttf</string>
+		<string>SledCardRaise.ttf</string>
+		<string>SledCardRaiseTall.ttf</string>
+		<string>SledCardSecret.ttf</string>
+		<string>SledCardSettle.ttf</string>
+		<string>SledCardSettleTall.ttf</string>
+		<string>SledCardShake.ttf</string>
+		<string>SledCardShine.ttf</string>
+		<string>SledCardStart.ttf</string>
+		<string>SledCardStep.ttf</string>
+		<string>SledCardYes.ttf</string>
+		<string>SledCardYesTall.ttf</string>
+	</array>
 </dict>
 </plist>

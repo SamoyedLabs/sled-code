@@ -1,4 +1,3 @@
-import { importPKCS8, SignJWT } from "jose";
 import * as Schema from "effect/Schema";
 import {
   RelayAgentActivityPublishProofPayload,
@@ -20,8 +19,11 @@ import {
   type NotificationIcon,
 } from "@t3tools/shared/notificationIcon";
 import { RELAY_ACTIVITY_PUBLISH_TYP } from "@t3tools/shared/relayJwt";
-import { type RelayBindings, RelayError } from "./config.ts";
-import { workerFetch, workerIsoDate, workerNow } from "./platform.ts";
+import { Apns, apnsConfiguration } from "./apns.ts";
+import { RelayError } from "./config.ts";
+import { clip } from "@t3tools/shared/liveActivityCard";
+import { type CardUpdate, FINISHED_ISLAND_MS, RelayLiveActivities } from "./liveActivities.ts";
+import { workerIsoDate, workerNow, workerSleep } from "./platform.ts";
 import type { PersonalRelay } from "./relay.ts";
 import { hash } from "./security.ts";
 import type { EnvironmentRow } from "./store.ts";
@@ -35,13 +37,13 @@ const decodePublishProof = Schema.decodeUnknownSync(RelayAgentActivityPublishPro
 const decodeBotAttention = Schema.decodeUnknownSync(RelayBotAttentionRequest);
 const decodeBotAttentionProof = Schema.decodeUnknownSync(RelayBotAttentionProof);
 
-const APNS_TOKEN_REUSE_SECONDS = 45 * 60;
 const PUSH_LIFETIME_SECONDS = 24 * 60 * 60;
 const ALERT_MEMORY_SECONDS = 30 * 24 * 60 * 60;
 // Apple caps a payload at 4 KB, and a thread title has no length limit of its own.
 const MAX_TITLE_LENGTH = 120;
 const MAX_BODY_LENGTH = 400;
-const DEAD_TOKEN_REASONS = new Set(["BadDeviceToken", "DeviceTokenNotForTopic", "Unregistered"]);
+// The card carries its own words in the same 4 KB, so its alert only needs a line.
+const MAX_CARD_BODY_LENGTH = 100;
 
 type AlertPreference = Exclude<
   keyof RelayAgentAwarenessPreferences,
@@ -99,9 +101,6 @@ const BOT_ALERTS = {
   failed: ALERTS.failed,
 } as const;
 
-const clip = (text: string, max: number) =>
-  text.length <= max ? text : `${text.slice(0, max - 1).trimEnd()}…`;
-
 function threadAlert(state: RelayAgentActivityState): Alert | null {
   if (!(state.phase in THREAD_ALERTS)) return null;
   const { preference, body } = THREAD_ALERTS[state.phase as keyof typeof THREAD_ALERTS];
@@ -124,24 +123,20 @@ function threadAlert(state: RelayAgentActivityState): Alert | null {
   };
 }
 
-interface ApnsConfiguration {
-  readonly key: string;
-  readonly keyId: string;
-  readonly teamId: string;
-}
-
-export function apnsConfiguration(env: RelayBindings): ApnsConfiguration | null {
-  return env.APNS_KEY && env.APNS_KEY_ID && env.APNS_TEAM_ID
-    ? { key: env.APNS_KEY, keyId: env.APNS_KEY_ID, teamId: env.APNS_TEAM_ID }
-    : null;
-}
-
 export class RelayNotifications {
   private readonly relay: PersonalRelay;
   private readonly db: D1Database;
-  constructor(relay: PersonalRelay) {
+  private readonly apns: Apns | null;
+  readonly cards: RelayLiveActivities;
+  /** Runs work after the response, as the Worker's `waitUntil` does. */
+  private readonly later: (work: Promise<unknown>) => void;
+  constructor(relay: PersonalRelay, later: (work: Promise<unknown>) => void = () => {}) {
     this.relay = relay;
     this.db = relay.store.db;
+    this.later = later;
+    const configuration = apnsConfiguration(relay.env);
+    this.apns = configuration && new Apns(this.db, configuration);
+    this.cards = new RelayLiveActivities(this.db, this.apns);
   }
 
   async register(userId: string, input: unknown) {
@@ -171,10 +166,14 @@ export class RelayNotifications {
   }
 
   async unregister(userId: string, deviceId: string) {
-    await this.db
-      .prepare("DELETE FROM devices WHERE id=? AND user_id=?")
-      .bind(deviceId, userId)
-      .run();
+    for (const [table, column] of [
+      ["live_activities", "device_id"],
+      ["devices", "id"],
+    ])
+      await this.db
+        .prepare(`DELETE FROM ${table} WHERE ${column}=? AND user_id=?`)
+        .bind(deviceId, userId)
+        .run();
     return { ok: true };
   }
 
@@ -205,7 +204,7 @@ export class RelayNotifications {
           notifyOnCompletion: preferences.notifyOnCompletion,
           notifyOnFailure: preferences.notifyOnFailure,
         },
-        liveActivities: { enabled: false },
+        liveActivities: { enabled: preferences.liveActivitiesEnabled },
         updatedAt: row.updated_at,
       })),
     };
@@ -228,9 +227,42 @@ export class RelayNotifications {
         (signed.state.environmentId !== environment.id || signed.state.threadId !== threadId))
     )
       throw new RelayError(401, "invalid_activity_proof");
-    const alert = signed.state === null ? null : threadAlert(signed.state);
-    if (alert === null) return { ok: true, deliveries: [] };
-    return { ok: true, deliveries: await this.deliver(environment.user_id, alert) };
+    const { state, environmentLabel, signedAt } = signed;
+    // Only a host that does not say when it signed needs its updates remembered one by one.
+    if (signedAt === undefined) await this.consume(signed);
+    if (!(await this.cards.record(environment, threadId, state, signedAt ?? workerNow())))
+      throw new RelayError(409, "stale_activity");
+    if (environmentLabel !== undefined && environmentLabel !== environment.label)
+      await this.db
+        .prepare("UPDATE environments SET label=? WHERE id=?")
+        .bind(environmentLabel, environment.id)
+        .run();
+    const alert = state === null ? null : threadAlert(state);
+    let cards: CardUpdate | undefined;
+    const deliveries = await this.deliver(environment.user_id, alert, async (rings) => {
+      cards = await this.cards.update(
+        environment.user_id,
+        rings && alert !== null && state !== null
+          ? {
+              environmentId: state.environmentId,
+              threadId: state.threadId,
+              title: clip(alert.title, MAX_TITLE_LENGTH),
+              body: clip(alert.body, MAX_CARD_BODY_LENGTH),
+              wanted: ({ preferences }) =>
+                preferences.notificationsEnabled && preferences[alert.preference],
+            }
+          : null,
+      );
+      return cards;
+    });
+    const finished = cards?.finished ?? [];
+    if (finished.length > 0)
+      this.later(workerSleep(FINISHED_ISLAND_MS).then(() => this.cards.endFinished(finished)));
+    return {
+      ok: true,
+      deliveries,
+      showsSteps: state !== null && cards?.stepsOf.includes(state.deepLink) === true,
+    };
   }
 
   async publishBot(
@@ -238,13 +270,15 @@ export class RelayNotifications {
     input: unknown,
   ): Promise<RelayBotAttentionResponse> {
     const { proof } = decodeBotAttention(input);
-    const { notification, recipientUserId } = decodeBotAttentionProof(
+    const signed = decodeBotAttentionProof(
       await this.verified(environment, proof, "t3-bot-attention+jwt"),
     );
+    await this.consume(signed);
+    const { notification, recipientUserId } = signed;
     if (notification.target.environmentId !== environment.id)
       throw new RelayError(401, "invalid_attention_proof");
     if (recipientUserId !== environment.user_id) return { outcome: "recipient-revoked" };
-    if (apnsConfiguration(this.relay.env) === null) return { outcome: "configuration-required" };
+    if (this.apns === null) return { outcome: "configuration-required" };
     const { phase, target } = notification;
     if (phase === "executing" || phase === "cancelled") return { outcome: "delivered" };
     const deepLink = botNotificationDeepLink(target);
@@ -280,8 +314,11 @@ export class RelayNotifications {
       this.relay.issuer,
     );
     if (claims.sub !== environment.id) throw new RelayError(401, "invalid_environment_proof");
-    await this.relay.store.consumeNonce(`publish:${claims.jti}`, Number(claims.exp));
     return claims;
+  }
+
+  private consume(claims: { readonly jti: string; readonly exp: number }) {
+    return this.relay.store.consumeNonce(`publish:${claims.jti}`, claims.exp);
   }
 
   private async reachable(userId: string) {
@@ -303,130 +340,98 @@ export class RelayNotifications {
     );
   }
 
-  private async deliver(userId: string, alert: Alert): Promise<RelayDeliveryResult[]> {
-    const apns = apnsConfiguration(this.relay.env);
+  /** Rings once per alert, on the card where a phone shows one and as a notification elsewhere. */
+  private async deliver(
+    userId: string,
+    alert: Alert | null,
+    updateCards?: (rings: boolean) => Promise<CardUpdate>,
+  ): Promise<RelayDeliveryResult[]> {
+    const { apns } = this;
     if (apns === null) return [];
-    const devices = (await this.reachable(userId)).filter(
-      (device) => device.preferences[alert.preference],
-    );
-    if (devices.length === 0) return [];
-    const id = await hash(alert.id);
-    const claimed = await this.db
-      .prepare("INSERT OR IGNORE INTO alerts(id,sent_at) VALUES (?,?)")
-      .bind(id, Math.floor(workerNow() / 1000))
-      .run();
-    if (claimed.meta.changes !== 1) return [];
-    const needsUser =
-      alert.preference === "notifyOnApproval" || alert.preference === "notifyOnInput";
-    const group = await hash(alert.group);
-    const payload = JSON.stringify({
-      aps: {
-        alert: {
-          title: clip(alert.title, MAX_TITLE_LENGTH),
-          body: clip(alert.body, MAX_BODY_LENGTH),
-        },
-        sound: "default",
-        "thread-id": group,
-        // Lets the app's notification extension draw the icon and status dot.
-        "mutable-content": 1,
-        "interruption-level": needsUser ? "time-sensitive" : "active",
-      },
-      // Expo hands this key to the app as the notification's data.
-      body: { ...alert.data, status: STATUS[alert.preference], icon: alert.icon },
-    });
+    const devices =
+      alert === null
+        ? []
+        : (await this.reachable(userId)).filter((device) => device.preferences[alert.preference]);
+    const claim = alert !== null && devices.length > 0 ? await hash(alert.id) : null;
+    const claimed =
+      claim !== null &&
+      (
+        await this.db
+          .prepare("INSERT OR IGNORE INTO alerts(id,sent_at) VALUES (?,?)")
+          .bind(claim, Math.floor(workerNow() / 1000))
+          .run()
+      ).meta.changes === 1;
     try {
-      const authorization = `bearer ${await this.providerToken(apns)}`;
-      const deliveries = await Promise.all(
-        devices.map((device) => this.push(device, authorization, group, payload)),
-      );
-      // One phone that got it is enough: a retry would alert that phone again.
-      const undelivered = deliveries.every(({ result }) => !result.ok);
-      if (undelivered && deliveries.some(({ retry }) => retry))
-        throw new RelayError(503, "push_unavailable");
-      return deliveries.map(({ result }) => result);
+      const cards = await updateCards?.(claimed);
+      const outcomes =
+        alert !== null && claimed
+          ? await this.notify(apns, alert, devices, cards?.alerted ?? new Set())
+          : [];
+      const deliveries = [...(cards?.deliveries ?? []), ...outcomes.map(({ result }) => result)];
+      // One phone that got it is enough: a retry would alert that phone again. A card that only
+      // changed in silence told nobody.
+      const failed = claimed
+        ? (cards?.alerted.size ?? 0) === 0 &&
+          outcomes.every(({ result }) => !result.ok) &&
+          outcomes.some(({ retry }) => retry)
+        : cards?.retry === true && deliveries.every((delivery) => !delivery.ok);
+      if (failed) throw new RelayError(503, "push_unavailable");
+      return deliveries;
     } catch (error) {
-      await this.db.prepare("DELETE FROM alerts WHERE id=?").bind(id).run();
+      if (claimed) await this.db.prepare("DELETE FROM alerts WHERE id=?").bind(claim).run();
       throw error;
     }
   }
 
-  private async push(
-    device: Awaited<ReturnType<RelayNotifications["reachable"]>>[number],
-    authorization: string,
-    collapseId: string,
-    payload: string,
-  ): Promise<{ readonly retry: boolean; readonly result: RelayDeliveryResult }> {
-    const result = { deviceId: device.id, kind: "push_notification" as const };
-    let response: Response;
-    try {
-      response = await workerFetch(
-        `https://${device.sandbox ? "api.sandbox" : "api"}.push.apple.com/3/device/${encodeURIComponent(device.token)}`,
-        {
-          method: "POST",
+  private async notify(
+    apns: Apns,
+    alert: Alert,
+    devices: Awaited<ReturnType<RelayNotifications["reachable"]>>,
+    alerted: ReadonlySet<string>,
+  ) {
+    const needsUser =
+      alert.preference === "notifyOnApproval" || alert.preference === "notifyOnInput";
+    const group = await hash(alert.group);
+    return Promise.all(
+      devices.map(async (device) => {
+        // Apple also accepts an update for a card that was swiped away, or that a phone which is
+        // off never gets. This silent copy stays in the list either way.
+        const quiet = alerted.has(device.id);
+        const outcome = await apns.send({
+          deviceId: device.id,
+          token: device.token,
+          sandbox: device.sandbox,
+          kind: "push_notification",
           headers: {
-            authorization,
             "apns-topic": device.bundleId,
             "apns-push-type": "alert",
             "apns-priority": "10",
             "apns-expiration": String(Math.floor(workerNow() / 1000) + PUSH_LIFETIME_SECONDS),
-            "apns-collapse-id": collapseId,
-            "content-type": "application/json",
+            "apns-collapse-id": group,
           },
-          body: payload,
-          signal: AbortSignal.timeout(8000),
-        },
-      );
-    } catch {
-      return {
-        retry: true,
-        result: { ...result, ok: false, apnsStatus: null, apnsReason: "transport", apnsId: null },
-      };
-    }
-    const reply: unknown = response.ok ? null : await response.json().catch(() => null);
-    const reason =
-      typeof reply === "object" &&
-      reply !== null &&
-      "reason" in reply &&
-      typeof reply.reason === "string"
-        ? reply.reason
-        : null;
-    if (response.status === 410 || (reason !== null && DEAD_TOKEN_REASONS.has(reason))) {
-      await this.db
-        .prepare("UPDATE devices SET push_token=NULL WHERE id=? AND push_token=?")
-        .bind(device.id, device.token)
-        .run();
-    }
-    if (response.status === 403) await this.db.prepare("DELETE FROM apns_tokens").run();
-    return {
-      retry: response.status === 403 || response.status === 429 || response.status >= 500,
-      result: {
-        ...result,
-        ok: response.ok,
-        apnsStatus: response.status,
-        apnsReason: reason,
-        apnsId: response.headers.get("apns-id"),
-      },
-    };
-  }
-
-  /** Apple rejects a key that keeps minting new tokens, so Worker isolates share one through D1. */
-  private async providerToken(apns: ApnsConfiguration): Promise<string> {
-    const now = Math.floor(workerNow() / 1000);
-    const saved = await this.db
-      .prepare("SELECT token FROM apns_tokens WHERE key_id=? AND issued_at > ?")
-      .bind(apns.keyId, now - APNS_TOKEN_REUSE_SECONDS)
-      .first<{ token: string }>();
-    if (saved) return saved.token;
-    const key = await importPKCS8(apns.key.replaceAll("\\n", "\n"), "ES256");
-    const token = await new SignJWT({ iss: apns.teamId, iat: now })
-      .setProtectedHeader({ alg: "ES256", kid: apns.keyId })
-      .sign(key);
-    await this.db
-      .prepare(
-        "INSERT INTO apns_tokens(key_id,token,issued_at) VALUES (?,?,?) ON CONFLICT(key_id) DO UPDATE SET token=excluded.token,issued_at=excluded.issued_at",
-      )
-      .bind(apns.keyId, token, now)
-      .run();
-    return token;
+          payload: JSON.stringify({
+            aps: {
+              alert: {
+                title: clip(alert.title, MAX_TITLE_LENGTH),
+                body: clip(alert.body, MAX_BODY_LENGTH),
+              },
+              ...(quiet ? {} : { sound: "default" }),
+              "thread-id": group,
+              // Lets the app's notification extension draw the icon and status dot.
+              "mutable-content": 1,
+              "interruption-level": quiet ? "passive" : needsUser ? "time-sensitive" : "active",
+            },
+            // Expo hands this key to the app as the notification's data.
+            body: { ...alert.data, status: STATUS[alert.preference], icon: alert.icon },
+          }),
+        });
+        if (outcome.dead)
+          await this.db
+            .prepare("UPDATE devices SET push_token=NULL WHERE id=? AND push_token=?")
+            .bind(device.id, device.token)
+            .run();
+        return outcome;
+      }),
+    );
   }
 }

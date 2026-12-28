@@ -1,20 +1,22 @@
 import { ManagedRelay } from "@t3tools/client-runtime/relay";
 import { createRuntimeCommand, runAtomCommand } from "@t3tools/client-runtime/state/runtime";
 import { resolveThreadAlertKinds } from "@t3tools/client-runtime/state/thread-alert-kinds";
-import type { EnvironmentId } from "@t3tools/contracts";
-import type {
-  RelayAgentActivitySnapshotResponse,
-  RelayDeviceRegistrationRequest,
-  RelayLiveActivityRegistrationRequest,
+import type { EnvironmentId, ThreadId } from "@t3tools/contracts";
+import {
+  RELAY_LIVE_CARD_VERSION,
+  type RelayAgentActivitySnapshotResponse,
+  type RelayDeviceRegistrationRequest,
+  type RelayLiveActivityContent,
+  type RelayLiveActivityRegistrationRequest,
+  type RelayLiveCard,
 } from "@t3tools/contracts/relay";
+import { buildAgentAwarenessDeepLink } from "@t3tools/shared/agentAwareness";
 import * as Effect from "effect/Effect";
 import { Atom } from "effect/reactivity";
-import { msg } from "gt-i18n";
 import { Platform } from "nitro-ui-core";
 
 import { loadDeviceId, loadOrCreateDeviceId } from "../../connection/backgroundActivity.ts";
 import { connectionAtomRuntime } from "../../connection/runtime.ts";
-import { m } from "../../i18n/messages.ts";
 import { onAppStateChange } from "../../platform/deviceSignals.ts";
 import { t3Platform } from "../../platform/native.ts";
 import { markStartupPhase } from "../../platform/startupTrace.ts";
@@ -23,9 +25,13 @@ import { appAtomRegistry } from "../../state/registry.ts";
 import { serverEnvironment } from "../../state/server.ts";
 import {
   AGENT_ACTIVITY_WIDGET_STALE_AFTER_MS,
-  agentActivityText,
   publishAgentActivityWidget,
 } from "../../widgets/agentActivityWidget.ts";
+import {
+  forgetLiveActivity,
+  noteLiveActivitySeen,
+  wasLiveActivityDismissed,
+} from "./dismissedLiveActivity.ts";
 
 export interface PushRegistrationState {
   readonly status: "unknown" | "pending" | "registered" | "failed";
@@ -249,7 +255,11 @@ async function registerLiveActivityTokenWithRelay(activityPushToken: string): Pr
     return true;
   }
   const expected = generation;
-  const payload = { deviceId: loadOrCreateDeviceId(), activityPushToken };
+  const payload = {
+    deviceId: loadOrCreateDeviceId(),
+    activityPushToken,
+    cardVersion: RELAY_LIVE_CARD_VERSION,
+  };
   const register = async () => {
     const clerkToken = await current.readClerkToken().catch(() => null);
     if (!clerkToken || expected !== generation) return;
@@ -293,6 +303,11 @@ async function fetchAgentActivitySnapshot(
     clerkToken,
   });
   return result._tag === "Success" ? result.value : null;
+}
+
+/** What a card this phone starts itself shows until the relay's first update, which counts from 1. */
+function firstCardContent(now: RelayLiveCard): RelayLiveActivityContent {
+  return { now, was: null, sequence: 0, rolls: 0, sentAt: new Date().toISOString() };
 }
 
 function scheduleLiveActivityRetry(): void {
@@ -347,7 +362,15 @@ async function reconcileAgentActivityAndLiveActivities(): Promise<void> {
   if (!hadActivities) {
     const snapshot = await refreshWidget();
     if (!isCurrent()) return;
-    if (isLiveActivitiesEnabled() && snapshot?.aggregate && snapshot.aggregate.activeCount > 0) {
+    const card = snapshot?.card ?? null;
+    if (
+      isLiveActivitiesEnabled() &&
+      card &&
+      card.scene !== "done" &&
+      card.scene !== "failed" &&
+      card.scene !== "lost" &&
+      !wasLiveActivityDismissed(card.startedAt)
+    ) {
       let currentIds: string[] = [];
       try {
         currentIds = platform.getActiveAgentLiveActivityIds();
@@ -355,18 +378,9 @@ async function reconcileAgentActivityAndLiveActivities(): Promise<void> {
       if (currentIds.length > 0) {
         activeIds = currentIds;
       } else {
-        const { aggregate } = snapshot;
-        const props = {
-          text: agentActivityText(Math.max(aggregate.activeCount, aggregate.activities.length), m),
-          title: aggregate.title,
-          subtitle: aggregate.subtitle,
-          activeCount: aggregate.activeCount,
-          updatedAt: aggregate.updatedAt,
-          activities: aggregate.activities,
-        };
         const startedId = await platform
           .startAgentLiveActivity(
-            JSON.stringify(props),
+            JSON.stringify(firstCardContent(card)),
             Date.now() + AGENT_ACTIVITY_WIDGET_STALE_AFTER_MS,
           )
           .catch(() => undefined);
@@ -375,6 +389,7 @@ async function reconcileAgentActivityAndLiveActivities(): Promise<void> {
     }
   }
 
+  if (activeIds[0] !== undefined) noteLiveActivitySeen(activeIds[0]);
   let needsRetry = false;
   for (const activityId of activeIds) {
     const token = platform.getAgentLiveActivityPushToken(activityId);
@@ -398,6 +413,7 @@ async function reconcileAgentActivityAndLiveActivities(): Promise<void> {
  */
 export function armLiveActivityForLocalWork(input: {
   readonly environmentId: EnvironmentId;
+  readonly threadId: ThreadId;
   readonly threadTitle: string;
   readonly projectTitle: string;
 }): void {
@@ -409,32 +425,23 @@ export function armLiveActivityForLocalWork(input: {
     try {
       const platform = t3Platform();
       if (platform.getActiveAgentLiveActivityIds().length > 0) return;
-      const nowIso = new Date().toISOString();
-      const props = {
-        text: agentActivityText(1, m),
-        title: "Sled Code",
-        subtitle: m(msg("Agent work in progress")),
-        activeCount: 1,
-        updatedAt: nowIso,
-        activities: [
-          {
-            environmentId: "",
-            threadId: "",
-            projectTitle: input.projectTitle,
-            threadTitle: input.threadTitle,
-            modelTitle: "",
-            phase: "starting" as const,
-            status: m(msg({ context: "agent status" })`Connecting`),
-            updatedAt: nowIso,
-            deepLink: "/",
-          },
-        ],
-      };
       const activityId = await platform.startAgentLiveActivity(
-        JSON.stringify(props),
+        JSON.stringify(
+          firstCardContent({
+            scene: "work",
+            environmentId: input.environmentId,
+            threadId: input.threadId,
+            title: input.threadTitle,
+            projectTitle: input.projectTitle,
+            deepLink: buildAgentAwarenessDeepLink(input),
+            startedAt: new Date().toISOString(),
+            others: [],
+          }),
+        ),
         Date.now() + AGENT_ACTIVITY_WIDGET_STALE_AFTER_MS,
       );
       if (!activityId) return;
+      noteLiveActivitySeen(activityId);
       const token = platform.getAgentLiveActivityPushToken(activityId);
       if (token) {
         await registerLiveActivityTokenWithRelay(token);
@@ -481,6 +488,7 @@ export async function updateLiveActivityRegistrationPreference(enabled: boolean)
   liveActivitiesOverride = enabled;
   acceptedSignature = null;
   if (!enabled && Platform.OS === "ios") {
+    forgetLiveActivity();
     try {
       await t3Platform().endAllAgentLiveActivities();
     } catch {}
@@ -527,6 +535,7 @@ export function setPushRegistrationSession(next: PushRegistrationSession | null)
         t3Platform().clearAndroidAgentNotifications();
       } catch {}
     } else if (Platform.OS === "ios") {
+      forgetLiveActivity();
       void t3Platform()
         .endAllAgentLiveActivities()
         .catch(() => undefined);
@@ -541,6 +550,9 @@ export function setPushRegistrationSession(next: PushRegistrationSession | null)
     if (state === "active") {
       void refreshPushRegistration();
       void reconcileAgentActivityAndLiveActivities().catch(() => undefined);
+    } else if (state === "background" && Platform.OS === "ios") {
+      const [activityId] = t3Platform().getActiveAgentLiveActivityIds();
+      if (activityId !== undefined) noteLiveActivitySeen(activityId);
     }
   });
   void refreshPushRegistration();
