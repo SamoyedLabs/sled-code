@@ -22,11 +22,9 @@ const SYMBOLS: Record<SavedLoginSymbol, LucideIcon> = {
   contact: UserRoundIcon,
 };
 
-const failedImages = new Set<string>();
-
 export function SavedLoginIcon({ login }: { readonly login: SavedLogin }) {
-  const [, setFailed] = useState<string | null>(null);
-  const image = savedLoginImages(login).find((url) => !failedImages.has(url));
+  const [failed, setFailed] = useState<ReadonlyArray<string>>([]);
+  const image = savedLoginImages(login).find((url) => !failed.includes(url));
   if (image !== undefined) {
     return (
       <span
@@ -40,15 +38,12 @@ export function SavedLoginIcon({ login }: { readonly login: SavedLogin }) {
           loading="lazy"
           draggable={false}
           className="max-h-6 max-w-6"
-          onError={() => {
-            failedImages.add(image);
-            setFailed(image);
-          }}
+          onError={() => setFailed((before) => [...before, image])}
         />
       </span>
     );
   }
-  const Symbol = SYMBOLS[savedLoginSymbol(login)];
+  const Glyph = SYMBOLS[savedLoginSymbol(login)];
   const letter =
     login.kind === "login" ? /[\p{L}\p{N}]/u.exec(login.title)?.[0]?.toUpperCase() : undefined;
   return (
@@ -56,7 +51,7 @@ export function SavedLoginIcon({ login }: { readonly login: SavedLogin }) {
       aria-hidden
       className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-border/60 bg-muted/50 text-sm font-semibold text-muted-foreground"
     >
-      {letter ?? <Symbol className="size-4" />}
+      {letter ?? <Glyph className="size-4" />}
     </span>
   );
 }
