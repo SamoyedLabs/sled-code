@@ -16,7 +16,8 @@ fi
 destination="$module/vendor/enrm"
 stamp="$destination/.tarball"
 icons="$mobile/assets"
-fingerprint="$(basename "$tarball") highlight math icons chips"
+patch="$module/patches/host-trust.patch"
+fingerprint="$(basename "$tarball") highlight math icons chips $(git hash-object "$patch")"
 if [[ -f "$stamp" && -d "$module/vendor/icons/link-icons" && -d "$module/vendor/icons/file-icons" && -d "$module/vendor/icons/context-chip-icons" && "$(cat "$stamp")" == "$fingerprint" ]]; then
   exit 0
 fi
@@ -24,6 +25,7 @@ rm -rf "$destination"
 mkdir -p "$destination"
 tar -xzf "$tarball" -C "$destination" --strip-components=1 \
   package/ios package/cpp package/LICENSE package/vendor-grammars.mjs package/vendor-ratex.mjs package/ratex-version.json
+patch --quiet -d "$destination" -p1 < "$patch"
 node "$destination/vendor-grammars.mjs" --from-npm \
   --vendor-dir "$destination/cpp/highlight/vendor" \
   --manifest "$destination/cpp/highlight/grammar-versions.json"

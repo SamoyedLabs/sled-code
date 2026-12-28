@@ -30,6 +30,7 @@ import { RELAY_URL } from "../../cloud/config.ts";
 import { loadOrCreateDeviceId } from "../../connection/backgroundActivity.ts";
 import { connectionAtomRuntime } from "../../connection/runtime.ts";
 import { m } from "../../i18n/messages.ts";
+import { shareableUrl } from "../../platform/hostKeys.ts";
 import { environmentCatalog } from "../../state/environments.ts";
 import { savePreferences } from "../../state/preferences.ts";
 import { appAtomRegistry } from "../../state/registry.ts";
@@ -182,7 +183,8 @@ const linkEnvironmentToCloudWithPreference = Effect.fn(
       message: m(msg("The environment is not connected.")),
     });
   }
-  const { environmentId, httpBaseUrl, target } = prepared.value;
+  const { environmentId, target } = prepared.value;
+  const httpBaseUrl = shareableUrl(prepared.value.httpBaseUrl);
   const wsBaseUrl =
     target._tag === "PrimaryConnectionTarget"
       ? target.wsBaseUrl

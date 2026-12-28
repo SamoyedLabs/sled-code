@@ -99,7 +99,7 @@ xcrun simctl launch <udid> com.samoyedlabs.sled.nitro.dev -NitroUIDevServerURL h
 It works like `apps/mobile`'s `mobile:install` (see that README for the cache, `--session`,
 `--prepare` and the `T3_NATIVE_CLIENT_*` switches), with this app's own fingerprint:
 `node scripts/native-fingerprint.ts <ios|android>` hashes `ios/` or `android/`, `Modules/` with the
-sources it links from `apps/mobile`, the SVGs under `src/` (a Debug app draws them from its own
+sources it links from `apps/mobile`, `Packages/`, the SVGs under `src/` (a Debug app draws them from its own
 resources), `app.json`, the Nitro UI patches and the locked Nitro UI and Hermes versions. Any other
 change under `src/` or in a shared package keeps the fingerprint, and the installed app. On a miss the `Mobile Dev Client` workflow builds it once for everyone; a build on
 this machine goes to `.nitro/build`, so the next one is incremental.

@@ -30,6 +30,7 @@ const platformInputs: Record<NativePlatform, ReadonlyArray<string>> = {
   // Modules/SledKit/scripts/vendor.sh takes the pinned WebRTC framework from sources.lock.json.
   ios: [
     `${app}/ios`,
+    `${app}/Packages`,
     "sources.lock.json",
     "apps/mobile/modules/t3-remote-desktop/Package.swift",
     "apps/mobile/modules/t3-remote-desktop/ios/Stream",

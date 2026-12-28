@@ -36,7 +36,7 @@ import {
   connectionRoutes,
   hasRelayRoute,
   routeEntry,
-  routeHttpBaseUrl,
+  routeConnectUrl,
   usableRoutes,
 } from "./routes.ts";
 
@@ -211,7 +211,7 @@ export const updateOutdatedHost = Effect.fn("clientRuntime.connection.updateOutd
     yield* onStage("resuming");
     const pollUrls = [
       prepared.httpBaseUrl,
-      ...connectionRoutes(entry).flatMap((route) => routeHttpBaseUrl(route) ?? []),
+      ...connectionRoutes(entry).flatMap((route) => routeConnectUrl(route) ?? []),
     ].filter((url, index, all) => all.indexOf(url) === index);
     const resumed = yield* Effect.firstSuccessOf(
       pollUrls.map((httpBaseUrl) =>

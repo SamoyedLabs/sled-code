@@ -12,10 +12,11 @@ import {
 } from "@t3tools/shared/hostClassification";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import { QrCode } from "@t3tools/shared/qrCode";
-import { buildPairingAppLink } from "@t3tools/shared/remote";
+import { buildPairingAppLink, setPairingTokenOnUrl } from "@t3tools/shared/remote";
 import * as Clock from "effect/Clock";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
+import * as Option from "effect/Option";
 import { HttpServer } from "effect/http";
 import * as NetAddress from "effect/net/NetAddress";
 
@@ -23,6 +24,7 @@ import * as ServerConfig from "./config.ts";
 import * as EnvironmentAuth from "./auth/EnvironmentAuth.ts";
 import { hostShellWord } from "./cli/invocation.ts";
 import * as DirectEndpoints from "./environment/DirectEndpoints.ts";
+import * as LocalCertificate from "./localCertificate.ts";
 import { resolveBaseDir } from "./os-jank.ts";
 
 export interface HeadlessServeAccessInfo {
@@ -235,12 +237,14 @@ const resolveListeningPort = (address: unknown, fallbackPort: number): number =>
   return fallbackPort;
 };
 
-export const buildPairingUrl = (connectionString: string, token: string): string => {
+export const buildPairingUrl = (
+  connectionString: string,
+  token: string,
+  certificateFingerprint?: string,
+): string => {
   const url = new URL(connectionString);
   url.pathname = "/pair";
-  url.searchParams.delete("token");
-  url.hash = new URLSearchParams([["token", token]]).toString();
-  return url.toString();
+  return setPairingTokenOnUrl(url, token, certificateFingerprint).toString();
 };
 
 export const renderTerminalQrCode = (value: string, margin = 2): string => {
@@ -277,8 +281,9 @@ const formatHeadlessServeOutput = (accessInfo: HeadlessServeAccessInfo): string 
       ? []
       : [
           "",
-          "Warning: this address uses plain HTTP. Anyone on the same network can read the",
-          "token and control this machine. Use it over a VPN or tailnet you trust.",
+          "Warning: only the iPhone app encrypts this connection. Browsers and other apps use",
+          "plain HTTP here, so anyone on the same network can read their token and control this",
+          "machine. Use those over a VPN or tailnet you trust.",
         ]),
     "",
     renderTerminalQrCode(accessInfo.pairingUrl),
@@ -334,11 +339,16 @@ const issueHeadlessServeAccessInfo = Effect.fn("issueHeadlessServeAccessInfo")(f
     (yield* resolveTailscaleServeConnectionString(awaitTailscaleServePublished)) ??
     (yield* resolveServeConnectionString);
   const issued = yield* serverAuth.issueStartupPairingCredential();
+  const certificate = yield* LocalCertificate.LocalCertificate;
 
   return {
     connectionString,
     token: issued.credential,
-    pairingUrl: buildPairingUrl(connectionString, issued.credential),
+    pairingUrl: buildPairingUrl(
+      connectionString,
+      issued.credential,
+      Option.getOrUndefined(certificate)?.fingerprint,
+    ),
   } satisfies HeadlessServeAccessInfo;
 });
 

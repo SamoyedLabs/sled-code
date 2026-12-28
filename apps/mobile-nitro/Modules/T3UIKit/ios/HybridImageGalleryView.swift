@@ -2,6 +2,7 @@ internal import CoreGraphics
 internal import Foundation
 internal import NitroModules
 internal import NitroUIRenderer
+internal import SledHostTrust
 internal import UIKit
 
 final class HybridImageGalleryView: HybridImageGalleryViewSpec {
@@ -247,7 +248,7 @@ private final class ZoomableImagePage: UIScrollView, UIScrollViewDelegate {
     }
 
     spinner.startAnimating()
-    let dataTask = URLSession.shared.dataTask(with: url) { [weak self] data, _, _ in
+    let dataTask = SledHostTrust.session.dataTask(with: url) { [weak self] data, _, _ in
       let image = data.flatMap { Self.decodeImage(from: $0, urlString: urlString) }
       DispatchQueue.main.async {
         guard let self, self.currentURLString == urlString else { return }

@@ -34,6 +34,11 @@ export class BearerConnectionProfile extends Schema.TaggedClass<BearerConnection
      * holds it for the signed-in account, so signing out or switching accounts removes it.
      */
     pairedOver: Schema.optionalKey(Schema.Literal("t3-connect")),
+    /**
+     * The key the host proves itself with over HTTPS. The saved addresses keep their http and ws
+     * schemes, which older app versions still read; `bearerProfileAddress` gives the ones to use.
+     */
+    certificateFingerprint: Schema.optionalKey(Schema.String),
   },
 ) {}
 

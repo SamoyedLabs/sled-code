@@ -19,6 +19,7 @@ import { expect, it, vi } from "vite-plus/test";
 import {
   addPastedTextAttachment,
   clearDraftAttachments,
+  discardSentAttachments,
   draftImportsPending,
   readDraftAttachments,
   restoreDraftAttachments,
@@ -257,6 +258,50 @@ it("keeps a refused send's finished upload when its attachments go back in the d
 
   expect(await uploadAttachmentsForSend(environmentId, [photo])).toMatchObject({ _tag: "Ready" });
   expect(runAttachmentUploadCycle).toHaveBeenCalledTimes(1);
+});
+
+it("does not save a sent photo with the draft, but keeps one picked while it sent", () => {
+  const { environmentId } = environment("sent", "reconnecting", null);
+  const photo = (id: string) => ({
+    id,
+    kind: "image" as const,
+    path: `composer-attachments/${id}.png`,
+    name: `${id}.png`,
+    mimeType: "image/png",
+    sizeBytes: 1,
+    width: 1,
+    height: 1,
+    thumbnailPath: "",
+  });
+  const [sent, later] = [photo("sent"), photo("later")];
+  restoreDraftAttachments("sent-draft", environmentId, [sent]);
+  const release = takeDraftAttachments("sent-draft", environmentId, [sent]);
+  release();
+  // Until the send succeeds, a relaunch gives the photo back.
+  expect(readComposerDraft("sent-draft").files?.attachments).toEqual([sent]);
+
+  restoreDraftAttachments("sent-draft", environmentId, [later]);
+  discardSentAttachments("sent-draft", environmentId, [sent]);
+  expect(readComposerDraft("sent-draft").files?.attachments).toEqual([later]);
+});
+
+it("forgets the draft's files once its only photo is sent", () => {
+  const { environmentId } = environment("sent-only", "reconnecting", null);
+  const photo = {
+    id: "only",
+    kind: "image",
+    path: "composer-attachments/only.png",
+    name: "only.png",
+    mimeType: "image/png",
+    sizeBytes: 1,
+    width: 1,
+    height: 1,
+    thumbnailPath: "",
+  } as const;
+  restoreDraftAttachments("only-draft", environmentId, [photo]);
+  takeDraftAttachments("only-draft", environmentId, [photo])();
+  discardSentAttachments("only-draft", environmentId, [photo]);
+  expect(readComposerDraft("only-draft").files).toBeUndefined();
 });
 
 it("keeps a late paste saved with the draft while the outbox takes it", async () => {

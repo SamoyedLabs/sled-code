@@ -43,6 +43,7 @@ let package = Package(
     .library(name: name, targets: ["\(name)Cxx", name, "\(name)SwiftBridge"])
   ],
   dependencies: [
+    .package(path: "../../../Packages/SledHostTrust"),
     .package(path: "../nitro-core")
   ],
   targets: [
@@ -63,7 +64,10 @@ let package = Package(
     ),
     .target(
       name: name,
-      dependencies: [.target(name: "\(name)AppleCxx")] + nitroDependencies,
+      dependencies: [
+        .target(name: "\(name)AppleCxx"),
+        .product(name: "SledHostTrust", package: "SledHostTrust"),
+      ] + nitroDependencies,
       path: ".",
       exclude: excludes(in: ".", keeping: swiftSources),
       sources: swiftSources,

@@ -1,5 +1,6 @@
 internal import Foundation
 internal import NitroModules
+internal import SledHostTrust
 
 /// Running uploads and downloads by caller id. URLSession's async calls do not report download
 /// progress, so this drives the tasks through a session delegate.
@@ -111,6 +112,14 @@ final class SledTransfers: NSObject, URLSessionDataDelegate, URLSessionDownloadD
     guard done == total || now &- transfer.reportedAt >= Self.progressInterval else { return }
     transfer.reportedAt = now
     transfer.onProgress(Double(done), Double(total))
+  }
+
+  func urlSession(
+    _ session: URLSession, didReceive challenge: URLAuthenticationChallenge,
+    completionHandler: @escaping (URLSession.AuthChallengeDisposition, URLCredential?) -> Void
+  ) {
+    SledHostTrust.shared.urlSession(
+      session, didReceive: challenge, completionHandler: completionHandler)
   }
 
   func urlSession(

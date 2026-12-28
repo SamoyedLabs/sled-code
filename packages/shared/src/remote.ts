@@ -1,8 +1,14 @@
 import * as Schema from "effect/Schema";
 
+import {
+  isLocalLoopbackHost,
+  isSharedAddressSpaceHost,
+  isTailnetHost,
+} from "./hostClassification.ts";
 import { parseUrl } from "./url.ts";
 
 const PAIRING_TOKEN_PARAM = "token";
+const PAIRING_CERTIFICATE_PARAM = "cert";
 const HOSTED_PAIRING_HOST_PARAM = "host";
 const HOSTED_PAIRING_LABEL_PARAM = "label";
 const PAIRING_APP_LINK_PARAM = "pairingUrl";
@@ -137,6 +143,8 @@ export interface ResolvedRemotePairingTarget {
   readonly credential: string;
   readonly httpBaseUrl: string;
   readonly wsBaseUrl: string;
+  /** The key the host proves itself with over HTTPS at this plain HTTP address. */
+  readonly certificateFingerprint?: string;
 }
 
 export interface HostedPairingRequest {
@@ -160,18 +168,40 @@ export const stripPairingTokenFromUrl = (url: URL): URL => {
   const hashParams = readHashParams(next);
   if (hashParams.has(PAIRING_TOKEN_PARAM)) {
     hashParams.delete(PAIRING_TOKEN_PARAM);
+    hashParams.delete(PAIRING_CERTIFICATE_PARAM);
     next.hash = hashParams.toString();
   }
   next.searchParams.delete(PAIRING_TOKEN_PARAM);
   return next;
 };
 
-export const setPairingTokenOnUrl = (url: URL, credential: string): URL => {
+/**
+ * `certificateFingerprint` is the host's own key. A link to an address that is encrypted already
+ * (HTTPS, a tailnet) or never leaves the machine goes without it.
+ */
+export const setPairingTokenOnUrl = (
+  url: URL,
+  credential: string,
+  certificateFingerprint?: string,
+): URL => {
   const next = new URL(url.toString());
   next.searchParams.delete(PAIRING_TOKEN_PARAM);
-  next.hash = new URLSearchParams([[PAIRING_TOKEN_PARAM, credential]]).toString();
+  const usesCertificate =
+    url.protocol === "http:" &&
+    !isLocalLoopbackHost(url.hostname) &&
+    !isTailnetHost(url.hostname) &&
+    !isSharedAddressSpaceHost(url.hostname);
+  next.hash = new URLSearchParams([
+    [PAIRING_TOKEN_PARAM, credential],
+    ...(certificateFingerprint !== undefined && usesCertificate
+      ? [[PAIRING_CERTIFICATE_PARAM, certificateFingerprint]]
+      : []),
+  ]).toString();
   return next;
 };
+
+export const getPairingCertificateFromUrl = (url: URL): string | undefined =>
+  readHashParams(url).get(PAIRING_CERTIFICATE_PARAM)?.trim() || undefined;
 
 export const readHostedPairingRequest = (url: URL): HostedPairingRequest | null => {
   const host = url.searchParams.get(HOSTED_PAIRING_HOST_PARAM)?.trim() ?? "";
@@ -237,10 +267,12 @@ export const resolveRemotePairingTarget = (input: {
     if (!credential) {
       throw new RemotePairingTokenMissingError({ host: url.host });
     }
+    const certificateFingerprint = getPairingCertificateFromUrl(url);
     return {
       credential,
       httpBaseUrl: toHttpBaseUrl(url),
       wsBaseUrl: toWsBaseUrl(url),
+      ...(certificateFingerprint === undefined ? {} : { certificateFingerprint }),
     };
   }
 

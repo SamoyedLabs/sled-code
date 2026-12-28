@@ -2,6 +2,7 @@ internal import Foundation
 internal import Network
 internal import NitroModules
 internal import NitroUIRenderer
+internal import SledHostTrust
 internal import UIKit
 internal import WebKit
 
@@ -474,6 +475,7 @@ private final class T3EnvironmentProxy {
 
   private func startListener(attempt: Int) {
     listener?.stop()
+    T3SocksListener.tunnelSession = SledHostTrust.session
     let listener = T3SocksListener { [weak self] completion in
       T3TunnelAccess.shared.request(
         ask: { requestId in

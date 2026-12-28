@@ -53,6 +53,7 @@ import * as EnvironmentSupervisor from "./supervisor.ts";
 import { executeConnectedEnvironmentHttpRequest } from "../state/environmentHttpAuth.ts";
 import { orchestrationProtocolCompatibilityError } from "./compatibility.ts";
 import {
+  bearerProfileAddress,
   connectionRouteId,
   connectionRoutes,
   isRelayLearnedRoute,
@@ -66,6 +67,8 @@ export interface PairingConnectionInput {
   readonly host?: string;
   readonly pairingCode?: string;
   readonly expectedEnvironmentId?: EnvironmentId;
+  /** The host's own key, when it is known apart from the pairing link. */
+  readonly certificateFingerprint?: string;
 }
 
 export interface SshConnectionInput {
@@ -150,7 +153,29 @@ function differentMachineError(label: string) {
 const preparePairingRegistration = Effect.fn(
   "clientRuntime.connection.onboarding.preparePairingRegistration",
 )(function* (input: PairingConnectionInput) {
-  const target = yield* resolvePairingTarget(input);
+  const saved = yield* resolvePairingTarget(input);
+  const pinning = yield* ClientCapabilities.CertificatePinning;
+  const certificateFingerprint =
+    pinning !== null && saved.httpBaseUrl.startsWith("http:")
+      ? (input.certificateFingerprint ?? saved.certificateFingerprint)
+      : undefined;
+  const pinned = certificateFingerprint === undefined ? {} : { certificateFingerprint };
+  if (certificateFingerprint !== undefined) {
+    // Nothing has said yet which environment this is.
+    yield* pinning!.trust({
+      httpBaseUrl: saved.httpBaseUrl,
+      owner: "pairing",
+      fingerprint: certificateFingerprint,
+    });
+  }
+  const target = {
+    credential: saved.credential,
+    ...bearerProfileAddress({
+      httpBaseUrl: saved.httpBaseUrl,
+      wsBaseUrl: saved.wsBaseUrl,
+      ...pinned,
+    }),
+  };
   const presentation = yield* ClientCapabilities.ClientPresentation;
   const descriptor = yield* fetchRemoteEnvironmentDescriptor({
     httpBaseUrl: target.httpBaseUrl,
@@ -162,7 +187,7 @@ const preparePairingRegistration = Effect.fn(
   ) {
     return yield* differentMachineError(descriptor.label);
   }
-  const connectionId = bearerConnectionId(descriptor.environmentId, target.httpBaseUrl);
+  const connectionId = bearerConnectionId(descriptor.environmentId, saved.httpBaseUrl);
   const route = {
     target: new BearerConnectionTarget({
       environmentId: descriptor.environmentId,
@@ -173,8 +198,9 @@ const preparePairingRegistration = Effect.fn(
       connectionId,
       environmentId: descriptor.environmentId,
       label: descriptor.label,
-      httpBaseUrl: target.httpBaseUrl,
-      wsBaseUrl: target.wsBaseUrl,
+      httpBaseUrl: saved.httpBaseUrl,
+      wsBaseUrl: saved.wsBaseUrl,
+      ...pinned,
     }),
   };
   // The registry checks again under its lease; this early check keeps a refused code unspent.
@@ -350,6 +376,9 @@ const pairDirectlyConnection = Effect.fn("clientRuntime.connection.onboarding.pa
       host: learned.httpBaseUrl,
       pairingCode: issued.credential,
       expectedEnvironmentId: input.environmentId,
+      ...(learned.certificateFingerprint === undefined
+        ? {}
+        : { certificateFingerprint: learned.certificateFingerprint }),
     }).pipe(Effect.tapError(() => revokeUnusedCode));
     if (paired.credential._tag !== "DpopConnectionCredential") {
       return yield* directPairingError(msg("This device could not sign the pairing request."));
@@ -460,6 +489,7 @@ export const prepareBearerConnectionUpdate = Effect.fn(
       }),
   });
   const connectionId = entry.target.connectionId;
+  const { certificateFingerprint } = entry.profile.value;
   return new BearerConnectionRegistration({
     target: new BearerConnectionTarget({
       environmentId: options.input.environmentId,
@@ -475,6 +505,10 @@ export const prepareBearerConnectionUpdate = Effect.fn(
       ...(entry.profile.value.pairedOver === undefined
         ? {}
         : { pairedOver: entry.profile.value.pairedOver }),
+      // The certificate belongs to the host at the old address.
+      ...(certificateFingerprint !== undefined && httpBaseUrl === entry.profile.value.httpBaseUrl
+        ? { certificateFingerprint }
+        : {}),
     }),
     credential: credential.value,
   });

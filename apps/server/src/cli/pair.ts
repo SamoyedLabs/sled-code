@@ -609,7 +609,12 @@ export const pairCommand = Command.make("pair", {
         ttl: flags.ttl,
         label: flags.label,
       });
-      const pairingUrl = buildPairingUrl(pairingBaseUrl, issued.credential);
+      const pairingUrl = buildPairingUrl(
+        pairingBaseUrl,
+        issued.credential,
+        // A dev server's web address is Vite's, which does not have the certificate.
+        target.state.devUrl === undefined ? target.state.certificateFingerprint : undefined,
+      );
 
       yield* Console.log(
         formatPairOutput({

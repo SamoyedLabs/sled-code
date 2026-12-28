@@ -6,6 +6,7 @@ internal import Network
 internal import NitroModules
 internal import os
 internal import Security
+internal import SledHostTrust
 internal import UIKit
 internal import UserNotifications
 
@@ -184,7 +185,7 @@ final class HybridT3Platform: HybridT3PlatformSpec {
     request.setValue(contentType, forHTTPHeaderField: "Content-Type")
     // Streams the file from disk, so a large video never passes through JS.
     let task = Task { () throws -> Double in
-      let (_, response) = try await URLSession.shared.upload(
+      let (_, response) = try await SledHostTrust.session.upload(
         for: request, fromFile: file, delegate: UploadProgress(onProgress))
       return Double((response as? HTTPURLResponse)?.statusCode ?? 0)
     }
@@ -229,6 +230,11 @@ final class HybridT3Platform: HybridT3PlatformSpec {
       guard FileManager.default.fileExists(atPath: url.path) else { return }
       try FileManager.default.removeItem(at: url)
     }
+  }
+
+  func trustHostKey(url: String, owner: String, fingerprint: String) throws {
+    guard let target = URL(string: url) else { throw RuntimeError("Invalid host URL") }
+    SledHostTrust.shared.trust(url: target, owner: owner, fingerprint: fingerprint)
   }
 
   func openURL(url: String) throws -> any Promise<Bool> {

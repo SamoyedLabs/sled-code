@@ -45,6 +45,7 @@ import { Image, Text, View } from "nitro-ui-renderer";
 import type { View as NativeView } from "nitro-ui-renderer/hybrids";
 
 import { m, type MessageResolver, useMessages } from "../../i18n/messages.ts";
+import { shareableUrl } from "../../platform/hostKeys.ts";
 import { copyText, openUrl } from "../../platform/native.ts";
 import type { DetailRoutes } from "../../routes.ts";
 import { refreshAssetUrl, useAssetUrlState, useImageAssetUrlState } from "../../state/assets.ts";
@@ -385,7 +386,9 @@ function readEnvironmentAppOrigins(environmentId: EnvironmentId): ReadonlyArray<
   const connection = appAtomRegistry.get(
     environmentSession.preparedConnectionValueAtom(environmentId),
   );
-  return connection._tag === "Some" ? [connection.value.httpBaseUrl] : [];
+  if (connection._tag === "None") return [];
+  const { httpBaseUrl } = connection.value;
+  return [httpBaseUrl, shareableUrl(httpBaseUrl)];
 }
 
 /**

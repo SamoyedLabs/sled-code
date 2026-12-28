@@ -79,6 +79,8 @@ import {
   rejectRequestsUntilServing,
 } from "./httpResponseErrorGuard.ts";
 import { pointServicePathAtRuntime, resolveLauncherPath } from "./cloud/pinnedRuntime.ts";
+import * as LocalCertificate from "./localCertificate.ts";
+import { acceptTls } from "./localTls.ts";
 import { claimLoopback, needsLoopbackClaim } from "./loopbackClaim.ts";
 import { fixPath } from "./os-jank.ts";
 import * as Ws from "./ws.ts";
@@ -311,7 +313,11 @@ import * as ProjectionMaintenance from "./orchestration-v2/ProjectionMaintenance
 import * as ProjectionStoreV2 from "./orchestration-v2/ProjectionStore.ts";
 import * as IdAllocator from "@t3tools/provider-core/server/IdAllocator";
 import { makePersistedServerRuntimeState } from "./serverRuntimeState.ts";
-import { closeNonPrivateNetworkConnections, loopbackUrlHostForAddress } from "./startupAccess.ts";
+import {
+  acceptsPrivateNetworkConnection,
+  closeNonPrivateNetworkConnections,
+  loopbackUrlHostForAddress,
+} from "./startupAccess.ts";
 import * as OrchestrationHttp from "./orchestration-v2/http.ts";
 import * as ProjectHttp from "./project/http.ts";
 import * as NetService from "@t3tools/shared/Net";
@@ -458,6 +464,7 @@ const layerHttpServer = Layer.unwrap(
       privateNetworkOnly: config.privateNetworkOnly,
     });
     yield* ManagedLimits.closeTailscaleServeTo(policy, { host: bindHost, port: config.port });
+    const certificate = yield* LocalCertificate.LocalCertificate;
     const runSync = Effect.runSyncWith(yield* Effect.context<never>());
     let httpServer: NodeHttp.Server | undefined;
     const layerListen = NodeHttpServer.layer(
@@ -470,6 +477,13 @@ const layerHttpServer = Layer.unwrap(
         );
         if (config.privateNetworkOnly) {
           runSync(closeNonPrivateNetworkConnections(server));
+        }
+        if (Option.isSome(certificate)) {
+          acceptTls(
+            server,
+            certificate.value,
+            config.privateNetworkOnly ? acceptsPrivateNetworkConnection : undefined,
+          );
         }
         httpServer = server;
         return server;
@@ -1345,6 +1359,8 @@ const layerMakeServer = Layer.unwrap(
           config,
           port: address.port,
           serviceManaged: launcher.managed,
+          certificateFingerprint: Option.getOrUndefined(yield* LocalCertificate.LocalCertificate)
+            ?.fingerprint,
           managedPolicy: yield* ManagedPolicy.loadedPolicy(yield* ManagedPolicy.ManagedPolicy),
         });
         // A failed write must stay eligible for the next identical reachability check.
@@ -1670,6 +1686,7 @@ const layerMakeServer = Layer.unwrap(
       Layer.provideMerge(
         Layer.merge(layerHttpServer, ServiceLauncherClient.layerReportTrialMigrations),
       ),
+      Layer.provideMerge(LocalCertificate.layer.pipe(Layer.provide(ServerSecretStore.layer))),
       Layer.provide(DatabaseMigrationProgress.layer),
       Layer.provide(layerApplicationObservability),
       Layer.provideMerge(FetchHttpClient.layer),

@@ -20,6 +20,7 @@ import {
   type AuthPairingCredentialResult,
   type AdvertisedEndpoint,
   type EnvironmentId,
+  type ServerDirectEndpoint,
 } from "@t3tools/contracts";
 import {
   isAtomCommandInterrupted,
@@ -148,6 +149,8 @@ type PairingLinkListRowProps = {
   servedByEnvironment: boolean;
   endpointUrl: string | null | undefined;
   endpoints: ReadonlyArray<AdvertisedEndpoint>;
+  /** Where the environment says it answers itself, with its key for HTTPS there. */
+  directEndpoints: ReadonlyArray<ServerDirectEndpoint> | undefined;
   defaultEndpointKey: string | null;
   revokingPairingLinkId: string | null;
   onRevoke: (id: string) => void;
@@ -161,6 +164,7 @@ const PairingLinkListRow = memo(function PairingLinkListRow({
   servedByEnvironment,
   endpointUrl,
   endpoints,
+  directEndpoints,
   defaultEndpointKey,
   revokingPairingLinkId,
   onRevoke,
@@ -182,7 +186,9 @@ const PairingLinkListRow = memo(function PairingLinkListRow({
   const [qrEndpointId, setQrEndpointId] = useState<string | null>(null);
   const qrPanelId = useId();
 
-  const currentOriginPairingUrl = credential ? resolveCurrentOriginPairingUrl(credential) : null;
+  const currentOriginPairingUrl = credential
+    ? resolveCurrentOriginPairingUrl(credential, undefined, directEndpoints)
+    : null;
   const hostedPairingUrl =
     credential && endpointUrl != null && endpointUrl !== ""
       ? resolveHostedPairingUrl(endpointUrl, credential)
@@ -190,7 +196,7 @@ const PairingLinkListRow = memo(function PairingLinkListRow({
   const endpointPairingUrl = (() => {
     const endpoint = selectPairingEndpoint(endpoints, defaultEndpointKey);
     return endpoint && credential
-      ? resolveAdvertisedEndpointPairingUrl(endpoint, credential)
+      ? resolveAdvertisedEndpointPairingUrl(endpoint, credential, directEndpoints)
       : null;
   })();
   const endpointCopyOptions = (() => {
@@ -207,7 +213,7 @@ const PairingLinkListRow = memo(function PairingLinkListRow({
       if (endpoint.status === "unavailable") {
         continue;
       }
-      const url = resolveAdvertisedEndpointPairingUrl(endpoint, credential);
+      const url = resolveAdvertisedEndpointPairingUrl(endpoint, credential, directEndpoints);
       options.push({
         id: endpoint.id,
         preferenceKey: endpointDefaultPreferenceKey(endpoint),
@@ -222,7 +228,7 @@ const PairingLinkListRow = memo(function PairingLinkListRow({
   const shareablePairingUrl =
     endpointPairingUrl ??
     (credential && endpointUrl != null && endpointUrl !== ""
-      ? (hostedPairingUrl ?? resolveDesktopPairingUrl(endpointUrl, credential))
+      ? (hostedPairingUrl ?? resolveDesktopPairingUrl(endpointUrl, credential, directEndpoints))
       : servedByEnvironment
         ? currentOriginPairingUrl
         : null);
@@ -898,6 +904,7 @@ type PairingClientsListProps = {
   servedByEnvironment: boolean;
   endpointUrl: string | null | undefined;
   endpoints: ReadonlyArray<AdvertisedEndpoint>;
+  directEndpoints: ReadonlyArray<ServerDirectEndpoint> | undefined;
   defaultEndpointKey: string | null;
   isLoading: boolean;
   pairingLinks: ReadonlyArray<ServerPairingLinkRecord>;
@@ -915,6 +922,7 @@ export const PairingClientsList = memo(function PairingClientsList({
   servedByEnvironment,
   endpointUrl,
   endpoints,
+  directEndpoints,
   defaultEndpointKey,
   isLoading,
   pairingLinks,
@@ -940,6 +948,7 @@ export const PairingClientsList = memo(function PairingClientsList({
           servedByEnvironment={servedByEnvironment}
           endpointUrl={endpointUrl}
           endpoints={endpoints}
+          directEndpoints={directEndpoints}
           defaultEndpointKey={defaultEndpointKey}
           revokingPairingLinkId={revokingPairingLinkId}
           onRevoke={onRevokePairingLink}

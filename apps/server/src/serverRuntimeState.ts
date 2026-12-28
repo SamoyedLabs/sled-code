@@ -24,6 +24,8 @@ export const PersistedServerRuntimeState = Schema.Struct({
   port: Schema.Int,
   origin: Schema.String,
   connectTunnel: Schema.optional(RuntimeConnectTunnel),
+  // The key this server answers HTTPS with on `port`; absent when it only speaks plain HTTP.
+  certificateFingerprint: Schema.optional(Schema.String),
   // Dev is single-origin: browsers must pair through this URL, not `origin`.
   devUrl: Schema.optional(Schema.String),
   startedAt: Schema.String,
@@ -76,6 +78,7 @@ export const makePersistedServerRuntimeState = (input: {
   readonly port: number;
   readonly serviceManaged?: boolean;
   readonly managedPolicy?: PersistedServerRuntimeState["managedPolicy"];
+  readonly certificateFingerprint?: string | undefined;
 }): Effect.Effect<PersistedServerRuntimeState> =>
   Effect.map(DateTime.now, (now) => ({
     version: 1,
@@ -89,6 +92,9 @@ export const makePersistedServerRuntimeState = (input: {
     ...(input.serviceManaged ? { serviceManaged: true } : {}),
     serverVersion: packageJson.version,
     ...(input.managedPolicy === undefined ? {} : { managedPolicy: input.managedPolicy }),
+    ...(input.certificateFingerprint === undefined
+      ? {}
+      : { certificateFingerprint: input.certificateFingerprint }),
   }));
 
 export const persistServerRuntimeState = (input: {
