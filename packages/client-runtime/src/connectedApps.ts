@@ -1,5 +1,6 @@
 import type {
   ConnectedApp,
+  ConnectedAppOffer,
   ConnectedAppsError,
   ConnectedAppSignInMethod,
   ConnectedAppsStatus,
@@ -8,11 +9,11 @@ import { mSource, msg, part, plural, type M } from "gt-i18n";
 
 import { errorDisplayMessage } from "./errors/translatable.ts";
 
-/** The page with the connected apps, saved keys, secret providers and synced machines. */
+/** The page with the connected apps, saved logins and keys, and synced machines. */
 export const APPS_AND_LOGINS = msg("Apps & logins");
 
 export const CONNECTED_APPS_PURPOSE = msg(
-  "Sign in to Gmail, Linear, Notion and other apps once, and every agent can use them.",
+  "Connect Gmail, Linear or Notion once, and every agent can use it.",
 );
 
 const OFF: Record<"off" | "elsewhere" | "unsupported", string> = {
@@ -66,33 +67,77 @@ const UNNAMED_ACCOUNT = "Default";
 export const connectedAppAccountLabel = (label: string, resolve: M = mSource) =>
   label === UNNAMED_ACCOUNT ? resolve(msg("Signed in")) : label;
 
-/** What a row says about an app, and whether agents have to wait for the user. */
+/** Whether agents can use an app, and what its row says then. */
 export function connectedAppSummary({ services }: ConnectedApp, resolve: M = mSource) {
   const accounts = services.flatMap((service) => service.accounts);
-  const waiting =
-    accounts.some(({ works }) => !works) ||
-    services.some((service) => service.accounts.length === 0);
-  const text = accounts.some(({ works }) => !works)
-    ? msg("Sign in again")
-    : waiting
-      ? msg("Not signed in")
-      : accounts.length === 0
-        ? msg("Ready. It needs no account.")
-        : msg`${plural(
-            { count: accounts.length },
-            {
-              one: part`${{ count: accounts.length }} account`,
-              other: part`${{ count: accounts.length }} accounts`,
-            },
-          )}`;
+  const broken = accounts.some(({ works }) => !works);
   return {
-    text:
-      !waiting && accounts.length === 1
+    connected: accounts.length > 0 || services.length === 0,
+    /** Signed in once, but the app no longer accepts it. */
+    broken,
+    text: broken
+      ? resolve(msg("Sign in again"))
+      : accounts.length === 1
         ? connectedAppAccountLabel(accounts[0]!.label, resolve)
-        : resolve(text),
-    waiting,
+        : accounts.length === 0
+          ? resolve(msg("Ready"))
+          : resolve(
+              msg`${plural(
+                { count: accounts.length },
+                {
+                  one: part`${{ count: accounts.length }} account`,
+                  other: part`${{ count: accounts.length }} accounts`,
+                },
+              )}`,
+            ),
   };
 }
+
+/** The apps agents use, and those that still need the user, narrowed to what the search field says. */
+export function connectedAppGroups(
+  apps: ReadonlyArray<ConnectedApp>,
+  offers: ReadonlyArray<ConnectedAppOffer>,
+  query: string,
+) {
+  const text = query.trim().toLowerCase();
+  const byName = apps
+    .filter(({ name }) => name.toLowerCase().includes(text))
+    .sort((left, right) => left.name.localeCompare(right.name));
+  const connected = byName.filter((app) => connectedAppSummary(app).connected);
+  const unfinished = byName.filter((app) => !connectedAppSummary(app).connected);
+  const present = new Set(apps.map(({ id }) => id));
+  return {
+    connected: [
+      ...connected.filter((app) => connectedAppSummary(app).broken),
+      ...connected.filter((app) => !connectedAppSummary(app).broken),
+    ],
+    available: [
+      ...unfinished.map(({ id, name, description, icon }): ConnectedAppOffer => ({
+        id,
+        name,
+        description: description ?? "",
+        icon,
+        app: id,
+      })),
+      ...offers.filter(({ app }) => app === null || !present.has(app)),
+    ],
+  };
+}
+
+/** The easiest way to sign in first: a browser needs nothing from the user, a client of their own a lot. */
+export const connectedAppMethods = (methods: ReadonlyArray<ConnectedAppSignInMethod>) => {
+  const effort = (method: ConnectedAppSignInMethod) =>
+    method.type === "key" ? 1 : method.needsClient ? 2 : 0;
+  return [...methods].sort((left, right) => effort(left) - effort(right));
+};
+
+/** The button that switches to another way to sign in. */
+export const connectedAppMethodSwitch = (method: ConnectedAppSignInMethod, resolve: M = mSource) =>
+  method.type === "browser"
+    ? resolve(msg("Sign in with your browser instead"))
+    : method.label === null
+      ? resolve(msg("Use an API key instead"))
+      : resolve(msg`Use ${{ method: method.label }} instead`);
 
 export const connectedAppMethodLabel = (method: ConnectedAppSignInMethod, resolve: M = mSource) =>
   method.type === "browser"
@@ -123,12 +168,12 @@ export const connectedAppKeyReady = (
   Object.values(values).some((value) => value.trim() !== "");
 
 const FAILURES: Record<ConnectedAppsError["reason"], string> = {
-  add_failed: msg("Couldn’t add this app. Try again."),
+  add_failed: msg("Couldn’t get this app ready. Try again."),
   key_refused: msg("The app didn’t accept this. Check it and try again."),
   not_running: msg("They aren’t running yet. Try again in a moment."),
   open_failed: msg("Couldn’t open the sign-in page. Try again."),
   runs_elsewhere: OFF.elsewhere,
-  still_used: msg("Something still uses this. Open Executor to stop it first."),
+  still_used: msg("Something still uses this. Stop it in Advanced settings first."),
   store_failed: msg("Couldn’t save this on the machine. Try again."),
   unanswered: msg("Your apps didn’t answer. Try again in a moment."),
   unsupported: OFF.unsupported,

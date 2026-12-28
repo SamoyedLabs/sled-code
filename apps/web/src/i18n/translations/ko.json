@@ -10,7 +10,7 @@
   "e059497cb4d3306a": [["machine"], "의 스레드"],
   "921d084f1108785b": "머신",
   "39c5f14d0e330072": "앱 및 로그인",
-  "13da38443f241803": "Gmail, Linear, Notion 등의 앱에 한 번만 로그인하면 모든 에이전트가 사용할 수 있습니다.",
+  "be8b5bc71b1eb596": "Gmail, Linear, Notion을 한 번만 연결하면 모든 에이전트가 사용할 수 있습니다.",
   "8bf3d9ffc32cef93": "약 500MB의 디스크 공간과, 켜져 있는 동안 1GB의 메모리가 필요합니다.",
   "0d923042907e4157": "다른 기기에서 실행 중입니다. 이 기기의 에이전트도 사용합니다.",
   "3cddaa0b81d30adc": "이 기기에서는 실행할 수 없습니다. 다른 기기에서 켠 다음 두 기기를 동기화하세요.",
@@ -6056,7 +6056,7 @@
   "a4a8858c0b73e647": "중지되었거나 시작하지 못했습니다. 이 기기에서 계속 다시 시도합니다.",
   "54437e9cc069d16f": "아직 실행 중이 아닙니다. 잠시 후 다시 시도하세요.",
   "c6739fbf719b1302": "로그인 페이지를 열 수 없습니다. 다시 시도하세요.",
-  "32f23a4b83b80c53": "아직 사용 중입니다. 먼저 Executor를 열어 사용을 중지하세요.",
+  "3e6e2ed36251694b": "아직 사용 중인 항목이 있습니다. 먼저 고급 설정에서 중지하세요.",
   "e49538809b0d2537": [["machine"], "에 복제"],
   "302c4be415537a44": "머신에 복제",
   "db8a12ebaa37d796": "1MB 초과",
@@ -7179,6 +7179,10 @@
   "fc7b51a6f2a86236": "계속할 스레드를 선택하세요",
   "7543807a82fa9ccd": "기존 스레드를 선택하거나 새 스레드를 만들어 시작하세요.",
   "bbf9419b8e6f5802": "홈",
+  "9194e6ca4c3c9766": "서버 주소",
+  "72c6a85765bb3d22": "API 키 클라이언트 ID",
+  "4b137c9ef3a39a61": "API 키 클라이언트 시크릿",
+  "28d9a5e72cd58a02": "마스터 비밀번호",
   "1077226a93f293de": "첫 스레드를 시작하려면 프로젝트를 추가하세요.",
   "816f1f01719edfb5": "프로젝트를 추가하거나 프로젝트 없이 시작하세요.",
   "c5b11890aa7f406f": "무엇을 작업할까요?",
@@ -9443,6 +9447,9 @@
       }
     ]
   ],
+  "f918f0a298c4eb79": "대신 브라우저로 로그인",
+  "5dec89c97b4a6f42": "대신 API 키 사용",
+  "f6738162ca90767b": ["대신 ", ["method"], " 사용"],
   "ff5d88ad43bb7629": "브라우저로 로그인",
   "053874d81eaeaa89": "사용량 한도",
   "3cf5edff32d8b019": "사용량 한도 닫기",
@@ -10731,6 +10738,7 @@
   "c882bb28b78359f3": "The flow change could not be confirmed. Refresh the canvas before continuing.",
   "bc6d7c6f8a892c2c": "컴퓨터",
   "0eac66517269efa7": "데이터",
+  "12185c38ff6b3296": "비밀번호",
   "58d130323d1dea57": "추론",
   "0492d000917ad57f": "프롬프트 텍스트에 \"ultrathink\"가 포함되어 있습니다. 이 옵션을 변경하려면 제거하세요.",
   "866b2e7be2433828": "기본값",
@@ -11560,11 +11568,10 @@
   "2851d4a61427a90d": "터널을 모두 사용했습니다(저희도 비용이 들어서요).",
   "923433741e1c10a2": "연결됨",
   "55deb73d09aefc3a": "승인 대기 중…",
+  "d57b506424d73da1": "표시할 항목",
   "d4fd34a7dc28ad2b": "앱 검색",
-  "4318a0530bafc503": [["app"], " 추가"],
-  "5fa9e2b8067b2f4c": "앱 추가",
-  "ca756ee32387b905": "로그인하면 에이전트가 바로 사용할 수 있습니다.",
-  "af5552f1833662c4": "검색과 일치하는 앱이 없습니다.",
+  "59793d615b14622d": "앱 추가 옵션",
+  "747453aa6cb3ee16": "앱 연결하기",
   "54749e4dbf685fcb": "다시 연결하는 중…",
   "98d972592024c01a": "링크를 열 수 없습니다",
   "66c2203e8ec53f5e": "백엔드를 추가할 수 없습니다",
@@ -12802,6 +12809,10 @@
   ],
   "c58ba8b3cb30b7ea": "프로젝트와 해당 스레드 가져오기",
   "acb2dde56f6e0bf1": "숨기기",
+  "ed0e83be5c4c238b": "표시",
+  "b68f79994b30a1f5": "에이전트가 이름으로 요청합니다. 채팅에는 나타나지 않습니다.",
+  "05b87604c51fbcbc": "에이전트가 양식을 채울 때 사용합니다.",
+  "2875ea684e79311e": "에이전트 대신 페이지에 입력되며, 에이전트는 볼 수 없습니다.",
   "cd12ee95288b3b73": [
     [
       "count",
@@ -12822,6 +12833,12 @@
   ],
   "7f07dbeb56cf7789": ["프로젝트를 다시 확인할 수 없습니다. ", ["error"]],
   "37594e7aadec2c39": "휴대폰",
+  "85a52700c61c0ced": "주소",
+  "1e64b2c5308a2869": "주소 2",
+  "5972f0e9c46a7acb": "시/군/구",
+  "3a4fd179bf3e2e42": "시/도 또는 지역",
+  "039245c0e049963d": "우편번호",
+  "6b74b7dd0aba97f2": "국가",
   "44675aa6067ce139": "iPhone 및 Android용 Sled Code 앱",
   "f5c814806ed85772": "Sled Connect 확인",
   "4368f3eae1751ca0": "Sled Connect가 켜져 있지만 앱이 이 컴퓨터에 연결할 수 없습니다.",
@@ -12892,7 +12909,8 @@
     "을 확인하세요."
   ],
   "f77d000c0710f066": "켜기",
-  "6ee8f36ac0f38501": "첫 앱 추가",
+  "02dafe1ec9a9f053": "고급 설정",
+  "30d9c53d21041233": "앱 끄기",
   "867aad9fa51d58df": "모두 설정",
   "d45aa3e45e1f98e3": [
     {
@@ -12936,14 +12954,20 @@
   "43f0583d93098300": "이 컴퓨터에서 Sled Connect가 켜져 있습니다. 같은 계정으로 앱에 로그인하세요.",
   "2391a0750128c09e": "여기서 Sled Connect에 로그인한 다음 앱에서도 같은 계정으로 로그인하세요.",
   "fc05a3512bf05489": "확인 중…",
-  "2e18b2e5fc18697e": "연결된 앱의 추가 옵션",
-  "30869591056bb005": "앱을 불러오는 중…",
-  "1b02c76beef5e490": "연결된 앱이 꺼져 있습니다",
-  "e70799a1f297a952": "아직 앱이 없습니다.",
-  "913a492cc43265de": "Gmail, GitHub, Notion 등 천 개가 넘는 앱 중에서 선택하세요.",
-  "0d3367c6a0d51486": "앱 추가",
-  "0d74d5d2051643fa": "Executor 열기",
-  "a780192787ba0339": "끄기",
+  "eda7e2a212961933": "공유하려면 다른 기기를 연결하세요.",
+  "8b7748222c6c6c03": [["machine"], "와(과) 공유"],
+  "ae25cc7e7a1cf1de": "Sled Connect 설정",
+  "a7dba06d68cde772": "모든 기기에서 같은 설정 사용",
+  "eccfca1e0dba3bcb": "켜 둔 기기끼리 키, 연결된 앱, MCP 서버, 스킬을 공유합니다. 웹사이트 로그인과 카드는 저장한 기기에 남습니다.",
+  "37de67b815a68efe": "사용하려면 Sled Code를 업데이트하세요",
+  "db9732d530669eb2": [["manager"], " · 모든 에이전트"],
+  "e765b032864218dc": [["manager"], " · 봇을 제외한 모든 에이전트"],
+  "94eac26ea00fe4f1": [["name"], " 추가 옵션"],
+  "e890c3209423dae0": "봇 전용",
+  "a8436e3ceab80365": [["name"], " 변경"],
+  "21f7ad2986765456": "비밀번호 관리자 추가",
+  "88551ff9fbec3778": "Bitwarden이나 1Password에 보관한 로그인과 패스키를 사용합니다",
+  "bfdd418f956049be": "비밀번호 관리자",
   "8ea6b18a95b11d41": [
     "이 터미널에서",
     " ",
@@ -15778,7 +15802,7 @@
   "d6a83a50104ff552": "이 변경 사항을 저장할 수 없습니다. 연결을 확인하고 다시 시도하세요.",
   "e1a304bf7c2b8eb1": "API 키",
   "261b11cfe558fa99": "이 방법을 쓰려면 이 서비스에서 만든 본인의 OAuth 클라이언트가 필요합니다.",
-  "5273dc2926328e5f": "이 앱을 추가할 수 없습니다. 다시 시도하세요.",
+  "f5a0361e32c1b6cb": "이 앱을 준비하지 못했습니다. 다시 시도하세요.",
   "7ddd9a549acb5d96": "앱에서 받아들이지 않았습니다. 확인한 후 다시 시도하세요.",
   "4c5ece9751576cc4": [["company"], " API 키"],
   "0dc44541671c825b": [["company"], " API 키 참조"],
@@ -15909,6 +15933,58 @@
     "(으)로 로그인했습니다."
   ],
   "90f46dbf8782cfde": "연결",
+  "af560d71909da2e0": [
+    "“",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    "”와(과) 일치하는 앱이 없습니다."
+  ],
+  "ee33ebf50539c02e": [
+    "앱이 ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    "개 더 있습니다. 검색해서 찾으세요."
+  ],
+  "bcc9bef3a6333221": [
+    ["name"],
+    "에 로그인하지 못했습니다. 입력한 정보를 확인하고 다시 시도하세요."
+  ],
+  "839ab7b36e3097d7": [
+    "봇이 ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    "을(를) 사용할 수 있음"
+  ],
+  "11f7ddeaf1bc3aa1": [
+    "봇이 ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    "을(를) 사용하도록 허용"
+  ],
+  "5e37c0be2458d27a": "“Shared with OpenBot” 폴더에 있는 로그인을 사용합니다.",
+  "cdf973c3550e8f16": "서비스 계정이 읽을 수 있는 로그인을 사용합니다.",
+  "06f232ee89f0a8ef": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    "에 있는 로그인을 사용합니다."
+  ],
+  "547720a55226f3f8": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    "이(가) 암호화하여 보관하고, 연결을 끊으면 삭제합니다."
+  ],
   "2c2103f711ffceb5": "브라우저에서 로그인 시도",
   "f2400365e53495c3": "다른 연결 방법",
   "ee07cdc25d1562d0": "Codex 업데이트",
@@ -16277,6 +16353,8 @@
   "d12a179efc5bf053": [["platform"], " 사용할 수 없음"],
   "66d57dda38bd60f6": "이 머신에 설정되지 않았습니다.",
   "f5b66c481aa3e4df": "편집",
+  "ed7a67c710d9cb00": "봇의 접근 권한 변경",
+  "1f251d22b0eaa9d6": "봇도 사용하도록 허용",
   "3b20ef0670ae4b0b": "SSH로 연결된 머신",
   "121ccffacb6b8c6d": "Expo Simulators",
   "130b55a1410a8030": "Simlock 풀(알파)",
@@ -17192,13 +17270,8 @@
   "9d0a75580f52ddc3": "Sled Code가 다시 시작되고 이 컴퓨터에서 서버를 다시 실행합니다.",
   "ad4c0dc7cb149010": "다시 시작하고 끄기",
   "6cf55bab5d92fa90": "다시 시작하고 켜기",
-  "482f4d72186ca2ef": "저장된 키 불러오는 중…",
-  "9fef6a7d4fc28bb2": "저장된 키가 없습니다.",
-  "64bfcf66ddf5bf4e": "API 키나 SSH 키를 한 번 저장하면 여기의 모든 에이전트가 묻지 않고 사용할 수 있습니다.",
-  "a22bd0c9e323eef3": [["machine"], " 동기화"],
   "1ca00e7ba1bbdf7d": "API 키, 토큰 또는 SSH 개인 키",
-  "c18827d184b19ca5": "키 추가",
-  "b86a6cea38f4242d": "동기화된 기기는 저장된 키, MCP 서버, 개인 스킬을 공유합니다. 끈 기기에는 이미 있는 항목이 그대로 남습니다.",
+  "cd31ebcb15054d4a": "레이블",
   "46d479d1b152442f": [["server"], " 저장됨"],
   "d4a54e392cc7b9aa": [["server"], " 추가됨"],
   "f59c4eab59b5c8dd": "MCP 서버 추가",
@@ -17420,23 +17493,20 @@
   "111a44209dc6e701": "제거",
   "daafb41c2b3c066f": "작업 영역 파일에 있음",
   "2c5c798252f91fdc": "추가",
-  "844ef13e55266be8": [
-    {
-      "i": 1,
-      "v": "v"
-    },
-    "개 더 있습니다. 검색해서 찾아보세요."
-  ],
   "4a60f0faf05b4ef1": "기기",
+  "58bd53673434bd5b": "앱",
+  "2311149070ab68d1": "비밀번호",
+  "fca8a7e8c6329130": "기기",
   "7c3936b9a181a736": "연결된 기기가 없습니다",
-  "ef5cf0ab7258ef0d": "앱과 로그인은 내 기기에 있습니다. 기기를 연결하면 볼 수 있습니다.",
-  "d8a4d3a05d273d0f": [
+  "f7832f49ce88f043": "앱과 비밀번호는 내 기기에 있습니다. 보려면 기기를 연결하세요.",
+  "1d73c639a3cd0876": [
     {
       "i": 1,
       "v": "v"
     },
-    "에서 연결된 앱을 사용하려면 그 기기의 Sled Code를 업데이트하세요."
+    "의 Sled Code를 업데이트하세요"
   ],
+  "0f9fed2a77269eb3": "이 기능을 쓰기에는 버전이 너무 오래되었습니다.",
   "7e4d1ce9725c2327": "이 프로젝트의 컴퓨터 어디에 있든 저장소나 폴더를 추적합니다.",
   "477d4252dc7c3df4": "폴더 경로",
   "d00aa47a947923ee": "폴더 불러오는 중…",
@@ -17579,7 +17649,7 @@
   "50c877d9fa8db3ec": "로그인 링크 복사",
   "663df6ba60de573b": "문서 열기",
   "78a1a02732fc74e8": "로그아웃",
-  "224e9048700aaf70": "브라우저에서 마무리하세요. 로그인하면 계정이 여기에 표시됩니다.",
+  "78f6bbf48ee4fe70": "브라우저에서 마무리하세요. 로그인하면 이 페이지가 바뀝니다.",
   "3bf33cff7c7210b1": "다른 계정 추가",
   "1817338466b4de14": "계정 이름",
   "cc3ba9e67fbfaf2b": [
@@ -18508,10 +18578,6 @@
   "efb19324bb4104ae": [["label"], " 참조"],
   "7b4a7b001b62dc5e": [["label"], " 확인"],
   "5207923ffaa3ba45": ["음성 · ", ["provider"]],
-  "f4c41486b4a774b1": "구성된 시크릿 제공자가 없습니다.",
-  "719cf16d7d2b9f0a": "1Password 또는 Bitwarden을 추가한 뒤 제공자 변수의 소스로 선택하세요. 에이전트가 Bitwarden에 저장된 패스키로 로그인하도록 요청할 수도 있습니다.",
-  "89f807b5e63060fe": "계정 표시 전환",
-  "c65abbd37077ac5b": ["지원되지 않는 제공자(", ["kind"], ")"],
   "613ad09677b05c45": "환경 전체 설정입니다. 변경하려면 모든 프로젝트를 선택하세요.",
   "086f5a6d6476d383": [
     {
@@ -18520,31 +18586,49 @@
     },
     "을(를) 제거할까요?"
   ],
+  "ebd779b91aaa627a": "에이전트가 이 로그인을 더 이상 사용할 수 없습니다. 비밀번호 관리자 자체는 그대로입니다.",
+  "13c0767af8c9b12b": [
+    "다음 항목은 여기에서 값을 읽으므로 설정이 해제됩니다: ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    ". 비밀번호 관리자 자체는 그대로입니다."
+  ],
+  "07fb9311298deabe": "파일이 너무 커서 가져올 수 없습니다.",
+  "c4099b7129ecc781": "비밀번호 검색",
+  "40d57052384edaf3": "내보낸 비밀번호(CSV)",
+  "67094e17cce8fed2": "사용자 이름 복사",
+  "f509bc13bde0aa73": "이름 복사",
+  "82aac81b80228993": "켜지 못했습니다. 다시 시도하세요.",
+  "873af49f15c518cc": "비밀번호나 키를 한 번만 저장하세요",
+  "d6ed51e9d03f77ea": "이 기기의 모든 에이전트가 다시 묻지 않고 로그인할 수 있습니다.",
+  "a65ad03dda72be9a": "모두",
+  "ffc4f51eab44b224": [
+    "“",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    "”와(과) 일치하는 항목이 없습니다."
+  ],
+  "5c46a49040e096a0": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    "을(를) 삭제할까요?"
+  ],
+  "419f69cbbed67dae": "에이전트가 다시 요청하게 됩니다. 동기화된 다른 기기에서도 삭제됩니다.",
+  "6dc297145bc92107": "에이전트가 더 이상 사용할 수 없습니다. 실행 취소할 수 없습니다.",
   "939a312ac5835566": "에이전트가 더 이상 사용할 수 없으며 계정 정보도 삭제됩니다.",
-  "852d7a2a4a411610": "더 이상 작동하지 않습니다. 다시 로그인하세요.",
+  "d2a05752188b2203": "더 이상 작동하지 않습니다.",
   "32111e0efc4c768e": "다시 로그인",
-  "a167bdad5228fa50": "에이전트가 다시 요청하게 됩니다. 동기화된 기기에서도 제거됩니다.",
-  "bfcbc549cdd995e6": "저장된 키 추가",
-  "97b2ec9b4595fe70": "이 기기와 동기화된 기기의 모든 에이전트가 사용할 수 있습니다.",
   "5061436dbcd8b9b9": "해당 이름으로 저장된 키를 대체합니다.",
-  "4fb1cb70618c4301": "키",
-  "cfebf10d05a066bb": "키 저장",
-  "0d5b3b39f92c04e4": "제공자 제거",
-  "7702fc857b2ebb7c": [
-    {
-      "i": 1,
-      "v": "v"
-    },
-    "에서 읽는 항목이 없습니다. 시크릿 자체는 변경되지 않습니다."
-  ],
-  "e01682f8bd5db19f": [
-    "다음 항목은 ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    "에서 읽으며 설정이 해제됩니다. 시크릿 자체는 변경되지 않습니다."
-  ],
+  "435f74aeff2a424d": "청구지 주소",
+  "a87212dee280b4c9": "없음",
+  "f5c89f1e8ee42fce": "묻지 않고 이 카드를 사용할 수 있는 사이트",
+  "bf1e1bfc90af8f3a": "읽지 못했습니다. 다시 시도하세요.",
   "1c683ad0ce1116f0": "허용됨",
   "a7074e485249126d": "허용되지 않음",
   "32659cddbd37d220": "이 권한은 현재 경로에 적용됩니다. 다른 경로는 권한이 다를 수 있습니다.",
@@ -19159,6 +19243,11 @@
   "d09966287c279086": "사이드바 스레드 행",
   "7d30d1a52baa9b9e": "각 스레드 행에 표시할 내용과 위치를 선택하세요.",
   "6d49999f19231b80": "재설정",
+  "4fd09484504aa0d8": "로그인과 카드를 모두 삭제할까요?",
+  "9db6648885bb987d": "이 기기에서 지워집니다. 실행 취소할 수 없습니다.",
+  "f01e24975e99850b": "모두 삭제",
+  "623884d5acc58dfa": [["site"], " 제거"],
+  "028a3be6ee868331": "선택",
   "5a0b65cefe9ba43f": "레이아웃 · 항목을 드래그해 이동",
   "7a867ef413c4517b": "간격",
   "0f7bd4a3bc5eb8e5": "작업 중, 완료 같은 스레드 상태는 시간 자리에 표시됩니다. 시간을 숨기면 상태는 맨 위 줄 끝에 남습니다.",
@@ -20993,15 +21082,13 @@
   "4bfcc5874edbfbc4": "부하 분산",
   "71d313d6073a3f20": "자동 머신 환경 리소스 cpu 메모리 용량 선호도 가중치 공유 프로젝트",
   "27c0cd860622936f": "풀 리퀘스트 공유",
-  "f820aa6f07a35735": "시크릿 제공자",
-  "63f4af61b1ecf2e3": "1Password Bitwarden 패스키 볼트 자격 증명 API 키",
-  "1530004d22f67c92": "시크릿 제공자 추가",
+  "b54e6db281e0608a": "비밀번호 관리자",
+  "007a0a374323207e": "1password bitwarden passkey 패스키 보관함 자격 증명 api 키 비밀번호 관리자 시크릿 vault credentials",
   "86bb4a82569d6dfe": "새 1Password Bitwarden 볼트 op bw cli 계정",
   "844c78b75a6d162c": "연결된 앱",
   "d69733c23abc1dc2": "gmail linear notion slack google 통합 계정 로그인 executor",
-  "c846677d159d8635": "저장된 키",
-  "b0943d36623a2036": "api 키 토큰 ssh 개인 키 비밀번호 자격 증명 에이전트",
-  "d0d8d5d99839835d": "동기화된 기기",
+  "3a86bd4e0e0d1956": "저장된 키 api 키 토큰 ssh 개인 키 로그인 카드 보관함 자격 증명 에이전트 비밀번호",
+  "4b49be3263ea5b18": "공유 기기",
   "166697cc4fd8bfa6": "동기화 스킬 mcp 서버 키 공유 컴퓨터 기기",
   "3ef2f40a87c9dfca": "보관된 스레드",
   "bdf0ae3b21ae39bf": "복원 다시 열기 삭제된 기록 프로젝트",
@@ -21027,9 +21114,7 @@
   "0f4bfc310edbcfa7": "Bot tools & MCP",
   "feaabc7e4ba8fb18": "Tools & MCP",
   "dd874fdf82a0e2b4": "Connect tools and choose what your bots can access.",
-  "d376259ff447850d": "Bot Vault",
-  "042b498c58dc4402": "Vault",
-  "a850927a732f4111": "Manage the private details your bots can use securely.",
+  "5a3ad309a60f6a27": "봇과 다른 에이전트가 사용할 수 있는 비밀번호, 키, 카드입니다.",
   "a84f1dcb49384318": "Bot browser profiles",
   "5bc3149e8e296476": "Keep browser sessions and signed-in accounts separate.",
   "7939aa48e4969fba": "Bot computer access",
@@ -21088,14 +21173,6 @@
   "af117a96912b2dc5": "The host returned an unsupported conversation format.",
   "e5a319f72d22662e": "불러올 수 없습니다. 링크, OpenBot 로그인, 연결을 확인한 후 다시 시도하세요. 변경된 내용은 없습니다.",
   "b4e4c2647726fd30": "연결이 중단되어 결과를 알 수 없습니다. 다른 변경을 하기 전에 다시 확인하세요.",
-  "194f5eb44567b3fd": [
-    "Imported ",
-    ["imported"],
-    "; skipped ",
-    ["skipped"],
-    ". Refresh the vault list."
-  ],
-  "858eb234a74f65bc": "The vault request failed or returned unsupported data. Refresh before retrying.",
   "faf97c8d36a79609": "The workflow request could not complete. Retry the same action.",
   "e774993c35c190e3": "The engine returned an unsupported workflow.",
   "fb9c54bd9ebb3fc1": "Workflow saved.",
@@ -22851,8 +22928,6 @@
   "f4abbd30baa9742f": "OpenRouter가 이 코드를 받아들이지 않았습니다. 다시 로그인하세요.",
   "3b93e2367d454a12": "OpenRouter 코드",
   "efe494823426a7f9": "다시 로그인",
-  "2da10feda785e931": "로그인되지 않음",
-  "adcdb458ae37b010": "준비되었습니다. 계정이 필요 없습니다.",
   "fa06965dfd9ea0d0": "OpenRouter로 로그인",
   "afbadb4e8f9cf280": "OpenRouter에서 로그인을 마친 후 여기로 돌아오세요.",
   "394673f8222519ae": "또는 API 키 붙여넣기",
@@ -23845,8 +23920,16 @@
   "93578cfe5d20a3bc": "Send to",
   "0c56c3e19450b210": "Workflow finished",
   "53f9c8e2d790a3a5": "업무",
-  "e4d5a77fe6b532c5": "이 앱은 계정이 필요 없습니다. 에이전트가 지금 바로 사용할 수 있습니다.",
+  "e72c5e2b2fea1f6e": "이제 에이전트가 사용할 수 있습니다.",
+  "064981e35126a73a": "준비하는 중…",
   "04d2d38f841c1bfe": "앱 제거",
+  "d5fc1a05b5569b26": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " 연결을 끊을까요?"
+  ],
   "45fe5317ab5d2fab": "Turning this on didn’t finish. Try again.",
   "d0d18059391a23e1": "Turning this off didn’t finish. Try again.",
   "9a4fd24e385c376e": "Let it send coding work",
@@ -24023,12 +24106,6 @@
   "eae58180a746ce5a": "Choose…",
   "3d67310938d9d2f6": "Reply in your own words",
   "a4a2e4dd84fa0ce9": "Privileged actions require the original approval owner. Unknown or stale blocks cannot be answered here. Refresh after an uncertain answer; no answer is shown as accepted before the host updates it.",
-  "f9d21f44a8b1b992": "Vault request failed.",
-  "2e2d827189b08b44": "Choose password export CSV",
-  "d08d9932010c7e69": "Loading vault…",
-  "5272e530d5652ab9": "Loading vault…",
-  "95bf0a65ea3d1d57": "This host does not support a vault.",
-  "e592116b3d3a2087": "You don’t have permission to view this host’s vault.",
   "b6dcb277bf478b56": "Bot settings section",
   "a0d81a5813c08634": "Bot settings computer",
   "54f4b62ad2965c1c": "Could not change bot hosting. Refresh and try again.",
@@ -24123,6 +24200,15 @@
   "3fefa47eda856a3e": "New folder inside",
   "2c0d725bdf1939b7": "Top level",
   "aba29e77e52bca46": "삭제",
+  "cd933b8d6e3939c9": "신규",
+  "895073a5dca64d0f": "브라우저 또는 비밀번호 관리자에서 가져오기…",
+  "0c21ef1e5a8092be": "이 기기에는 키만 저장할 수 있습니다. 로그인과 카드를 쓰려면 비밀번호 관리자를 추가하거나 데스크톱 앱이 있는 기기를 사용하세요.",
+  "a0690e5798e15fcf": "웹사이트 로그인과 카드도 저장",
+  "88a0f0c1641db179": "이 기기의 봇 서비스가 페이지에 입력하는데, 현재 꺼져 있습니다.",
+  "d2ff89e0111eb051": "로그인과 카드를 열 수 없습니다",
+  "47f367078c782969": "이 기기에는 로그인과 카드를 저장할 수 없습니다",
+  "c3879616899f9d02": "아직 이 기기에 있지만 키체인이 바뀌었습니다. 재설정하면 이 항목 없이 새로 시작합니다. 키는 그대로 남습니다.",
+  "7281ed84b8eddb8d": "보호해 줄 키링이 없습니다. 키링을 설정한 다음 이 페이지를 다시 여세요.",
   "1b7c524fccf06537": "Needs you",
   "baa7f4c5029d2c34": "숨김",
   "052cfecdebf6081d": "New folder",
@@ -24609,6 +24695,7 @@
   "223477f25d5addb8": ["Ask ", ["name"], ": ", ["text"]],
   "491523e0a5acb2f8": "Developer",
   "72c6b7436463f88a": "Website",
+  "0add2129da5668a3": "사용자 이름 또는 이메일",
   "499860ca38e0c4e4": "Privacy",
   "917b0e656842bbfc": "Terms",
   "4b600395ccdec9fc": "Connection",
@@ -25110,7 +25197,6 @@
     ]
   ],
   "f76f3d9c40ac79cc": "Manage this server’s name, logo, and preferences.",
-  "3972cf915577223a": "Save logins, cards and contact info that every bot on this server can fill in.",
   "7cbb077c92b90863": "Members",
   "f8d83eb3f096e1ab": "Publish this server, invite people, and manage access.",
   "5fe9c8f3a4175a57": "Roles",
@@ -25189,6 +25275,32 @@
   "29899750b55baf72": "Not tested yet.",
   "6ce05b4a05a61ac0": ["Remove ", ["value"], " ", ["value2"]],
   "ffe1523dbf752d92": "Key",
+  "5a299e85539d5265": "제목 없는 로그인",
+  "88affec90c706b5f": "사용자 이름 없음",
+  "559d9ab427e7e56d": "카드",
+  "2b968e39954f20bc": "연락처 정보",
+  "2fe54edb8957a090": "로그인",
+  "627cb15ba38afc2b": "로그인",
+  "82479081c6a470e5": "새 로그인",
+  "ae3cb5cbd80415c7": "로그인 편집",
+  "1bf3b136195c6115": "API 또는 SSH 키",
+  "8a38f645ddd67d89": "키",
+  "e0061637f55b2232": "새 키",
+  "57795e9123ab3ebe": "키 편집",
+  "022b9d371a3db6ad": "카드",
+  "32135ebcf30f0780": "새 카드",
+  "59d0439589c194e4": "카드 편집",
+  "07f98df01e8e7ba1": "새 연락처 정보",
+  "854edb828a215370": "연락처 정보 편집",
+  "352bc378e8a2a29d": "비밀번호 복사",
+  "cd685f3be46018ae": "비밀번호 표시",
+  "dab72d9d30e05a35": "키 복사",
+  "79e6794ce83503ea": "키 표시",
+  "e44cf507e291253e": "카드 번호 복사",
+  "e7e1d315fa98704f": "카드 번호 표시",
+  "0f650fa720326765": "보안 코드 복사",
+  "bdcd2c58d89530a8": "보안 코드 표시",
+  "5d70d8f4b4a9f151": "메모",
   "e6e4b713eaf4d497": "MCP 서버 추가",
   "19380ba0a4dbfbde": "Changes not saved",
   "21b17815f0be1216": [
@@ -25427,6 +25539,8 @@
   "f109a51f057e6237": "OpenBot creates the vault “Shared with OpenBot” and a service account that can only read it. 1Password asks you to approve.",
   "8ad8039b358b193d": "Instead of these steps, paste a service account token from 1Password.com.",
   "fa96cdb4b7553d94": "Service account token",
+  "29205dfd85652bc2": "봇이 사용할 로그인을 “Shared with OpenBot”이라는 Bitwarden 폴더에 넣으세요. API 키는 웹 보관함의 설정, 보안, 키에 있습니다.",
+  "c6bdf542962cd2da": "1Password.com에서 봇이 사용할 보관함만 읽을 수 있는 서비스 계정을 만들고 토큰을 붙여넣으세요.",
   "3138603aaa1c51ea": "Choose an account",
   "7c7b1fa95690b8f8": "OpenBot creates the shared vault in the account you choose.",
   "407cf605fec8b30b": "Shared vault",
@@ -25434,19 +25548,14 @@
   "203b034a6d0b1126": "Disconnect 1Password",
   "563a0beb4a272ad9": "Shared folder",
   "4c4fb3a5b1b4a397": "Move a login into this folder in Bitwarden to let bots sign in with it. Remove it to stop.",
-  "6f474901a6481915": "봇이 더 이상 사용할 수 없습니다. 이 작업은 취소할 수 없습니다.",
-  "825479f683cab0f4": "프로그램이 읽는 환경 변수입니다(예: OPENAI_API_KEY). 봇은 이 이름으로 키를 찾습니다.",
+  "80d1af46448ce8fb": "비밀번호 관리자가 응답하지 않았습니다. 다시 시도하세요.",
   "65ce7c56fa09cc55": "Company card",
-  "09e97bde8c4aaa72": "Import from a CSV file",
-  "6f2d6f06e06fe0de": "Import logins from a CSV file that 1Password, Bitwarden, Chrome, Edge, Firefox, Safari, Apple Passwords or LastPass exports. OpenBot reads the file on this computer and does not upload it.",
-  "b3c69b50cdacb07c": "This computer cannot keep secrets",
-  "50dbc961f33bf10d": "OpenBot encrypts the Vault with the secret storage of the system. Set up a keyring, then open this page again.",
-  "89be66e0aeb2119f": "OpenBot cannot read the Vault",
-  "7729234b900f62bb": "The Vault file is on this computer, but OpenBot cannot decrypt it. This can occur when the system keychain changes. Reset the Vault to start again with no items.",
-  "dd103f73816243a8": "Disconnect Link?",
-  "ffcdd249cef6319b": "봇이 더 이상 Link로 결제하도록 요청할 수 없습니다. Link 계정과 카드는 그대로 유지됩니다.",
-  "b0172d4861409b41": "Reset the Vault?",
-  "3ef87e8543f2dd53": "OpenBot deletes the Vault file and all items in it. You cannot undo this.",
+  "bf6add1bedbd502b": "카드에 적힌 이름",
+  "fe6c29f0a1fb04ab": "카드 번호",
+  "2a453f0b6ad9d1a2": "만료일",
+  "ea1b90411343b0a4": "MM/YY",
+  "3c29b51f5027c29c": "보안 코드",
+  "c18d40338c064fe4": "성명",
   "3b7d759ecd109f07": "A notification",
   "d16d9c91745b3d59": "A connected chat",
   "254e107268b4438b": "Issue opened",

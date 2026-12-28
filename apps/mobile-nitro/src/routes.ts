@@ -395,7 +395,13 @@ export type SettingsRoutes = SharedSettingsRoutes & {
 
 /** The pages of Apps & logins, which the tab and Settings both hold. */
 export type AppDetailRoutes = {
-  AddConnectedApp: { readonly environmentId: EnvironmentId };
+  SavedLogin: {
+    readonly environmentId: EnvironmentId;
+    readonly kind: "login" | "apiKey" | "card" | "contact";
+    /** Null to save a new one. */
+    readonly id: string | null;
+    readonly name: string;
+  };
   ConnectedApp: {
     readonly environmentId: EnvironmentId;
     readonly app: string;

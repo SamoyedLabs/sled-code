@@ -21,6 +21,7 @@ import * as Stream from "effect/Stream";
 import { ChildProcess } from "effect/process";
 
 import * as Settings from "../serverSettings.ts";
+import * as SavedSiteLogins from "./SavedSiteLogins.ts";
 import { BUILT_IN_SECRET_PROVIDER_DRIVER_LIST } from "./secretProviderDefinitions.ts";
 
 const ARDIA_BINARY = "ardia";
@@ -34,7 +35,7 @@ const SETTLE_TIME = Duration.millis(500);
 
 const SITE_SIGN_IN_MESSAGES = {
   no_vault:
-    "No password manager on this environment signs agents in. The user can add Bitwarden in Settings → Secrets.",
+    "No login for this site is saved here. The user can save one, or add Bitwarden, in Apps & logins.",
   vault_unreadable: "Could not read the password manager. Check its folder and login.",
   no_tab:
     "That Ardia session has no web page open. Open the site's sign-in page in it first, then ask again.",
@@ -186,6 +187,7 @@ const decodeCredentials = Schema.decodeUnknownOption(
 
 const make = Effect.gen(function* () {
   const settings = yield* Settings.ServerSettingsService;
+  const savedLogins = yield* SavedSiteLogins.SavedSiteLogins;
   const context = yield* Effect.context<SecretProviderDriverServices>();
   const scope = yield* Effect.scope;
 
@@ -417,9 +419,13 @@ const make = Effect.gen(function* () {
       const recent = yield* pick(
         (yield* approvedFor(threadId)).map((approval) => approval.login),
       ).pipe(Effect.option);
-      const login = Option.isSome(recent)
-        ? recent.value
-        : yield* pick(yield* readVaults((driver, config) => driver.logins?.(config)));
+      const findSaved = Effect.gen(function* () {
+        const here = yield* savedLogins.find(site);
+        return yield* pick(
+          here.length > 0 ? here : yield* readVaults((driver, config) => driver.logins?.(config)),
+        );
+      });
+      const login = Option.isSome(recent) ? recent.value : yield* findSaved;
       if (!hasValue(login, field)) return yield* new SiteSignInError({ reason: "no_value" });
       return { site, login, approved: Option.isSome(recent) };
     },
@@ -456,4 +462,4 @@ const make = Effect.gen(function* () {
   return SiteSignIn.of({ findPasskey, loadPasskey, findLogin, fillLogin });
 });
 
-export const layer = Layer.effect(SiteSignIn, make);
+export const layer = Layer.effect(SiteSignIn, make).pipe(Layer.provide(SavedSiteLogins.layer));

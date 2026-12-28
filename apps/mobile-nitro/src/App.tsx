@@ -37,9 +37,9 @@ import { installAppShortcuts } from "./features/shortcuts/appShortcutsRuntime.ts
 import { installAppIntents } from "./features/intents/intentsRuntime.ts";
 import { GlobalVoiceInputControl } from "./features/voice/GlobalVoiceInputControl.tsx";
 import { UsageAccountScreen } from "./features/usage/UsageAccountScreen.tsx";
-import { AddConnectedAppScreen } from "./features/apps/AddConnectedAppScreen.tsx";
 import { AppsScreen } from "./features/apps/AppsScreen.tsx";
 import { ConnectedAppScreen } from "./features/apps/ConnectedAppScreen.tsx";
+import { SavedLoginScreen } from "./features/apps/SavedLoginScreen.tsx";
 import { UsageScreen } from "./features/usage/UsageScreen.tsx";
 import { installNotificationProjectIcons } from "./features/notifications/notificationProjectIcons.ts";
 import { WidgetSyncCoordinator } from "./widgets/WidgetSyncCoordinator.tsx";
@@ -174,9 +174,9 @@ function AppsTab() {
         options={{ title: m(APPS_AND_LOGINS) }}
       />
       <AppsStack.Screen
-        name="AddConnectedApp"
-        component={AddConnectedAppScreen}
-        options={{ title: m(msg("Add an app")) }}
+        name="SavedLogin"
+        component={SavedLoginScreen}
+        options={({ route }) => ({ title: route.params.name })}
       />
       <AppsStack.Screen
         name="ConnectedApp"

@@ -5,7 +5,10 @@ import {
   connectedAppKeyReady,
   connectedAppMethodHint,
   connectedAppMethodLabel,
+  connectedAppMethods,
+  connectedAppMethodSwitch,
   connectedAppsView,
+  connectedAppSummary,
 } from "@t3tools/client-runtime/connected-apps";
 import { runAtomCommand } from "@t3tools/client-runtime/state/runtime";
 import type {
@@ -26,18 +29,23 @@ import { openUrl } from "../../platform/native.ts";
 import type { AppsRoutes } from "../../routes.ts";
 import { appAtomRegistry } from "../../state/registry.ts";
 import { serverEnvironment } from "../../state/server.ts";
+import { ActivityIndicator } from "../../ui/ActivityIndicator.tsx";
+import { Button } from "../../ui/Button.tsx";
 import { GroupedRow, GroupedSection } from "../../ui/Grouped.tsx";
 import { NavigationBar } from "../../ui/NavigationBar.tsx";
+import { Pressable } from "../../ui/Pressable.tsx";
 import { useTheme } from "../../ui/theme.ts";
 import { useTextRoles } from "../../ui/typography.ts";
-import { confirmAlert, promptSecrets, showAlert } from "../../ui/uikit.ts";
+import { confirmAlert, showAlert } from "../../ui/uikit.ts";
 import { ActionRow, Note, SettingsPage } from "../settings/controls.tsx";
-import { ConnectedAppIcon } from "./ConnectedAppRow.tsx";
+import { CenteredText } from "./AppsPanel.tsx";
+import { ConnectedAppIcon } from "./EntryRow.tsx";
+import { FormField } from "./FormField.tsx";
 import { QUIET, useConnectedAppsAction } from "./useConnectedAppsAction.ts";
 
 type KeyMethod = Extract<ConnectedAppSignInMethod, { type: "key" }>;
 
-/** One app: its accounts, ways to sign in, and removing it. */
+/** One app: connecting it, its accounts, and disconnecting it. */
 export function ConnectedAppScreen() {
   return (
     <View layout={{ flex: 1 }}>
@@ -65,19 +73,22 @@ function Page() {
   if (app === undefined) {
     return (
       <SettingsPage>
-        <Note>
-          {list === null
-            ? m(msg("Loading your apps…"))
-            : m(msg("This app is no longer connected."))}
-        </Note>
+        {list === null || AsyncResult.isWaiting(result) ? (
+          <View layout={{ alignItems: "center", paddingTop: 48 }}>
+            <ActivityIndicator />
+          </View>
+        ) : (
+          <Note>{m(msg("This app is no longer connected."))}</Note>
+        )}
       </SettingsPage>
     );
   }
+  const { connected } = connectedAppSummary(app);
   const remove = async () => {
     const confirmed = await confirmAlert({
-      title: mNow(msg`Remove ${{ app: app.name }}?`),
+      title: mNow(msg`Disconnect ${{ app: app.name }}?`),
       message: mNow(msg("Your agents can’t use it any more, and its accounts are forgotten.")),
-      confirmTitle: mNow(msg("Remove app")),
+      confirmTitle: mNow(msg("Disconnect")),
       destructive: true,
     });
     if (!confirmed) return;
@@ -93,19 +104,25 @@ function Page() {
   };
 
   return (
-    <SettingsPage>
-      <View layout={{ flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 4 }}>
-        <ConnectedAppIcon icon={app.icon} />
-        <Text
-          fontSize={size("footnote")}
-          color={theme.muted}
-          numberOfLines={0}
-          layout={{ flex: 1 }}
-        >
-          {app.description ?? app.name}
-        </Text>
+    <SettingsPage lazy>
+      <View key="app" layout={{ alignItems: "center", gap: 14, paddingTop: 12 }}>
+        <ConnectedAppIcon icon={app.icon} large />
+        <View layout={{ alignSelf: "stretch", gap: 6 }}>
+          <Text
+            fontSize={size("title")}
+            fontWeight="semibold"
+            color={theme.foreground}
+            textAlign="center"
+            numberOfLines={0}
+          >
+            {app.name}
+          </Text>
+          {app.description === null ? null : <CenteredText>{app.description}</CenteredText>}
+        </View>
       </View>
-      {app.services.length === 0 ? <Note>{m(msg("Ready. It needs no account."))}</Note> : null}
+      {app.services.length === 0 ? (
+        <CenteredText key="ready">{m(msg("Your agents can use it now."))}</CenteredText>
+      ) : null}
       {app.services.map((service) => (
         <Service
           key={service.id}
@@ -116,18 +133,24 @@ function Page() {
           opensHere={status !== null && connectedAppsView(status).opensAnywhere}
         />
       ))}
+      {error === null ? null : (
+        <Note key="error" tone="danger">
+          {error}
+        </Note>
+      )}
       {canWrite ? (
-        <GroupedSection>
-          <GroupedRow
-            icon="trash"
-            title={m(msg("Remove app"))}
-            tint={theme.danger}
+        <View key="remove" layout={{ alignItems: "center" }}>
+          <Pressable
             disabled={busy}
             onPress={() => void remove()}
-          />
-        </GroupedSection>
+            layout={{ minHeight: 44, justifyContent: "center", paddingHorizontal: 16 }}
+          >
+            <Text fontSize={size("body")} color={theme.danger}>
+              {connected ? m(msg("Disconnect")) : m(msg("Remove app"))}
+            </Text>
+          </Pressable>
+        </View>
       ) : null}
-      {error === null ? null : <Note tone="danger">{error}</Note>}
     </SettingsPage>
   );
 }
@@ -148,13 +171,23 @@ function Service({
 }) {
   const m = useMessages();
   const { busy, error, run } = useConnectedAppsAction();
+  const [adding, setAdding] = useState(false);
+  const [chosen, setChosen] = useState(0);
   /** How many accounts there were when a sign-in page opened. */
   const [waitingFrom, setWaitingFrom] = useState<number | null>(null);
-  const { accounts, methods } = service;
+  const { accounts } = service;
   const target = { app: app.id, service: service.id };
-  const browser = methods.find((method) => method.type === "browser");
-  const offered = methods.filter((method) => method.type === "key" || opensHere);
+  const browser = service.methods.find((method) => method.type === "browser");
+  const methods = connectedAppMethods(service.methods).filter(
+    (method) => method.type === "key" || opensHere,
+  );
+  const method = methods[chosen];
   const waiting = waitingFrom !== null && accounts.length <= waitingFrom;
+  // The account a sign-in page was opened for has arrived.
+  if (waitingFrom !== null && !waiting) {
+    setWaitingFrom(null);
+    setAdding(false);
+  }
 
   const signIn = async (account?: ConnectedAppAccount) => {
     const link = await run(() =>
@@ -168,54 +201,6 @@ function Service({
     if (link === null) return;
     setWaitingFrom(account ? null : accounts.length);
     openUrl(link.value.url);
-  };
-  const enterKey = async (method: KeyMethod) => {
-    const only = method.fields.length === 1;
-    const typed = await promptSecrets({
-      title: app.name,
-      message: connectedAppMethodLabel(method, mNow),
-      fields: [
-        ...method.fields.map(({ name, secret, required }) => {
-          const label = only ? connectedAppMethodLabel(method, mNow) : connectedAppFieldLabel(name);
-          return {
-            label,
-            placeholder: required ? label : mNow(msg`${{ field: label }} (optional)`),
-            secure: secret,
-          };
-        }),
-        ...(accounts.length > 0
-          ? [
-              {
-                label: mNow(msg("Account name")),
-                placeholder: mNow(msg("Account name")),
-                secure: false,
-              },
-            ]
-          : []),
-      ],
-      confirmText: mNow(msg("Save")),
-    });
-    if (typed === undefined) return;
-    const fields = Object.fromEntries(
-      method.fields.map(({ name }, index) => [name, typed[index] ?? ""]),
-    );
-    if (!connectedAppKeyReady(method, fields)) return;
-    await run(() =>
-      runAtomCommand(
-        appAtomRegistry,
-        serverEnvironment.saveConnectedAppKey,
-        {
-          environmentId,
-          input: {
-            ...target,
-            method: method.method,
-            fields,
-            label: typed[method.fields.length] ?? "",
-          },
-        },
-        QUIET,
-      ),
-    );
   };
   const manage = async (account: ConnectedAppAccount) => {
     const again = !account.works && browser !== undefined && opensHere;
@@ -241,12 +226,9 @@ function Service({
   };
 
   return (
-    <>
+    <View layout={{ gap: 16 }}>
       {accounts.length === 0 ? null : (
-        <GroupedSection
-          title={app.services.length > 1 ? service.name : m(msg("Accounts"))}
-          {...(canWrite ? { footer: m(msg("Tap an account to sign out.")) } : {})}
-        >
+        <GroupedSection title={app.services.length > 1 ? service.name : m(msg("Accounts"))}>
           {accounts.map((account) => (
             <GroupedRow
               key={account.id}
@@ -254,58 +236,141 @@ function Service({
               title={connectedAppAccountLabel(account.label, m)}
               {...(account.works ? {} : { subtitle: m(msg("It stopped working. Sign in again.")) })}
               disabled={busy}
-              {...(canWrite ? { onPress: () => void manage(account) } : {})}
+              {...(canWrite ? { chevron: true, onPress: () => void manage(account) } : {})}
             />
           ))}
+          {canWrite && !adding && methods.length > 0 ? (
+            <ActionRow
+              icon="plus"
+              title={m(msg("Add another account"))}
+              onPress={() => setAdding(true)}
+            />
+          ) : null}
         </GroupedSection>
       )}
-      {canWrite && offered.length > 0 ? (
-        <GroupedSection
-          title={
-            accounts.length > 0
-              ? m(msg("Add another account"))
-              : app.services.length > 1
-                ? service.name
-                : m(msg("Sign in"))
-          }
-          {...(waiting
-            ? {
-                footer: m(
-                  msg("Finish in your browser. The account shows up here once you’re signed in."),
-                ),
-              }
-            : browser?.needsClient === true && opensHere
-              ? { footer: connectedAppMethodHint(browser, m) ?? "" }
-              : {})}
-        >
-          {offered.map((method) =>
-            method.type === "browser" ? (
-              <ActionRow
-                key="browser"
+      {!canWrite || !(adding || accounts.length === 0) ? null : (
+        <>
+          {accounts.length === 0 && app.services.length > 1 ? <Note>{service.name}</Note> : null}
+          {method?.type === "key" ? (
+            <KeyForm
+              key={method.method}
+              environmentId={environmentId}
+              target={target}
+              method={method}
+              nameable={accounts.length > 0}
+              onSaved={() => setAdding(false)}
+            />
+          ) : method?.type === "browser" ? (
+            <>
+              <Button
+                tone="primary"
+                fullWidth
                 icon="safari"
-                title={connectedAppMethodLabel(method, m)}
+                label={connectedAppMethodLabel(method, m)}
                 disabled={busy}
                 onPress={() => void signIn()}
               />
-            ) : (
-              <ActionRow
-                key={method.method}
-                icon="key"
-                title={connectedAppMethodLabel(method, m)}
-                busy={busy}
-                busyTitle={m(msg("Checking…"))}
-                onPress={() => void enterKey(method)}
+              {waiting ? (
+                <CenteredText>
+                  {m(msg("Finish in your browser. This page changes once you’re signed in."))}
+                </CenteredText>
+              ) : method.needsClient ? (
+                <CenteredText>{connectedAppMethodHint(method, m) ?? ""}</CenteredText>
+              ) : null}
+            </>
+          ) : null}
+          {methods.map((other, index) =>
+            other === method ? null : (
+              <Button
+                key={other.type === "key" ? other.method : "browser"}
+                tone="text"
+                fullWidth
+                label={connectedAppMethodSwitch(other, m)}
+                disabled={busy}
+                onPress={() => setChosen(index)}
               />
             ),
           )}
-        </GroupedSection>
-      ) : null}
-      {canWrite && browser !== undefined && !opensHere ? (
-        <Note>
-          {m(msg("To sign in with a browser, open Sled Code on the machine that runs your apps."))}
-        </Note>
-      ) : null}
+          {browser !== undefined && !opensHere ? (
+            <CenteredText>
+              {m(
+                msg(
+                  "To sign in with a browser, open Sled Code on the machine that runs your apps.",
+                ),
+              )}
+            </CenteredText>
+          ) : null}
+        </>
+      )}
       {error === null ? null : <Note tone="danger">{error}</Note>}
+    </View>
+  );
+}
+
+function KeyForm({
+  environmentId,
+  target,
+  method,
+  nameable,
+  onSaved,
+}: {
+  readonly environmentId: EnvironmentId;
+  readonly target: { readonly app: string; readonly service: string };
+  readonly method: KeyMethod;
+  /** Asks what to call the account, once there is another to confuse it with. */
+  readonly nameable: boolean;
+  readonly onSaved: () => void;
+}) {
+  const m = useMessages();
+  const { busy, error, run } = useConnectedAppsAction();
+  const [values, setValues] = useState<Readonly<Record<string, string>>>({});
+  const [label, setLabel] = useState("");
+  const only = method.fields.length === 1;
+  const save = async () => {
+    const saved = await run(() =>
+      runAtomCommand(
+        appAtomRegistry,
+        serverEnvironment.saveConnectedAppKey,
+        { environmentId, input: { ...target, method: method.method, fields: values, label } },
+        QUIET,
+      ),
+    );
+    if (saved !== null) onSaved();
+  };
+  return (
+    <>
+      <GroupedSection>
+        {method.fields.map(({ name, secret, required }) => (
+          <FormField
+            key={name}
+            field={{
+              label: only ? connectedAppMethodLabel(method, m) : connectedAppFieldLabel(name),
+              ...(secret ? { input: "secret" as const } : {}),
+            }}
+            defaultValue=""
+            placeholder={required ? "" : m(msg("Optional"))}
+            onChange={(value) => setValues((last) => ({ ...last, [name]: value }))}
+          />
+        ))}
+        {nameable ? (
+          <FormField
+            field={{ label: m(msg("Account name")) }}
+            defaultValue=""
+            placeholder={m(msg({ context: "example name of an account" })`Work`)}
+            onChange={setLabel}
+          />
+        ) : null}
+      </GroupedSection>
+      {error === null ? null : <Note tone="danger">{error}</Note>}
+      <Button
+        tone="primary"
+        fullWidth
+        label={
+          busy ? m(msg("Checking…")) : m(msg({ context: "button, sign in to an app" })`Connect`)
+        }
+        disabled={busy || !connectedAppKeyReady(method, values)}
+        onPress={() => void save()}
+      />
     </>
   );
 }

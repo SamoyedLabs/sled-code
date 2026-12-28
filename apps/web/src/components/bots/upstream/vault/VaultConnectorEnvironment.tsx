@@ -1,6 +1,6 @@
 /* oxlint-disable shadcn/no-unknown-classes -- Source OnePasswordConnectorPanel/BitwardenConnectorPanel remote branches and VaultParts. */
 import { RegistryContext, useAtomValue } from "@effect/atom-react";
-import { useContext, useEffect, useEffectEvent, useRef, useState } from "react";
+import { useContext, useEffect, useEffectEvent, useRef, useState, type ReactNode } from "react";
 import * as Option from "effect/Option";
 import type { EnvironmentId, OpenbotVaultRequest } from "@t3tools/contracts";
 import { squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
@@ -8,11 +8,10 @@ import { Lock, ShieldCheck } from "lucide-react";
 import { openbot } from "../../../../state/openbot";
 import { readPreparedConnection, usePreparedConnection } from "../../../../state/session";
 import { useAtomCommand } from "../../../../state/use-atom-command";
-import { useBotVault } from "../../../settings/useBotVault";
 import { DetailHeader } from "../marketplace/MarketplaceParts";
 import { SettingsSection, SettingsRow, SourceButton } from "../settings/SettingsParts";
 import { SourceConfirmDialog } from "../data/SourceConfirmDialog";
-import { VaultField } from "./VaultItemDialog";
+import { useVaultConnector } from "./useVaultConnector";
 import { OnePasswordMark } from "./OnePasswordMark";
 import { t } from "./connector-text";
 import "./VaultConnectors.css";
@@ -67,7 +66,7 @@ function ConnectorHost({
       throw new Error("The original host session changed.");
     return result.value;
   };
-  const c = useBotVault(async (request) => {
+  const c = useVaultConnector(async (request) => {
     try {
       return { ok: true, value: await execute(request) };
     } catch (cause) {
@@ -428,5 +427,13 @@ function ConnectorHost({
         onConfirm={disconnect}
       />
     </div>
+  );
+}
+function VaultField({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <label className="ui-field">
+      <span className="ui-label">{label}</span>
+      {children}
+    </label>
   );
 }

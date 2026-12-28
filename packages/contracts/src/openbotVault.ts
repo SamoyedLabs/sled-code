@@ -30,6 +30,11 @@ const card = {
 };
 const sites = Schema.Array(text).check(Schema.isMaxLength(100));
 const keyName = Schema.String.check(Schema.isMaxLength(64));
+/** The vault names keys like environment variables: `openai-key` is `OPENAI_KEY` there. */
+export const vaultKeyName = (name: string) => {
+  const upper = name.toUpperCase().replaceAll(/[^A-Z0-9]+/gu, "_");
+  return (/^[A-Z]/u.test(upper) ? upper : `KEY_${upper}`).slice(0, 64);
+};
 const LoginSave = Schema.Struct({
   kind: Schema.Literal("login"),
   id: Schema.NullOr(id),

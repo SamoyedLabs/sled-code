@@ -293,7 +293,7 @@ const make = Effect.gen(function* () {
         name: entry.name,
         description: entry.description,
         icon: appIcon(entry.icons),
-        added: present.has(entry.package),
+        app: present.get(entry.package) ?? null,
       })),
       total: matches.length,
     };

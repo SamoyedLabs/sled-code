@@ -1,21 +1,38 @@
 import type { ConnectedAppIcon as Icon } from "@t3tools/contracts";
 import { BlocksIcon } from "lucide-react";
 
-export function ConnectedAppIcon({ icon }: { readonly icon: Icon | null }) {
+import { cn } from "~/lib/utils";
+
+export function ConnectedAppIcon({
+  icon,
+  large = false,
+}: {
+  readonly icon: Icon | null;
+  readonly large?: boolean;
+}) {
+  const image = cn("object-contain", large ? "size-8" : "size-5");
   return (
-    <span className="flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-border/60 bg-background">
+    <span
+      className={cn(
+        "flex shrink-0 items-center justify-center overflow-hidden border border-border/60 bg-background",
+        large ? "size-14 rounded-2xl" : "size-9 rounded-lg",
+      )}
+    >
       {icon === null ? (
-        <BlocksIcon aria-hidden className="size-4 text-muted-foreground" />
+        <BlocksIcon
+          aria-hidden
+          className={cn("text-muted-foreground", large ? "size-7" : "size-4")}
+        />
       ) : icon.darkUrl === undefined ? (
-        <img src={icon.url} alt="" loading="lazy" className="size-5 object-contain" />
+        <img src={icon.url} alt="" loading="lazy" className={image} />
       ) : (
         <>
-          <img src={icon.url} alt="" loading="lazy" className="size-5 object-contain dark:hidden" />
+          <img src={icon.url} alt="" loading="lazy" className={cn(image, "dark:hidden")} />
           <img
             src={icon.darkUrl}
             alt=""
             loading="lazy"
-            className="hidden size-5 object-contain dark:block"
+            className={cn(image, "hidden dark:block")}
           />
         </>
       )}

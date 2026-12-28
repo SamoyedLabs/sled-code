@@ -1,12 +1,12 @@
 # Secrets
 
-Keep credentials in 1Password or Bitwarden instead of storing raw values in T3 Code, and let agents request one-off secrets in a private card instead of chat history.
+Save a password or key once under **Apps & logins → Passwords**, and every agent on that machine can sign in with it, bots included. You can also connect 1Password or Bitwarden, and agents ask for one-off secrets in a private card instead of the chat.
 
 ## Connect 1Password
 
 Install and sign in to the [1Password CLI](https://developer.1password.com/docs/cli/) (`op`) on the **T3 Code server machine**. On headless or remote servers, use a [1Password service account](./secrets-1password-service-account.md) or [1Password Connect](./secrets-1password-connect.md) so `op` doesn't wait for desktop approval.
 
-1. Open **Apps & logins → Secret providers → Add provider** (configured per environment).
+1. Open **Apps & logins → Passwords → Add a password manager** (one list per machine).
 2. Enter a name and the 1Password account shorthand, sign-in address (without `https://`), or ID from `op account list`.
 
 ## Connect Bitwarden
@@ -23,9 +23,16 @@ Works with bitwarden.com and self-hosted Bitwarden-compatible servers. To run yo
    ```
 
 2. Save the account's master password in a file named `password` in that folder, readable only by you (`chmod 600`). T3 Code unlocks the vault with it.
-3. Open **Apps & logins → Secret providers → Add provider**, choose **Bitwarden** and enter the folder.
+3. Open **Apps & logins → Passwords → Add a password manager**, choose **Bitwarden** and enter the folder.
 
 References look like `bw://item/field`, where `field` is `password`, `username`, `private key` for an SSH key, or the name of a custom field.
+
+## Let bots use your password manager
+
+Bots sign in to a password manager on their own, so they need one more step. On the web or desktop, open the manager's **⋯** menu under **Apps & logins → Passwords** and choose **Let bots use it too**.
+
+- For Bitwarden, put the logins bots may use in a folder named `Shared with OpenBot`, then enter the account's API key and master password.
+- For 1Password, paste the token of a service account that can read only the vault meant for bots.
 
 ## Use secret references
 
@@ -33,21 +40,24 @@ Credential fields in Settings (provider env vars, source control tokens, usage k
 
 - Click the check button to verify a reference immediately.
 - T3 Code reads secrets on demand (e.g. when starting a provider). If 1Password is locked, unlock it on the server and click **Refresh** in **Settings → Providers**.
-- Removing a secret provider clears fields referencing it in T3 Code without touching the password manager.
+- Removing a password manager clears fields referencing it in T3 Code without touching the password manager.
 
-## Save keys for your agents
+## Save passwords and keys for your agents
 
-Under **Apps & logins → Saved keys**, save an API key, token or private SSH key once. Any agent on that machine can then use it without asking you.
+Under **Apps & logins → Passwords**, choose **New** to save a website login, an API or SSH key, a card or contact info. On the web and desktop you can also import a CSV file from a browser or another password manager.
 
-- When an agent asks for a key that it can use again, its card offers to save the key under a name. Agents that need that key later get it straight away.
-- **Remove** a key to make agents ask again. If a key stops working, an agent can ask you for a new one, which replaces it.
-- An agent that uses a saved key gets it in a private file that it can read. Save only keys you would trust every agent on that machine with.
+- Any agent on that machine can use what you save. Agents ask for a key by name and get it in a private file that they can read, so save only keys you would trust every agent there with.
+- Passwords and cards are typed into the page for the agent, which never sees them. Bots pay with a card only on sites you allowed, and ask you about any other.
+- When an agent asks for a key that it can use again, its card offers to save the key under a name. If a key stops working, an agent can ask you for a new one, which replaces it.
+- Logins and cards need the desktop app on that machine and stay on it. Keys work on every machine and can sync.
+- Two-step codes come only from Bitwarden, not from logins you save here.
 
 ## Keep your machines in sync
 
-Machines connected through your own [Sled Connect relay](../../infra/sled-connect/README.md) can share saved keys, MCP servers and personal skills. Under **Apps & logins → Synced machines**, switch on the machine you're using first, then switch on the others from there.
+Machines connected through your own [Sled Connect relay](../../infra/sled-connect/README.md) can share keys, connected apps, MCP servers and personal skills. Under **Apps & logins → Devices**, switch on the machine you're using first, then switch on the others from there.
 
 - A machine you add later gets everything already shared. Changes reach the others within a couple of minutes, or as soon as you open this page there.
+- Website logins and cards stay on the machine you saved them on.
 - Everything is encrypted before it leaves a machine. Your relay stores it but can't read it.
 - Removing a key, server or skill on one synced machine removes it from all of them. A machine you switch off keeps what it already has, so change any key it shouldn't have.
 - If two machines change the same thing at once, the first change to reach the relay wins. Skills that sync replaces or removes are kept in `replaced-skills` in T3 Code's data folder.
@@ -71,11 +81,11 @@ Agents that browse in Ardia can sign in to a site with a passkey saved in Bitwar
 
 ## When an agent signs in with a password
 
-Agents that browse in Ardia can fill in usernames, passwords and two-step codes saved in Bitwarden. A card in the thread names the site and account, and you approve once for all three.
+Agents that browse in Ardia can fill in usernames and passwords you saved under **Passwords** or in Bitwarden, and two-step codes from Bitwarden. A card in the thread names the site and account, and you approve once for all three.
 
 - **Approve sign-in** lets that thread fill in that login for 10 minutes. The agent stays signed in after that, until the site signs it out.
-- A login only works on the website saved with it and that website's subdomains. If an agent says there is no login for a site, add the site's address to the login in Bitwarden.
-- Values don't appear in the conversation. An agent controls its own tab, though, so it could read back what was filled in. Keep only accounts you would trust an agent with in this vault.
+- A login only works on the website saved with it and that website's subdomains. If an agent says there is no login for a site, add the site's address to the login.
+- Values don't appear in the conversation. An agent controls its own tab, though, so it could read back what was filled in. Save only accounts you would trust an agent with.
 
 ## When you paste API keys
 

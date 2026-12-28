@@ -27,6 +27,7 @@ import * as OpenbotBrowserGateway from "./openbot/BrowserViewGateway.ts";
 import * as OpenbotBrowserHttp from "./openbot/browserViewHttp.ts";
 import * as OpenbotCodingPolicy from "./openbot/CodingPolicy.ts";
 import * as Openbot from "./openbot/Integration.ts";
+import * as OpenbotBotVault from "./openbot/BotVault.ts";
 import * as ProviderEventLoggers from "@t3tools/provider-core/server/ProviderEventLoggers";
 import * as DatabaseMigrationProgress from "./persistence/DatabaseMigrationProgress.ts";
 import type { RelayManagedEndpointRuntimeConfig } from "@t3tools/contracts/relay";
@@ -1239,6 +1240,7 @@ const layerMakeRoutes = layerRoutesWithBotServices.pipe(
       ),
     ),
   ),
+  Layer.provide(OpenbotBotVault.layer.pipe(Layer.provide(ServerSecretStore.layer))),
   Layer.provide(
     Openbot.layer.pipe(
       Layer.provide(

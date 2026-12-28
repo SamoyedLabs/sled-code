@@ -1738,14 +1738,14 @@ const SETTINGS_SEARCH_ITEMS = [
   },
   {
     id: "secret-providers",
-    title: msg("Secret providers"),
+    title: msg("Password managers"),
     to: "/settings/secrets",
-    searchTerms: [msg("1password bitwarden passkey vault credentials api key")],
+    searchTerms: [msg("1password bitwarden passkey vault credentials api key secret providers")],
     secretProvidersOnly: true,
   },
   {
     id: "secret-providers-add",
-    title: msg("Add secret provider"),
+    title: msg("Add a password manager"),
     to: "/settings/secrets",
     targetId: "secret-providers",
     searchTerms: [msg("new 1password bitwarden vault op bw cli account")],
@@ -1760,14 +1760,16 @@ const SETTINGS_SEARCH_ITEMS = [
   },
   {
     id: "saved-keys",
-    title: msg("Saved keys"),
+    title: msg("Passwords"),
     to: "/settings/secrets",
-    searchTerms: [msg("api key token ssh private key password credentials agents")],
+    searchTerms: [
+      msg("saved keys api key token ssh private key login card vault credentials agents"),
+    ],
     environmentOnly: true,
   },
   {
     id: "synced-machines",
-    title: msg("Synced machines"),
+    title: msg("Shared devices"),
     to: "/settings/secrets",
     searchTerms: [msg("sync skills mcp servers keys share computers devices")],
     environmentOnly: true,

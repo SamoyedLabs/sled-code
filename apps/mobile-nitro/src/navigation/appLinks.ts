@@ -124,7 +124,7 @@ export type SettingsLinkScreen =
         | "OverflowIssues"
         | "OverflowUsage"
         | "OverflowApps"
-        | "AddConnectedApp"
+        | "SavedLogin"
         | "ConnectedApp"
       >;
     };

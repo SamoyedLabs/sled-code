@@ -32,10 +32,10 @@ export const BOT_HOST_SETTINGS = [
   },
   {
     id: "vault",
-    keywords: "passwords logins cards api keys",
-    label: m(msg("Bot Vault")),
-    navLabel: m(msg("Vault")),
-    description: m(msg("Manage the private details your bots can use securely.")),
+    keywords: "vault passwords logins cards api keys",
+    label: m(msg("Passwords")),
+    navLabel: m(msg("Passwords")),
+    description: m(msg("The passwords, keys and cards your bots and other agents can use.")),
   },
   {
     id: "browser-profiles",

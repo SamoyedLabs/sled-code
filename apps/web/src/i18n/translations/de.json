@@ -10,7 +10,7 @@
   "e059497cb4d3306a": ["Thread auf ", ["machine"]],
   "921d084f1108785b": "Rechner",
   "39c5f14d0e330072": "Apps & Logins",
-  "13da38443f241803": "Melde dich einmal bei Gmail, Linear, Notion und anderen Apps an, und jeder Agent kann sie nutzen.",
+  "be8b5bc71b1eb596": "Verbinde Gmail, Linear oder Notion einmal, und jeder Agent kann sie nutzen.",
   "8bf3d9ffc32cef93": "Benötigt etwa 500 MB Speicherplatz und 1 GB Arbeitsspeicher, solange es eingeschaltet ist.",
   "0d923042907e4157": "Ein anderes deiner Geräte führt sie aus. Agenten hier nutzen sie ebenfalls.",
   "3cddaa0b81d30adc": "Sie laufen nicht auf diesem Gerät. Schalte sie auf einem anderen Gerät ein und synchronisiere dann beide.",
@@ -6584,7 +6584,7 @@
   "a4a8858c0b73e647": "Sie wurden beendet oder konnten nicht starten. Dieses Gerät versucht es weiter.",
   "54437e9cc069d16f": "Sie laufen noch nicht. Versuche es gleich noch einmal.",
   "c6739fbf719b1302": "Die Anmeldeseite konnte nicht geöffnet werden. Versuche es erneut.",
-  "32f23a4b83b80c53": "Das wird noch verwendet. Öffne Executor, um die Verwendung zuerst zu beenden.",
+  "3e6e2ed36251694b": "Etwas nutzt das noch. Beende es zuerst in den erweiterten Einstellungen.",
   "e49538809b0d2537": ["Auf ", ["machine"], " klonen"],
   "302c4be415537a44": "Auf Rechner klonen",
   "db8a12ebaa37d796": "Über 1 MB",
@@ -7722,6 +7722,10 @@
   "fc7b51a6f2a86236": "Wähle einen Thread, um weiterzumachen",
   "7543807a82fa9ccd": "Wähle einen vorhandenen Thread oder erstelle einen neuen, um loszulegen.",
   "bbf9419b8e6f5802": "Start",
+  "9194e6ca4c3c9766": "Serveradresse",
+  "72c6a85765bb3d22": "Client-ID des API-Schlüssels",
+  "4b137c9ef3a39a61": "Client-Secret des API-Schlüssels",
+  "28d9a5e72cd58a02": "Master-Passwort",
   "1077226a93f293de": "Füge ein Projekt hinzu, um deinen ersten Thread zu starten.",
   "816f1f01719edfb5": "Füge ein Projekt hinzu oder starte ohne.",
   "c5b11890aa7f406f": "Woran sollen wir arbeiten?",
@@ -10148,6 +10152,9 @@
       }
     ]
   ],
+  "f918f0a298c4eb79": "Stattdessen im Browser anmelden",
+  "5dec89c97b4a6f42": "Stattdessen einen API-Schlüssel verwenden",
+  "f6738162ca90767b": ["Stattdessen ", ["method"], " verwenden"],
   "ff5d88ad43bb7629": "Mit dem Browser anmelden",
   "053874d81eaeaa89": "Nutzungslimits",
   "3cf5edff32d8b019": "Nutzungslimits ausblenden",
@@ -11516,6 +11523,7 @@
   "c882bb28b78359f3": "The flow change could not be confirmed. Refresh the canvas before continuing.",
   "bc6d7c6f8a892c2c": "Computer",
   "0eac66517269efa7": "Daten",
+  "12185c38ff6b3296": "Passwörter",
   "58d130323d1dea57": "Denken",
   "0492d000917ad57f": "Dein Prompt enthält „ultrathink“ im Text. Entferne es, um diese Option zu ändern.",
   "866b2e7be2433828": "Standard",
@@ -12373,11 +12381,10 @@
   "2851d4a61427a90d": "Du hast keine Tunnel mehr (sie kosten uns Geld).",
   "923433741e1c10a2": "Verbunden",
   "55deb73d09aefc3a": "Warte auf Genehmigung…",
+  "d57b506424d73da1": "Was angezeigt wird",
   "d4fd34a7dc28ad2b": "Apps suchen",
-  "4318a0530bafc503": [["app"], " hinzufügen"],
-  "5fa9e2b8067b2f4c": "App hinzufügen",
-  "ca756ee32387b905": "Deine Agenten können sie nutzen, sobald du dich anmeldest.",
-  "af5552f1833662c4": "Keine App passt zu dieser Suche.",
+  "59793d615b14622d": "Weitere Optionen für Apps",
+  "747453aa6cb3ee16": "Verbinde deine Apps",
   "54749e4dbf685fcb": "Verbinde neu…",
   "98d972592024c01a": "Der Link konnte nicht geöffnet werden",
   "66c2203e8ec53f5e": "Backend konnte nicht hinzugefügt werden",
@@ -13669,6 +13676,10 @@
   ],
   "c58ba8b3cb30b7ea": "Projekte mit ihren Threads importieren",
   "acb2dde56f6e0bf1": "Ausblenden",
+  "ed0e83be5c4c238b": "Anzeigen",
+  "b68f79994b30a1f5": "Agenten fragen über den Namen danach. Er taucht nicht im Chat auf.",
+  "05b87604c51fbcbc": "Agenten füllen damit Formulare aus.",
+  "2875ea684e79311e": "Es wird für den Agenten in die Seite eingetippt; er selbst sieht es nie.",
   "cd12ee95288b3b73": [
     [
       "count",
@@ -13691,6 +13702,12 @@
   ],
   "7f07dbeb56cf7789": ["Projekte konnten nicht erneut geprüft werden. ", ["error"]],
   "37594e7aadec2c39": "Smartphone",
+  "85a52700c61c0ced": "Adresse",
+  "1e64b2c5308a2869": "Adresszeile 2",
+  "5972f0e9c46a7acb": "Stadt",
+  "3a4fd179bf3e2e42": "Bundesland oder Region",
+  "039245c0e049963d": "Postleitzahl",
+  "6b74b7dd0aba97f2": "Land",
   "44675aa6067ce139": "T3-Code-App für iPhone und Android",
   "f5c814806ed85772": "Sled Connect prüfen",
   "4368f3eae1751ca0": "Sled Connect ist aktiv, aber die App kann diesen Computer nicht erreichen.",
@@ -13769,7 +13786,8 @@
     "."
   ],
   "f77d000c0710f066": "Aktivieren",
-  "6ee8f36ac0f38501": "Erste App hinzufügen",
+  "02dafe1ec9a9f053": "Erweiterte Einstellungen",
+  "30d9c53d21041233": "Apps ausschalten",
   "867aad9fa51d58df": "Alle einrichten",
   "d45aa3e45e1f98e3": [
     {
@@ -13815,14 +13833,20 @@
   "43f0583d93098300": "Sled Connect ist für diesen Computer aktiv. Melde dich in der App mit demselben Konto an.",
   "2391a0750128c09e": "Melde dich hier bei Sled Connect an und dann in der App mit demselben Konto.",
   "fc05a3512bf05489": "Wird geprüft…",
-  "2e18b2e5fc18697e": "Weitere Optionen für verbundene Apps",
-  "30869591056bb005": "Deine Apps werden geladen…",
-  "1b02c76beef5e490": "Verbundene Apps sind ausgeschaltet",
-  "e70799a1f297a952": "Noch keine Apps.",
-  "913a492cc43265de": "Wähle aus über tausend Apps wie Gmail, GitHub und Notion.",
-  "0d3367c6a0d51486": "App hinzufügen",
-  "0d74d5d2051643fa": "Executor öffnen",
-  "a780192787ba0339": "Ausschalten",
+  "eda7e2a212961933": "Verbinde einen weiteren Rechner, um mit ihm zu teilen.",
+  "8b7748222c6c6c03": ["Mit ", ["machine"], " teilen"],
+  "ae25cc7e7a1cf1de": "Sled Connect einrichten",
+  "a7dba06d68cde772": "Dieselbe Einrichtung auf jedem Rechner",
+  "eccfca1e0dba3bcb": "Eingeschaltete Rechner teilen ihre Schlüssel, verbundenen Apps, MCP-Server und Skills. Website-Logins und Karten bleiben dort, wo du sie gespeichert hast.",
+  "37de67b815a68efe": "Aktualisiere Sled Code, um es zu nutzen",
+  "db9732d530669eb2": [["manager"], " · Alle Agenten"],
+  "e765b032864218dc": [["manager"], " · Alle Agenten außer Bots"],
+  "94eac26ea00fe4f1": ["Weitere Optionen für ", ["name"]],
+  "e890c3209423dae0": "Nur Bots",
+  "a8436e3ceab80365": [["name"], " ändern"],
+  "21f7ad2986765456": "Passwortmanager hinzufügen",
+  "88551ff9fbec3778": "Nutze die Logins und Passkeys, die du in Bitwarden oder 1Password aufbewahrst",
+  "bfdd418f956049be": "Passwortmanager",
   "8ea6b18a95b11d41": [
     "Führe",
     " ",
@@ -16772,7 +16796,7 @@
   "d6a83a50104ff552": "Diese Änderung konnte nicht gespeichert werden. Prüfe deine Verbindung und versuche es erneut.",
   "e1a304bf7c2b8eb1": "API-Schlüssel",
   "261b11cfe558fa99": "Dafür brauchst du einen eigenen OAuth-Client bei diesem Dienst.",
-  "5273dc2926328e5f": "Diese App konnte nicht hinzugefügt werden. Versuche es erneut.",
+  "f5a0361e32c1b6cb": "Diese App konnte nicht vorbereitet werden. Versuche es erneut.",
   "7ddd9a549acb5d96": "Die App hat das nicht akzeptiert. Prüfe es und versuche es erneut.",
   "4c5ece9751576cc4": [["company"], "-API-Schlüssel"],
   "0dc44541671c825b": ["Referenz auf ", ["company"], "-API-Schlüssel"],
@@ -16909,6 +16933,59 @@
     "."
   ],
   "90f46dbf8782cfde": "Verbinden",
+  "af560d71909da2e0": [
+    "Keine App passt zu „",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    "“."
+  ],
+  "ee33ebf50539c02e": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " weitere Apps. Suche, um sie zu finden."
+  ],
+  "bcc9bef3a6333221": [
+    "Anmeldung bei ",
+    ["name"],
+    " fehlgeschlagen. Prüfe diese Angaben und versuche es erneut."
+  ],
+  "839ab7b36e3097d7": [
+    "Bots können ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " nutzen"
+  ],
+  "11f7ddeaf1bc3aa1": [
+    "Bots ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " nutzen lassen"
+  ],
+  "5e37c0be2458d27a": "Sie nutzen die Logins im Ordner „Shared with OpenBot“.",
+  "cdf973c3550e8f16": "Sie nutzen die Logins, die das Dienstkonto lesen darf.",
+  "06f232ee89f0a8ef": [
+    "Sie nutzen die Logins in ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    "."
+  ],
+  "547720a55226f3f8": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " speichert das verschlüsselt und vergisst es, wenn du die Verbindung trennst."
+  ],
   "2c2103f711ffceb5": "Anmeldung im Browser versuchen",
   "f2400365e53495c3": "Andere Verbindungswege",
   "ee07cdc25d1562d0": "Codex aktualisieren",
@@ -17286,6 +17363,8 @@
   "d12a179efc5bf053": [["platform"], " nicht verfügbar"],
   "66d57dda38bd60f6": "Auf diesem Rechner nicht eingerichtet.",
   "f5b66c481aa3e4df": "Bearbeiten",
+  "ed7a67c710d9cb00": "Zugriff der Bots ändern",
+  "1f251d22b0eaa9d6": "Auch Bots nutzen lassen",
   "3b20ef0670ae4b0b": "Rechner über SSH",
   "121ccffacb6b8c6d": "Expo-Simulatoren",
   "130b55a1410a8030": "Simlock-Pool (Alpha)",
@@ -18238,13 +18317,8 @@
   "9d0a75580f52ddc3": "Sled Code startet neu und führt wieder einen Server auf diesem Computer aus.",
   "ad4c0dc7cb149010": "Neu starten und ausschalten",
   "6cf55bab5d92fa90": "Neu starten und einschalten",
-  "482f4d72186ca2ef": "Gespeicherte Schlüssel werden geladen…",
-  "9fef6a7d4fc28bb2": "Keine gespeicherten Schlüssel.",
-  "64bfcf66ddf5bf4e": "Speichere einen API- oder SSH-Schlüssel einmal, und jeder Agent hier kann ihn verwenden, ohne dich zu fragen.",
-  "a22bd0c9e323eef3": [["machine"], " synchronisieren"],
   "1ca00e7ba1bbdf7d": "API-Schlüssel, Token oder privater SSH-Schlüssel",
-  "c18827d184b19ca5": "Schlüssel hinzufügen",
-  "b86a6cea38f4242d": "Synchronisierte Geräte teilen gespeicherte Schlüssel, MCP-Server und deine persönlichen Skills. Ein Gerät, das du ausschaltest, behält, was es bereits hat.",
+  "cd31ebcb15054d4a": "Bezeichnung",
   "46d479d1b152442f": [["server"], " gespeichert"],
   "d4a54e392cc7b9aa": [["server"], " hinzugefügt"],
   "f59c4eab59b5c8dd": "MCP-Server hinzufügen",
@@ -18472,24 +18546,21 @@
   "111a44209dc6e701": "Entfernen",
   "daafb41c2b3c066f": "In Arbeitsbereichsdatei",
   "2c5c798252f91fdc": "Hinzufügen",
-  "844ef13e55266be8": [
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " weitere. Suche danach, um sie zu finden."
-  ],
   "4a60f0faf05b4ef1": "Gerät",
+  "58bd53673434bd5b": "Apps",
+  "2311149070ab68d1": "Passwörter",
+  "fca8a7e8c6329130": "Geräte",
   "7c3936b9a181a736": "Kein Gerät ist verbunden",
-  "ef5cf0ab7258ef0d": "Deine Apps und Logins liegen auf deinen Geräten. Verbinde eines, um sie zu sehen.",
-  "d8a4d3a05d273d0f": [
-    "Aktualisiere Sled Code auf ",
+  "f7832f49ce88f043": "Deine Apps und Passwörter liegen auf deinen Rechnern. Verbinde einen, um sie zu sehen.",
+  "1d73c639a3cd0876": [
+    "Sled Code auf ",
     {
       "i": 1,
       "v": "v"
     },
-    ", um dort verbundene Apps zu nutzen."
+    " aktualisieren"
   ],
+  "0f9fed2a77269eb3": "Seine Version ist dafür zu alt.",
   "7e4d1ce9725c2327": "Verfolge ein Repository oder einen Ordner an beliebiger Stelle auf dem Rechner dieses Projekts.",
   "477d4252dc7c3df4": "Ordnerpfad",
   "d00aa47a947923ee": "Ordner werden geladen…",
@@ -18638,7 +18709,7 @@
   "50c877d9fa8db3ec": "Anmeldelink kopieren",
   "663df6ba60de573b": "Dokumentation öffnen",
   "78a1a02732fc74e8": "Abmelden",
-  "224e9048700aaf70": "Schließe die Anmeldung im Browser ab. Das Konto erscheint hier, sobald du angemeldet bist.",
+  "78f6bbf48ee4fe70": "Mach im Browser weiter. Diese Seite ändert sich, sobald du angemeldet bist.",
   "3bf33cff7c7210b1": "Weiteres Konto hinzufügen",
   "1817338466b4de14": "Kontoname",
   "cc3ba9e67fbfaf2b": [
@@ -19584,10 +19655,6 @@
   "efb19324bb4104ae": ["Referenz für ", ["label"]],
   "7b4a7b001b62dc5e": [["label"], " prüfen"],
   "5207923ffaa3ba45": ["Spracheingabe · ", ["provider"]],
-  "f4c41486b4a774b1": "Keine Geheimnisanbieter konfiguriert.",
-  "719cf16d7d2b9f0a": "Füge 1Password oder Bitwarden hinzu und wähle es dann als Quelle einer Anbietervariable. Agenten können auch darum bitten, sich mit in Bitwarden gespeicherten Passkeys anzumelden.",
-  "89f807b5e63060fe": "Kontosichtbarkeit umschalten",
-  "c65abbd37077ac5b": ["Nicht unterstützter Anbieter (", ["kind"], ")"],
   "613ad09677b05c45": "Umgebungsweite Einstellung. Wähle „Alle Projekte“, um sie zu ändern.",
   "086f5a6d6476d383": [
     {
@@ -19596,32 +19663,49 @@
     },
     " entfernen?"
   ],
+  "ebd779b91aaa627a": "Agenten können die Logins daraus nicht mehr nutzen. Der Passwortmanager selbst bleibt unverändert.",
+  "13c0767af8c9b12b": [
+    "Diese lesen daraus und verlieren ihren Wert: ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    ". Der Passwortmanager selbst bleibt unverändert."
+  ],
+  "07fb9311298deabe": "Diese Datei ist zu groß zum Importieren.",
+  "c4099b7129ecc781": "Passwörter suchen",
+  "40d57052384edaf3": "Exportierte Passwörter (CSV)",
+  "67094e17cce8fed2": "Benutzernamen kopieren",
+  "f509bc13bde0aa73": "Namen kopieren",
+  "82aac81b80228993": "Konnte nicht eingeschaltet werden. Versuche es erneut.",
+  "873af49f15c518cc": "Passwort oder Schlüssel einmal speichern",
+  "d6ed51e9d03f77ea": "Jeder Agent auf diesem Rechner kann sich damit anmelden, ohne dich noch einmal zu fragen.",
+  "a65ad03dda72be9a": "Alle",
+  "ffc4f51eab44b224": [
+    "Nichts passt zu „",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    "“."
+  ],
+  "5c46a49040e096a0": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " löschen?"
+  ],
+  "419f69cbbed67dae": "Agenten werden dich wieder danach fragen. Deine anderen synchronisierten Rechner löschen ihn ebenfalls.",
+  "6dc297145bc92107": "Agenten können es nicht mehr nutzen. Das lässt sich nicht rückgängig machen.",
   "939a312ac5835566": "Deine Agenten können sie dann nicht mehr nutzen, und ihre Konten werden vergessen.",
-  "852d7a2a4a411610": "Das Konto funktioniert nicht mehr. Melde dich erneut an.",
+  "d2a05752188b2203": "Es funktioniert nicht mehr.",
   "32111e0efc4c768e": "Erneut anmelden",
-  "a167bdad5228fa50": "Agenten werden dich wieder danach fragen. Synchronisierte Geräte entfernen ihn ebenfalls.",
-  "bfcbc549cdd995e6": "Gespeicherten Schlüssel hinzufügen",
-  "97b2ec9b4595fe70": "Jeder Agent auf diesem Gerät und auf den damit synchronisierten Geräten kann ihn verwenden.",
   "5061436dbcd8b9b9": "Das ersetzt den unter diesem Namen gespeicherten Schlüssel.",
-  "4fb1cb70618c4301": "Schlüssel",
-  "cfebf10d05a066bb": "Schlüssel speichern",
-  "0d5b3b39f92c04e4": "Anbieter entfernen",
-  "7702fc857b2ebb7c": [
-    "Nichts liest aus ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    ". Die Geheimnisse selbst bleiben unberührt."
-  ],
-  "e01682f8bd5db19f": [
-    "Diese lesen aus ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " und werden geleert. Die Geheimnisse selbst bleiben unberührt."
-  ],
+  "435f74aeff2a424d": "Rechnungsadresse",
+  "a87212dee280b4c9": "Keine",
+  "f5c89f1e8ee42fce": "Seiten, die diese Karte ohne Nachfrage nutzen dürfen",
+  "bf1e1bfc90af8f3a": "Konnte nicht gelesen werden. Versuche es erneut.",
   "1c683ad0ce1116f0": "Erlaubt",
   "a7074e485249126d": "Nicht gewährt",
   "32659cddbd37d220": "Diese Berechtigungen gelten für deine aktive Route. Andere Routen können andere Berechtigungen haben.",
@@ -20240,6 +20324,11 @@
   "d09966287c279086": "Thread-Zeilen der Seitenleiste",
   "7d30d1a52baa9b9e": "Wähle, was jede Thread-Zeile zeigt und wo.",
   "6d49999f19231b80": "Zurücksetzen",
+  "4fd09484504aa0d8": "Alle Logins und Karten löschen?",
+  "9db6648885bb987d": "Dieser Rechner vergisst sie. Das lässt sich nicht rückgängig machen.",
+  "f01e24975e99850b": "Alle löschen",
+  "623884d5acc58dfa": [["site"], " entfernen"],
+  "028a3be6ee868331": "Auswählen",
   "5a0b65cefe9ba43f": "Anordnung · Elemente zum Verschieben ziehen",
   "7a867ef413c4517b": "Abstand",
   "0f7bd4a3bc5eb8e5": "Der Status eines Threads, etwa „Arbeitet“ oder „Fertig“, erscheint anstelle der Zeit. Ist die Zeit ausgeblendet, bleibt der Status am Ende der oberen Zeile.",
@@ -22126,15 +22215,13 @@
   "4bfcc5874edbfbc4": "Lastverteilung",
   "71d313d6073a3f20": "automatisch rechner umgebung ressourcen cpu speicher kapazität präferenz gewichtung gemeinsame projekte",
   "27c0cd860622936f": "Pull-Request-Freigabe",
-  "f820aa6f07a35735": "Geheimnisanbieter",
-  "63f4af61b1ecf2e3": "1password bitwarden passkey tresor zugangsdaten api-schlüssel",
-  "1530004d22f67c92": "Geheimnisanbieter hinzufügen",
+  "b54e6db281e0608a": "Passwortmanager",
+  "007a0a374323207e": "1password bitwarden passkey tresor passwortmanager zugangsdaten api-schlüssel secret anbieter vault credentials",
   "86bb4a82569d6dfe": "neu 1password bitwarden tresor op bw cli konto",
   "844c78b75a6d162c": "Verbundene Apps",
   "d69733c23abc1dc2": "gmail linear notion slack google integrationen konten anmelden executor",
-  "c846677d159d8635": "Gespeicherte Schlüssel",
-  "b0943d36623a2036": "api schlüssel token ssh privater schlüssel passwort zugangsdaten agenten",
-  "d0d8d5d99839835d": "Synchronisierte Geräte",
+  "3a86bd4e0e0d1956": "gespeicherte schlüssel api-schlüssel token ssh privater schlüssel login karte tresor zugangsdaten agenten passwort",
+  "4b49be3263ea5b18": "Geteilte Geräte",
   "166697cc4fd8bfa6": "synchronisieren skills mcp server schlüssel teilen computer geräte",
   "3ef2f40a87c9dfca": "Archivierte Threads",
   "bdf0ae3b21ae39bf": "wiederherstellen wieder öffnen gelöscht verlauf projekte",
@@ -22173,9 +22260,7 @@
   "0f4bfc310edbcfa7": "Bot tools & MCP",
   "feaabc7e4ba8fb18": "Tools & MCP",
   "dd874fdf82a0e2b4": "Connect tools and choose what your bots can access.",
-  "d376259ff447850d": "Bot Vault",
-  "042b498c58dc4402": "Vault",
-  "a850927a732f4111": "Manage the private details your bots can use securely.",
+  "5a3ad309a60f6a27": "Die Passwörter, Schlüssel und Karten, die deine Bots und anderen Agenten nutzen können.",
   "a84f1dcb49384318": "Bot browser profiles",
   "5bc3149e8e296476": "Keep browser sessions and signed-in accounts separate.",
   "7939aa48e4969fba": "Bot computer access",
@@ -22242,14 +22327,6 @@
   "af117a96912b2dc5": "The host returned an unsupported conversation format.",
   "e5a319f72d22662e": "Das konnte nicht geladen werden. Prüfe den Link, deine OpenBot-Anmeldung und die Verbindung und versuche es erneut. Es wurde nichts geändert.",
   "b4e4c2647726fd30": "Die Verbindung wurde unterbrochen, daher ist das Ergebnis unbekannt. Prüfe es erneut, bevor du eine weitere Änderung vornimmst.",
-  "194f5eb44567b3fd": [
-    "Imported ",
-    ["imported"],
-    "; skipped ",
-    ["skipped"],
-    ". Refresh the vault list."
-  ],
-  "858eb234a74f65bc": "The vault request failed or returned unsupported data. Refresh before retrying.",
   "faf97c8d36a79609": "The workflow request could not complete. Retry the same action.",
   "e774993c35c190e3": "The engine returned an unsupported workflow.",
   "fb9c54bd9ebb3fc1": "Workflow saved.",
@@ -24135,8 +24212,6 @@
   "f4abbd30baa9742f": "OpenRouter hat diesen Code nicht akzeptiert. Melde dich erneut an.",
   "3b93e2367d454a12": "Code von OpenRouter",
   "efe494823426a7f9": "Erneut anmelden",
-  "2da10feda785e931": "Nicht angemeldet",
-  "adcdb458ae37b010": "Bereit. Kein Konto nötig.",
   "fa06965dfd9ea0d0": "Mit OpenRouter anmelden",
   "afbadb4e8f9cf280": "Schließe die Anmeldung bei OpenRouter ab und komm dann hierher zurück.",
   "394673f8222519ae": "oder füge einen API-Schlüssel ein",
@@ -25152,8 +25227,16 @@
   "93578cfe5d20a3bc": "Send to",
   "0c56c3e19450b210": "Workflow finished",
   "53f9c8e2d790a3a5": "Arbeit",
-  "e4d5a77fe6b532c5": "Diese App braucht kein Konto. Deine Agenten können sie jetzt nutzen.",
+  "e72c5e2b2fea1f6e": "Deine Agenten können sie jetzt nutzen.",
+  "064981e35126a73a": "Wird vorbereitet …",
   "04d2d38f841c1bfe": "App entfernen",
+  "d5fc1a05b5569b26": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " trennen?"
+  ],
   "45fe5317ab5d2fab": "Turning this on didn’t finish. Try again.",
   "d0d18059391a23e1": "Turning this off didn’t finish. Try again.",
   "9a4fd24e385c376e": "Let it send coding work",
@@ -25330,12 +25413,6 @@
   "eae58180a746ce5a": "Choose…",
   "3d67310938d9d2f6": "Reply in your own words",
   "a4a2e4dd84fa0ce9": "Privileged actions require the original approval owner. Unknown or stale blocks cannot be answered here. Refresh after an uncertain answer; no answer is shown as accepted before the host updates it.",
-  "f9d21f44a8b1b992": "Vault request failed.",
-  "2e2d827189b08b44": "Choose password export CSV",
-  "d08d9932010c7e69": "Loading vault…",
-  "5272e530d5652ab9": "Loading vault…",
-  "95bf0a65ea3d1d57": "This host does not support a vault.",
-  "e592116b3d3a2087": "You don’t have permission to view this host’s vault.",
   "b6dcb277bf478b56": "Bot settings section",
   "a0d81a5813c08634": "Bot settings computer",
   "54f4b62ad2965c1c": "Could not change bot hosting. Refresh and try again.",
@@ -25431,6 +25508,15 @@
   "3fefa47eda856a3e": "New folder inside",
   "2c0d725bdf1939b7": "Top level",
   "aba29e77e52bca46": "Löschen",
+  "cd933b8d6e3939c9": "Neu",
+  "895073a5dca64d0f": "Aus Browser oder Passwortmanager importieren …",
+  "0c21ef1e5a8092be": "Dieser Rechner kann nur Schlüssel aufbewahren. Für Logins und Karten füge einen Passwortmanager hinzu oder nutze einen Rechner mit der Desktop-App.",
+  "a0690e5798e15fcf": "Auch Website-Logins und Karten speichern",
+  "88a0f0c1641db179": "Sie werden vom Bot-Dienst dieses Rechners in Seiten eingetippt, und der ist ausgeschaltet.",
+  "d2ff89e0111eb051": "Logins und Karten lassen sich nicht öffnen",
+  "47f367078c782969": "Dieser Rechner kann keine Logins und Karten aufbewahren",
+  "c3879616899f9d02": "Sie sind noch auf diesem Rechner, aber sein Schlüsselbund hat sich geändert. Setze zurück, um ohne sie neu anzufangen. Deine Schlüssel bleiben.",
+  "7281ed84b8eddb8d": "Er hat keinen Schlüsselbund, der sie schützt. Richte einen ein und öffne diese Seite dann erneut.",
   "1b7c524fccf06537": "Braucht dich",
   "baa7f4c5029d2c34": "Ausgeblendet",
   "052cfecdebf6081d": "New folder",
@@ -25916,6 +26002,7 @@
   "223477f25d5addb8": ["Ask ", ["name"], ": ", ["text"]],
   "491523e0a5acb2f8": "Developer",
   "72c6b7436463f88a": "Website",
+  "0add2129da5668a3": "Benutzername oder E-Mail",
   "499860ca38e0c4e4": "Privacy",
   "917b0e656842bbfc": "Terms",
   "4b600395ccdec9fc": "Connection",
@@ -26422,7 +26509,6 @@
     ]
   ],
   "f76f3d9c40ac79cc": "Manage this server’s name, logo, and preferences.",
-  "3972cf915577223a": "Save logins, cards and contact info that every bot on this server can fill in.",
   "7cbb077c92b90863": "Members",
   "f8d83eb3f096e1ab": "Publish this server, invite people, and manage access.",
   "5fe9c8f3a4175a57": "Roles",
@@ -26501,6 +26587,32 @@
   "29899750b55baf72": "Not tested yet.",
   "6ce05b4a05a61ac0": ["Remove ", ["value"], " ", ["value2"]],
   "ffe1523dbf752d92": "Key",
+  "5a299e85539d5265": "Login ohne Namen",
+  "88affec90c706b5f": "Kein Benutzername",
+  "559d9ab427e7e56d": "Karte",
+  "2b968e39954f20bc": "Kontaktdaten",
+  "2fe54edb8957a090": "Login",
+  "627cb15ba38afc2b": "Logins",
+  "82479081c6a470e5": "Neuer Login",
+  "ae3cb5cbd80415c7": "Login bearbeiten",
+  "1bf3b136195c6115": "API- oder SSH-Schlüssel",
+  "8a38f645ddd67d89": "Schlüssel",
+  "e0061637f55b2232": "Neuer Schlüssel",
+  "57795e9123ab3ebe": "Schlüssel bearbeiten",
+  "022b9d371a3db6ad": "Karten",
+  "32135ebcf30f0780": "Neue Karte",
+  "59d0439589c194e4": "Karte bearbeiten",
+  "07f98df01e8e7ba1": "Neue Kontaktdaten",
+  "854edb828a215370": "Kontaktdaten bearbeiten",
+  "352bc378e8a2a29d": "Passwort kopieren",
+  "cd685f3be46018ae": "Passwort anzeigen",
+  "dab72d9d30e05a35": "Schlüssel kopieren",
+  "79e6794ce83503ea": "Schlüssel anzeigen",
+  "e44cf507e291253e": "Kartennummer kopieren",
+  "e7e1d315fa98704f": "Kartennummer anzeigen",
+  "0f650fa720326765": "Sicherheitscode kopieren",
+  "bdcd2c58d89530a8": "Sicherheitscode anzeigen",
+  "5d70d8f4b4a9f151": "Notizen",
   "e6e4b713eaf4d497": "MCP-Server hinzufügen",
   "19380ba0a4dbfbde": "Changes not saved",
   "21b17815f0be1216": [
@@ -26739,6 +26851,8 @@
   "f109a51f057e6237": "OpenBot creates the vault “Shared with OpenBot” and a service account that can only read it. 1Password asks you to approve.",
   "8ad8039b358b193d": "Instead of these steps, paste a service account token from 1Password.com.",
   "fa96cdb4b7553d94": "Service account token",
+  "29205dfd85652bc2": "Lege die Logins, die Bots nutzen dürfen, in einen Bitwarden-Ordner namens „Shared with OpenBot“. Deinen API-Schlüssel findest du im Web-Tresor unter Einstellungen, Sicherheit, Schlüssel.",
+  "c6bdf542962cd2da": "Erstelle auf 1Password.com ein Dienstkonto, das nur den Tresor lesen kann, den Bots nutzen dürfen, und füge dessen Token ein.",
   "3138603aaa1c51ea": "Choose an account",
   "7c7b1fa95690b8f8": "OpenBot creates the shared vault in the account you choose.",
   "407cf605fec8b30b": "Shared vault",
@@ -26746,19 +26860,14 @@
   "203b034a6d0b1126": "Disconnect 1Password",
   "563a0beb4a272ad9": "Shared folder",
   "4c4fb3a5b1b4a397": "Move a login into this folder in Bitwarden to let bots sign in with it. Remove it to stop.",
-  "6f474901a6481915": "Bots können es nicht mehr verwenden. Das lässt sich nicht rückgängig machen.",
-  "825479f683cab0f4": "Die Umgebungsvariable, die ein Programm liest, zum Beispiel OPENAI_API_KEY. Bots finden den Schlüssel unter diesem Namen.",
+  "80d1af46448ce8fb": "Der Passwortmanager hat nicht geantwortet. Versuche es erneut.",
   "65ce7c56fa09cc55": "Company card",
-  "09e97bde8c4aaa72": "Import from a CSV file",
-  "6f2d6f06e06fe0de": "Import logins from a CSV file that 1Password, Bitwarden, Chrome, Edge, Firefox, Safari, Apple Passwords or LastPass exports. OpenBot reads the file on this computer and does not upload it.",
-  "b3c69b50cdacb07c": "This computer cannot keep secrets",
-  "50dbc961f33bf10d": "OpenBot encrypts the Vault with the secret storage of the system. Set up a keyring, then open this page again.",
-  "89be66e0aeb2119f": "OpenBot cannot read the Vault",
-  "7729234b900f62bb": "The Vault file is on this computer, but OpenBot cannot decrypt it. This can occur when the system keychain changes. Reset the Vault to start again with no items.",
-  "dd103f73816243a8": "Disconnect Link?",
-  "ffcdd249cef6319b": "Bots können nicht mehr darum bitten, mit Link zu bezahlen. Dein Link-Konto und seine Karten bleiben unverändert.",
-  "b0172d4861409b41": "Reset the Vault?",
-  "3ef87e8543f2dd53": "OpenBot deletes the Vault file and all items in it. You cannot undo this.",
+  "bf6add1bedbd502b": "Name auf der Karte",
+  "fe6c29f0a1fb04ab": "Kartennummer",
+  "2a453f0b6ad9d1a2": "Gültig bis",
+  "ea1b90411343b0a4": "MM/JJ",
+  "3c29b51f5027c29c": "Sicherheitscode",
+  "c18d40338c064fe4": "Vollständiger Name",
   "3b7d759ecd109f07": "A notification",
   "d16d9c91745b3d59": "A connected chat",
   "254e107268b4438b": "Issue opened",

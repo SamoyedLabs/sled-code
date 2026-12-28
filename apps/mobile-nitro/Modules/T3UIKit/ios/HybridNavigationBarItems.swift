@@ -476,6 +476,17 @@ final class NavigationBarItemsView: UIView, UISearchResultsUpdating, UISearchCon
     return nil
   }
 
+  private static let knownRoots = NSHashTable<UIViewController>.weakObjects()
+
+  /// `setViewControllers` puts a root back on screen before the stack lists it first again. Read as
+  /// a pushed screen there, a tab root moves its search under the tab bar and crashes on the next
+  /// tab switch, so a controller seen as a root stays one.
+  private static func isRootOfColumn(_ controller: UIViewController) -> Bool {
+    let isFirst = controller.navigationController?.viewControllers.first === controller
+    if isFirst { knownRoots.add(controller) }
+    return isFirst || knownRoots.contains(controller)
+  }
+
   private static func isStandaloneAction(_ id: String) -> Bool {
     id == "inspector-close" || id == "maximize" || id == "host-pressure" || id == "devices"
       || id == "browser" || id.hasPrefix("__sep__:")
@@ -508,7 +519,7 @@ final class NavigationBarItemsView: UIView, UISearchResultsUpdating, UISearchCon
     let isPresentedModal =
       controller.presentingViewController != nil
       || controller.navigationController?.presentingViewController != nil
-    let isRootOfColumn = controller.navigationController?.viewControllers.first === controller
+    let isRootOfColumn = Self.isRootOfColumn(controller)
     let isWorkspaceTabRoot =
       isRootOfColumn && columnInfo?.column != .secondary && !inInspector && !isPresentedModal
     let posture = ComposeTab.currentPosture()
@@ -780,7 +791,7 @@ final class NavigationBarItemsView: UIView, UISearchResultsUpdating, UISearchCon
     columnInfo: (split: UISplitViewController, column: SplitColumnKind)?,
     posture: String, inInspector: Bool, isPresentedModal: Bool
   ) {
-    let isRootOfColumn = controller.navigationController?.viewControllers.first === controller
+    let isRootOfColumn = Self.isRootOfColumn(controller)
     let wantsTrailingCompose =
       railCompose
       && WorkspaceComposeAction.action != nil

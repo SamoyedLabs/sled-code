@@ -1,4 +1,4 @@
-import { t as vault } from "./text";
+import { t as common } from "../data/source-text";
 import { m } from "../../../../i18n/messages";
 import { msg } from "gt-react";
 const messages: Record<string, string | { one: string; other: string }> = {
@@ -724,7 +724,7 @@ const messages: Record<string, string | { one: string; other: string }> = {
 };
 export function t(key: string, values?: Record<string, string | number>) {
   const value = messages[key];
-  if (value === undefined) return vault(key, values);
+  if (value === undefined) return common(key, values);
   const message = typeof value === "string" ? value : values?.count === 1 ? value.one : value.other;
   return message.replace(/\{(\w+)\}/g, (_, name: string) => String(values?.[name] ?? `{${name}}`));
 }

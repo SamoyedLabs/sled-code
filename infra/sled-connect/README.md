@@ -83,8 +83,8 @@ host enables that preference. The personal inbox retains at most 20 requests per
 environment, 10 MiB total, for 24 hours. A five-minute job retries held requests.
 An offline host can also request delivery immediately when it returns.
 
-Machines can share saved keys, MCP servers and skills through the relay's D1
-database (**Settings → Secrets → Synced machines**). Each machine encrypts them
+Machines can share keys, connected apps, MCP servers and skills through the relay's D1
+database (**Apps & logins → Devices**). Each machine encrypts them
 first, with a key the relay only ever holds sealed to one machine at a time. If
 every synced machine is lost, what the relay holds cannot be read.
 

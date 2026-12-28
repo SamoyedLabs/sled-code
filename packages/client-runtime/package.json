@@ -173,6 +173,10 @@
       "types": "./src/connectedApps.ts",
       "default": "./src/connectedApps.ts"
     },
+    "./saved-logins": {
+      "types": "./src/savedLogins.ts",
+      "default": "./src/savedLogins.ts"
+    },
     "./machine-sync": {
       "types": "./src/machineSync.ts",
       "default": "./src/machineSync.ts"
@@ -1027,6 +1031,7 @@
     "./openbot/usage-series": "./src/openbot/usageSeries.ts",
     "./openbot/marketplace": "./src/openbot/marketplace.ts",
     "./openbot/settings": "./src/openbot/settings.ts",
+    "./openbot/vault-atoms": "./src/openbot/VaultAtoms.ts",
     "./openbot/storage": "./src/openbot/storage.ts",
     "./openbot/host-account": "./src/openbot/hostAccount.ts",
     "./openbot/channelGrants": "./src/openbot/channelGrants.ts",

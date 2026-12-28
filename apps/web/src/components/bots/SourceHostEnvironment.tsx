@@ -21,7 +21,7 @@ import { SourceHostProviders } from "./upstream/provider/SourceHostProviders";
 import { HostSettingsPage } from "./upstream/settings/HostSettingsPage";
 import { HostGeneralSettings } from "./upstream/settings/HostGeneralSettings";
 import { SourceHostMcpEnvironment } from "./SourceHostMcpEnvironment";
-import { BotVault } from "../settings/BotVault";
+import { PasswordsPanel } from "../connectedApps/PasswordsPanel";
 import { DataEnvironment } from "../settings/DataEnvironment";
 import { ComputerEnvironment } from "../settings/ComputerEnvironment";
 import { TemplateEnvironment } from "../settings/TemplateEnvironment";
@@ -188,7 +188,11 @@ export function SourceHostSettings({
         sites: (
           <DataEnvironment environmentId={environmentId} hostId={hostId} view="sites" workspace />
         ),
-        vault: <BotVault environmentId={environmentId} hostId={hostId} />,
+        vault: (
+          <div className="space-y-6">
+            <PasswordsPanel environmentId={environmentId} />
+          </div>
+        ),
         storage: (
           <SourceHostStorage
             environmentId={environmentId}

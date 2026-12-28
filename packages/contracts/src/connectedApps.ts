@@ -52,7 +52,8 @@ export const ConnectedAppOffer = Schema.Struct({
   name: Schema.String,
   description: Schema.String,
   icon: Schema.NullOr(ConnectedAppIcon),
-  added: Schema.Boolean,
+  /** Its id once it is added. */
+  app: Schema.NullOr(Schema.String),
 });
 export type ConnectedAppOffer = typeof ConnectedAppOffer.Type;
 

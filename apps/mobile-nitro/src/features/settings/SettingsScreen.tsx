@@ -153,7 +153,7 @@ function selectedSettingsRowId(detail: SelectedSplitDetail | null): string | nul
     case "OverflowUsage":
       return "overflow-usage";
     case "OverflowApps":
-    case "AddConnectedApp":
+    case "SavedLogin":
     case "ConnectedApp":
       return "overflow-apps";
     default:

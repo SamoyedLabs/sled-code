@@ -27,9 +27,9 @@ import {
 } from "./AboutScreens.tsx";
 import { AddEnvironmentScreen } from "./AddEnvironmentScreen.tsx";
 import { AppearanceScreen } from "./AppearanceScreen.tsx";
-import { AddConnectedAppScreen } from "../apps/AddConnectedAppScreen.tsx";
 import { AppsScreen } from "../apps/AppsScreen.tsx";
 import { ConnectedAppScreen } from "../apps/ConnectedAppScreen.tsx";
+import { SavedLoginScreen } from "../apps/SavedLoginScreen.tsx";
 import { ArchiveScreen } from "./ArchiveScreen.tsx";
 import { ConnectOnboardingScreen } from "./ConnectOnboardingScreen.tsx";
 import { DesktopComputersScreen } from "./DesktopComputersScreen.tsx";
@@ -352,9 +352,9 @@ export function SettingsTab() {
         options={{ title: m(APPS_AND_LOGINS) }}
       />
       <SettingsStack.Screen
-        name="AddConnectedApp"
-        component={AddConnectedAppScreen}
-        options={{ title: m(msg("Add an app")) }}
+        name="SavedLogin"
+        component={SavedLoginScreen}
+        options={({ route }) => ({ title: route.params.name })}
       />
       <SettingsStack.Screen
         name="ConnectedApp"

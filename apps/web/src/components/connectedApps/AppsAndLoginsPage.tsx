@@ -1,30 +1,38 @@
 import { useAtomValue } from "@effect/atom-react";
 import { APPS_AND_LOGINS } from "@t3tools/client-runtime/connected-apps";
-import { hasFeatureFlag } from "@t3tools/client-runtime/state/server";
+import { useNavigate, useSearch } from "@tanstack/react-router";
 import { T, useGT, useMessages, Var } from "gt-react";
-import { KeyRoundIcon } from "lucide-react";
+import { BlocksIcon, KeyRoundIcon } from "lucide-react";
 import { useState } from "react";
 
 import { isElectron } from "~/env";
 import { workspaceAreaProps } from "~/lib/workspaceFocus";
-import { useEnvironments, type EnvironmentPresentation } from "~/state/environments";
+import { useEnvironments } from "~/state/environments";
 import { localEnvironmentIdAtom } from "~/state/primaryEnvironment";
-import { SavedKeysSection, SyncedMachinesSection } from "../settings/MachineSyncSettings";
-import { SecretProvidersSection } from "../settings/SecretsSettings";
-import { SettingsPageContainer } from "../settings/settingsLayout";
-import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "../ui/empty";
+import { PageEmptyState } from "../PageEmptyState";
+import { ScrollArea } from "../ui/scroll-area";
 import { Select, SelectItem, SelectPopup, SelectTrigger, SelectValue } from "../ui/select";
 import { SidebarInset } from "../ui/sidebar";
+import { Toggle, ToggleGroup } from "../ui/toggle-group";
 import { WorkspaceBreadcrumb, WorkspaceBreadcrumbItem } from "../WorkspaceBreadcrumb";
+import { WorkspacePageContainer } from "../WorkspacePageContainer";
 import { WorkspacePageHeader } from "../WorkspacePageHeader";
-import { ConnectedAppsSection } from "./ConnectedAppsSection";
+import { AppsPanel } from "./AppsPanel";
+import { DevicesPanel } from "./DevicesPanel";
+import { PageToolbar } from "./PageToolbar";
+import { PasswordsPanel } from "./PasswordsPanel";
 
-/** Everything agents sign in with: connected apps, saved keys, vaults, and the machines that share them. */
+export const APPS_TABS = ["apps", "passwords", "devices"] as const;
+export type AppsTab = (typeof APPS_TABS)[number];
+
+/** Everything agents sign in with, and the machines that share it. */
 export function AppsAndLoginsPage() {
   const gt = useGT();
   const m = useMessages();
   const { environments } = useEnvironments();
   const local = useAtomValue(localEnvironmentIdAtom);
+  const { tab = "apps" } = useSearch({ from: "/_chat/apps" });
+  const navigate = useNavigate();
   const [picked, setPicked] = useState<string | null>(null);
   const online = environments.filter(
     ({ connection, serverConfig }) => connection.phase === "connected" && serverConfig !== null,
@@ -33,6 +41,36 @@ export function AppsAndLoginsPage() {
     online.find(({ environmentId }) => environmentId === picked) ??
     online.find(({ environmentId }) => environmentId === local) ??
     online[0];
+  const { connectedApps, machineSync } = environment?.serverConfig?.environment.capabilities ?? {};
+
+  const tabs = (
+    <ToggleGroup
+      aria-label={gt`What to show`}
+      size="sm"
+      value={[tab]}
+      onValueChange={([next]) => {
+        if (next === undefined) return;
+        void navigate({ to: "/apps", search: { tab: next as AppsTab }, replace: true });
+      }}
+    >
+      <Toggle value="apps">
+        <span className="px-1.5">
+          <T>Apps</T>
+        </span>
+      </Toggle>
+      <Toggle value="passwords">
+        <span className="px-1.5">
+          <T>Passwords</T>
+        </span>
+      </Toggle>
+      <Toggle value="devices">
+        <span className="px-1.5">
+          <T>Devices</T>
+        </span>
+      </Toggle>
+    </ToggleGroup>
+  );
+
   return (
     <SidebarInset
       {...workspaceAreaProps("apps", 1)}
@@ -66,49 +104,52 @@ export function AppsAndLoginsPage() {
           </div>
         ) : null}
       </WorkspacePageHeader>
-      {environment === undefined ? (
-        <Empty>
-          <EmptyHeader>
-            <EmptyMedia variant="icon">
-              <KeyRoundIcon />
-            </EmptyMedia>
-            <EmptyTitle>
-              <T>No machine is connected</T>
-            </EmptyTitle>
-            <EmptyDescription>
-              <T>Your apps and logins live on your machines. Connect one to see them.</T>
-            </EmptyDescription>
-          </EmptyHeader>
-        </Empty>
-      ) : (
-        <SettingsPageContainer>
-          <Sections key={environment.environmentId} environment={environment} />
-        </SettingsPageContainer>
-      )}
+      <ScrollArea className="min-h-0 flex-1">
+        <WorkspacePageContainer>
+          {environment === undefined ? (
+            <PageEmptyState
+              className="pt-24"
+              icon={<KeyRoundIcon />}
+              title={<T>No machine is connected</T>}
+              description={
+                <T>Your apps and passwords live on your machines. Connect one to see them.</T>
+              }
+            />
+          ) : tab === "passwords" ? (
+            <PasswordsPanel
+              key={environment.environmentId}
+              environmentId={environment.environmentId}
+              leading={tabs}
+            />
+          ) : (tab === "apps" ? connectedApps : machineSync) !== true ? (
+            <>
+              <PageToolbar leading={tabs} />
+              <PageEmptyState
+                className="pt-24"
+                icon={<BlocksIcon />}
+                title={
+                  <T>
+                    Update Sled Code on <Var>{environment.label}</Var>
+                  </T>
+                }
+                description={<T>Its version is too old for this.</T>}
+              />
+            </>
+          ) : tab === "apps" ? (
+            <AppsPanel
+              key={environment.environmentId}
+              environmentId={environment.environmentId}
+              leading={tabs}
+            />
+          ) : (
+            <DevicesPanel
+              key={environment.environmentId}
+              environmentId={environment.environmentId}
+              leading={tabs}
+            />
+          )}
+        </WorkspacePageContainer>
+      </ScrollArea>
     </SidebarInset>
-  );
-}
-
-function Sections({ environment }: { readonly environment: EnvironmentPresentation }) {
-  const { environmentId, serverConfig, label } = environment;
-  const { connectedApps, machineSync } = serverConfig?.environment.capabilities ?? {};
-  return (
-    <>
-      {connectedApps === true ? (
-        <ConnectedAppsSection environmentId={environmentId} />
-      ) : (
-        <p className="text-sm text-muted-foreground">
-          <T>
-            Update Sled Code on <Var>{label}</Var> to use connected apps there.
-          </T>
-        </p>
-      )}
-      {machineSync === true ? <SavedKeysSection environmentId={environmentId} /> : null}
-      {hasFeatureFlag(serverConfig, "secretProviders") &&
-      serverConfig?.secretProviderSettings === true ? (
-        <SecretProvidersSection environment={environment} />
-      ) : null}
-      {machineSync === true ? <SyncedMachinesSection environmentId={environmentId} /> : null}
-    </>
   );
 }

@@ -28,7 +28,7 @@ import { BotFileSelectionWorkspace } from "../settings/BotFileSelectionContext";
 import { BotConversationPanel } from "../settings/BotConversationPanel";
 import { SourceBrowserEnvironment } from "./SourceBrowserEnvironment";
 import { ComputerEnvironment } from "../settings/ComputerEnvironment";
-import { BotVault } from "../settings/BotVault";
+import { PasswordsPanel } from "../connectedApps/PasswordsPanel";
 import { DataEnvironment } from "../settings/DataEnvironment";
 import { ReactBotGroups } from "./ReactBotGroups";
 const ReactBotUsage = lazy(() =>
@@ -847,7 +847,9 @@ function EnvironmentWorkspace({
                             />
                           )}
                           {view === "Vault" && (
-                            <BotVault environmentId={environmentId} hostId={hostId} />
+                            <div className="space-y-6">
+                              <PasswordsPanel environmentId={environmentId} />
+                            </div>
                           )}
                           {view === "Data" && (
                             <DataEnvironment
