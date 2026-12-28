@@ -16991,7 +16991,7 @@
   "a353886ba6693ab7": "Autorisierte Clients",
   "320abbac2c297ca3": "Netzwerkzugriff aktivieren?",
   "e3f8e8aa11137a18": "Netzwerkzugriff deaktivieren?",
-  "71e59ed3b9b632a3": "Lass deine anderen Geräte sich über das Netzwerk mit Sled Code verbinden. Kopple Geräte, um ihnen Zugriff zu geben. Sled Code wird neu gestartet.",
+  "1e1b1325f8d8a092": "Lass deine anderen Geräte sich über das Netzwerk mit Sled Code verbinden. Kopple Geräte, um ihnen Zugriff zu geben. Direkte Verbindungen sind nicht verschlüsselt, nutze dies daher nur in Netzwerken, denen du vertraust. Verwende sonst Sled Connect oder Tailscale HTTPS. Sled Code wird neu gestartet.",
   "b4cc1ad13bae7b33": "Über dein lokales Netzwerk verbundene Geräte werden getrennt. Bestehende Tunnel wie Sled Connect oder Tailscale HTTPS funktionieren weiter. Sled Code wird neu gestartet.",
   "cbe80eca0e698d0a": "Neu starten und aktivieren",
   "2628614d596fcd69": "Neu starten und deaktivieren",

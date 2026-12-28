@@ -241,10 +241,14 @@ Versions are Sled-owned stable `0.<2 + run-number // 60000>.<run-number % 60000>
 
 ## Local CI and release runners
 
-The Mac minis and copethyself's WSL run jobs from `main` only. This repository is public, so
-the organization runner groups `sled-local-macs` and `sled-local-linux` accept only the listed
-workflows at `refs/heads/main`. Never widen them to pull requests: job code runs as the logged-in
-user.
+The Mac minis and copethyself's WSL run jobs from `main` and from pull requests that the accounts in
+`ALLOWED_PR_ACTORS` (`.github/scripts/sled-capacity.sh`) open from a branch in this repository. This
+repository is public and job code runs as the logged-in user, so never widen that to forks. The
+organization runner groups `sled-local-macs` and `sled-local-linux` accept only the listed workflows
+at `refs/heads/main`, and those workflows always read the script from `main` for a pull request.
+
+Keep **Settings > Actions > General > Approval for running fork pull request workflows** on
+**Require approval for all external contributors**, so nobody else's pull request starts a run.
 
 SledTop publishes which Macs are online, which WSL runners are idle and estimated hosted usage to the
 `SLED_LOCAL_CAPACITY` repository variable through the `com.samoyedlabs.sled-capacity` LaunchAgent.

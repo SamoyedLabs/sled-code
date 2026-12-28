@@ -247,6 +247,12 @@ test("only trusted main and allowlisted same-repo PR jobs use fresh local runner
   assert.equal(trustedPr.lint_mac, "sled-mac-lint");
   assert.equal(count(trustedPr, "sled-mac-release"), 2);
 
+  // A pull request that could supply its own router could send itself to a local runner.
+  assert.match(
+    localWorkflow,
+    /name: Checkout trusted router\n.*\n\s+with:\n\s+ref: \$\{\{ github\.event_name == 'pull_request' && 'main' \|\| github\.sha \}\}/,
+  );
+
   // Fork PR, untrusted actor, or disabled SLED_LOCAL_PR_READY never touches local runners.
   const forkPr = {
     ...ownerPr,

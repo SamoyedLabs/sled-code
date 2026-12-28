@@ -19,6 +19,8 @@ import { compareExactServiceVersions } from "../cloud/serviceProtocol.ts";
 import * as ServerConfig from "../config.ts";
 import * as ManagedLimits from "../policy/managedLimits.ts";
 import * as ManagedPolicy from "../policy/ManagedPolicy.ts";
+import { readLiveServerRuntimeState } from "../serverRuntimeState.ts";
+import { isLoopbackHost } from "../startupAccess.ts";
 import { projectLocationFlags, resolveCliAuthConfig } from "./config.ts";
 import {
   connectSubcommands,
@@ -64,6 +66,8 @@ interface Setup {
   /** An installed service with no T3CODE_LAN or T3CODE_HOST keeps the old default: on. */
   readonly lanFromOldDefault: boolean;
   readonly host: string | undefined;
+  /** Port a running server outside the service, such as the desktop app, opened to the network. */
+  readonly openPort: number | null;
 }
 
 /**
@@ -80,8 +84,13 @@ export const connectEnabled = (link: {
   !link.revoked && (link.cliDesired ? link.cliMode === "managed" : link.managedTunnel);
 
 const readSetup = Effect.fn("cli.up.read_setup")(function* () {
-  const { baseDir } = yield* ServerConfig.ServerConfig;
+  const { baseDir, serverRuntimeStatePath } = yield* ServerConfig.ServerConfig;
   const service = yield* (yield* BootService.BootService).status;
+  // The service follows service.env. Any other server has its own network setting.
+  const running = Option.filter(
+    yield* readLiveServerRuntimeState(serverRuntimeStatePath),
+    (state) => state.serviceManaged !== true && !isLoopbackHost(state.host),
+  );
   const { entries } = yield* CliService.readServiceEnv(baseDir);
   // Parsed as the server parses it.
   const lan = yield* Config.Boolean("T3CODE_LAN")
@@ -107,6 +116,7 @@ const readSetup = Effect.fn("cli.up.read_setup")(function* () {
     lan: Option.getOrElse(lan, () => servesThisHome),
     lanFromOldDefault: Option.isNone(lan) && servesThisHome && entries.T3CODE_HOST === undefined,
     host: entries.T3CODE_HOST,
+    openPort: Option.match(running, { onNone: () => null, onSome: (state) => state.port }),
   } satisfies Setup;
 });
 
@@ -195,16 +205,23 @@ const formatSetup = (setup: Setup, hints: Hints) => {
         ]),
     [
       "Local network",
-      setup.host !== undefined
-        ? `overridden · T3CODE_HOST=${setup.host}`
-        : setup.lanFromOldDefault
-          ? "on · kept from an older install"
-          : setup.lan
-            ? "on · pairing code only"
-            : "off",
+      setup.openPort !== null
+        ? `on · the running app is open on port ${setup.openPort}`
+        : setup.host !== undefined
+          ? `overridden · T3CODE_HOST=${setup.host}`
+          : setup.lanFromOldDefault
+            ? "on · kept from an older install"
+            : setup.lan
+              ? "on · pairing code only"
+              : "off",
     ],
   ];
   const notes = [
+    ...(setup.openPort !== null
+      ? [
+          "Local network connections to that port are not encrypted. In the desktop app, turn it off in Settings > Sharing & access.",
+        ]
+      : []),
     ...(setup.host === undefined && setup.lan
       ? ["Anyone on your LAN or tailnet can reach the port. A pairing code is the only lock."]
       : []),
@@ -580,6 +597,7 @@ const setupJson = (setup: Setup) =>
         enabled: setup.lan,
         inheritedDefault: setup.lanFromOldDefault,
         hostOverride: setup.host ?? null,
+        openPort: setup.openPort,
       },
     },
     null,
