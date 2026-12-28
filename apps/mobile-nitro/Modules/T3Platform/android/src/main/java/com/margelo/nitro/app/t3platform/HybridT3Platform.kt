@@ -282,6 +282,9 @@ class HybridT3Platform : HybridT3PlatformSpec() {
     AndroidDeviceSignals.networkPathListener = listener
   }
 
+  // JavaScript connects over plain HTTP here, so it never has a key to trust.
+  override fun trustHostKey(url: String, owner: String, fingerprint: String) = Unit
+
   override fun openURL(url: String): Promise<Boolean> =
     Promise.async {
       try {

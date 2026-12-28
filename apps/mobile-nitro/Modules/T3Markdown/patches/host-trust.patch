@@ -1,0 +1,18 @@
+--- a/ios/utils/ENRMImageDownloader.m
++++ b/ios/utils/ENRMImageDownloader.m
+@@ -84,11 +84,13 @@
+     config.requestCachePolicy = NSURLRequestReturnCacheDataElseLoad;
+     config.timeoutIntervalForRequest = 15;
+     config.timeoutIntervalForResource = 30;
+-    _session = [NSURLSession sessionWithConfiguration:config];
++    // The app's check for hosts on the local network, which sign their own certificates.
++    id<NSURLSessionDelegate> trust = [NSClassFromString(@"SledHostTrust") valueForKey:@"shared"];
++    _session = [NSURLSession sessionWithConfiguration:config delegate:trust delegateQueue:nil];
+     // No URL cache: it keys by URL alone and would mix header sets.
+     NSURLSessionConfiguration *headerConfig = [config copy];
+     headerConfig.URLCache = nil;
+-    _headerSession = [NSURLSession sessionWithConfiguration:headerConfig];
++    _headerSession = [NSURLSession sessionWithConfiguration:headerConfig delegate:trust delegateQueue:nil];
+     _inFlightRequests = [NSMutableDictionary dictionary];
+   }
+   return self;

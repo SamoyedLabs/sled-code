@@ -3,9 +3,9 @@ import * as DateTime from "effect/DateTime";
 import type { TimestampFormat } from "@t3tools/contracts/settings";
 import { mSource, msg, plural, part as gtPart } from "gt-react";
 
-import { resolveDesktopPairingUrl, resolveHostedPairingUrl } from "./pairingUrls";
+import { resolveDesktopPairingUrl, resolveHostedPairingUrl, setPairingOnUrl } from "./pairingUrls";
 import { isLocalLoopbackHost, isWildcardHost } from "@t3tools/shared/hostClassification";
-import { getPairingTokenFromUrl, setPairingTokenOnUrl } from "@t3tools/shared/remote";
+import { getPairingTokenFromUrl } from "@t3tools/shared/remote";
 import { readHostedPairingRequest } from "../../hostedPairing";
 import type { MessageResolver } from "../../i18n/messages";
 import { formatDateTimeTimestamp } from "../../timestampFormat";
@@ -463,19 +463,21 @@ export function endpointDefaultPreferenceKey(endpoint: AdvertisedEndpoint): stri
 export function resolveAdvertisedEndpointPairingUrl(
   endpoint: AdvertisedEndpoint,
   credential: string,
+  directEndpoints?: ReadonlyArray<ServerDirectEndpoint>,
 ): string {
   if (endpoint.compatibility.hostedHttpsApp === "compatible") {
     return (
       resolveHostedPairingUrl(endpoint.httpBaseUrl, credential) ??
-      resolveDesktopPairingUrl(endpoint.httpBaseUrl, credential)
+      resolveDesktopPairingUrl(endpoint.httpBaseUrl, credential, directEndpoints)
     );
   }
-  return resolveDesktopPairingUrl(endpoint.httpBaseUrl, credential);
+  return resolveDesktopPairingUrl(endpoint.httpBaseUrl, credential, directEndpoints);
 }
 
 export function resolveCurrentOriginPairingUrl(
   credential: string,
   currentHref: string = window.location.href,
+  directEndpoints?: ReadonlyArray<ServerDirectEndpoint>,
 ): string | null {
   const url = new URL("/pair", currentHref);
   // The packaged desktop window loads from t3code://app, which no other device can open.
@@ -490,7 +492,7 @@ export function resolveCurrentOriginPairingUrl(
   if (/(?:^|\.)localhost\.?$/u.test(url.hostname)) return null;
   // WHATWG URL serializes IPv4-mapped IPv6 loopback (127.0.0.0/8) and wildcard (0.0.0.0) in hex.
   if (/^\[::ffff:(?:7f[\da-f]{2}:|0:0\]$)/u.test(url.hostname)) return null;
-  return setPairingTokenOnUrl(url, credential).toString();
+  return setPairingOnUrl(url, credential, directEndpoints);
 }
 
 export function isHostedAppPairingUrl(value: string): boolean {

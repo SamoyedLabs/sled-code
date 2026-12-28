@@ -4,6 +4,7 @@ import { msg } from "gt-i18n";
 import { Platform } from "nitro-ui-core";
 
 import { m } from "../i18n/messages.ts";
+import { shareableUrl } from "../platform/hostKeys.ts";
 import { copyText as copyPlatformText, t3Platform } from "../platform/native.ts";
 
 let native: T3UIKit | undefined;
@@ -352,7 +353,7 @@ export function copyText(text: string): void {
 /** The system share sheet for a link. */
 export function shareUrl(url: string): void {
   native ??= new T3UIKit();
-  native.shareURL(url);
+  native.shareURL(shareableUrl(url));
 }
 
 /** The system share sheet for bytes as a file; resolves whether the user shared or saved it. */

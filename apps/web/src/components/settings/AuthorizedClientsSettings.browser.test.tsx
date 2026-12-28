@@ -135,6 +135,7 @@ describe("PairingClientsList", () => {
       servedByEnvironment={false}
       endpointUrl={options.endpointUrl}
       endpoints={[]}
+      directEndpoints={undefined}
       defaultEndpointKey={null}
       isLoading={false}
       pairingLinks={[pairingLink]}

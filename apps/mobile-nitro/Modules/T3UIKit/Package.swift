@@ -45,6 +45,7 @@ let package = Package(
   ],
   dependencies: [
     .package(path: "../../../../mobile/modules/t3-remote-desktop"),
+    .package(path: "../../../Packages/SledHostTrust"),
     .package(path: "../nitro-core"),
     .package(path: "../nitro-ui-renderer"),
     .package(path: "../nitro-ui-layout")
@@ -68,7 +69,8 @@ let package = Package(
     .target(
       name: name,
       dependencies: [.target(name: "\(name)AppleCxx"),
-                     .product(name: "SledDesktopViewer", package: "t3-remote-desktop")] + nitroDependencies,
+                     .product(name: "SledDesktopViewer", package: "t3-remote-desktop"),
+                     .product(name: "SledHostTrust", package: "SledHostTrust")] + nitroDependencies,
       path: ".",
       exclude: excludes(in: ".", keeping: swiftSources),
       sources: swiftSources,

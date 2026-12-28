@@ -5,6 +5,9 @@ import Network
 /// environment's /api/preview/tunnel. It never connects anywhere on this device, so a tunnel
 /// that fails is a connection error, never one of this device's own servers.
 final class T3SocksListener {
+  /// Carries the tunnels. An app that connects to hosts with their own certificates replaces it.
+  nonisolated(unsafe) static var tunnelSession = URLSession.shared
+
   typealias AccessRequest = (@escaping (String?) -> Void) -> Void
 
   private let queue = DispatchQueue(label: "com.t3tools.preview-tunnel")
@@ -232,7 +235,8 @@ private final class T3SocksConnection {
     ]
     guard let url = components.url else { return finish(socksReply(replyFailure)) }
     // The same budget as the access request, so a stalled upgrade refuses the page promptly.
-    let tunnel = URLSession.shared.webSocketTask(with: URLRequest(url: url, timeoutInterval: 15))
+    let tunnel = T3SocksListener.tunnelSession.webSocketTask(
+      with: URLRequest(url: url, timeoutInterval: 15))
     tunnel.maximumMessageSize = 16 * 1024 * 1024
     self.tunnel = tunnel
     tunnel.resume()

@@ -46,6 +46,7 @@ let package = Package(
   ],
   dependencies: [
     .package(path: "../../../../mobile/modules/t3-remote-desktop"),
+    .package(path: "../../../Packages/SledHostTrust"),
     .package(path: "../nitro-core")
   ],
   targets: [
@@ -69,6 +70,7 @@ let package = Package(
       dependencies: [
         .target(name: "\(name)AppleCxx"),
         .product(name: "LiveKitWebRTC", package: "t3-remote-desktop"),
+        .product(name: "SledHostTrust", package: "SledHostTrust"),
       ] + nitroDependencies,
       path: ".",
       exclude: excludes(in: ".", keeping: swiftSources + [notices]),

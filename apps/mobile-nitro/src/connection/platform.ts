@@ -27,6 +27,7 @@ import {
   onBackgroundRequest,
   onNetworkPathChange,
 } from "../platform/deviceSignals.ts";
+import { canTrustHostKeys, trustHostKey } from "../platform/native.ts";
 import { appAtomRegistry } from "../state/registry.ts";
 import { resolveNitroApplicationActiveWakeup } from "./appStateWakeups.ts";
 import * as EnvironmentCache from "./cache.ts";
@@ -187,6 +188,15 @@ const layerCapabilities = Layer.succeedContext(
       ClientCapabilities.PrimaryEnvironmentAuth.of({ bearerToken: Effect.succeedNone }),
     ),
     Context.add(ClientCapabilities.AnalyticsDevice, { id: Effect.succeedNone }),
+    Context.add(
+      ClientCapabilities.CertificatePinning,
+      canTrustHostKeys()
+        ? {
+            trust: ({ httpBaseUrl, owner, fingerprint }) =>
+              Effect.sync(() => trustHostKey(httpBaseUrl, owner, fingerprint)),
+          }
+        : null,
+    ),
     Context.add(
       ClientCapabilities.RelayDeviceIdentity,
       ClientCapabilities.RelayDeviceIdentity.of({ deviceId: Effect.succeedNone }),

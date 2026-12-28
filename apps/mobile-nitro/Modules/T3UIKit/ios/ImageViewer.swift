@@ -3,6 +3,7 @@ internal import ImageIO
 internal import NitroModules
 internal import NitroUIRenderer
 internal import Photos
+internal import SledHostTrust
 internal import UIKit
 internal import UniformTypeIdentifiers
 
@@ -254,7 +255,7 @@ final class T3NativeImageViewer: NSObject {
       return url.absoluteString.lowercased().hasPrefix("data:image/svg+xml") ? "image/svg+xml" : nil
     }
     guard ["https", "http"].contains(url.scheme?.lowercased() ?? "") else { throw URLError(.unsupportedURL) }
-    let (temporaryFile, response) = try await URLSession.shared.download(from: url)
+    let (temporaryFile, response) = try await SledHostTrust.session.download(from: url)
     guard let response = response as? HTTPURLResponse, (200..<300).contains(response.statusCode) else {
       throw URLError(.badServerResponse)
     }

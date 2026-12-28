@@ -25,6 +25,7 @@ import {
 } from "@t3tools/shared/hostClassification";
 
 import * as ServerConfig from "../config.ts";
+import * as LocalCertificate from "../localCertificate.ts";
 import * as ServerEnvironment from "./ServerEnvironment.ts";
 import {
   isLoopbackHost,
@@ -67,6 +68,8 @@ export function resolveBoundEndpoints(input: {
   /** A cloud VM's private network is its provider's, which no client shares. */
   readonly onCloudVm?: boolean;
   readonly isolatedBridges?: ReadonlySet<string>;
+  /** The key this server answers HTTPS with. Tailscale encrypts its own addresses. */
+  readonly certificateFingerprint?: string;
 }): ReadonlyArray<ServerDirectEndpoint> {
   if (isLoopbackHost(input.host)) return [];
   const tailscaleAddresses = new Set(
@@ -95,10 +98,17 @@ export function resolveBoundEndpoints(input: {
       );
   return [...new Set(addresses)]
     .filter((address) => !input.onCloudVm || tailscaleAddresses.has(address))
-    .map((address) => ({
-      kind: tailscaleAddresses.has(address) ? "tailnet" : "lan",
-      httpBaseUrl: `http://${formatHostForUrl(address)}:${input.port}/`,
-    }));
+    .map((address) => {
+      const httpBaseUrl = `http://${formatHostForUrl(address)}:${input.port}/`;
+      if (tailscaleAddresses.has(address)) return { kind: "tailnet", httpBaseUrl };
+      return {
+        kind: "lan",
+        httpBaseUrl,
+        ...(input.certificateFingerprint === undefined
+          ? {}
+          : { certificateFingerprint: input.certificateFingerprint }),
+      };
+    });
 }
 
 const SYSFS_NET = "/sys/class/net";
@@ -178,6 +188,7 @@ export const make = Effect.gen(function* () {
   const platform = yield* HostProcess.Platform;
   const fileSystem = yield* FileSystem.FileSystem;
   const networkInterfaces = yield* HostProcess.NetworkInterfaces;
+  const certificate = yield* LocalCertificate.LocalCertificate;
   const environmentId = yield* (yield* ServerEnvironment.ServerEnvironment).getEnvironmentId;
   // Only the service default listens on every interface without being asked,
   // so only it checks once whether it runs in a cloud. The check starts now so
@@ -210,6 +221,9 @@ export const make = Effect.gen(function* () {
       interfaces,
       onCloudVm: isCloudVm,
       ...(isolatedBridges === undefined ? {} : { isolatedBridges }),
+      ...(Option.isNone(certificate)
+        ? {}
+        : { certificateFingerprint: certificate.value.fingerprint }),
     });
     const servedUrl = yield* Ref.get(servedEndpoint);
     // Order by interface capture time so a slower bridge check cannot regress a newer sample.

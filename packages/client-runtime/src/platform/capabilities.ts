@@ -62,6 +62,25 @@ export class TimelineHistoryGaps extends Context.Reference<boolean>(
   { defaultValue: () => false },
 ) {}
 
+/**
+ * Lets this client connect over HTTPS to a host that signed its own certificate, by checking the
+ * certificate's key against a fingerprint. Null on clients that cannot, such as browsers; those
+ * keep using the host's plain HTTP address.
+ */
+export class CertificatePinning extends Context.Reference<{
+  /**
+   * Accepts only the keys trusted for the address there from now on. Each `owner` holds one key
+   * per address, because different computers can have the same address on different networks.
+   */
+  readonly trust: (input: {
+    readonly httpBaseUrl: string;
+    readonly owner: string;
+    readonly fingerprint: string;
+  }) => Effect.Effect<void>;
+} | null>("@t3tools/client-runtime/platform/capabilities/CertificatePinning", {
+  defaultValue: () => null,
+}) {}
+
 export class ClientPresentation extends Context.Service<
   ClientPresentation,
   {

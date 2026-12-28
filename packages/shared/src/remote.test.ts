@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { buildPairingAppLink, readPairingAppLink, resolveRemotePairingTarget } from "./remote.ts";
+import {
+  buildPairingAppLink,
+  readPairingAppLink,
+  resolveRemotePairingTarget,
+  setPairingTokenOnUrl,
+} from "./remote.ts";
 
 describe("remote", () => {
   it("derives backend urls and token from a pairing url", () => {
@@ -13,6 +18,25 @@ describe("remote", () => {
       httpBaseUrl: "https://remote.example.com/",
       wsBaseUrl: "wss://remote.example.com/",
     });
+  });
+
+  it("carries the host's key only to a plain HTTP address on the local network", () => {
+    const link = (address: string) =>
+      setPairingTokenOnUrl(new URL("/pair", address), "pairing-token", "key-1").toString();
+    expect(resolveRemotePairingTarget({ pairingUrl: link("http://192.168.1.10:3773") })).toEqual({
+      credential: "pairing-token",
+      httpBaseUrl: "http://192.168.1.10:3773/",
+      wsBaseUrl: "ws://192.168.1.10:3773/",
+      certificateFingerprint: "key-1",
+    });
+    for (const address of [
+      "https://remote.example.com",
+      "http://desk.tail1234.ts.net:3773",
+      "http://100.101.102.103:3773",
+      "http://127.0.0.1:3773",
+    ]) {
+      expect(link(address)).not.toContain("key-1");
+    }
   });
 
   it("accepts pairing urls that still use a query token", () => {

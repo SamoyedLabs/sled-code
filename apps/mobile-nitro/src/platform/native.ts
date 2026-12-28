@@ -1,4 +1,7 @@
 import { T3Platform } from "app-t3platform";
+import { Platform } from "nitro-ui-core";
+
+import { pinnedOrigin, shareableUrl } from "./hostKeys.ts";
 
 let instance: T3Platform | undefined;
 
@@ -6,6 +9,16 @@ let instance: T3Platform | undefined;
 export function t3Platform(): T3Platform {
   instance ??= new T3Platform();
   return instance;
+}
+
+/** False on Android, and in an iOS build older than this JavaScript. */
+export function canTrustHostKeys(): boolean {
+  return Platform.OS === "ios" && typeof t3Platform().trustHostKey === "function";
+}
+
+/** Connects to `httpBaseUrl` over HTTPS from now on, to a host that proves it has this key. */
+export function trustHostKey(httpBaseUrl: string, owner: string, fingerprint: string): void {
+  t3Platform().trustHostKey(pinnedOrigin(httpBaseUrl), owner, fingerprint);
 }
 
 export function toArrayBuffer(bytes: Uint8Array): ArrayBuffer {
@@ -49,5 +62,5 @@ export function copyText(text: string): void {
 
 /** Opens a web link in Safari (or the app that claims it). */
 export function openUrl(url: string): void {
-  void t3Platform().openURL(url);
+  void t3Platform().openURL(shareableUrl(url));
 }
