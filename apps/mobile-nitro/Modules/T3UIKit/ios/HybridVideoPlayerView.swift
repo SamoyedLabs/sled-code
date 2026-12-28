@@ -5,6 +5,7 @@ internal import CoreMedia
 internal import Foundation
 internal import NitroModules
 internal import NitroUIRenderer
+internal import SledHostTrust
 internal import UIKit
 
 final class HybridVideoPlayerView: HybridVideoPlayerViewSpec {
@@ -102,7 +103,7 @@ final class VideoPlayerHostView: UIView {
     teardownPlayer()
     guard !urlString.isEmpty, let url = URL(string: urlString) else { return }
 
-    let item = AVPlayerItem(url: url)
+    let item = AVPlayerItem(asset: PinnedMedia.asset(url: url))
     let newPlayer = AVPlayer(playerItem: item)
     newPlayer.isMuted = isMuted
     player = newPlayer

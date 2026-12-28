@@ -1,5 +1,6 @@
 public import Foundation
 internal import Security
+internal import SledHostTrust
 internal import os
 
 /// Shared URLSession for cold-start descriptor prefetch and direct-header WebSockets so they
@@ -10,7 +11,7 @@ enum T3StartupNetwork {
     config.waitsForConnectivity = false
     config.httpMaximumConnectionsPerHost = 6
     config.requestCachePolicy = .reloadIgnoringLocalCacheData
-    return URLSession(configuration: config)
+    return URLSession(configuration: config, delegate: SledHostTrust.shared, delegateQueue: nil)
   }()
 }
 
@@ -365,6 +366,12 @@ public final class T3StartupPrefetch: @unchecked Sendable {
     return components.string ?? url
   }
 
+  /// The address JavaScript connects to once a host's key is known: `bearerProfileAddress`.
+  private static func secureUrl(_ url: String) -> String {
+    url.replacingOccurrences(
+      of: "^(http|ws):", with: "$1s:", options: [.regularExpression])
+  }
+
   private static func directTargets(fromCatalogJson raw: String) -> [DirectTarget] {
     guard let data = raw.data(using: .utf8),
       let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
@@ -372,13 +379,15 @@ public final class T3StartupPrefetch: @unchecked Sendable {
 
     let disabled = Set((json["disabledEnvironmentIds"] as? [String]) ?? [])
     let profiles = (json["profiles"] as? [[String: Any]]) ?? []
-    var profileById: [String: (httpBaseUrl: String, wsBaseUrl: String?)] = [:]
+    var profileById: [String: (httpBaseUrl: String, wsBaseUrl: String?, key: String?)] = [:]
     for profile in profiles {
       guard profile["_tag"] as? String == "BearerConnectionProfile",
         let connectionId = profile["connectionId"] as? String,
         let httpBaseUrl = profile["httpBaseUrl"] as? String
       else { continue }
-      profileById[connectionId] = (httpBaseUrl, profile["wsBaseUrl"] as? String)
+      profileById[connectionId] = (
+        httpBaseUrl, profile["wsBaseUrl"] as? String, profile["certificateFingerprint"] as? String
+      )
     }
 
     let credentials = (json["credentials"] as? [[String: Any]]) ?? []
@@ -401,12 +410,18 @@ public final class T3StartupPrefetch: @unchecked Sendable {
         !disabled.contains(environmentId),
         let connectionId = target["connectionId"] as? String,
         let profile = profileById[connectionId],
-        let baseUrl = URL(string: profile.httpBaseUrl),
+        let baseUrl = URL(
+          string: profile.key == nil ? profile.httpBaseUrl : secureUrl(profile.httpBaseUrl)),
         let descriptorUrl = URL(string: ".well-known/t3/environment", relativeTo: baseUrl)?.absoluteURL
       else { continue }
+      if let key = profile.key {
+        SledHostTrust.shared.trust(url: baseUrl, owner: environmentId, fingerprint: key)
+      }
       let normalized = normalize(url: descriptorUrl.absoluteString)
       if seen.insert(normalized).inserted {
-        let wsBaseUrl = profile.wsBaseUrl.flatMap(URL.init(string:))
+        let wsBaseUrl = profile.wsBaseUrl
+          .map { profile.key == nil ? $0 : secureUrl($0) }
+          .flatMap(URL.init(string:))
         result.append(
           DirectTarget(
             environmentId: environmentId,

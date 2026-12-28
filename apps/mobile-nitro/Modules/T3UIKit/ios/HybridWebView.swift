@@ -1,6 +1,7 @@
 internal import Foundation
 internal import NitroModules
 internal import NitroUIRenderer
+internal import SledHostTrust
 internal import UIKit
 internal import WebKit
 
@@ -210,6 +211,14 @@ final class WebHostView: UIView, WKNavigationDelegate, WKUIDelegate {
   }
 
   // MARK: WKNavigationDelegate
+
+  func webView(
+    _ webView: WKWebView, didReceive challenge: URLAuthenticationChallenge,
+    completionHandler: @escaping (URLSession.AuthChallengeDisposition, URLCredential?) -> Void
+  ) {
+    let (disposition, credential) = SledHostTrust.shared.answer(challenge)
+    completionHandler(disposition, credential)
+  }
 
   func webView(
     _ webView: WKWebView, decidePolicyFor action: WKNavigationAction,

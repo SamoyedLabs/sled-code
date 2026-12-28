@@ -1,13 +1,14 @@
 internal import AVFoundation
 internal import Foundation
 internal import NitroModules
+internal import SledHostTrust
 internal import UIKit
 
 extension HybridT3UIKit {
   func videoPoster(url: String, maxEdge: Double) throws -> any Promise<ArrayBuffer> {
     return .async {
       guard let target = URL(string: url) else { throw URLError(.badURL) }
-      let generator = AVAssetImageGenerator(asset: AVURLAsset(url: target))
+      let generator = AVAssetImageGenerator(asset: PinnedMedia.asset(url: target))
       generator.appliesPreferredTrackTransform = true
       generator.maximumSize = CGSize(width: maxEdge, height: maxEdge)
       let (image, _) = try await generator.image(at: .zero)

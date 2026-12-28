@@ -241,11 +241,10 @@ struct T3MarkLogo: View {
   let color: Color
 
   var body: some View {
-    Image("T3Mark")
-      .renderingMode(.template)
+    Image("SledMark")
       .resizable()
       .aspectRatio(contentMode: .fit)
-      .frame(width: height * 1.5, height: height)
+      .frame(width: height, height: height)
       .foregroundStyle(color)
   }
 }

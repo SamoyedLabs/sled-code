@@ -65,6 +65,8 @@ import { ChildProcess, ChildProcessSpawner } from "effect/process";
 
 const LINUX_ICON_SIZES = [16, 22, 24, 32, 48, 64, 128, 256, 512] as const;
 const DESKTOP_APP_ID = "com.samoyedlabs.sled.desktop";
+// Preserves in-place NSIS upgrades from installs created before Windows moved to DESKTOP_APP_ID.
+const SLED_WINDOWS_LEGACY_NSIS_GUID = "bd88ed23-0b57-5535-ad77-71452fcd571a";
 const APPLE_TEAM_ID_PATTERN = /^[A-Z0-9]{10}$/u;
 
 const BuildPlatform = Schema.Literals(["mac", "linux", "win"]);
@@ -3124,16 +3126,21 @@ export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
   officeUnpack: readonly string[] = [],
   windowsStreamFiles: readonly string[] = [],
 ) {
+  const privateBuild = yield* Config.Boolean("T3CODE_DESKTOP_PRIVATE_BUILD").pipe(
+    Config.withDefault(false),
+  );
+  const explicitPrivateAppId = privateBuild
+    ? yield* Config.String("T3CODE_DESKTOP_PRIVATE_APP_ID").pipe(Config.option)
+    : Option.none<string>();
+  const appId = privateBuild
+    ? Option.getOrElse(explicitPrivateAppId, () =>
+        platform === "win" ? DESKTOP_APP_ID : "com.t3tools.t3code.remote-dev",
+      )
+    : DESKTOP_APP_ID;
   const buildConfig: Record<string, unknown> = {
     afterPack: (yield* Path.Path).join(yield* RepoRoot, "scripts/prepare-server-compile-cache.cjs"),
-    appId: (yield* Config.Boolean("T3CODE_DESKTOP_PRIVATE_BUILD").pipe(Config.withDefault(false)))
-      ? yield* Config.String("T3CODE_DESKTOP_PRIVATE_APP_ID").pipe(
-          Config.withDefault("com.t3tools.t3code.remote-dev"),
-        )
-      : DESKTOP_APP_ID,
-    productName: (yield* Config.Boolean("T3CODE_DESKTOP_PRIVATE_BUILD").pipe(
-      Config.withDefault(false),
-    ))
+    appId,
+    productName: privateBuild
       ? yield* Config.String("T3CODE_DESKTOP_PRIVATE_NAME").pipe(Config.withDefault("Sled Code"))
       : resolveDesktopProductName(version),
     artifactName: "T3-Code-${version}-${arch}.${ext}",
@@ -3190,8 +3197,7 @@ export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
     ],
   };
   const privateLaunch =
-    (platform === "mac" || platform === "win") &&
-    (yield* Config.Boolean("T3CODE_DESKTOP_PRIVATE_BUILD").pipe(Config.withDefault(false)))
+    (platform === "mac" || platform === "win") && privateBuild
       ? privateDesktopLaunchEnvironment(
           yield* Config.String("T3CODE_DESKTOP_PRIVATE_HOME").pipe(Config.withDefault("")),
           yield* Config.all({
@@ -3214,6 +3220,7 @@ export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
             ))
               ? "Dev"
               : undefined,
+            appUserModelId: platform === "win" ? appId : undefined,
             automaticUpdates: yield* Config.Boolean("SLED_DESKTOP_AUTO_UPDATE").pipe(
               Config.withDefault(false),
             ),
@@ -3325,7 +3332,7 @@ export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
       protocols: [
         {
           name: "Sled Code",
-          schemes: ["t3code", "t3code-dev"],
+          schemes: ["sled", "sled-dev", "t3code", "t3code-dev"],
         },
         {
           name: "Web site URL",
@@ -3397,13 +3404,13 @@ export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
       protocols: [
         {
           name: "Sled Code",
-          schemes: ["t3code", "t3code-dev"],
+          schemes: ["sled", "sled-dev", "t3code", "t3code-dev"],
         },
       ],
       desktop: {
         entry: {
           // Match Electron's WM_CLASS from setDesktopName so docks use this launcher.
-          StartupWMClass: "com.t3tools.T3Code",
+          StartupWMClass: "com.samoyedlabs.SledCode",
         },
       },
     };
@@ -3417,7 +3424,7 @@ export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
     buildConfig.deb = {
       // FPM runs outside the staged app directory, so source paths must be absolute.
       fpm: [
-        `${path.join(repoRoot, "apps/desktop/resources/linux/com.t3tools.t3code.metainfo.xml")}=/usr/share/metainfo/com.t3tools.t3code.metainfo.xml`,
+        `${path.join(repoRoot, "apps/desktop/resources/linux/com.samoyedlabs.sled.desktop.metainfo.xml")}=/usr/share/metainfo/com.samoyedlabs.sled.desktop.metainfo.xml`,
         `${path.join(repoRoot, "LICENSE")}=/usr/share/doc/t3code/copyright`,
       ],
       // Debian 13 and Ubuntu 24.04 use 64-bit-time names; retain old-name fallbacks.
@@ -3442,6 +3449,9 @@ export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
     buildConfig.nsis = {
       differentialPackage: true,
       include: "apps/desktop/resources/installer.nsh",
+      ...(privateBuild && Option.isNone(explicitPrivateAppId)
+        ? { guid: SLED_WINDOWS_LEGACY_NSIS_GUID }
+        : {}),
     };
     const winConfig: Record<string, unknown> = {
       target: [target],
@@ -4648,7 +4658,7 @@ const buildDesktopArtifactUnlocked = Effect.fn("buildDesktopArtifactUnlocked")(f
       ? path.join(stageAppDir, WINDOWS_SERVER_RESOURCE_SOURCE_DIR, WINDOWS_SERVER_ASAR_RESOURCE)
       : undefined;
   const stagePackageJson: StagePackageJson = {
-    name: "t3code",
+    name: "sled-code",
     version: appVersion,
     buildVersion: appVersion,
     t3codeCommitHash: commitHash,

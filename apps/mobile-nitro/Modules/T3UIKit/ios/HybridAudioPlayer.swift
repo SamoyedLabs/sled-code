@@ -2,6 +2,7 @@ internal import AVFoundation
 internal import CoreMedia
 internal import Foundation
 internal import NitroModules
+internal import SledHostTrust
 
 final class HybridAudioPlayer: HybridAudioPlayerSpec {
   private var player: AVPlayer?
@@ -69,7 +70,7 @@ final class HybridAudioPlayer: HybridAudioPlayerSpec {
   private func loadOnMain(_ urlString: String) {
     cleanup()
     guard !urlString.isEmpty, let url = URL(string: urlString) else { return }
-    let item = AVPlayerItem(url: url)
+    let item = AVPlayerItem(asset: PinnedMedia.asset(url: url))
     let newPlayer = AVPlayer(playerItem: item)
     player = newPlayer
 

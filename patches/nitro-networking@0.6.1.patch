@@ -1,0 +1,17 @@
+diff --git a/Sources/NitroUINetworking/HybridNetworking.swift b/Sources/NitroUINetworking/HybridNetworking.swift
+index b8d00e70e702cbe5d38aaca065c1fc1e9840bf4e..d1b3a04b769b0e575fa8be77ae33a0b2c3e98c24 100644
+--- a/Sources/NitroUINetworking/HybridNetworking.swift
++++ b/Sources/NitroUINetworking/HybridNetworking.swift
+@@ -2,7 +2,11 @@ internal import NitroModules
+ internal import Foundation
+ 
+ final class HybridNetworking: HybridNetworkingSpec {
+-  static let session = URLSession(configuration: .default)
++  // The app's check for hosts on the local network, which sign their own certificates.
++  static let session = URLSession(
++    configuration: .default,
++    delegate: (NSClassFromString("SledHostTrust") as? NSObject.Type)?.value(forKey: "shared") as? URLSessionDelegate,
++    delegateQueue: nil)
+ 
+   static func fetch(url: String, options: RequestOptions?, cancellation: (any HybridFetchCancellationSpec)?) throws -> any Promise<any HybridResponseSpec> {
+     guard let url = URL(string: url) else {

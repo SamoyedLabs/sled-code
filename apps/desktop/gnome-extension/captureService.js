@@ -1,6 +1,6 @@
 export const CLIENT_NAMES = [
-  "com.t3tools.T3Code.SnapShot",
-  "com.t3tools.T3Code.Development.SnapShot",
+  "com.samoyedlabs.SledCode.SnapShot",
+  "com.samoyedlabs.SledCode.Development.SnapShot",
 ];
 
 export function isWaylandSession(meta) {

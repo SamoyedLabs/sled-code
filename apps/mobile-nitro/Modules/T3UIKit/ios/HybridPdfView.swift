@@ -2,6 +2,7 @@ internal import Foundation
 internal import NitroModules
 internal import NitroUIRenderer
 internal import PDFKit
+internal import SledHostTrust
 internal import UIKit
 
 final class HybridPdfView: HybridPdfViewSpec {
@@ -107,7 +108,7 @@ final class PdfHostView: UIView, PDFViewDelegate {
       return
     }
 
-    let task = URLSession.shared.dataTask(with: url) { [weak self] data, response, error in
+    let task = SledHostTrust.session.dataTask(with: url) { [weak self] data, response, error in
       DispatchQueue.main.async {
         guard let self, self.loadGeneration == generation else { return }
         if let error = error as NSError?, error.code == NSURLErrorCancelled { return }

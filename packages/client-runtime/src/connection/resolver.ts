@@ -50,7 +50,8 @@ import {
   appendOrchestrationProtocol,
   orchestrationProtocolCompatibilityError,
 } from "./compatibility.ts";
-import { credentialConnectionId } from "./routes.ts";
+import { trustCertificates } from "./certificates.ts";
+import { bearerProfileAddress, credentialConnectionId } from "./routes.ts";
 import { fetchRemoteEnvironmentDescriptor } from "../environment/descriptor.ts";
 
 export class ConnectionResolver extends Context.Service<
@@ -149,10 +150,12 @@ const makeBearerBroker = Effect.fn("clientRuntime.connection.broker.makeBearer")
         actual: profile.environmentId,
       });
     }
+    yield* trustCertificates([entry]);
+    const address = bearerProfileAddress(profile);
     if (profile.authorization === "t3-connect") {
       const authorized = yield* remote.authorizeDpop({
         expectedEnvironmentId: target.environmentId,
-        directEndpoint: { httpBaseUrl: profile.httpBaseUrl, wsBaseUrl: profile.wsBaseUrl },
+        directEndpoint: address,
       });
       return { ...authorized, target } satisfies PreparedConnection;
     }
@@ -169,13 +172,11 @@ const makeBearerBroker = Effect.fn("clientRuntime.connection.broker.makeBearer")
         ? yield* remote.authorizeDirectDpop({
             expectedEnvironmentId: target.environmentId,
             connectionId: credentialConnectionId(target.connectionId),
-            httpBaseUrl: profile.httpBaseUrl,
-            wsBaseUrl: profile.wsBaseUrl,
+            ...address,
           })
         : yield* remote.authorizeBearer({
             expectedEnvironmentId: target.environmentId,
-            httpBaseUrl: profile.httpBaseUrl,
-            wsBaseUrl: profile.wsBaseUrl,
+            ...address,
             bearerToken: credential.token,
             connectionMethod: "direct",
           });

@@ -20,6 +20,8 @@ import {
   entryWithRoutes,
   mergeLearnedRoutes,
   isDirectUploadConnection,
+  routeConnectUrl,
+  routeHttpBaseUrl,
   routeKeepsItsHost,
   routesAfterRemoving,
   sendsTokenInClear,
@@ -351,5 +353,51 @@ describe("learned routes", () => {
       expect(profileOf(route)).toMatchObject({ authorization: "t3-connect" });
       expect(connectionRouteId(route.target)).not.toContain("@");
     }
+  });
+
+  it("moves a plain HTTP address to HTTPS once the host reports its key", () => {
+    const lan = learned(
+      "bearer:environment-1:http://192.168.1.10:3773",
+      "http://192.168.1.10:3773",
+    );
+    const report = (
+      routes: ReadonlyArray<ConnectionRoute>,
+      activeRoute: ConnectionRoute,
+      certificateFingerprint: string | undefined,
+      pinsCertificates = true,
+    ) =>
+      mergeLearnedRoutes({
+        entry: entryWithRoutes({ target: lan.target, profile: lan.profile, enabled: true }, routes),
+        activeRoute,
+        reported: [
+          {
+            kind: "lan",
+            httpBaseUrl: "http://192.168.1.10:3773/",
+            ...(certificateFingerprint === undefined ? {} : { certificateFingerprint }),
+          },
+        ],
+        allowInsecure: true,
+        pinsCertificates,
+      });
+    const pin = (route: ConnectionRoute | undefined) =>
+      (Option.getOrThrow(route!.profile) as BearerConnectionProfile).certificateFingerprint;
+
+    // A browser cannot check the key, so nothing changes there.
+    expect(report([lan, RELAY], lan, "key-1", false)).toBeNull();
+    expect(routeConnectUrl(lan)).toMatch(/^http:/);
+
+    const pinned = report([lan, RELAY], lan, "key-1")!;
+    expect(connectionRouteId(pinned[0]!.target)).toBe(connectionRouteId(lan.target));
+    expect(routeConnectUrl(pinned[0]!)).toMatch(/^https:/);
+    // What other machines are given, and what an older app reads, is still the plain address.
+    expect(routeHttpBaseUrl(pinned[0]!)).toMatch(/^http:/);
+
+    // Anyone on the network can answer over plain HTTP, so that report cannot replace the key.
+    expect(report(pinned, lan, "key-2")).toBeNull();
+    expect(report(pinned, lan, undefined)).toBeNull();
+    // Sled Connect and the pinned address itself prove who is answering.
+    expect(pin(report(pinned, RELAY, "key-2")![0])).toBe("key-2");
+    expect(pin(report(pinned, pinned[0]!, "key-2")![0])).toBe("key-2");
+    expect(pin(report(pinned, RELAY, undefined)![0])).toBeUndefined();
   });
 });

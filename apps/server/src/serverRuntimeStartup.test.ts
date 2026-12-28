@@ -47,6 +47,7 @@ import * as DirectEndpoints from "./environment/DirectEndpoints.ts";
 import * as ServerEnvironment from "./environment/ServerEnvironment.ts";
 import * as GitWorkflowService from "./git/GitWorkflowService.ts";
 import * as Keybindings from "./keybindings.ts";
+import * as LocalCertificate from "./localCertificate.ts";
 import * as McpSessionRegistryTestkit from "./mcp/McpSessionRegistry.testkit.ts";
 import * as CommandOutputHub from "./orchestration-v2/CommandOutputHub.ts";
 import * as EffectOutbox from "./orchestration-v2/EffectOutbox.ts";
@@ -438,6 +439,7 @@ const layerStartupDependencies = (options: {
       Layer.provide(layerCoreBase),
     ),
     ExternalLauncher.layer.pipe(Layer.provide(layerCoreBase)),
+    LocalCertificate.layerNone,
     Layer.succeed(
       HttpServer.HttpServer,
       HttpServer.make({

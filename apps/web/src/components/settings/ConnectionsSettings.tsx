@@ -1194,6 +1194,7 @@ This forgets its pairing, credentials, and cached threads here. Switch it off in
       servedByEnvironment={isPrimaryAccess}
       endpointUrl={desktopServerExposureState?.endpointUrl}
       endpoints={visibleDesktopAdvertisedEndpoints}
+      directEndpoints={accessEnvironment?.serverConfig?.directEndpoints}
       defaultEndpointKey={defaultDesktopAdvertisedEndpointKey}
       isLoading={isLoadingDesktopAccessManagement}
       pairingLinks={pairingLinks}

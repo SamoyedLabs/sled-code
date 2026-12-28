@@ -1094,6 +1094,11 @@ export type ServerDirectEndpointKind = typeof ServerDirectEndpointKind.Type;
 export const ServerDirectEndpoint = Schema.Struct({
   kind: ServerDirectEndpointKind,
   httpBaseUrl: TrimmedNonEmptyString,
+  /**
+   * SHA-256 (base64url) of the public key this plain HTTP address also answers HTTPS with, on the
+   * same port. Clients that can check a certificate against it connect over HTTPS instead.
+   */
+  certificateFingerprint: Schema.optionalKey(TrimmedNonEmptyString),
 });
 export type ServerDirectEndpoint = typeof ServerDirectEndpoint.Type;
 

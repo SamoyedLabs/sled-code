@@ -16,6 +16,19 @@ execution model.
   to loopback when a shareable endpoint is unavailable (loopback names the client's own machine).
   Verify a direct or learned route answers as the expected environment before sending credentials,
   and never let a token paired over HTTPS downgrade to plain HTTP.
+- **Local HTTPS is checked by key, not by name.** No authority signs for a private address, so the
+  server keeps its own [certificate](../../apps/server/src/localCertificate.ts) and answers HTTPS and
+  plain HTTP on [one port](../../apps/server/src/localTls.ts). Pairing links (`cert`) and
+  `directEndpoints` carry the key's fingerprint. Only clients with the `CertificatePinning`
+  capability (the iPhone app) use it; browsers cannot, so they stay on plain HTTP.
+- Saved routes keep their `http:` address beside the fingerprint, and `routeConnectUrl` gives the
+  address to use. Hand `routeHttpBaseUrl` to anything outside the app: it does not know the key.
+- A report over plain HTTP may add the first fingerprint but never change or remove one. That takes a
+  report over HTTPS or Sled Connect, or a new pairing link.
+- On iOS every request goes through
+  [`SledHostTrust`](../../apps/mobile-nitro/Packages/SledHostTrust/Sources/SledHostTrust.swift).
+  A `URLSession` without it refuses these hosts, and `AVPlayer` never asks, so media goes through
+  `PinnedMedia`.
 - Pull request routing trust covers the saved route set: adding or changing a route revokes trust;
   reordering does not.
 

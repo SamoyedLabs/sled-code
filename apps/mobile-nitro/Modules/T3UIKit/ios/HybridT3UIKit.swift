@@ -3,6 +3,7 @@ internal import Foundation
 internal import NitroModules
 internal import NitroUIRenderer
 internal import Photos
+internal import SledHostTrust
 internal import UIKit
 internal import UniformTypeIdentifiers
 
@@ -281,7 +282,7 @@ final class HybridT3UIKit: HybridT3UIKitSpec {
       if target.isFileURL {
         localURL = target
       } else {
-        let (downloaded, response) = try await URLSession.shared.download(from: target)
+        let (downloaded, response) = try await SledHostTrust.session.download(from: target)
         if let http = response as? HTTPURLResponse, !(200...299).contains(http.statusCode) {
           try? FileManager.default.removeItem(at: downloaded)
           throw RuntimeError("Could not download media (\(http.statusCode)).")

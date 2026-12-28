@@ -27,7 +27,12 @@ import { useTextRoles } from "../../ui/typography.ts";
 import { dismissKeyboard, showAlert } from "../../ui/uikit.ts";
 import { SETTINGS_PAGE_EDGE, settingsPageBackground } from "./controls.tsx";
 import { CloudEnvironmentRows } from "./EnvironmentRows.tsx";
-import { buildPairingUrl, extractPairingUrlFromQrPayload, parsePairingUrl } from "./pairing.ts";
+import {
+  buildPairingUrl,
+  extractPairingUrlFromQrPayload,
+  type PairingFields,
+  parsePairingUrl,
+} from "./pairing.ts";
 import { openAccount } from "./T3ConnectProfilePage.tsx";
 
 const SCAN_CARD_HEIGHT = 250;
@@ -58,6 +63,9 @@ export function AddEnvironmentScreen() {
   const [prefilledFrom, setPrefilledFrom] = useState(linkedPairingUrl);
   const [host, setHost] = useState(() => parsePairingUrl(linkedPairingUrl).host);
   const [code, setCode] = useState(() => parsePairingUrl(linkedPairingUrl).code);
+  const [certificate, setCertificate] = useState(
+    () => parsePairingUrl(linkedPairingUrl).certificate,
+  );
   // Remounts the uncontrolled fields when a scan or a pasted link fills them.
   const [fieldsKey, setFieldsKey] = useState(0);
   const [connecting, setConnecting] = useState(false);
@@ -71,9 +79,10 @@ export function AddEnvironmentScreen() {
   const [scannerPaused, setScannerPaused] = useState(signInFirst);
   const connectDisabled = connecting || host.trim() === "";
 
-  const fill = (next: { readonly host: string; readonly code: string }) => {
+  const fill = (next: PairingFields) => {
     setHost(next.host);
     setCode(next.code);
+    setCertificate(next.certificate);
     setFieldsKey((key) => key + 1);
   };
   // A second link over the open form replaces its params; refill from it.
@@ -90,7 +99,11 @@ export function AddEnvironmentScreen() {
     const pasted = value.length - host.length > 1;
     const pairing = parsePairingUrl(value);
     if (pasted && pairing.code) fill(pairing);
-    else setHost(value);
+    else {
+      setHost(value);
+      // The scanned key belongs to the address it came with.
+      setCertificate(undefined);
+    }
     setError(null);
   };
 
@@ -131,18 +144,20 @@ export function AddEnvironmentScreen() {
     dismissKeyboard();
     setConnecting(true);
     setError(null);
-    void runAtomCommand(appAtomRegistry, connectPairingUrl, buildPairingUrl(host, code)).then(
-      (result) => {
-        if (!mountedRef.current) return;
-        setConnecting(false);
-        if (result._tag !== "Success") {
-          setError(firstError(result.cause));
-          return;
-        }
-        if (!navigation.isFocused()) return;
-        navigation.goBack();
-      },
-    );
+    void runAtomCommand(
+      appAtomRegistry,
+      connectPairingUrl,
+      buildPairingUrl(host, code, certificate),
+    ).then((result) => {
+      if (!mountedRef.current) return;
+      setConnecting(false);
+      if (result._tag !== "Success") {
+        setError(firstError(result.cause));
+        return;
+      }
+      if (!navigation.isFocused()) return;
+      navigation.goBack();
+    });
   };
 
   const cameraActive = cameraGranted && !scannerPaused;

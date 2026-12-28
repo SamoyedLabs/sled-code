@@ -282,6 +282,9 @@ class HybridT3Platform : HybridT3PlatformSpec() {
     AndroidDeviceSignals.networkPathListener = listener
   }
 
+  // JavaScript connects over plain HTTP here, so it never has a key to trust.
+  override fun trustHostKey(url: String, owner: String, fingerprint: String) = Unit
+
   override fun openURL(url: String): Promise<Boolean> =
     Promise.async {
       try {
@@ -313,7 +316,7 @@ class HybridT3Platform : HybridT3PlatformSpec() {
   override fun copyText(text: String) {
     mainHandler.post {
       val manager = AndroidHost.context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
-      manager?.setPrimaryClip(ClipData.newPlainText("T3 Code", text))
+      manager?.setPrimaryClip(ClipData.newPlainText("Sled Code", text))
     }
   }
 

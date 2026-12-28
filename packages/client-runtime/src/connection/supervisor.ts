@@ -47,6 +47,7 @@ import {
   entryWithLabel,
   entryWithRoutes,
   insertRoute,
+  routeConnectUrl,
   usableRoutes,
   type ReportedEndpoint,
 } from "./routes.ts";
@@ -609,7 +610,10 @@ export const make = Effect.fn("EnvironmentSupervisor.make")(function* (
       }
       if (!(yield* isLiveLease(lease))) return;
       const fingerprint = reported
-        .map((endpoint) => `${endpoint.kind ?? ""}\0${endpoint.httpBaseUrl}`)
+        .map(
+          (endpoint) =>
+            `${endpoint.kind ?? ""}\0${endpoint.httpBaseUrl}\0${endpoint.certificateFingerprint ?? ""}`,
+        )
         .join("\n");
       if (fingerprint === handled) {
         if (pendingHttpOriginCheck && !options.requestHttpOriginCheck) {
@@ -714,6 +718,13 @@ export const make = Effect.fn("EnvironmentSupervisor.make")(function* (
       }),
     );
 
+  // The host can report its certificate while this session is on its plain HTTP address. The
+  // route then moves to HTTPS, and the session follows like it does to any better route.
+  const connectsElsewhere = (route: ConnectionRoute, lease: ConnectedLease) =>
+    connectionRouteId(route.target) === connectionRouteId(lease.prepared.target) &&
+    lease.prepared.httpBaseUrl.startsWith("http:") &&
+    routeConnectUrl(route)?.startsWith("https:") === true;
+
   const isLiveLease = (lease: ConnectedLease) =>
     SubscriptionRef.get(session).pipe(
       Effect.map((live) => Option.isSome(live) && live.value === lease.session),
@@ -743,16 +754,16 @@ export const make = Effect.fn("EnvironmentSupervisor.make")(function* (
   const checkBetterRoutes = Effect.fnUntraced(function* (lease: ConnectedLease) {
     const latest = yield* Ref.get(currentEntry);
     const current = yield* routeIndex(lease);
-    if (current <= 0) return;
     const now = yield* Clock.monotonicTimeNanos;
     const cooldowns = yield* Ref.get(routeCooldowns);
     const silent = yield* Ref.get(silentRoutes);
     const better = connectionRoutes(latest)
-      .slice(0, current)
+      .filter((route, index) => index < current || connectsElsewhere(route, lease))
       .filter((route) => {
         const id = connectionRouteId(route.target);
         return (cooldowns.get(id) ?? 0n) <= now && (silent.routes.get(id)?.until ?? 0n) <= now;
       });
+    if (better.length === 0) return;
     const results = yield* Effect.forEach(
       better,
       (route: ConnectionRoute) => driver.preflight(latest, route),
@@ -854,9 +865,11 @@ export const make = Effect.fn("EnvironmentSupervisor.make")(function* (
   const betterRouteChecks = yield* Queue.dropping<ConnectedLease>(1);
   const httpOriginChecks = yield* Queue.sliding<ConnectedLease>(1);
   const requestBetterRouteCheck = (lease: ConnectedLease) =>
-    routeIndex(lease).pipe(
-      Effect.flatMap((index) =>
-        index > 0 ? Queue.offer(betterRouteChecks, lease).pipe(Effect.asVoid) : Effect.void,
+    Effect.all([routeIndex(lease), currentRoutes]).pipe(
+      Effect.flatMap(([index, routes]) =>
+        index > 0 || routes.some((route) => connectsElsewhere(route, lease))
+          ? Queue.offer(betterRouteChecks, lease).pipe(Effect.asVoid)
+          : Effect.void,
       ),
     );
   const retryHttpOriginCheck = (lease: ConnectedLease) =>

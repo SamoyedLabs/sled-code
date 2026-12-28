@@ -105,10 +105,40 @@ export function entryWithLabel(
   return routes === null ? entry : entryWithRoutes(entry, routes);
 }
 
+/** Where to connect: over HTTPS once the host's certificate is known. */
+export function bearerProfileAddress(
+  profile: Pick<BearerConnectionProfile, "httpBaseUrl" | "wsBaseUrl" | "certificateFingerprint">,
+): { readonly httpBaseUrl: string; readonly wsBaseUrl: string } {
+  const { httpBaseUrl, wsBaseUrl } = profile;
+  return profile.certificateFingerprint === undefined
+    ? { httpBaseUrl, wsBaseUrl }
+    : {
+        httpBaseUrl: httpBaseUrl.replace(/^http:/, "https:"),
+        wsBaseUrl: wsBaseUrl.replace(/^ws:/, "wss:"),
+      };
+}
+
+/**
+ * The address as saved and as the host reports it, which is also the one to hand to anything that
+ * does not know the host's certificate, such as another machine or an agent.
+ */
 export function routeHttpBaseUrl(route: ConnectionRoute): string | null {
   if (route.target._tag === "PrimaryConnectionTarget") return route.target.httpBaseUrl;
   const profile = Option.getOrNull(route.profile);
   return profile?._tag === "BearerConnectionProfile" ? profile.httpBaseUrl : null;
+}
+
+/** The address this client connects to: `routeHttpBaseUrl`, over HTTPS where it can check the host. */
+export function routeConnectUrl(route: ConnectionRoute): string | null {
+  const profile = Option.getOrNull(route.profile);
+  return profile?._tag === "BearerConnectionProfile"
+    ? bearerProfileAddress(profile).httpBaseUrl
+    : routeHttpBaseUrl(route);
+}
+
+function pinnedFingerprint(route: ConnectionRoute): string | undefined {
+  const profile = Option.getOrNull(route.profile);
+  return profile?._tag === "BearerConnectionProfile" ? profile.certificateFingerprint : undefined;
 }
 
 function routeHostname(route: ConnectionRoute): string | null {
@@ -157,7 +187,7 @@ export function connectionRouteKind(route: ConnectionRoute): ConnectionRouteKind
  * a network change, so an answer from it is not kept.
  */
 export function routeKeepsItsHost(route: ConnectionRoute): boolean {
-  if (routeHttpBaseUrl(route)?.startsWith("https:") === true) return true;
+  if (routeConnectUrl(route)?.startsWith("https:") === true) return true;
   return connectionRouteKind(route) === "loopback";
 }
 
@@ -285,7 +315,7 @@ export function connectionRouteAddress(route: ConnectionRoute): string | null {
     const profile = Option.getOrNull(route.profile);
     return profile?._tag === "SshConnectionProfile" ? profile.target.alias : null;
   }
-  return routeHttpBaseUrl(route);
+  return routeConnectUrl(route);
 }
 
 /** Learned routes alone must not make relay environments manually retryable. */
@@ -306,6 +336,8 @@ export function mergeLearnedRoutes(input: {
   readonly reported: ReadonlyArray<ReportedEndpoint>;
   /** Plain HTTP routes are unusable from an HTTPS page (mixed content). */
   readonly allowInsecure: boolean;
+  /** This client can check a host's own certificate (`CertificatePinning`). */
+  readonly pinsCertificates?: boolean;
 }): ReadonlyArray<ConnectionRoute> | null {
   const { entry } = input;
   const active = input.activeRoute.target;
@@ -325,6 +357,7 @@ export function mergeLearnedRoutes(input: {
       ? credentialConnectionId(active.connectionId)
       : undefined;
   const reported = new Map<string, URL>();
+  const certificates = new Map<string, string>();
   const tailscaleOrigins = new Set<string>();
   for (const endpoint of input.reported) {
     let url: URL;
@@ -339,7 +372,20 @@ export function mergeLearnedRoutes(input: {
     if (isLocalLoopbackHost(url.hostname)) continue;
     reported.set(url.origin, url);
     if (endpoint.kind === "tailnet") tailscaleOrigins.add(url.origin);
+    if (
+      input.pinsCertificates === true &&
+      url.protocol === "http:" &&
+      endpoint.certificateFingerprint
+    )
+      certificates.set(url.origin, endpoint.certificateFingerprint);
   }
+  // Anyone on the network can answer a plain HTTP address, so a report from one may add the first
+  // certificate but never change or remove a known one.
+  const reportIsAuthentic =
+    active._tag === "RelayConnectionTarget" ||
+    routeConnectUrl(input.activeRoute)?.startsWith("https:") === true;
+  const certificateFor = (origin: string, known?: string) =>
+    reportIsAuthentic ? certificates.get(origin) : (known ?? certificates.get(origin));
   const normalized = (url: string) => url.replace(/\/+$/, "");
   const known = new Set(
     saved.flatMap((route) => {
@@ -349,23 +395,24 @@ export function mergeLearnedRoutes(input: {
   );
   const kept = saved.flatMap((route): ReadonlyArray<ConnectionRoute> => {
     const url = routeHttpBaseUrl(route);
-    if (!isLearned(route)) {
-      return [
-        url === null || !reported.has(normalized(url))
-          ? route
-          : withNetwork(route, tailscaleOrigins.has(normalized(url))),
-      ];
-    }
-    if (url === null || !reported.has(normalized(url)) || known.has(normalized(url))) return [];
-    if (sendsTokenInClear(saved, route, tailscaleOrigins.has(normalized(url)))) return [];
-    known.add(normalized(url));
-    return [withNetwork(route, tailscaleOrigins.has(normalized(url)))];
+    const origin = url === null ? null : normalized(url);
+    if (origin === null || !reported.has(origin)) return isLearned(route) ? [] : [route];
+    const updated = withReport(route, {
+      tailscale: tailscaleOrigins.has(origin),
+      certificateFingerprint: certificateFor(origin, pinnedFingerprint(route)),
+    });
+    if (!isLearned(route)) return [updated];
+    if (known.has(origin) || sendsTokenInClear(saved, updated)) return [];
+    known.add(origin);
+    return [updated];
   });
   let next: ReadonlyArray<ConnectionRoute> = kept;
   for (const url of reported.values()) {
     if (known.has(url.origin)) continue;
+    const certificateFingerprint = certificateFor(url.origin);
     if (
       url.protocol === "http:" &&
+      certificateFingerprint === undefined &&
       sharedCredential !== undefined &&
       !tailscaleOrigins.has(url.origin) &&
       !tokenAllowsPlainHttp(saved, sharedCredential)
@@ -394,6 +441,7 @@ export function mergeLearnedRoutes(input: {
           learned: true,
           ...(authorization === undefined ? {} : { authorization }),
           ...(tailscaleOrigins.has(url.origin) ? { network: "tailscale" as const } : {}),
+          ...(certificateFingerprint === undefined ? {} : { certificateFingerprint }),
         }),
       ),
     });
@@ -402,7 +450,7 @@ export function mergeLearnedRoutes(input: {
     routes
       .map(
         (route) =>
-          `${connectionRouteId(route.target)} ${routeHttpBaseUrl(route) ?? ""} ${connectionRouteKind(route)}`,
+          `${connectionRouteId(route.target)} ${routeHttpBaseUrl(route) ?? ""} ${connectionRouteKind(route)} ${pinnedFingerprint(route) ?? ""}`,
       )
       .join("\n");
   return signature(saved) === signature(next) ? null : next;
@@ -432,13 +480,15 @@ function tokenAllowsPlainHttp(
 export function sendsTokenInClear(
   routes: ReadonlyArray<ConnectionRoute>,
   route: ConnectionRoute,
-  tailscale?: boolean,
 ): boolean {
   const profile = Option.getOrNull(route.profile);
   if (profile?._tag !== "BearerConnectionProfile" || profile.authorization === "t3-connect") {
     return false;
   }
-  if ((tailscale ?? profile.network === "tailscale") || !profile.httpBaseUrl.startsWith("http:")) {
+  if (
+    profile.network === "tailscale" ||
+    !bearerProfileAddress(profile).httpBaseUrl.startsWith("http:")
+  ) {
     return false;
   }
   const credentialId = credentialConnectionId(connectionRouteId(route.target));
@@ -456,25 +506,31 @@ export function usableRoutes(entry: ConnectionCatalogEntry): ReadonlyArray<Conne
 export interface ReportedEndpoint {
   readonly httpBaseUrl: string;
   readonly kind?: string;
+  readonly certificateFingerprint?: string;
 }
 
-function withNetwork(route: ConnectionRoute, tailscale: boolean): ConnectionRoute {
+function withReport(
+  route: ConnectionRoute,
+  report: { readonly tailscale: boolean; readonly certificateFingerprint: string | undefined },
+): ConnectionRoute {
   const profile = Option.getOrNull(route.profile);
   if (profile?._tag !== "BearerConnectionProfile") return route;
-  if ((profile.network === "tailscale") === tailscale) return route;
+  if (
+    (profile.network === "tailscale") === report.tailscale &&
+    profile.certificateFingerprint === report.certificateFingerprint
+  ) {
+    return route;
+  }
+  const { network: _network, certificateFingerprint: _certificate, ...rest } = profile;
   return {
     target: route.target,
     profile: Option.some(
       new BearerConnectionProfile({
-        connectionId: profile.connectionId,
-        environmentId: profile.environmentId,
-        label: profile.label,
-        httpBaseUrl: profile.httpBaseUrl,
-        wsBaseUrl: profile.wsBaseUrl,
-        ...(profile.learned === undefined ? {} : { learned: profile.learned }),
-        ...(profile.authorization === undefined ? {} : { authorization: profile.authorization }),
-        ...(tailscale ? { network: "tailscale" as const } : {}),
-        ...(profile.pairedOver === undefined ? {} : { pairedOver: profile.pairedOver }),
+        ...rest,
+        ...(report.tailscale ? { network: "tailscale" as const } : {}),
+        ...(report.certificateFingerprint === undefined
+          ? {}
+          : { certificateFingerprint: report.certificateFingerprint }),
       }),
     ),
   };

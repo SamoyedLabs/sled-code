@@ -98,6 +98,7 @@ import {
   addPastedTextAttachment,
   addVoiceRecording,
   attachmentSendBlockReason,
+  discardSentAttachments,
   type DraftAttachment,
   draftImportsPending,
   pickDraftAttachments,
@@ -112,7 +113,6 @@ import {
   useDraftAttachments,
   useDraftImportsPending,
 } from "../../state/composerAttachments.ts";
-import { discardAttachmentFiles } from "../../state/attachmentCache.ts";
 import {
   clearComposerDraft,
   composerDraftContext,
@@ -1325,7 +1325,7 @@ export const Composer = memo(function Composer(props: {
     const settle = (failure: string | null, restoreReviewComments?: () => void) => {
       release();
       if (failure === null) {
-        discardAttachmentFiles(sending);
+        discardSentAttachments(draftKey, environmentId, sending);
         return;
       }
       setError(failure);

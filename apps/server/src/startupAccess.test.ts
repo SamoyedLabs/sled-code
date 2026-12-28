@@ -23,6 +23,7 @@ import * as ServerConfig from "./config.ts";
 import * as DirectEndpoints from "./environment/DirectEndpoints.ts";
 import * as ServerEnvironment from "./environment/ServerEnvironment.ts";
 import { resolveBaseDir } from "./os-jank.ts";
+import * as LocalCertificate from "./localCertificate.ts";
 import * as Sqlite from "./persistence/Sqlite.ts";
 import * as ManagedPolicy from "./policy/ManagedPolicy.ts";
 import * as ServerSettings from "./serverSettings.ts";
@@ -256,6 +257,7 @@ describe("headlessServeOutput", () => {
     return Layer.mergeAll(
       layerAuth,
       layerHttpServer,
+      LocalCertificate.layerNone,
       NodeServices.layer,
       Layer.succeed(
         DirectEndpoints.DirectEndpoints,

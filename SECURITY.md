@@ -87,8 +87,12 @@ revocation and ceilings hold, not what a full-scope session can do once issued.
 - `filesystem:read` reads anything the server's OS user can read, including
   paths outside projects.
 - Plain HTTP on a LAN or tailnet is the user's choice. `t3 serve` warns when
-  advertising a non-loopback HTTP address. The iOS app allows arbitrary loads so
-  it can reach these addresses.
+  advertising a non-loopback HTTP address. The iOS app uses HTTPS on a LAN once
+  it knows the host's key (see `docs/internals/05_remote.md`), and allows
+  arbitrary loads so it can still reach hosts and tailnets that answer over
+  plain HTTP. Accepting a different key for a known host is a vulnerability.
+- The first key an iPhone learns over plain HTTP, when it was paired before its
+  host had one, is trusted as it is. Scanning a new pairing code replaces it.
 - `access-control-allow-origin: *` on the environment API. Auth is a bearer
   header, so the wildcard grants nothing a caller without a token lacks.
 - Rendered Markdown loads remote images and media from the host its author

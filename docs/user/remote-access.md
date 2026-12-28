@@ -249,6 +249,7 @@ the same `--base-dir` to remove the configuration.
 - **Desktop host**: Enable **Settings → Sharing & access → Network access** (restarts desktop) and create a one-time pairing link.
 - **CLI host**: Run `t3 up --lan` (background service) or `t3 serve --lan` (foreground), then run `t3 pair` to generate a QR code / pairing URL (`t3code://pair` opens directly in the desktop app).
 - **Hosted web app (`app.t3.codes`)**: Requires an HTTPS endpoint (T3 Connect or Tailscale HTTPS). For plain HTTP on a LAN, open the direct pairing URL in a local browser or pair from the desktop/mobile app. For custom CAs on Android, install the CA certificate in Android security settings.
+- **Encryption**: The iPhone app uses HTTPS to macOS, Windows and Linux hosts on your network. It checks the host with a key in the pairing code, so there is nothing to install. If it stops connecting after you reinstall or reset the host, scan a new pairing code. Browsers use plain HTTP at these addresses.
 - **Session lifetime**: Paired devices stay signed in while active; sessions unused for 30 days must re-pair.
 
 ### Reach one machine several ways

@@ -17,6 +17,7 @@ import type {
   PreparedConnection,
 } from "./model.ts";
 import { ConnectionTransientError } from "./model.ts";
+import { trustCertificates } from "./certificates.ts";
 import { isHostCredentialRefusal, mapRemoteEnvironmentError } from "./errors.ts";
 import * as ConnectionResolver from "./resolver.ts";
 import {
@@ -24,7 +25,7 @@ import {
   connectionRouteKind,
   connectionRoutes,
   routeEntry,
-  routeHttpBaseUrl,
+  routeConnectUrl,
   routeKeepsItsHost,
   sendsTokenInClear,
   usableRoutes,
@@ -374,9 +375,12 @@ export const make = Effect.gen(function* () {
     );
 
   const checkRoute = (entry: ConnectionCatalogEntry, route: ConnectionRoute) => {
-    const httpBaseUrl = routeHttpBaseUrl(route);
+    const httpBaseUrl = routeConnectUrl(route);
     if (httpBaseUrl === null) return Effect.succeed<RouteCheck>("unchecked");
-    return checkDescriptor(httpBaseUrl, entry.target.environmentId, routeKeepsItsHost(route)).pipe(
+    return trustCertificates([route]).pipe(
+      Effect.andThen(
+        checkDescriptor(httpBaseUrl, entry.target.environmentId, routeKeepsItsHost(route)),
+      ),
       Effect.withSpan("ConnectionDriver.checkRoute", {
         attributes: { "connection.target.kind": route.target._tag },
       }),
