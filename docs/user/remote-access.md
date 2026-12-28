@@ -87,7 +87,8 @@ connection stops. To keep the monitors on, turn off **SudoVDA**, or pick a monit
 or app window in the viewer.
 
 When pairing a viewer, grant **Control desktop** on the host. Standard pairing
-leaves that permission off. Then connect to the computer’s environment.
+leaves that permission off. To add it to a device that is already paired, pair that
+device again with a new link. Then connect to the computer’s environment.
 
 - **Web and desktop** — Select **Remote Desktop** in the icon bar on the left, or
   **Open Remote Desktop** in the command palette, then select the computer. It opens
