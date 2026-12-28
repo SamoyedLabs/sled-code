@@ -34,21 +34,16 @@ interface Computer {
   readonly opened: string | undefined;
 }
 
-// One opened before stays listed while it is offline, when the grant can't be read.
 const computersAtom = Atom.make((get): readonly Computer[] => {
   const { opened } = get(preferencesAtom).remoteDesktop;
   return [...get(environmentPresentations.presentationsAtom)]
-    .flatMap(([environmentId, { entry, connection, serverConfig }]) => {
-      const allowed = get(desktopCommands.start.permissionAtom(environmentId));
-      const connected = connection.phase === "connected";
-      const last = opened?.[environmentId];
-      if (!allowed && (connected || !last)) return [];
+    .map(([environmentId, { entry, connection, serverConfig }]) => {
       return {
         environmentId,
         label: entry.target.label,
         os: serverConfig?.environment.platform.os,
-        online: allowed && connected,
-        opened: last,
+        online: connection.phase === "connected",
+        opened: opened?.[environmentId],
       };
     })
     .sort(
@@ -120,7 +115,7 @@ function ComputerCard({ environmentId, label, os, online, opened }: Computer) {
       onSelect={(id) => (id === "open" ? open() : void forgetDesktop(environmentId))}
       layout={{ width: 300, flexGrow: 1, maxWidth: 480 }}
     >
-      <Pressable onPress={setup ? check : open} disabled={!online}>
+      <Pressable onPress={setup ? check : open} disabled={!online || setup === "access"}>
         <View
           layout={{
             width: "100%",
@@ -194,7 +189,7 @@ function ComputerCard({ environmentId, label, os, online, opened }: Computer) {
                 .join(" · ")}
             </Text>
           </View>
-          {online ? (
+          {online && setup !== "access" ? (
             <Icon
               name={setup ? "arrow.clockwise" : "chevron.right"}
               size={16}
@@ -223,11 +218,7 @@ function NoComputers() {
         {m(msg("No computers yet"))}
       </Text>
       <Text fontSize={15} color={theme.muted} textAlign="center" numberOfLines={0}>
-        {m(
-          msg(
-            "Turn on Remote Desktop in Sled’s settings on your computer, and allow this device to control it.",
-          ),
-        )}
+        {m(msg("Add a computer that runs Sled to see and control its screen here."))}
       </Text>
     </View>
   );

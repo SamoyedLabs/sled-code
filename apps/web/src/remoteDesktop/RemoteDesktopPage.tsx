@@ -42,7 +42,7 @@ import { openDesktopPopout } from "./DesktopPopoutHost";
 import { DesktopScreen, type DesktopView } from "./DesktopScreen";
 import { useDesktopPreview } from "./preferences";
 
-/** The computers this device can control, each as its screen now or the last picture seen of it. */
+/** The computers this device knows, each as its screen now or the last picture seen of it. */
 export function RemoteDesktopPage() {
   const gt = useGT();
   const registry = useContext(RegistryContext);
@@ -104,8 +104,8 @@ export function RemoteDesktopPage() {
             </div>
           </WorkspacePageHeader>
           <div className="@container flex min-h-0 flex-1 flex-col overflow-y-auto pt-2 pr-(--workspace-gutter-end) pb-8 pl-(--workspace-gutter-start)">
-            {/* One computer gets the whole page, as tall as fits. Counted in CSS: a computer without a grant renders nothing. */}
-            <div className="peer grid gap-x-6 gap-y-8 empty:hidden @2xl:has-[>:nth-child(2)]:grid-cols-2 @6xl:has-[>:nth-child(5)]:grid-cols-3 [&>:only-child]:max-w-[calc((100dvh-10rem)*16/9)]">
+            {/* One computer gets the whole page, as tall as fits. */}
+            <div className="grid gap-x-6 gap-y-8 empty:hidden @2xl:has-[>:nth-child(2)]:grid-cols-2 @6xl:has-[>:nth-child(5)]:grid-cols-3 [&>:only-child]:max-w-[calc((100dvh-10rem)*16/9)]">
               {[...online, ...others.filter((computer) => !isOnline(computer))].map(
                 (environment) => (
                   <Computer
@@ -116,14 +116,14 @@ export function RemoteDesktopPage() {
                 ),
               )}
             </div>
-            <div className="hidden flex-1 peer-empty:flex">
+            {others.length === 0 && (
               <Empty>
                 <EmptyHeader>
                   <EmptyMedia variant="icon">
                     <MonitorIcon />
                   </EmptyMedia>
                   <EmptyTitle>{gt`No computers yet`}</EmptyTitle>
-                  <EmptyDescription>{gt`Turn on Remote Desktop in Sled’s settings on your computer, and allow this device to control it.`}</EmptyDescription>
+                  <EmptyDescription>{gt`Add a computer that runs Sled to see and control its screen here.`}</EmptyDescription>
                 </EmptyHeader>
                 <EmptyContent>
                   <Button variant="outline" render={<Link to="/settings/connections" />}>
@@ -131,7 +131,7 @@ export function RemoteDesktopPage() {
                   </Button>
                 </EmptyContent>
               </Empty>
-            </div>
+            )}
           </div>
         </>
       )}
@@ -163,10 +163,8 @@ function Computer({
   const still = now && (!preview || now.at > preview.at) ? now : null;
   const picture = still ? `data:image/jpeg;base64,${still.jpeg}` : preview?.picture;
   const connected = isOnline(environment);
-  if (!allowed && (connected || !preview)) return null;
-  const online = allowed && connected;
-  const setup = online ? (host?.setup ?? null) : null;
-  const usable = online && !setup;
+  const setup = connected ? (host?.setup ?? null) : null;
+  const usable = allowed && connected && !setup;
   const view = { environmentId, label };
   const connect = async () => {
     // Phones and tablets have no windows, and a browser can refuse one.
@@ -191,7 +189,7 @@ function Computer({
             alt=""
             className={cn(
               "absolute inset-0 size-full object-cover",
-              !online && "opacity-40 grayscale",
+              !connected && "opacity-40 grayscale",
             )}
           />
         ) : (
@@ -211,13 +209,13 @@ function Computer({
               aria-hidden
               className={cn(
                 "size-2 shrink-0 rounded-full",
-                setup ? "bg-warning" : online ? "bg-success" : "bg-muted-foreground/50",
+                setup ? "bg-warning" : connected ? "bg-success" : "bg-muted-foreground/50",
               )}
             />
           </div>
           <div className="truncate text-sm text-muted-foreground">
             {[
-              setup ? m(desktopSetupCopy[setup].status) : online ? gt`Online` : gt`Offline`,
+              setup ? m(desktopSetupCopy[setup].status) : connected ? gt`Online` : gt`Offline`,
               !setup && preview && formatRelativeTimeSentence(preview.at, openedAgo, m),
             ]
               .filter(Boolean)
@@ -248,7 +246,11 @@ function Computer({
               </MenuItem>
             </MenuPopup>
           </Menu>
-          {setup ? (
+          {setup === "access" ? (
+            <Button variant="outline" render={<Link to="/settings/connections" />}>
+              {gt`Pair again`}
+            </Button>
+          ) : setup ? (
             <Button variant="outline" disabled={result.waiting} onClick={refresh}>
               {gt`Check again`}
             </Button>

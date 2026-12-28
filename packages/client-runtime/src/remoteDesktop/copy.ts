@@ -17,6 +17,12 @@ export const desktopSetupCopy: Record<
   DesktopSetup,
   { readonly status: string; readonly help: string }
 > = {
+  access: {
+    status: msg("This device can’t control it yet"),
+    help: msg(
+      "In the Sled app on that computer, create a pairing link with Control desktop under Settings → Devices. Then add it on this device.",
+    ),
+  },
   off: {
     status: msg("Remote Desktop is off"),
     help: msg(

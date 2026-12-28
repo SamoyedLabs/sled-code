@@ -1,10 +1,16 @@
-import { WS_METHODS, type EnvironmentId, type RemoteDesktopStatus } from "@t3tools/contracts";
+import {
+  AuthDesktopOperateScope,
+  WS_METHODS,
+  type EnvironmentId,
+  type RemoteDesktopStatus,
+} from "@t3tools/contracts";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import { Atom, type AtomRegistry } from "effect/reactivity";
 import type { EnvironmentRegistry } from "../connection/registry.ts";
 import { EnvironmentRpcUnavailableError, isLostTransportCause } from "../rpc/client.ts";
 import type { DesktopSessionDependencies } from "./RemoteDesktopSession.ts";
+import { createEnvironmentSessionAtoms, sessionDeniesScope } from "../state/session.ts";
 import {
   createEnvironmentRpcCommand,
   runAtomCommand,
@@ -13,7 +19,7 @@ import {
 } from "../state/runtime.ts";
 
 /** What keeps a reachable computer from being controlled, all of it fixed on that computer. */
-export type DesktopSetup = "off" | "permissions" | "update";
+export type DesktopSetup = "access" | "off" | "permissions" | "update";
 
 function desktopSetup(status: RemoteDesktopStatus): DesktopSetup | null {
   if (!status.available || !status.enabled || !status.remoteEnabled || !status.internetEnabled)
@@ -29,6 +35,7 @@ function desktopSetup(status: RemoteDesktopStatus): DesktopSetup | null {
 export function createRemoteDesktopCommands<R, E>(
   runtime: Atom.AtomRuntime<EnvironmentRegistry | R, E>,
 ) {
+  const sessions = createEnvironmentSessionAtoms(runtime);
   const commands = {
     restart: createEnvironmentRpcCommand(runtime, {
       label: "environment-command:remote-desktop:restart",
@@ -96,6 +103,10 @@ export function createRemoteDesktopCommands<R, E>(
   /** What a list of computers shows of one, read as the list opens. Null when it didn't answer. */
   const hostAtom = Atom.family((environmentId: EnvironmentId) =>
     Atom.make((get) => {
+      if (
+        sessionDeniesScope(get(sessions.sessionStateAtom(environmentId)), AuthDesktopOperateScope)
+      )
+        return Effect.succeed({ setup: "access" as const, still: null });
       if (!get(commands.start.permissionAtom(environmentId))) return Effect.succeed(null);
       const input = { environmentId, input: { includePicture: true } };
       return Effect.gen(function* () {
