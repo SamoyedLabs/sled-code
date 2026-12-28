@@ -357,17 +357,10 @@ final class HybridT3UIKit: HybridT3UIKitSpec {
     return .async { @MainActor in
       guard let presenter = topViewController() else { return nil }
       return await withCheckedContinuation { (continuation: CheckedContinuation<[String]?, Never>) in
-        let alert = UIAlertController(
+        let alert = SecretPromptAlert(
           title: title, message: message.isEmpty ? nil : message, preferredStyle: .alert)
-        // Emptied before the alert leaves, so iOS never offers to save a masked value as a password.
-        let take = { [weak alert] () -> [String] in
-          let textFields = alert?.textFields ?? []
-          let values = textFields.map { $0.text ?? "" }
-          textFields.forEach { $0.text = "" }
-          return values
-        }
-        let confirm = UIAlertAction(title: confirmTitle, style: .default) { _ in
-          continuation.resume(returning: take())
+        let confirm = UIAlertAction(title: confirmTitle, style: .default) { [weak alert] _ in
+          continuation.resume(returning: alert?.take())
         }
         confirm.isEnabled = false
         let validate = UIAction { [weak alert, weak confirm] _ in
@@ -406,8 +399,8 @@ final class HybridT3UIKit: HybridT3UIKitSpec {
             textField.rightViewMode = .always
           }
         }
-        alert.addAction(UIAlertAction(title: Self.cancelTitle, style: .cancel) { _ in
-          _ = take()
+        alert.addAction(UIAlertAction(title: Self.cancelTitle, style: .cancel) { [weak alert] _ in
+          _ = alert?.take()
           continuation.resume(returning: nil)
         })
         alert.addAction(confirm)
@@ -938,7 +931,7 @@ final class ComposeTab: UIView, UITabBarDelegate {
   private let tabBar = WorkspaceTabBar()
   private let composeButton = UIButton(type: .system)
   private var tabItems: [UITabBarItem] = []
-  private var observation: NSKeyValueObservation?
+  private var observations: [NSKeyValueObservation] = []
   /// Tab icons that load asynchronously (bundled images) arrive after the items are built.
   private var imageObservations: [NSKeyValueObservation] = []
 
@@ -1051,7 +1044,7 @@ final class ComposeTab: UIView, UITabBarDelegate {
     configureCompose()
 
     rebuildItems()
-    observation = controller.observe(\.selectedViewController) { [weak self] _, _ in
+    let selectionChanged = { [weak self] in
       MainActor.assumeIsolated {
         self?.updateSelection()
         self?.applyPlacement()
@@ -1059,6 +1052,11 @@ final class ComposeTab: UIView, UITabBarDelegate {
         DispatchQueue.main.async { self?.applyPlacement() }
       }
     }
+    // Navigation selects by index, which UIKit does not report as a new view controller.
+    observations = [
+      controller.observe(\.selectedViewController) { _, _ in selectionChanged() },
+      controller.observe(\.selectedIndex) { _, _ in selectionChanged() },
+    ]
     NotificationCenter.default.addObserver(
       self, selector: #selector(handleSplitLayoutChanged), name: Self.splitLayoutChanged, object: nil)
     if #available(iOS 17.0, *) {
@@ -1567,4 +1565,28 @@ enum WorkspaceComposeAction {
   typealias Action = (title: String, systemImage: String, run: () -> Void)
   static let changed = Notification.Name("T3WorkspaceComposeActionChanged")
   static var action: Action?
+}
+
+/// Empties its fields as it starts to leave. Action handlers run too late: by then iOS has seen a
+/// name next to a masked value and offers to save them as a password.
+private final class SecretPromptAlert: UIAlertController {
+  private var values: [String]?
+
+  override func viewWillDisappear(_ animated: Bool) {
+    collect()
+    super.viewWillDisappear(animated)
+  }
+
+  func take() -> [String] {
+    collect()
+    defer { values = [] }
+    return values ?? []
+  }
+
+  private func collect() {
+    guard values == nil else { return }
+    let fields = textFields ?? []
+    values = fields.map { $0.text ?? "" }
+    for field in fields { field.text = "" }
+  }
 }

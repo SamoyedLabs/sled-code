@@ -390,7 +390,26 @@ export type SettingsRoutes = SharedSettingsRoutes & {
   OverflowPullRequests: undefined;
   OverflowIssues: undefined;
   OverflowUsage: undefined;
+  OverflowApps: undefined;
+} & AppDetailRoutes;
+
+/** The pages of Apps & logins, which the tab and Settings both hold. */
+export type AppDetailRoutes = {
+  SavedLogin: {
+    readonly environmentId: EnvironmentId;
+    readonly kind: "login" | "apiKey" | "card" | "contact";
+    /** Null to save a new one. */
+    readonly id: string | null;
+    readonly name: string;
+  };
+  ConnectedApp: {
+    readonly environmentId: EnvironmentId;
+    readonly app: string;
+    readonly name: string;
+  };
 };
+
+export type AppsRoutes = { Apps: undefined } & AppDetailRoutes;
 
 export type UsageRoutes = {
   Usage: undefined;
@@ -414,5 +433,6 @@ export type TabRoutes = {
   PullRequests: undefined;
   IssuesTab: undefined;
   UsageTab: undefined;
+  AppsTab: undefined;
   SettingsTab: undefined;
 };

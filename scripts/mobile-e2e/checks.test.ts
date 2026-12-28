@@ -1,8 +1,9 @@
 import { describe, expect, it } from "@effect/vitest";
 
 import { layoutChecks, type Snapshot, type SnapshotNode } from "./checks.ts";
+import { MOBILE_DEV_APP } from "../lib/mobile-dev-app.ts";
 
-const APP = "com.t3tools.t3code.dev";
+const APP = MOBILE_DEV_APP.id;
 const node = (index: number, fields: Omit<SnapshotNode, "index">): SnapshotNode => ({
   index,
   hittable: true,

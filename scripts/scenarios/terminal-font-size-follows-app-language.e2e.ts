@@ -1,6 +1,7 @@
 import { expect } from "e2e";
 
 import { IOS, test } from "./t3-mobile.ts";
+import { MOBILE_DEV_APP } from "../lib/mobile-dev-app.ts";
 
 test(
   "The terminal font size uses the German decimal separator",
@@ -14,7 +15,9 @@ test(
     await screen.getByText("Terminal work", { exact: false }).first().waitFor({ timeout: 120_000 });
 
     const openSettings = async (page: string) => {
-      await device.openLink(`t3code-dev://settings/${page}`, { app: "com.t3tools.t3code.dev" });
+      await device.openLink(`${MOBILE_DEV_APP.scheme}://settings/${page}`, {
+        app: MOBILE_DEV_APP.id,
+      });
       await device.alert("accept").catch(() => {});
     };
     await openSettings("language");

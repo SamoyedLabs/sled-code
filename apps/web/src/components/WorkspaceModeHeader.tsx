@@ -1,7 +1,9 @@
 /* oxlint-disable shadcn/no-unknown-classes -- Shared shell selectors are defined in workspace-mode.css. */
 import { useAtomValue } from "@effect/atom-react";
+import { APPS_AND_LOGINS } from "@t3tools/client-runtime/connected-apps";
 import {
   HouseIcon,
+  KeyRoundIcon,
   ListChecksIcon,
   MonitorIcon,
   WorkflowIcon,
@@ -56,7 +58,7 @@ export function WorkspaceSidebarHeader() {
 import { useNavigateToMainApp } from "./sidebar/mainAppLocation";
 import { Tooltip, TooltipPopup, TooltipProvider, TooltipTrigger } from "./ui/tooltip";
 import { validateBotWorkspaceSearch, type BotWorkspacePage } from "./bots/workspaceNavigation";
-import { T, useGT } from "gt-react";
+import { T, useGT, useMessages } from "gt-react";
 
 export function WorkspaceViewSwitcher({
   bots,
@@ -103,6 +105,7 @@ function WorkspaceModeTabs() {
 }
 export function WorkspaceModeRail() {
   const gt = useGT();
+  const m = useMessages();
   const navigate = useNavigate();
   const openCode = useNavigateToMainApp();
   const location = useLocation();
@@ -260,6 +263,21 @@ export function WorkspaceModeRail() {
             <MonitorIcon className="size-5" strokeWidth={1.75} aria-hidden="true" />
           </TooltipTrigger>
           <TooltipPopup side="right">{gt`Remote Desktop`}</TooltipPopup>
+        </Tooltip>
+        <Tooltip>
+          <TooltipTrigger
+            render={
+              <Link
+                to="/apps"
+                aria-label={m(APPS_AND_LOGINS)}
+                aria-current={location.pathname === "/apps" ? "page" : undefined}
+                className={item}
+              />
+            }
+          >
+            <KeyRoundIcon className="size-5" strokeWidth={1.75} aria-hidden="true" />
+          </TooltipTrigger>
+          <TooltipPopup side="right">{m(APPS_AND_LOGINS)}</TooltipPopup>
         </Tooltip>
         <div className="mt-auto" />
         <SidebarHostPressureWarning rail />

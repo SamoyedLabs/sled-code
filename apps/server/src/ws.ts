@@ -16,6 +16,7 @@ import {
   OpenbotError,
   OpenbotFilesError,
 } from "@t3tools/contracts";
+import * as OpenbotBotVault from "./openbot/BotVault.ts";
 import * as OpenbotRemoteCoding from "./openbot/RemoteCoding.ts";
 import * as OpenbotPrivileged from "./openbot/PrivilegedResponses.ts";
 import { OpenbotPrivilegedResponseError } from "@t3tools/contracts/openbot-privileged-bridge";
@@ -259,6 +260,10 @@ import * as ThreadSearch from "./orchestration-v2/ThreadSearch.ts";
 import * as OrchestrationEventStore from "./persistence/OrchestrationEventStore.ts";
 import { userFacingDispatchErrorMessage } from "./orchestration-v2/UserFacingErrors.ts";
 import * as ProviderRegistry from "./provider/ProviderRegistry.ts";
+import * as ConnectedApps from "./connectedApps/ConnectedApps.ts";
+import * as ConnectedAppsLibrary from "./connectedApps/ConnectedAppsLibrary.ts";
+import * as MachineSync from "./machineSync/MachineSync.ts";
+import * as SavedKeys from "./machineSync/SavedKeys.ts";
 import * as SecretCheck from "./secrets/SecretCheck.ts";
 import * as AcpRegistrySessions from "./provider/AcpRegistrySessions.ts";
 import * as ProviderInstanceRegistry from "./provider/ProviderInstanceRegistry.ts";
@@ -705,6 +710,11 @@ function withoutWorkspaceSnapshots(
 // A probe that finds nothing new still restamps `checkedAt`. Clients that opt into deltas without
 // `checkStampDeltas` get that stamp only once the one they hold is this old, so a quiet provider
 // costs a push per interval instead of one per probe.
+const CHANGES_VAULT_KEYS: ReadonlySet<string> = new Set([
+  "vault.save",
+  "vault.delete",
+  "vault.reset",
+]);
 const CHECKED_AT_ONLY_REFRESH_MS = 5 * 60_000;
 
 const onlyCheckedAtChanged = (
@@ -3431,6 +3441,12 @@ const layerWsRpc = (
         );
         const serverEnvironment = yield* ServerEnvironment.ServerEnvironment;
         const sledTools = yield* Effect.serviceOption(OpenbotSledTools.SledTools);
+        const botVault = yield* Effect.serviceOption(OpenbotBotVault.BotVault);
+        /** Bots have a changed key before the client lists it again. */
+        const shareKeys = Option.match(botVault, {
+          onNone: () => Effect.void,
+          onSome: (service) => service.shareKeys(),
+        });
         const openbot = yield* Effect.serviceOption(Openbot.Integration);
         const openbotMaintenance = yield* Effect.serviceOption(OpenbotMaintenance.Maintenance);
         const openbotComputerGateway = yield* Effect.serviceOption(
@@ -3514,7 +3530,14 @@ const layerWsRpc = (
                 });
               return yield* rosterPins(sql, currentSession, hostId, request);
             }
-            return yield* openbot.value.apiAdminToHost(hostId, request);
+            const answer = yield* openbot.value.apiAdminToHost(hostId, request);
+            if (Option.isSome(botVault) && CHANGES_VAULT_KEYS.has(request.operation)) {
+              yield* botVault.value.shareKeys({ reset: request.operation === "vault.reset" });
+            }
+            if (Option.isSome(botVault) && request.operation === "vault.list") {
+              return yield* botVault.value.nameIssuers(hostId, answer);
+            }
+            return answer;
           },
           (effect) =>
             effect.pipe(
@@ -3607,6 +3630,10 @@ const layerWsRpc = (
         const usageLimitSources = yield* UsageLimitSources.UsageLimitSources;
         const sourceControlDiscovery = yield* SourceControlDiscovery.SourceControlDiscovery;
         const secretCheck = yield* SecretCheck.SecretCheck;
+        const machineSync = yield* MachineSync.MachineSync;
+        const savedKeys = yield* SavedKeys.SavedKeys;
+        const connectedApps = yield* ConnectedApps.ConnectedApps;
+        const connectedAppsLibrary = yield* ConnectedAppsLibrary.ConnectedAppsLibrary;
         const otlpEndpointCheck = yield* OtlpEndpointCheck.OtlpEndpointCheck;
         const textGenerators = yield* TextGenerators.TextGenerators;
         const sourceControlRepositories =
@@ -4511,6 +4538,22 @@ const layerWsRpc = (
               Effect.as({}),
             ),
           [WS_METHODS.serverDiscoverSourceControl]: (_input) => sourceControlDiscovery.discover,
+          [WS_METHODS.machineSyncStatus]: () => machineSync.status,
+          [WS_METHODS.machineSyncSetMachine]: (input) => machineSync.setMachine(input),
+          [WS_METHODS.connectedAppsStatus]: () => connectedApps.status,
+          [WS_METHODS.connectedAppsSetEnabled]: ({ enabled }) => connectedApps.setEnabled(enabled),
+          [WS_METHODS.connectedAppsOpen]: () => connectedApps.open,
+          [WS_METHODS.connectedAppsList]: () => connectedAppsLibrary.list,
+          [WS_METHODS.connectedAppsSearch]: connectedAppsLibrary.search,
+          [WS_METHODS.connectedAppsAdd]: connectedAppsLibrary.add,
+          [WS_METHODS.connectedAppsRemove]: ({ app }) => connectedAppsLibrary.remove(app),
+          [WS_METHODS.connectedAppsSignIn]: connectedAppsLibrary.signIn,
+          [WS_METHODS.connectedAppsSaveKey]: connectedAppsLibrary.saveKey,
+          [WS_METHODS.connectedAppsRemoveAccount]: ({ account }) =>
+            connectedAppsLibrary.removeAccount(account),
+          [WS_METHODS.savedKeysSet]: (input) => Effect.andThen(savedKeys.set(input), shareKeys),
+          [WS_METHODS.savedKeysRemove]: (input) =>
+            Effect.andThen(savedKeys.remove(input.name), shareKeys),
           [WS_METHODS.serverCheckSecretSource]: (input) => secretCheck.check(input.source),
           [WS_METHODS.serverGetTraceDiagnostics]: (_input) =>
             TraceDiagnostics.readTraceDiagnostics({
@@ -5798,6 +5841,7 @@ export const layer = Layer.unwrap(
     const openbotPrivileged = yield* Effect.serviceOption(OpenbotPrivileged.PrivilegedResponses);
     const openbotCodingPolicy = yield* Effect.serviceOption(OpenbotCodingPolicy.CodingPolicy);
     const sledTools = yield* Effect.serviceOption(OpenbotSledTools.SledTools);
+    const botVault = yield* Effect.serviceOption(OpenbotBotVault.BotVault);
     const upstream = yield* Effect.serviceOption(OpenbotUpstream.UpstreamRuntime);
     const maintenance = yield* Effect.serviceOption(OpenbotMaintenance.Maintenance);
     const computerGateway = yield* Effect.serviceOption(OpenbotComputerGateway.ComputerViewGateway);
@@ -5893,6 +5937,12 @@ export const layer = Layer.unwrap(
                   Option.match(openbotCoding, {
                     onNone: () => Layer.empty,
                     onSome: (service) => Layer.succeed(OpenbotCoding.CodingBridge, service),
+                  }),
+                ),
+                Layer.provide(
+                  Option.match(botVault, {
+                    onNone: () => Layer.empty,
+                    onSome: (service) => Layer.succeed(OpenbotBotVault.BotVault, service),
                   }),
                 ),
                 Layer.provide(

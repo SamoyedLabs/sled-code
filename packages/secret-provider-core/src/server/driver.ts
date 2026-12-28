@@ -13,6 +13,32 @@ export type SecretProviderDriverServices =
   | FileSystem.FileSystem
   | SecureRandom.SecureRandom;
 
+/** A passkey as a virtual authenticator takes it: standard base64, the key in PKCS#8. */
+export interface StoredPasskey {
+  readonly rpId: string;
+  readonly account: string;
+  readonly credentialId: string;
+  readonly privateKey: string;
+  readonly userHandle: string | undefined;
+  readonly discoverable: boolean;
+  /** Uses so far. Password managers that sync keep it at 0. */
+  readonly counter: number;
+}
+
+/** A website login. Its values are what a sign-in page asks for; `totp` is the secret, not a code. */
+export interface StoredLogin {
+  /** Hosts it was saved for; `exact` leaves out their subdomains. */
+  readonly sites: ReadonlyArray<{ readonly host: string; readonly exact: boolean }>;
+  readonly account: string;
+  readonly username: string | undefined;
+  readonly password: string | undefined;
+  readonly totp: string | undefined;
+}
+
+type ReadAll<Config, A> = (
+  config: Config,
+) => Effect.Effect<ReadonlyArray<A> | undefined, never, SecretProviderDriverServices>;
+
 export interface SecretProviderDriver {
   readonly kind: SecretProviderKind;
   readonly definition: SecretProviderDefinition;
@@ -24,6 +50,10 @@ export interface SecretProviderDriver {
     config: unknown,
     references: ReadonlyArray<string>,
   ) => Effect.Effect<ReadonlyArray<string | undefined>, never, SecretProviderDriverServices>;
+  /** Every passkey it holds, or `undefined` when it could not be read. Absent for kinds that keep passkeys to themselves. */
+  readonly passkeys?: ReadAll<unknown, StoredPasskey>;
+  /** Every website login it holds, under the same rules as `passkeys`. */
+  readonly logins?: ReadAll<unknown, StoredLogin>;
 }
 
 export const defineSecretProviderDriver = <Config>(driver: {
@@ -33,8 +63,15 @@ export const defineSecretProviderDriver = <Config>(driver: {
     config: Config,
     references: ReadonlyArray<string>,
   ) => Effect.Effect<ReadonlyArray<string | undefined>, never, SecretProviderDriverServices>;
+  readonly passkeys?: ReadAll<Config, StoredPasskey>;
+  readonly logins?: ReadAll<Config, StoredLogin>;
 }): SecretProviderDriver => {
   const isConfig = Schema.is(driver.definition.configSchema);
+  const checked =
+    <A>(read: ReadAll<Config, A>): ReadAll<unknown, A> =>
+    (config) =>
+      isConfig(config) ? read(config) : Effect.undefined;
+
   return {
     kind: driver.kind,
     definition: driver.definition,
@@ -42,5 +79,7 @@ export const defineSecretProviderDriver = <Config>(driver: {
       isConfig(config)
         ? driver.read(config, references)
         : Effect.succeed(references.map(() => undefined)),
+    ...(driver.passkeys === undefined ? {} : { passkeys: checked(driver.passkeys) }),
+    ...(driver.logins === undefined ? {} : { logins: checked(driver.logins) }),
   };
 };

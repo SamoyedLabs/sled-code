@@ -15,6 +15,9 @@ export interface EnvironmentRow {
   linked_at: string;
   revoked: number;
   hold_offline: number;
+  /** Where connected apps listen on that machine, while it runs them. */
+  apps_port: number | null;
+  apps_dns_id: string | null;
 }
 
 export class RelayStore {

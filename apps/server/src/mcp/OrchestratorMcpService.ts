@@ -29,7 +29,12 @@ import {
   type OrchestratorMcpDelegateTaskResult,
   type OrchestratorMcpDeleteScheduledTaskInput,
   type OrchestratorMcpRequestSecretInput,
+  type OrchestrationV2InternalCommand,
   type OrchestratorMcpRequestSecretResult,
+  type OrchestratorMcpFillSavedLoginInput,
+  type OrchestratorMcpFillSavedLoginResult,
+  type OrchestratorMcpSignInWithPasskeyInput,
+  type OrchestratorMcpSignInWithPasskeyResult,
   type OrchestratorMcpDeleteScheduledTaskResult,
   type OrchestratorMcpListScheduledTasksResult,
   type OrchestratorMcpScheduledTask,
@@ -167,6 +172,7 @@ import {
   validateThreadWaitTimeoutMs,
 } from "./threadAccess.ts";
 import { WITHHELD, withoutWebhookUrlToken } from "../scheduledTasks/webhookUrlToken.ts";
+import * as SiteSignIn from "../secrets/SiteSignIn.ts";
 import * as SecretRequests from "../secrets/SecretRequests.ts";
 import * as PeerForwarding from "../peer/PeerForwarding.ts";
 import * as RemoteDelegation from "../peer/RemoteDelegation.ts";
@@ -180,6 +186,15 @@ const TASK_WAKE_EVENTS = [
   { thread: "child", eventType: "provider-thread.updated" },
   { thread: "child", eventType: "runtime-request.updated" },
 ] as const;
+const PASSKEY_READY_NOTE =
+  "Loaded in the tab for one minute. Click the site's passkey sign-in now, then check that you are signed in.";
+const SIGN_IN_UNAPPROVED_NOTE = {
+  declined:
+    "The user declined. Don't sign in another way; say what's blocked and go on without it.",
+  cancelled:
+    "The card closed with the run. Ask again with a new clientRequestId only if still needed.",
+  timed_out: "No answer in time. Ask again with a new clientRequestId only if it is still needed.",
+} as const;
 const SECRET_REQUEST_POLL_INTERVAL_MS = 500;
 const SECRET_REQUEST_STEER_DELIVERY_WAIT_MS = 500;
 const MAX_LISTED_TASKS = 10;
@@ -258,6 +273,16 @@ export interface OrchestratorMcpServiceShape {
     scope: McpInvocationScope,
     input: OrchestratorMcpRequestSecretInput,
   ) => Effect.Effect<OrchestratorMcpRequestSecretResult, OrchestratorMcpFailure>;
+  /** The key goes from the password manager to the tab; the agent learns only site and account. */
+  readonly signInWithPasskey: (
+    scope: McpInvocationScope,
+    input: OrchestratorMcpSignInWithPasskeyInput,
+  ) => Effect.Effect<OrchestratorMcpSignInWithPasskeyResult, OrchestratorMcpFailure>;
+  /** The value goes from the password manager to the tab's focused field, never to the agent. */
+  readonly fillSavedLogin: (
+    scope: McpInvocationScope,
+    input: OrchestratorMcpFillSavedLoginInput,
+  ) => Effect.Effect<OrchestratorMcpFillSavedLoginResult, OrchestratorMcpFailure>;
   readonly listThreads: (
     scope: McpInvocationScope,
     input: OrchestratorMcpThreadListInput,
@@ -1651,6 +1676,7 @@ const make = Effect.gen(function* () {
     return selection;
   });
   const secretRequests = yield* SecretRequests.SecretRequests;
+  const siteSignIn = yield* SiteSignIn.SiteSignIn;
 
   const requireCapability = (scope: McpInvocationScope) =>
     scope.capabilities.has("orchestration")
@@ -2779,6 +2805,166 @@ const make = Effect.gen(function* () {
     return task;
   });
 
+  type SecretCard = Omit<
+    Extract<OrchestrationV2InternalCommand, { readonly type: "secret_request.record" }>,
+    "type" | "commandId" | "threadId" | "runId" | "nodeId" | "turnItemId" | "secretStatus"
+  >;
+  /** Shows a secret card and waits for its answer. */
+  const askInSecretCard = Effect.fn("OrchestratorMcpService.askInSecretCard")(function* (
+    scope: McpInvocationScope,
+    { threadId, runId, nodeId }: { threadId: ThreadId; runId: RunId; nodeId: NodeId },
+    input: {
+      readonly clientRequestId?: string | undefined;
+      readonly timeoutMs?: number | undefined;
+    },
+    card: SecretCard,
+  ) {
+    const key = `${runId}:${yield* requestKey(input.clientRequestId)}`;
+    const turnItemId = TurnItemId.make(
+      `turn-item:secret-request:${stablePart(threadId)}:${stablePart(key)}`,
+    );
+    const record = (secretStatus: "pending" | "cancelled") =>
+      threadManagement
+        .dispatch({
+          type: "secret_request.record",
+          commandId: stableCommandId({
+            scope,
+            requestKey: key,
+            operation: `secret-${secretStatus}`,
+          }),
+          threadId: threadId,
+          runId,
+          nodeId,
+          turnItemId,
+          ...card,
+          secretStatus,
+        })
+        .pipe(
+          Effect.mapError((error) =>
+            failure(
+              "orchestration_error",
+              `Could not record the secret request: ${errorMessage(error)}`,
+            ),
+          ),
+        );
+    // Only this call can hand the agent its ref, so the card must not
+    // outlive it: a timeout, a failed wait or an aborted call closes it as
+    // cancelled.
+    const closeCard = record("cancelled").pipe(
+      Effect.catch((error) =>
+        Effect.logWarning("Could not close a secret request card", { error: error.message }),
+      ),
+    );
+
+    const answered = yield* Effect.acquireUseRelease(
+      record("pending"),
+      () =>
+        Effect.gen(function* () {
+          while (true) {
+            const projection = yield* threadManagement
+              .getThreadRecords(threadId, ["runs", "turnItems"], {
+                turnItemTypes: ["secret_request"],
+                messageRoles: [],
+              })
+              .pipe(
+                Effect.mapError((error) =>
+                  failure(
+                    "orchestration_error",
+                    `Unable to read the secret request: ${errorMessage(error)}`,
+                  ),
+                ),
+              );
+            const item = projection.turnItems.find((candidate) => candidate.id === turnItemId);
+            const current = projection.runs.find((candidate) => candidate.id === runId);
+            if (item?.type === "secret_request" && item.secretStatus !== "pending") {
+              if (item.secretStatus !== "cancelled") {
+                return { kind: "answered" as const, status: item.secretStatus };
+              }
+              return current !== undefined &&
+                !ThreadManagementService.isTerminalRunStatus(current.status) &&
+                current.rootNodeId === nodeId
+                ? { kind: "cancelled_in_run" as const }
+                : { kind: "cancelled" as const };
+            }
+            if (
+              current === undefined ||
+              ThreadManagementService.isTerminalRunStatus(current.status)
+            ) {
+              yield* record("cancelled");
+              return { kind: "cancelled" as const };
+            }
+            // A steering restart replaced the run's root, so this request belonged to
+            // the superseded attempt: its card can never be answered into that attempt,
+            // and the call must stop blocking the agent's turn.
+            if (current.rootNodeId !== nodeId) {
+              yield* record("cancelled");
+              return { kind: "cancelled" as const };
+            }
+            yield* Effect.sleep(Duration.millis(SECRET_REQUEST_POLL_INTERVAL_MS));
+          }
+        }).pipe(
+          Effect.timeoutOption(
+            Duration.millis(
+              Math.min(
+                input.timeoutMs ?? DEFAULT_SECRET_REQUEST_TIMEOUT_MS,
+                MAX_SECRET_REQUEST_TIMEOUT_MS,
+              ),
+            ),
+          ),
+        ),
+      (_, exit) => (Exit.isSuccess(exit) && Option.isSome(exit.value) ? Effect.void : closeCard),
+    );
+    if (Option.isSome(answered) && answered.value.kind === "cancelled_in_run") {
+      // Let fast steers reach the provider before returning cancelled; bounded so adapters
+      // whose steer waits on tool return (ACP, Cursor) never stall.
+      yield* threadManagement
+        .awaitActiveSteerDelivery(threadId)
+        .pipe(Effect.timeoutOption(Duration.millis(SECRET_REQUEST_STEER_DELIVERY_WAIT_MS)));
+    }
+    const status = Option.isSome(answered)
+      ? answered.value.kind === "answered"
+        ? answered.value.status
+        : ("cancelled" as const)
+      : yield* threadManagement
+          .getThreadRecords(threadId, ["turnItems"], {
+            turnItemTypes: ["secret_request"],
+            messageRoles: [],
+          })
+          .pipe(
+            Effect.map((records) => {
+              const item = records.turnItems.find((candidate) => candidate.id === turnItemId);
+              return item?.type === "secret_request" &&
+                (item.secretStatus === "saved" || item.secretStatus === "declined")
+                ? item.secretStatus
+                : ("timed_out" as const);
+            }),
+            Effect.orElseSucceed(() => "timed_out" as const),
+          );
+    yield* Effect.annotateCurrentSpan({ "secret_request.status": status });
+    yield* Metrics.increment(Metrics.secretRequestsTotal, { status });
+    return { status, turnItemId };
+  });
+
+  /** The run whose thread shows the approval card. */
+  const loadSignInCaller = Effect.fn("OrchestratorMcpService.loadSignInCaller")(function* (
+    scope: McpInvocationScope,
+    tool: string,
+  ) {
+    const { scope: threadScope, parent } = yield* loadThreadCaller(scope, tool);
+    const run = ThreadManagementService.latestActiveRun(parent);
+    if (
+      run === undefined ||
+      run.rootNodeId === null ||
+      run.providerInstanceId !== threadScope.thread.providerInstanceId
+    ) {
+      return yield* failure(
+        "parent_not_active",
+        "Signing in requires an active run owned by this MCP provider session.",
+      );
+    }
+    return { threadId: threadScope.thread.threadId, runId: run.id, nodeId: run.rootNodeId };
+  });
+
   return OrchestratorMcpService.of({
     scheduleTask: Effect.fn("OrchestratorMcpService.scheduleTask")(function* (scope, input) {
       const { parent, limits } = yield* loadCaller(scope, ["runs"]);
@@ -2999,6 +3185,12 @@ const make = Effect.gen(function* () {
           '`fields` values are saved as files. Leave out `value` and `delivery: "secretRef"`.',
         );
       }
+      if (input.savedAs !== undefined && (input.fields ?? input.value) !== undefined) {
+        return yield* failure(
+          "invalid_request",
+          "`savedAs` keeps one value the user types. Leave out `fields` and `value`.",
+        );
+      }
       const delivery = input.fields === undefined ? input.delivery : "file";
       // A secret the user already pasted needs no card: it goes straight to a file.
       if (input.value !== undefined) {
@@ -3020,136 +3212,37 @@ const make = Effect.gen(function* () {
         yield* Metrics.increment(Metrics.secretRequestsTotal, { status: "saved_pasted" });
         return { status: "saved" as const, file };
       }
-      const runId = run.id;
-      const nodeId = run.rootNodeId;
-      const key = `${runId}:${yield* requestKey(input.clientRequestId)}`;
-      const turnItemId = TurnItemId.make(
-        `turn-item:secret-request:${stablePart(threadId)}:${stablePart(key)}`,
-      );
-      const record = (secretStatus: "pending" | "cancelled") =>
-        threadManagement
-          .dispatch({
-            type: "secret_request.record",
-            commandId: stableCommandId({
-              scope,
-              requestKey: key,
-              operation: `secret-${secretStatus}`,
-            }),
-            threadId: threadId,
-            runId,
-            nodeId,
-            turnItemId,
-            label: input.label,
-            reason: input.reason,
-            ...(input.url === undefined ? {} : { url: input.url }),
-            ...(input.placeholder === undefined ? {} : { placeholder: input.placeholder }),
-            ...(delivery === "file" ? { delivery: "file" as const } : {}),
-            ...(input.fields === undefined ? {} : { fields: input.fields }),
-            secretStatus,
+      if (input.savedAs !== undefined && input.askAgain !== true) {
+        const saved = yield* secretRequests
+          .useSavedKey({
+            threadId,
+            projectId: parent.thread.projectId,
+            requestNamespace: scope.requestNamespace,
+            requestKey: yield* requestKey(input.clientRequestId),
+            name: input.savedAs,
+            delivery: input.delivery ?? "secretRef",
           })
-          .pipe(
-            Effect.mapError((error) =>
-              failure(
-                "orchestration_error",
-                `Could not record the secret request: ${errorMessage(error)}`,
-              ),
-            ),
-          );
-      // Only this call can hand the agent its ref, so the card must not
-      // outlive it: a timeout, a failed wait or an aborted call closes it as
-      // cancelled.
-      const closeCard = record("cancelled").pipe(
-        Effect.catch((error) =>
-          Effect.logWarning("Could not close a secret request card", { error: error.message }),
-        ),
-      );
-
-      const answered = yield* Effect.acquireUseRelease(
-        record("pending"),
-        () =>
-          Effect.gen(function* () {
-            while (true) {
-              const projection = yield* threadManagement
-                .getThreadRecords(threadId, ["runs", "turnItems"], {
-                  turnItemTypes: ["secret_request"],
-                  messageRoles: [],
-                })
-                .pipe(
-                  Effect.mapError((error) =>
-                    failure(
-                      "orchestration_error",
-                      `Unable to read the secret request: ${errorMessage(error)}`,
-                    ),
-                  ),
-                );
-              const item = projection.turnItems.find((candidate) => candidate.id === turnItemId);
-              const current = projection.runs.find((candidate) => candidate.id === runId);
-              if (item?.type === "secret_request" && item.secretStatus !== "pending") {
-                if (item.secretStatus !== "cancelled") {
-                  return { kind: "answered" as const, status: item.secretStatus };
-                }
-                return current !== undefined &&
-                  !ThreadManagementService.isTerminalRunStatus(current.status) &&
-                  current.rootNodeId === nodeId
-                  ? { kind: "cancelled_in_run" as const }
-                  : { kind: "cancelled" as const };
-              }
-              if (
-                current === undefined ||
-                ThreadManagementService.isTerminalRunStatus(current.status)
-              ) {
-                yield* record("cancelled");
-                return { kind: "cancelled" as const };
-              }
-              // A steering restart replaced the run's root, so this request belonged to
-              // the superseded attempt: its card can never be answered into that attempt,
-              // and the call must stop blocking the agent's turn.
-              if (current.rootNodeId !== nodeId) {
-                yield* record("cancelled");
-                return { kind: "cancelled" as const };
-              }
-              yield* Effect.sleep(Duration.millis(SECRET_REQUEST_POLL_INTERVAL_MS));
-            }
-          }).pipe(
-            Effect.timeoutOption(
-              Duration.millis(
-                Math.min(
-                  input.timeoutMs ?? DEFAULT_SECRET_REQUEST_TIMEOUT_MS,
-                  MAX_SECRET_REQUEST_TIMEOUT_MS,
-                ),
-              ),
-            ),
-          ),
-        (_, exit) => (Exit.isSuccess(exit) && Option.isSome(exit.value) ? Effect.void : closeCard),
-      );
-      if (Option.isSome(answered) && answered.value.kind === "cancelled_in_run") {
-        // Let fast steers reach the provider before returning cancelled; bounded so adapters
-        // whose steer waits on tool return (ACP, Cursor) never stall.
-        yield* threadManagement
-          .awaitActiveSteerDelivery(threadId)
-          .pipe(Effect.timeoutOption(Duration.millis(SECRET_REQUEST_STEER_DELIVERY_WAIT_MS)));
+          .pipe(Effect.mapError((error) => failure("orchestration_error", error.message)));
+        if (Option.isSome(saved)) {
+          yield* Effect.annotateCurrentSpan({ "secret_request.status": "saved_key" });
+          yield* Metrics.increment(Metrics.secretRequestsTotal, { status: "saved_key" });
+          return { status: "saved" as const, ...saved.value };
+        }
       }
-      const status = Option.isSome(answered)
-        ? answered.value.kind === "answered"
-          ? answered.value.status
-          : ("cancelled" as const)
-        : yield* threadManagement
-            .getThreadRecords(threadId, ["turnItems"], {
-              turnItemTypes: ["secret_request"],
-              messageRoles: [],
-            })
-            .pipe(
-              Effect.map((records) => {
-                const item = records.turnItems.find((candidate) => candidate.id === turnItemId);
-                return item?.type === "secret_request" &&
-                  (item.secretStatus === "saved" || item.secretStatus === "declined")
-                  ? item.secretStatus
-                  : ("timed_out" as const);
-              }),
-              Effect.orElseSucceed(() => "timed_out" as const),
-            );
-      yield* Effect.annotateCurrentSpan({ "secret_request.status": status });
-      yield* Metrics.increment(Metrics.secretRequestsTotal, { status });
+      const { status, turnItemId } = yield* askInSecretCard(
+        scope,
+        { threadId, runId: run.id, nodeId: run.rootNodeId },
+        input,
+        {
+          label: input.label,
+          reason: input.reason,
+          ...(input.url === undefined ? {} : { url: input.url }),
+          ...(input.placeholder === undefined ? {} : { placeholder: input.placeholder }),
+          ...(delivery === "file" ? { delivery: "file" as const } : {}),
+          ...(input.fields === undefined ? {} : { fields: input.fields }),
+          ...(input.savedAs === undefined ? {} : { savedAs: input.savedAs }),
+        },
+      );
       if (status !== "saved") return { status, note: SECRET_REQUEST_UNSAVED_NOTE[status] };
       if (delivery === "file") {
         const saved = yield* secretRequests
@@ -3165,6 +3258,51 @@ const make = Effect.gen(function* () {
         );
       }
       return { status, secretRef: secretRef.value };
+    }),
+    signInWithPasskey: Effect.fn("OrchestratorMcpService.signInWithPasskey")(
+      function* (scope, input) {
+        const caller = yield* loadSignInCaller(scope, "sign_in_with_passkey");
+        const { session } = input;
+        const { site, passkey } = yield* siteSignIn
+          .findPasskey({ session, account: input.account })
+          .pipe(Effect.mapError((error) => failure("invalid_request", error.message)));
+        const { status } = yield* askInSecretCard(scope, caller, input, {
+          label: `Sign in to ${site}`,
+          reason: `As ${passkey.account}, with your saved passkey.`,
+          passkey: { site, account: passkey.account },
+        });
+        if (status !== "saved") return { status, note: SIGN_IN_UNAPPROVED_NOTE[status] };
+        yield* siteSignIn
+          .loadPasskey({ session, site, passkey })
+          .pipe(Effect.mapError((error) => failure("orchestration_error", error.message)));
+        return {
+          status: "ready" as const,
+          site,
+          account: passkey.account,
+          note: PASSKEY_READY_NOTE,
+        };
+      },
+    ),
+    fillSavedLogin: Effect.fn("OrchestratorMcpService.fillSavedLogin")(function* (scope, input) {
+      const caller = yield* loadSignInCaller(scope, "fill_saved_login");
+      const { threadId } = caller;
+      const { session, field } = input;
+      const { site, login, approved } = yield* siteSignIn
+        .findLogin({ threadId, session, account: input.account, field })
+        .pipe(Effect.mapError((error) => failure("invalid_request", error.message)));
+      const { account } = login;
+      if (!approved) {
+        const { status } = yield* askInSecretCard(scope, caller, input, {
+          label: `Sign in to ${site}`,
+          reason: `As ${account}, with your saved login.`,
+          login: { site, account },
+        });
+        if (status !== "saved") return { status, note: SIGN_IN_UNAPPROVED_NOTE[status] };
+      }
+      yield* siteSignIn
+        .fillLogin({ threadId, session, site, login, field })
+        .pipe(Effect.mapError((error) => failure("orchestration_error", error.message)));
+      return { status: "filled" as const, site, account };
     }),
 
     capabilities: Effect.fn("OrchestratorMcpService.capabilities")(function* (scope, input = {}) {
@@ -4541,6 +4679,7 @@ export const layer: Layer.Layer<
   | ScheduledTaskService.ScheduledTaskService
   | ProjectService.ProjectService
   | SecretRequests.SecretRequests
+  | SiteSignIn.SiteSignIn
   | ServerSettings.ServerSettingsService
   | RemoteDelegation.RemoteDelegation
 > = Layer.effect(OrchestratorMcpService, make);

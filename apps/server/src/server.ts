@@ -27,6 +27,7 @@ import * as OpenbotBrowserGateway from "./openbot/BrowserViewGateway.ts";
 import * as OpenbotBrowserHttp from "./openbot/browserViewHttp.ts";
 import * as OpenbotCodingPolicy from "./openbot/CodingPolicy.ts";
 import * as Openbot from "./openbot/Integration.ts";
+import * as OpenbotBotVault from "./openbot/BotVault.ts";
 import * as ProviderEventLoggers from "@t3tools/provider-core/server/ProviderEventLoggers";
 import * as DatabaseMigrationProgress from "./persistence/DatabaseMigrationProgress.ts";
 import type { RelayManagedEndpointRuntimeConfig } from "@t3tools/contracts/relay";
@@ -136,6 +137,11 @@ import * as SourceControlBuiltInDrivers from "./sourceControl/builtInDrivers.ts"
 import * as SourceControlSignIn from "./sourceControl/SourceControlSignIn.ts";
 import { sourceControlDefinitions } from "./sourceControl/sourceControlDefinitions.ts";
 import * as TextGeneration from "./textGeneration/TextGeneration.ts";
+import * as ConnectedApps from "./connectedApps/ConnectedApps.ts";
+import * as ConnectedAppsLibrary from "./connectedApps/ConnectedAppsLibrary.ts";
+import * as ConnectedAppsHttp from "./connectedApps/http.ts";
+import * as MachineSync from "./machineSync/MachineSync.ts";
+import * as SavedKeys from "./machineSync/SavedKeys.ts";
 import * as SecretCheck from "./secrets/SecretCheck.ts";
 import * as SecretResolver from "./secrets/SecretResolver.ts";
 import * as ProviderInstanceRegistryHydration from "./provider/ProviderInstanceRegistryHydration.ts";
@@ -921,7 +927,14 @@ const layerRuntimeCoreDependenciesBase = Layer.mergeAll(
     Layer.provideMerge(
       Layer.mergeAll(ProjectStore.layer, ThreadSearch.layer, PendingSettleScripts.layer),
     ),
-    Layer.provideMerge(SecretCheck.layer),
+    Layer.provideMerge(
+      Layer.mergeAll(
+        SecretCheck.layer,
+        MachineSync.layer,
+        ConnectedAppsLibrary.layer.pipe(Layer.provideMerge(ConnectedApps.layer)),
+      ),
+    ),
+    Layer.provideMerge(SavedKeys.layer),
     Layer.provideMerge(SecretResolver.layer),
     // Above the settings it writes when a theme is applied.
     Layer.provideMerge(Layer.merge(EnvironmentTheme.layer, HomeWidgets.layer)),
@@ -1081,6 +1094,7 @@ const layerRoutesWithPeerServices = Layer.mergeAll(
     ServerHttp.layerAttachmentUploadRoute,
     OpenbotArchiveUploads.routeLayer,
     GuestHttp.layer,
+    ConnectedAppsHttp.layer,
     LinkThreadHttp.layer,
     DeviceHubProxy.layer,
     ServerBrowserStream.routeLayer,
@@ -1226,6 +1240,7 @@ const layerMakeRoutes = layerRoutesWithBotServices.pipe(
       ),
     ),
   ),
+  Layer.provide(OpenbotBotVault.layer.pipe(Layer.provide(ServerSecretStore.layer))),
   Layer.provide(
     Openbot.layer.pipe(
       Layer.provide(

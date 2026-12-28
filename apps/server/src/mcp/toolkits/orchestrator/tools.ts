@@ -18,6 +18,10 @@ import {
   OrchestratorMcpEnvironmentTarget,
   OrchestratorMcpRequestSecretInput,
   OrchestratorMcpRequestSecretResult,
+  OrchestratorMcpFillSavedLoginInput,
+  OrchestratorMcpFillSavedLoginResult,
+  OrchestratorMcpSignInWithPasskeyInput,
+  OrchestratorMcpSignInWithPasskeyResult,
   OrchestratorMcpFailure,
   OrchestratorMcpListScheduledTasksInput,
   OrchestratorMcpListScheduledTasksResult,
@@ -228,6 +232,34 @@ const RequestSecretTool = Tool.make("request_secret", {
   .annotate(Tool.Meta, { "anthropic/alwaysLoad": true })
   .annotate(McpSchema.EnabledWhen, McpInvocationContext.hiddenFromOutsideClients);
 
+const SignInWithPasskeyTool = Tool.make("sign_in_with_passkey", {
+  description:
+    "Sign in to the page in your Ardia session with a passkey from the user's password manager. Opens an approval card and waits. When `ready`, click the site's passkey sign-in within a minute.",
+  parameters: OrchestratorMcpSignInWithPasskeyInput,
+  success: OrchestratorMcpSignInWithPasskeyResult,
+  failure: OrchestratorMcpFailure,
+  failureMode: "return",
+  dependencies,
+})
+  .annotate(Tool.Title, "Sign in with a passkey")
+  .annotate(Tool.Destructive, true)
+  .annotate(Tool.OpenWorld, true)
+  .annotate(McpSchema.EnabledWhen, McpInvocationContext.hiddenFromOutsideClients);
+
+const FillSavedLoginTool = Tool.make("fill_saved_login", {
+  description:
+    "Type the user's saved username, password or two-step code into the field focused in your Ardia session. Click the field first. The user approves each site once; you never see the values. Try this before asking the user for a website login.",
+  parameters: OrchestratorMcpFillSavedLoginInput,
+  success: OrchestratorMcpFillSavedLoginResult,
+  failure: OrchestratorMcpFailure,
+  failureMode: "return",
+  dependencies,
+})
+  .annotate(Tool.Title, "Fill a saved login")
+  .annotate(Tool.Destructive, true)
+  .annotate(Tool.OpenWorld, true)
+  .annotate(McpSchema.EnabledWhen, McpInvocationContext.hiddenFromOutsideClients);
+
 const CreateThreadsTool = Tool.make("create_threads", {
   description:
     "Create new top-level threads in this checkout. Not delegation. One thread or its own worktree: `t3_thread_launch`. Project, branch, and worktree inherit.",
@@ -407,6 +439,8 @@ export const OrchestratorToolkit = Toolkit.make(
   ListScheduledTasksTool,
   DeleteScheduledTaskTool,
   RequestSecretTool,
+  SignInWithPasskeyTool,
+  FillSavedLoginTool,
   CreateThreadsTool,
   ThreadListTool,
   ThreadReadTool,

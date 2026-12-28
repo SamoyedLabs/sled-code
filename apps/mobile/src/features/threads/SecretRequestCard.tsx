@@ -3,10 +3,12 @@ import {
   secretRequestDisplay,
   secretRequestFailureMessage,
   secretRequestInputs,
+  secretRequestIsSignIn,
   secretRequestLink,
   secretRequestPrivacyLabel,
   secretRequestPrivacyNote,
   secretRequestReference,
+  secretRequestRememberLabel,
   configuredSecretSources,
   secretRequestValue,
   type SecretRequestItem,
@@ -32,6 +34,7 @@ import { Pressable, View, type ColorValue } from "react-native";
 import { SymbolView, type AppSymbolName } from "../../components/ui/AppSymbol";
 import { AppText as Text, AppTextInput as TextInput } from "../../components/ui/AppText";
 import * as Dialog from "../../components/ui/Dialog";
+import { ThemedSwitch } from "../../components/ui/ThemedSwitch";
 import { SecretTextInput } from "../../components/ui/SecretTextInput";
 import type { SecretTextInputHandle } from "../../components/ui/SecretTextInput.types";
 import { serverEnvironment } from "../../state/server";
@@ -108,7 +111,8 @@ function PendingSecretRequestForm(props: {
     reportDefect: false,
   });
   const inputs = secretRequestInputs(item, m);
-  const multiple = item.fields !== undefined;
+  const signIn = secretRequestIsSignIn(item);
+  const multiple = item.fields !== undefined || signIn;
   const configAtom = serverEnvironment.configValueAtom(props.environmentId);
   const supportsReferences = useAtomValue(
     configAtom,
@@ -129,6 +133,7 @@ function PendingSecretRequestForm(props: {
   const source = sources.find((candidate) => candidate.id === sourceId) ?? null;
   const [values, setValues] = useState<Readonly<Record<string, string>>>({});
   const [reference, setReference] = useState("");
+  const [remember, setRemember] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // Submit then a tap can both run before a re-render; this guard is synchronous.
@@ -181,7 +186,7 @@ function PendingSecretRequestForm(props: {
   };
   const save = (typed: Readonly<Record<string, string>>) => {
     if (source === null) {
-      void send({ type: "save", values: typed });
+      void send({ type: "save", values: typed, remember });
     } else if (secretRequestReference(source, reference) === undefined) {
       setError(source.invalidReferenceMessage);
     } else {
@@ -189,10 +194,13 @@ function PendingSecretRequestForm(props: {
     }
   };
   const canSave =
-    source === null
+    signIn ||
+    (source === null
       ? secretRequestAnswerInput(item, { type: "save", values }) !== null
-      : reference.trim().length > 0;
+      : reference.trim().length > 0);
   const link = secretRequestLink(item);
+  // A password manager already keeps what a reference reads.
+  const rememberLabel = source === null ? secretRequestRememberLabel(item, m) : null;
 
   return (
     <View className="mb-3 gap-3 rounded-[20px] border border-border bg-card-alt p-4">
@@ -303,6 +311,19 @@ function PendingSecretRequestForm(props: {
           onSubmitEditing={() => save(values)}
         />
       )}
+      {rememberLabel !== null ? (
+        <View className="flex-row items-center gap-3">
+          <Text className="min-w-0 flex-1 font-sans text-sm text-foreground-muted">
+            {rememberLabel}
+          </Text>
+          <ThemedSwitch
+            accessibilityLabel={rememberLabel}
+            disabled={submitting}
+            value={remember}
+            onValueChange={setRemember}
+          />
+        </View>
+      ) : null}
       {error !== null ? (
         <Text
           accessibilityRole="alert"
@@ -313,11 +334,11 @@ function PendingSecretRequestForm(props: {
         </Text>
       ) : null}
       <Button
-        label={gt`Save securely`}
+        label={signIn ? gt`Approve sign-in` : gt`Save securely`}
         tone="primary"
         fullWidth
         disabled={submitting || !canSave}
-        onPress={() => save(values)}
+        onPress={() => (signIn ? void send({ type: "approve" }) : save(values))}
       />
       <View className="flex-row items-center justify-between gap-2">
         <Pressable

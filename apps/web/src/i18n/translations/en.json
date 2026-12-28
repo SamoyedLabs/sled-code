@@ -9,6 +9,16 @@
   "ee478f4526b4ca8f": "Thread",
   "e059497cb4d3306a": ["Thread on ", ["machine"]],
   "921d084f1108785b": "Machine",
+  "39c5f14d0e330072": "Apps & logins",
+  "be8b5bc71b1eb596": "Connect Gmail, Linear or Notion once, and every agent can use it.",
+  "8bf3d9ffc32cef93": "Needs about 500 MB of disk space, and 1 GB of memory while it is on.",
+  "0d923042907e4157": "Another of your machines runs them. Agents here use them too.",
+  "3cddaa0b81d30adc": "They can’t run on this machine. Turn them on from another machine, then sync both.",
+  "e1ffd5d2743bf06f": "Only this machine can use them. Set up Sled Connect here to share them and open them from other devices.",
+  "ae19613f91331063": "Only this machine can use them. Your Sled Connect relay is too old to share them. Update it, then come back.",
+  "113f40e92b01bd68": "Only this machine can use them for now. Your Sled Connect relay didn’t answer.",
+  "5388d8d8c87b41ce": "Running. Your synced machines use them too.",
+  "4b32ec60e0922f67": "Downloading. This can take a few minutes.",
   "d168aa43f84324d6": "Check project and base branch",
   "246f4ced8ab2303e": "Fetch base branch",
   "3086508951da85a5": "Check out files",
@@ -291,6 +301,10 @@
   "961568ec31c542e9": [["first"], " and ", ["second"]],
   "ece098da718ddc46": [["first"], ", and ", ["last"]],
   "4a6cef2560bb9a7d": [["first"], ", ", ["rest"]],
+  "87ce8e4c20382614": "Use letters, digits, spaces, dots, dashes and underscores, starting with a letter or digit.",
+  "32b8f2d9eb22b57c": "Set up Sled Connect on this machine to sync with your others.",
+  "76874fc3fad0d7ea": "Your Sled Connect relay is too old to sync. Update it, then come back.",
+  "76cd61bba6283df8": "Couldn’t reach your Sled Connect relay. Your saved keys still work here.",
   "ecc6d3027eee509d": "Normal",
   "4d4fa2e9cff279f9": [["label"], " On"],
   "c3ebf54d06929c29": [["label"], " Off"],
@@ -449,14 +463,21 @@
     ["number"],
     " needs a path under body, headers or query, and a value."
   ],
+  "d5dcdd6ba11b9e7b": "One sign-in",
+  "444afb86aeccc6e2": "10 minutes",
   "56bee13ecd65205d": "Stored securely, never shown to the agent",
   "ae5217891f33d8de": "Agent access for 24h",
   "e2e8254c030c566c": "Hidden from agent",
+  "5e3bdafeb4c7d2a8": "Puts your saved passkey in the agent's browser tab for one minute, on this site only. The agent stays signed in until the site signs it out.",
+  "be4a15a0b10b08d1": "Lets the agent fill in this login on this site for 10 minutes, without showing it in chat. The agent stays signed in until the site signs it out.",
   "8e204ff0a93b163a": "Kept out of chat, in a private file this agent's commands can read for 24 hours",
   "a378af4be3c2c500": "Kept out of chat, in private files this agent's commands can read for 24 hours",
+  "c66320604ddf15e1": ["Save as ", ["name"], " so agents don’t ask again"],
   "a5d0450a81e31cfa": "Paste the secret",
   "5b9acf8a434c232e": "Saved securely and kept private",
+  "b18e3e588eda37c4": "Approved",
   "383ec0d25615ca90": ["Use a 1Password reference like ", ["example"], "."],
+  "2b59e04c5b03bc44": ["Use a Bitwarden reference like ", ["example"], "."],
   "6e0ac92f285866e9": ["Not available on this server: ", ["hint"]],
   "a033a865a7861bfe": ["Authenticated as ", ["account"], " · ", ["detail"]],
   "c0012a8eed24d513": ["Authenticated as ", ["account"]],
@@ -4398,6 +4419,34 @@
       }
     ]
   ],
+  "53a97a34f0f17689": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Asked to sign in with a passkey",
+        "declined": "Declined to sign in with a passkey",
+        "failed": "Failed to sign in with a passkey",
+        "inProgress": "Asking to sign in with a passkey",
+        "other": "Asking to sign in with a passkey",
+        "stopped": "Stopped signing in with a passkey"
+      }
+    ]
+  ],
+  "147d841467e75ceb": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Filled in a saved login",
+        "declined": "Declined to fill in a saved login",
+        "failed": "Failed to fill in a saved login",
+        "inProgress": "Filling in a saved login",
+        "other": "Filling in a saved login",
+        "stopped": "Stopped filling in a saved login"
+      }
+    ]
+  ],
   "f07ed192005ff2e7": [
     [
       "status",
@@ -6268,6 +6317,27 @@
   "4dab407e4b5bb516": "Choose a folder on the other machine.",
   "36ece9a6a959f73c": "Could not start the clone.",
   "26ae99e654c28a70": "This machine",
+  "a7463b0c4b37808d": "Update Sled Code there first.",
+  "7042f813d0d3b532": "Your other machines already sync. Open this page on one of them to add this one.",
+  "11a77af7cf82c821": [
+    "Keys: ",
+    ["keys"],
+    " · MCP servers: ",
+    ["mcpServers"],
+    " · Skills: ",
+    ["skills"]
+  ],
+  "4a4eb181fdba93df": [
+    "Too large to sync: ",
+    ["skills"],
+    ". Skills over 20 MB stay on their own machine."
+  ],
+  "dc88e28cb2c5904c": "Another machine already syncs. Turn this one on from a machine that syncs.",
+  "bb3b6d6f371d34ad": "That machine needs a newer version of Sled Code before it can sync.",
+  "e72f3b7075d8c87f": "Couldn’t reach your Sled Connect relay. Try again.",
+  "948944db19cec69f": "Couldn’t save this on the machine. Try again.",
+  "7f104cc5ae76f20d": "Your apps didn’t answer. Try again in a moment.",
+  "5b3a77f186026b04": "Couldn’t save this. Try again.",
   "33571d2ca388952b": "no files",
   "d5764e8fa31ebfde": [
     [
@@ -6312,6 +6382,10 @@
     ]
   ],
   "3d7a303d3e2151e2": "Starting…",
+  "a4a8858c0b73e647": "They stopped or couldn’t start. This machine keeps trying.",
+  "54437e9cc069d16f": "They aren’t running yet. Try again in a moment.",
+  "c6739fbf719b1302": "Couldn’t open the sign-in page. Try again.",
+  "3e6e2ed36251694b": "Something still uses this. Stop it in Advanced settings first.",
   "e49538809b0d2537": ["Clone to ", ["machine"]],
   "302c4be415537a44": "Clone to machine",
   "db8a12ebaa37d796": "Over 1 MB",
@@ -6622,6 +6696,7 @@
   "c4a57796810f295b": "Open workflows",
   "8bc6e87b6afb38c0": "Open Bots",
   "2b96e6603708e0e3": "Open Remote Desktop",
+  "7bace04ca3fc4cba": "Open Apps & logins",
   "cb786d50180baabf": "Open usage",
   "43bf8f748f083289": "Focus Next Workspace Area",
   "b67bb846c01caafa": "Focus Previous Workspace Area",
@@ -7442,6 +7517,10 @@
   "fc7b51a6f2a86236": "Pick a thread to continue",
   "7543807a82fa9ccd": "Select an existing thread or create a new one to get started.",
   "bbf9419b8e6f5802": "Home",
+  "9194e6ca4c3c9766": "Server address",
+  "72c6a85765bb3d22": "API key client ID",
+  "4b137c9ef3a39a61": "API key client secret",
+  "28d9a5e72cd58a02": "Master password",
   "1077226a93f293de": "Add a project to start your first thread.",
   "816f1f01719edfb5": "Add a project, or start without one.",
   "c5b11890aa7f406f": "What should we work on?",
@@ -9828,6 +9907,10 @@
       }
     ]
   ],
+  "f918f0a298c4eb79": "Sign in with your browser instead",
+  "5dec89c97b4a6f42": "Use an API key instead",
+  "f6738162ca90767b": ["Use ", ["method"], " instead"],
+  "ff5d88ad43bb7629": "Sign in with your browser",
   "053874d81eaeaa89": "Usage limits",
   "3cf5edff32d8b019": "Dismiss usage limits",
   "08f979c38ed4282d": ["Using ", ["model"]],
@@ -10403,6 +10486,7 @@
   "c9d325a10a1fc560": "Update this environment's Sled Code server to browse pull requests.",
   "9d4dd7d1d3c2c1bf": "Issues unavailable",
   "c9036646186708d6": "Update this environment's T3 Code server to browse issues.",
+  "5c9e62d6604e4007": "Approve sign-in",
   "d11234c744676a1e": ["Show ", ["label"]],
   "fe7cbb7c366db384": "The full key will appear in your draft and chat history if you send it.",
   "993dcd04611f9571": "Save securely",
@@ -11143,6 +11227,7 @@
   "c882bb28b78359f3": "The flow change could not be confirmed. Refresh the canvas before continuing.",
   "bc6d7c6f8a892c2c": "Computer",
   "0eac66517269efa7": "Data",
+  "12185c38ff6b3296": "Passwords",
   "58d130323d1dea57": "Reasoning",
   "0492d000917ad57f": "Your prompt contains \"ultrathink\" in the text. Remove it to change this option.",
   "866b2e7be2433828": "Default",
@@ -11982,6 +12067,10 @@
   "2851d4a61427a90d": "You're out of tunnels (they cost us money).",
   "923433741e1c10a2": "Connected",
   "55deb73d09aefc3a": "Waiting for approval…",
+  "d57b506424d73da1": "What to show",
+  "d4fd34a7dc28ad2b": "Search apps",
+  "59793d615b14622d": "More options for apps",
+  "747453aa6cb3ee16": "Connect your apps",
   "54749e4dbf685fcb": "Reconnecting…",
   "98d972592024c01a": "Could not open the link",
   "66c2203e8ec53f5e": "Could not add backend",
@@ -13236,6 +13325,10 @@
   ],
   "c58ba8b3cb30b7ea": "Import projects and their threads",
   "acb2dde56f6e0bf1": "Hide",
+  "ed0e83be5c4c238b": "Show",
+  "b68f79994b30a1f5": "Agents ask for it by name. It stays out of the chat.",
+  "05b87604c51fbcbc": "Agents fill in forms with it.",
+  "2875ea684e79311e": "It’s typed into the page for the agent, which never sees it.",
   "cd12ee95288b3b73": [
     [
       "count",
@@ -13258,6 +13351,12 @@
   ],
   "7f07dbeb56cf7789": ["Could not check projects again. ", ["error"]],
   "37594e7aadec2c39": "Phone",
+  "85a52700c61c0ced": "Address",
+  "1e64b2c5308a2869": "Address line 2",
+  "5972f0e9c46a7acb": "City",
+  "3a4fd179bf3e2e42": "State or region",
+  "039245c0e049963d": "ZIP or postal code",
+  "6b74b7dd0aba97f2": "Country",
   "44675aa6067ce139": "Sled Code app for iPhone and Android",
   "f5c814806ed85772": "Check Sled Connect",
   "4368f3eae1751ca0": "Sled Connect is on, but the app cannot reach this computer.",
@@ -13330,6 +13429,8 @@
     "."
   ],
   "f77d000c0710f066": "Turn on",
+  "02dafe1ec9a9f053": "Advanced settings",
+  "30d9c53d21041233": "Turn off apps",
   "867aad9fa51d58df": "Set up all",
   "d45aa3e45e1f98e3": [
     "Checking ",
@@ -13376,6 +13477,20 @@
   "43f0583d93098300": "Sled Connect is on for this computer. Sign in to the app with the same account.",
   "2391a0750128c09e": "Sign in to Sled Connect here, then in the app with the same account.",
   "fc05a3512bf05489": "Checking…",
+  "eda7e2a212961933": "Connect another machine to share with it.",
+  "8b7748222c6c6c03": ["Share with ", ["machine"]],
+  "ae25cc7e7a1cf1de": "Set up Sled Connect",
+  "a7dba06d68cde772": "Use the same setup on every machine",
+  "eccfca1e0dba3bcb": "Machines you turn on share their keys, connected apps, MCP servers and skills. Website logins and cards stay where you saved them.",
+  "37de67b815a68efe": "Update Sled Code to use it",
+  "db9732d530669eb2": [["manager"], " · All agents"],
+  "e765b032864218dc": [["manager"], " · All agents but bots"],
+  "94eac26ea00fe4f1": ["More options for ", ["name"]],
+  "e890c3209423dae0": "Bots only",
+  "a8436e3ceab80365": ["Change ", ["name"]],
+  "21f7ad2986765456": "Add a password manager",
+  "88551ff9fbec3778": "Use the logins and passkeys you keep in Bitwarden or 1Password",
+  "bfdd418f956049be": "Password managers",
   "8ea6b18a95b11d41": [
     "Run",
     " ",
@@ -16406,6 +16521,9 @@
   "3dd684fce2f7fd48": "Search transcription models",
   "d6a83a50104ff552": "Couldn’t save this change. Check your connection and try again.",
   "e1a304bf7c2b8eb1": "API key",
+  "261b11cfe558fa99": "You need an OAuth client of your own from this service for that.",
+  "f5a0361e32c1b6cb": "Couldn’t get this app ready. Try again.",
+  "7ddd9a549acb5d96": "The app didn’t accept this. Check it and try again.",
   "4c5ece9751576cc4": [["company"], " API key"],
   "0dc44541671c825b": [["company"], " API key reference"],
   "3bb51add3e84fb82": "Enter API key",
@@ -16541,6 +16659,53 @@
     "."
   ],
   "90f46dbf8782cfde": "Connect",
+  "af560d71909da2e0": [
+    "No app matches “",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    "”."
+  ],
+  "ee33ebf50539c02e": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " more apps. Search to find them."
+  ],
+  "bcc9bef3a6333221": ["Couldn’t sign in to ", ["name"], ". Check these details and try again."],
+  "839ab7b36e3097d7": [
+    "Bots can use ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
+  "11f7ddeaf1bc3aa1": [
+    "Let bots use ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
+  "5e37c0be2458d27a": "They use the logins in the folder named “Shared with OpenBot”.",
+  "cdf973c3550e8f16": "They use the logins its service account can read.",
+  "06f232ee89f0a8ef": [
+    "They use the logins in ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    "."
+  ],
+  "547720a55226f3f8": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " keeps this encrypted, and forgets it when you disconnect."
+  ],
   "2c2103f711ffceb5": "Try sign-in in your browser",
   "f2400365e53495c3": "Other ways to connect",
   "ee07cdc25d1562d0": "Update Codex",
@@ -16910,6 +17075,8 @@
   "d12a179efc5bf053": [["platform"], " not available"],
   "66d57dda38bd60f6": "Not set up on this machine.",
   "f5b66c481aa3e4df": "Edit",
+  "ed7a67c710d9cb00": "Change the bots’ access",
+  "1f251d22b0eaa9d6": "Let bots use it too",
   "3b20ef0670ae4b0b": "Machine over SSH",
   "121ccffacb6b8c6d": "Expo Simulators",
   "130b55a1410a8030": "Simlock pool (alpha)",
@@ -17849,6 +18016,8 @@
   "9d0a75580f52ddc3": "Sled Code will restart and start running a server on this computer again.",
   "ad4c0dc7cb149010": "Restart and turn off",
   "6cf55bab5d92fa90": "Restart and turn on",
+  "1ca00e7ba1bbdf7d": "API key, token or private SSH key",
+  "cd31ebcb15054d4a": "Label",
   "46d479d1b152442f": ["Saved ", ["server"]],
   "d4a54e392cc7b9aa": ["Added ", ["server"]],
   "f59c4eab59b5c8dd": "Add an MCP server",
@@ -18072,6 +18241,20 @@
   "111a44209dc6e701": "Remove",
   "daafb41c2b3c066f": "In workspace file",
   "2c5c798252f91fdc": "Add",
+  "4a60f0faf05b4ef1": "Machine",
+  "58bd53673434bd5b": "Apps",
+  "2311149070ab68d1": "Passwords",
+  "fca8a7e8c6329130": "Devices",
+  "7c3936b9a181a736": "No machine is connected",
+  "f7832f49ce88f043": "Your apps and passwords live on your machines. Connect one to see them.",
+  "1d73c639a3cd0876": [
+    "Update Sled Code on ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
+  "0f9fed2a77269eb3": "Its version is too old for this.",
   "7e4d1ce9725c2327": "Track a repository or folder anywhere on this project's machine.",
   "477d4252dc7c3df4": "Folder path",
   "d00aa47a947923ee": "Loading folders…",
@@ -18215,6 +18398,9 @@
   "50c877d9fa8db3ec": "Copy sign-in link",
   "663df6ba60de573b": "Open docs",
   "78a1a02732fc74e8": "Sign out",
+  "78f6bbf48ee4fe70": "Finish in your browser. This page changes once you’re signed in.",
+  "3bf33cff7c7210b1": "Add another account",
+  "1817338466b4de14": "Account name",
   "cc3ba9e67fbfaf2b": [
     "Enter code",
     " ",
@@ -19134,11 +19320,21 @@
   "defe064067aaf23a": "Stored secret, enter a new value to replace",
   "baae238d32303934": "Not set",
   "7b421fa00833aeca": "Enter a name.",
+  "ade730bc5ff31eda": "Enter the Bitwarden folder.",
   "ee817488b5716bc0": "Enter the 1Password account.",
   "75302d75e5939d6a": "A secret provider with this name exists.",
   "96f46fc6fb6f61f4": ["Edit ", ["label"]],
-  "a6163bffd6001d73": "Add a 1Password provider",
+  "7a7f558757613071": "Add a secret provider",
+  "4cd4d0ce28d16b15": "Password manager",
   "bb3d45845cb2f870": "Personal",
+  "82bd80ccdd93a17b": [
+    "Settings and secret requests on ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " can read values from it, and agents can ask to sign in with its passkeys. Use an account made for your agents, not your own."
+  ],
   "bfea440b9c1f4c9d": "Save changes",
   "8fce5b783b71ed3f": [
     "Provider variables on ",
@@ -19149,6 +19345,7 @@
     " can read values from it by name. Values are read with the op CLI on that server when a provider starts."
   ],
   "daf8daec701f0863": "Account",
+  "44da2ea1ac825dab": "The folder on that server where the bw CLI is logged in, with the vault's master password in a file named password.",
   "c3d6c8494c7d4b8f": "The account shorthand, sign-in address without https://, or ID that op account list shows.",
   "455cb08bf8dff9c6": "Value",
   "d80eb0fbe8db13df": [["label"], " source"],
@@ -19162,19 +19359,6 @@
   "efb19324bb4104ae": [["label"], " reference"],
   "7b4a7b001b62dc5e": ["Check ", ["label"]],
   "5207923ffaa3ba45": ["Voice · ", ["provider"]],
-  "f4c41486b4a774b1": "No secret providers configured.",
-  "64f4418aeb64d5dc": "Add a 1Password account, then pick it as the source of a provider variable.",
-  "89f807b5e63060fe": "Toggle account visibility",
-  "c65abbd37077ac5b": ["Unsupported provider (", ["kind"], ")"],
-  "7cef074bd92029b4": [
-    "Update Sled Code on ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " to manage its secret providers."
-  ],
-  "13d4f258e93f1dc1": "Connect an environment to manage the secret providers its provider variables read from.",
   "613ad09677b05c45": "Environment-wide setting. Select All projects to change it.",
   "086f5a6d6476d383": [
     "Remove ",
@@ -19184,23 +19368,51 @@
     },
     "?"
   ],
-  "0d5b3b39f92c04e4": "Remove provider",
-  "7702fc857b2ebb7c": [
-    "Nothing reads from ",
+  "ebd779b91aaa627a": "Agents can’t use its logins any more. The password manager itself is untouched.",
+  "13c0767af8c9b12b": [
+    "These read from it and will be unset:",
+    " ",
     {
       "i": 1,
       "v": "v"
     },
-    ". The secrets themselves are untouched."
+    ". The password manager itself is untouched."
   ],
-  "e01682f8bd5db19f": [
-    "These read from ",
+  "07fb9311298deabe": "This file is too large to import.",
+  "c4099b7129ecc781": "Search passwords",
+  "40d57052384edaf3": "Exported passwords (CSV)",
+  "67094e17cce8fed2": "Copy username",
+  "f509bc13bde0aa73": "Copy name",
+  "82aac81b80228993": "Couldn’t turn it on. Try again.",
+  "873af49f15c518cc": "Save a password or key once",
+  "d6ed51e9d03f77ea": "Any agent on this machine can sign in with it, without asking you again.",
+  "a65ad03dda72be9a": "All",
+  "ffc4f51eab44b224": [
+    "Nothing matches “",
     {
       "i": 1,
       "v": "v"
     },
-    " and will be unset. The secrets themselves are untouched."
+    "”."
   ],
+  "5c46a49040e096a0": [
+    "Delete ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    "?"
+  ],
+  "419f69cbbed67dae": "Agents will ask you for it again. Your other synced machines delete it too.",
+  "6dc297145bc92107": "Agents can’t use it any more. You can’t undo this.",
+  "939a312ac5835566": "Your agents can’t use it any more, and its accounts are forgotten.",
+  "d2a05752188b2203": "It stopped working.",
+  "32111e0efc4c768e": "Sign in again",
+  "5061436dbcd8b9b9": "This replaces the key saved under that name.",
+  "435f74aeff2a424d": "Billing address",
+  "a87212dee280b4c9": "None",
+  "f5c89f1e8ee42fce": "Sites that may use this card without asking",
+  "bf1e1bfc90af8f3a": "Couldn’t read this. Try again.",
   "1c683ad0ce1116f0": "Allowed",
   "a7074e485249126d": "Not granted",
   "32659cddbd37d220": "These permissions apply to your active route. Other routes may have different permissions.",
@@ -19819,6 +20031,11 @@
   "d09966287c279086": "Sidebar thread rows",
   "7d30d1a52baa9b9e": "Choose what each thread row shows, and where.",
   "6d49999f19231b80": "Reset",
+  "4fd09484504aa0d8": "Delete all logins and cards?",
+  "9db6648885bb987d": "This machine forgets them. You can’t undo this.",
+  "f01e24975e99850b": "Delete all",
+  "623884d5acc58dfa": ["Remove ", ["site"]],
+  "028a3be6ee868331": "Choose",
   "5a0b65cefe9ba43f": "Layout · drag items to move them",
   "7a867ef413c4517b": "Spacer",
   "0f7bd4a3bc5eb8e5": "A thread's status, such as Working or Done, shows in place of its time. With the time hidden, the status stays at the end of the top line.",
@@ -21448,7 +21665,6 @@
   "6d094f19f872ffda": "Tools",
   "d539069ef50b4453": "Source control & issues",
   "e3c934558953f8ae": "Sharing & access",
-  "cb42df13dee0dc91": "Secrets",
   "bc8eac5a8919c85d": "Maintenance",
   "65be55ab7a5695a0": "Labs",
   "b9048fe222bb7936": "About",
@@ -21657,10 +21873,14 @@
   "4bfcc5874edbfbc4": "Load balancing",
   "71d313d6073a3f20": "automatic machine environment resources cpu memory capacity preference weight shared projects",
   "27c0cd860622936f": "Pull request sharing",
-  "f820aa6f07a35735": "Secret providers",
-  "59dec694d3e79544": "1password vault credentials api key",
-  "1530004d22f67c92": "Add secret provider",
-  "f1d6eafab620f7a8": "new 1password vault op cli account",
+  "b54e6db281e0608a": "Password managers",
+  "007a0a374323207e": "1password bitwarden passkey vault credentials api key secret providers",
+  "86bb4a82569d6dfe": "new 1password bitwarden vault op bw cli account",
+  "844c78b75a6d162c": "Connected apps",
+  "d69733c23abc1dc2": "gmail linear notion slack google integrations accounts sign in executor",
+  "3a86bd4e0e0d1956": "saved keys api key token ssh private key login card vault credentials agents",
+  "4b49be3263ea5b18": "Shared devices",
+  "166697cc4fd8bfa6": "sync skills mcp servers keys share computers devices",
   "3ef2f40a87c9dfca": "Archived threads",
   "bdf0ae3b21ae39bf": "restore reopen deleted history projects",
   "848e3a957d60d93d": "Give the host a label.",
@@ -21692,9 +21912,7 @@
   "0f4bfc310edbcfa7": "Bot tools & MCP",
   "feaabc7e4ba8fb18": "Tools & MCP",
   "dd874fdf82a0e2b4": "Connect tools and choose what your bots can access.",
-  "d376259ff447850d": "Bot Vault",
-  "042b498c58dc4402": "Vault",
-  "a850927a732f4111": "Manage the private details your bots can use securely.",
+  "5a3ad309a60f6a27": "The passwords, keys and cards your bots and other agents can use.",
   "a84f1dcb49384318": "Bot browser profiles",
   "5bc3149e8e296476": "Keep browser sessions and signed-in accounts separate.",
   "7939aa48e4969fba": "Bot computer access",
@@ -21753,14 +21971,6 @@
   "af117a96912b2dc5": "The host returned an unsupported conversation format.",
   "e5a319f72d22662e": "Could not load this. Check the link, your OpenBot sign-in and the connection, then try again. Nothing was changed.",
   "b4e4c2647726fd30": "The connection was interrupted, so the result is unknown. Check again before you make another change.",
-  "194f5eb44567b3fd": [
-    "Imported ",
-    ["imported"],
-    "; skipped ",
-    ["skipped"],
-    ". Refresh the vault list."
-  ],
-  "858eb234a74f65bc": "The vault request failed or returned unsupported data. Refresh before retrying.",
   "faf97c8d36a79609": "The workflow request could not complete. Retry the same action.",
   "e774993c35c190e3": "The engine returned an unsupported workflow.",
   "fb9c54bd9ebb3fc1": "Workflow saved.",
@@ -24636,6 +24846,17 @@
   "93578cfe5d20a3bc": "Send to",
   "0c56c3e19450b210": "Workflow finished",
   "53f9c8e2d790a3a5": "Work",
+  "e72c5e2b2fea1f6e": "Your agents can use it now.",
+  "064981e35126a73a": "Getting it ready…",
+  "04d2d38f841c1bfe": "Remove app",
+  "d5fc1a05b5569b26": [
+    "Disconnect ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    "?"
+  ],
   "45fe5317ab5d2fab": "Turning this on didn’t finish. Try again.",
   "d0d18059391a23e1": "Turning this off didn’t finish. Try again.",
   "9a4fd24e385c376e": "Let it send coding work",
@@ -24812,12 +25033,6 @@
   "eae58180a746ce5a": "Choose…",
   "3d67310938d9d2f6": "Reply in your own words",
   "a4a2e4dd84fa0ce9": "Privileged actions require the original approval owner. Unknown or stale blocks cannot be answered here. Refresh after an uncertain answer; no answer is shown as accepted before the host updates it.",
-  "f9d21f44a8b1b992": "Vault request failed.",
-  "2e2d827189b08b44": "Choose password export CSV",
-  "d08d9932010c7e69": "Loading vault…",
-  "5272e530d5652ab9": "Loading vault…",
-  "95bf0a65ea3d1d57": "This host does not support a vault.",
-  "e592116b3d3a2087": "You don’t have permission to view this host’s vault.",
   "b6dcb277bf478b56": "Bot settings section",
   "a0d81a5813c08634": "Bot settings computer",
   "54f4b62ad2965c1c": "Could not change bot hosting. Refresh and try again.",
@@ -24915,6 +25130,15 @@
   "3fefa47eda856a3e": "New folder inside",
   "2c0d725bdf1939b7": "Top level",
   "aba29e77e52bca46": "Delete",
+  "cd933b8d6e3939c9": "New",
+  "895073a5dca64d0f": "Import from a browser or password manager…",
+  "0c21ef1e5a8092be": "This machine can keep keys only. For logins and cards, add a password manager or use a machine with the desktop app.",
+  "a0690e5798e15fcf": "Save website logins and cards too",
+  "88a0f0c1641db179": "They’re typed into pages by this machine’s bot service, which is off.",
+  "d2ff89e0111eb051": "Logins and cards can’t be opened",
+  "47f367078c782969": "This machine can’t keep logins and cards",
+  "c3879616899f9d02": "They’re still on this machine, but its keychain changed. Reset to start over without them. Your keys stay.",
+  "7281ed84b8eddb8d": "It has no keyring to protect them. Set one up, then open this page again.",
   "1b7c524fccf06537": "Needs you",
   "baa7f4c5029d2c34": "Hidden",
   "052cfecdebf6081d": "New folder",
@@ -25401,6 +25625,7 @@
   "223477f25d5addb8": ["Ask ", ["name"], ": ", ["text"]],
   "491523e0a5acb2f8": "Developer",
   "72c6b7436463f88a": "Website",
+  "0add2129da5668a3": "Username or email",
   "499860ca38e0c4e4": "Privacy",
   "917b0e656842bbfc": "Terms",
   "4b600395ccdec9fc": "Connection",
@@ -25903,7 +26128,6 @@
     ]
   ],
   "f76f3d9c40ac79cc": "Manage this server’s name, logo, and preferences.",
-  "3972cf915577223a": "Save logins, cards and contact info that every bot on this server can fill in.",
   "7cbb077c92b90863": "Members",
   "f8d83eb3f096e1ab": "Publish this server, invite people, and manage access.",
   "5fe9c8f3a4175a57": "Roles",
@@ -25982,6 +26206,32 @@
   "29899750b55baf72": "Not tested yet.",
   "6ce05b4a05a61ac0": ["Remove ", ["value"], " ", ["value2"]],
   "ffe1523dbf752d92": "Key",
+  "5a299e85539d5265": "Untitled login",
+  "88affec90c706b5f": "No username",
+  "559d9ab427e7e56d": "Card",
+  "2b968e39954f20bc": "Contact info",
+  "2fe54edb8957a090": "Login",
+  "627cb15ba38afc2b": "Logins",
+  "82479081c6a470e5": "New login",
+  "ae3cb5cbd80415c7": "Edit login",
+  "1bf3b136195c6115": "API or SSH key",
+  "8a38f645ddd67d89": "Keys",
+  "e0061637f55b2232": "New key",
+  "57795e9123ab3ebe": "Edit key",
+  "022b9d371a3db6ad": "Cards",
+  "32135ebcf30f0780": "New card",
+  "59d0439589c194e4": "Edit card",
+  "07f98df01e8e7ba1": "New contact info",
+  "854edb828a215370": "Edit contact info",
+  "352bc378e8a2a29d": "Copy password",
+  "cd685f3be46018ae": "Show password",
+  "dab72d9d30e05a35": "Copy key",
+  "79e6794ce83503ea": "Show key",
+  "e44cf507e291253e": "Copy card number",
+  "e7e1d315fa98704f": "Show card number",
+  "0f650fa720326765": "Copy security code",
+  "bdcd2c58d89530a8": "Show security code",
+  "5d70d8f4b4a9f151": "Notes",
   "e6e4b713eaf4d497": "Add MCP server",
   "19380ba0a4dbfbde": "Changes not saved",
   "21b17815f0be1216": [
@@ -26220,6 +26470,8 @@
   "f109a51f057e6237": "OpenBot creates the vault “Shared with OpenBot” and a service account that can only read it. 1Password asks you to approve.",
   "8ad8039b358b193d": "Instead of these steps, paste a service account token from 1Password.com.",
   "fa96cdb4b7553d94": "Service account token",
+  "29205dfd85652bc2": "Put the logins bots may use in a Bitwarden folder named “Shared with OpenBot”. Your API key is in the web vault under Settings, Security, Keys.",
+  "c6bdf542962cd2da": "On 1Password.com, create a service account that can read only the vault bots may use, and paste its token.",
   "3138603aaa1c51ea": "Choose an account",
   "7c7b1fa95690b8f8": "OpenBot creates the shared vault in the account you choose.",
   "407cf605fec8b30b": "Shared vault",
@@ -26227,19 +26479,14 @@
   "203b034a6d0b1126": "Disconnect 1Password",
   "563a0beb4a272ad9": "Shared folder",
   "4c4fb3a5b1b4a397": "Move a login into this folder in Bitwarden to let bots sign in with it. Remove it to stop.",
-  "6f474901a6481915": "Bots can no longer use it. You cannot undo this.",
-  "825479f683cab0f4": "The environment variable that a program reads, such as OPENAI_API_KEY. Bots find the key by this name.",
+  "80d1af46448ce8fb": "The password manager didn’t answer. Try again.",
   "65ce7c56fa09cc55": "Company card",
-  "09e97bde8c4aaa72": "Import from a CSV file",
-  "6f2d6f06e06fe0de": "Import logins from a CSV file that 1Password, Bitwarden, Chrome, Edge, Firefox, Safari, Apple Passwords or LastPass exports. OpenBot reads the file on this computer and does not upload it.",
-  "b3c69b50cdacb07c": "This computer cannot keep secrets",
-  "50dbc961f33bf10d": "OpenBot encrypts the Vault with the secret storage of the system. Set up a keyring, then open this page again.",
-  "89be66e0aeb2119f": "OpenBot cannot read the Vault",
-  "7729234b900f62bb": "The Vault file is on this computer, but OpenBot cannot decrypt it. This can occur when the system keychain changes. Reset the Vault to start again with no items.",
-  "dd103f73816243a8": "Disconnect Link?",
-  "ffcdd249cef6319b": "Bots can no longer ask to pay with Link. Your Link account and its cards stay as they are.",
-  "b0172d4861409b41": "Reset the Vault?",
-  "3ef87e8543f2dd53": "OpenBot deletes the Vault file and all items in it. You cannot undo this.",
+  "bf6add1bedbd502b": "Name on card",
+  "fe6c29f0a1fb04ab": "Card number",
+  "2a453f0b6ad9d1a2": "Expiry",
+  "ea1b90411343b0a4": "MM/YY",
+  "3c29b51f5027c29c": "Security code",
+  "c18d40338c064fe4": "Full name",
   "3b7d759ecd109f07": "A notification",
   "d16d9c91745b3d59": "A connected chat",
   "254e107268b4438b": "Issue opened",

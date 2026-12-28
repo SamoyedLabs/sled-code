@@ -1,4 +1,5 @@
-function canonicalizeJson(value: unknown): string {
+/** The same text for equal JSON, whatever order its keys came in. */
+export function canonicalizeJson(value: unknown): string {
   if (value === null || typeof value !== "object") {
     return JSON.stringify(value) ?? "null";
   }

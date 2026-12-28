@@ -6,9 +6,13 @@ import { secretProviderFromDraft } from "./SecretProviderDialog.logic";
 describe("secretProviderFromDraft", () => {
   it("adds a provider keyed by its name and reports every field that blocks it", () => {
     expect(
-      secretProviderFromDraft({ name: "  1Password!  ", account: "my.1password.com" }, new Set(), {
-        mode: "add",
-      }),
+      secretProviderFromDraft(
+        { kind: "one_password", name: "  1Password!  ", account: "my.1password.com" },
+        new Set(),
+        {
+          mode: "add",
+        },
+      ),
     ).toEqual(
       Result.succeed({
         id: "1password",
@@ -21,7 +25,7 @@ describe("secretProviderFromDraft", () => {
     );
 
     const blocked = secretProviderFromDraft(
-      { name: "1Password", account: "--help" },
+      { kind: "one_password", name: "1Password", account: "--help" },
       new Set(["1password"]),
       { mode: "add" },
     );

@@ -18,6 +18,7 @@ import * as Stream from "effect/Stream";
 import { Argument, Command, Flag } from "effect/cli";
 import { FetchHttpClient, HttpClient, HttpClientRequest, HttpClientResponse } from "effect/http";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
+import { MOBILE_DEV_APP } from "./lib/mobile-dev-app.ts";
 
 export type NativePlatform = "ios" | "android";
 const NativeClientRecord = Schema.Struct({ fingerprint: Schema.String, binary: Schema.String });
@@ -145,8 +146,8 @@ const clientApps = {
     name: "expo",
     directory: "apps/mobile",
     packageName: "@t3tools/mobile",
-    bundleId: { ios: "com.samoyedlabs.sled.dev", android: "com.t3tools.t3code.dev" },
-    artifactNames: { ios: "SledDev.app", android: "app-debug.apk" },
+    bundleId: { ios: MOBILE_DEV_APP.id, android: MOBILE_DEV_APP.id },
+    artifactNames: { ios: `${MOBILE_DEV_APP.xcodeName}.app`, android: "app-debug.apk" },
     variant: "development",
     install: "vp run mobile:install",
     next: "start Metro with vp run dev:client",
@@ -806,9 +807,9 @@ const buildExpo = Effect.fn("nativeClient.buildExpo")(function* (
     [
       "xcodebuild",
       "-workspace",
-      path.join(app, "ios/SledDev.xcworkspace"),
+      path.join(app, `ios/${MOBILE_DEV_APP.xcodeName}.xcworkspace`),
       "-scheme",
-      "SledDev",
+      MOBILE_DEV_APP.xcodeName,
       ...simulatorBuild,
       "-derivedDataPath",
       output,
@@ -1398,7 +1399,7 @@ const installIntoSession = Effect.fn("nativeClient.installIntoSession")(function
         ...(app.name === "nitro"
           ? ["--relaunch", ...server.flatMap((argument) => ["--launch-args", argument])]
           : [
-              `${platform === "ios" ? "sled-dev" : "t3code-dev"}://expo-development-client/?url=${url}&disableOnboarding=1&disableFab=1&disableAutoLaunch=1`,
+              `${MOBILE_DEV_APP.scheme}://expo-development-client/?url=${url}&disableOnboarding=1&disableFab=1&disableAutoLaunch=1`,
             ]),
         ...target,
       ],

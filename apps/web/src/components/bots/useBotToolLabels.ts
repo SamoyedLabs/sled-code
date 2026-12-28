@@ -10,7 +10,7 @@ export function useBotToolLabels(): Record<Exclude<BotWorkspaceView, "Chat" | "T
     Browser: gt`Browser`,
     Computer: gt`Computer`,
     Data: gt`Data`,
-    Vault: gt`Vault`,
+    Vault: gt`Passwords`,
     Settings: gt`Settings`,
   };
 }

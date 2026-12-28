@@ -204,6 +204,20 @@
       "sourceUrl": "https://github.com/simd-everywhere/simde/tree/v0.8.2"
     },
     {
+      "bundles": ["desktop", "web"],
+      "license": "CC-BY-4.0",
+      "name": "bin-list-data",
+      "sourceUrl": "https://github.com/venelinkochev/bin-list-data/tree/023a4f68ab1b5d7edd45f03acb132f88a49db96a",
+      "generatedNotices": [
+        {
+          "licenseId": "CC-BY-4.0",
+          "preamble": [
+            "The bundled list of card issuers is derived from bin-list-data by Venelin Kochev:\nhttps://github.com/venelinkochev/bin-list-data\n\nIt keeps only the banks T3 Code names, with their names, sites and card tiers rewritten."
+          ]
+        }
+      ]
+    },
+    {
       "bundles": ["ios", "android", "mobile"],
       "license": "MIT",
       "name": "RaTeX",

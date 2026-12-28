@@ -6,7 +6,7 @@ import { msg, useMessages } from "gt-react";
 
 import { isElectron } from "~/env";
 
-import { readLocalApi } from "~/localApi";
+import { navigateReservedTab, readLocalApi } from "~/localApi";
 import { environmentPresentations } from "~/state/presentation";
 import {
   canForwardPorts,
@@ -36,11 +36,11 @@ export function loopbackWebPort(url: string): number | null {
 /**
  * Opens a URL from an environment's output in the system browser. That browser reaches another
  * machine's loopback only through a desktop forward or the environment's private address, so
- * those URLs open through one or not at all.
+ * those URLs open through one or not at all. `tab` comes from `reserveTab`.
  */
 export function useOpenInSystemBrowser(
   environmentId: EnvironmentId | null,
-): (url: string) => Promise<void> {
+): (url: string, tab?: Window | null) => Promise<void> {
   const m = useMessages();
   // Select flags, not the presentation: its server config changes on every provider or settings push.
   const connectedForwardable = useAtomValue(environmentPresentations.presentationsAtom, (all) => {
@@ -55,12 +55,16 @@ export function useOpenInSystemBrowser(
   const forwardable =
     useEnvironmentScope(environmentId, AuthTerminalOperateScope) && connectedForwardable;
   const locality = useForwardLocality(forwardable ? environmentId : null);
-  return async (url) => {
+  return async (url, tab = null) => {
     const api = readLocalApi();
     if (!api) throw new Error(m(msg("Link opening is unavailable.")));
+    const open = async (target: string) => {
+      if (tab) navigateReservedTab(tab, target);
+      else await api.shell.openExternal(target);
+    };
     const port = loopbackWebPort(url);
     if (environmentId === null || port === null) {
-      await api.shell.openExternal(url);
+      await open(url);
       return;
     }
     const unreachable = () =>
@@ -77,7 +81,7 @@ export function useOpenInSystemBrowser(
       } catch {
         throw unreachable();
       }
-      await api.shell.openExternal(reachable);
+      await open(reachable);
       return;
     }
     if (locality === "local" || !tunnelsLoopback) {

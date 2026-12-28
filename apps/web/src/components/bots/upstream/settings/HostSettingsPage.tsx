@@ -28,10 +28,8 @@ const sections = [
   },
   {
     id: "vault",
-    title: m(msg("Vault")),
-    description: m(
-      msg("Save logins, cards and contact info that every bot on this server can fill in."),
-    ),
+    title: m(msg("Passwords")),
+    description: m(msg("The passwords, keys and cards your bots and other agents can use.")),
     icon: KeyRound,
   },
   {

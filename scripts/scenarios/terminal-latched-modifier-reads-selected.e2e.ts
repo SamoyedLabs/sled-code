@@ -3,6 +3,7 @@ import { expect } from "e2e";
 import { MOBILE } from "../e2e.config.ts";
 import { environmentId, runPromise } from "./t3.ts";
 import { IOS, test } from "./t3-mobile.ts";
+import { MOBILE_DEV_APP } from "../lib/mobile-dev-app.ts";
 
 test(
   "A latched terminal ctrl key reads as selected to iOS accessibility",
@@ -16,9 +17,12 @@ test(
     const environment = await runPromise(
       environmentId(`http://${MOBILE.host}:${MOBILE.serverPort}`),
     );
-    await device.openLink(`t3code-dev://threads/${environment}/${threadId}/terminal`, {
-      app: "com.t3tools.t3code.dev",
-    });
+    await device.openLink(
+      `${MOBILE_DEV_APP.scheme}://threads/${environment}/${threadId}/terminal`,
+      {
+        app: MOBILE_DEV_APP.id,
+      },
+    );
     await device.alert("accept").catch(() => {});
 
     // The keyboard toolbar shows with the software keyboard; ctrl starts past its right edge.

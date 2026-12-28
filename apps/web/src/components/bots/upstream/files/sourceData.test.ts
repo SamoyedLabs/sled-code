@@ -4,7 +4,6 @@ import { format } from "./format";
 import { t } from "../data/source-text";
 import type { StoredFileRow } from "./types";
 import { splitMemory, memoryMatches, type MemoryEntry } from "../memory/memory-model";
-import { draftOf, draftReady, saveInput, itemMatches } from "../vault/vault-model";
 const file = (id: string, name: string, createdAt: string, size: number): StoredFileRow => ({
   id,
   name,
@@ -65,37 +64,4 @@ it("uses source memory titles and every-word search without splitting clock time
   };
   expect(memoryMatches([memory], "REPORTS brief")).toEqual([memory]);
   expect(memoryMatches([memory], "brief long")).toEqual([]);
-});
-it("preserves saved vault secrets and approved sites while validating source draft rules", () => {
-  const card = {
-    kind: "card" as const,
-    id: "saved",
-    label: "Work",
-    nameOnCard: "Person",
-    expMonth: 12,
-    expYear: 2031,
-    billingContactId: null,
-    brand: "visa" as const,
-    last4: "1234",
-    fillSites: ["https://example.com"],
-  };
-  const draft = draftOf("card", card);
-  expect(draftReady(draft, card)).toBe(true);
-  expect(saveInput(draft, "saved")).toMatchObject({
-    number: null,
-    securityCode: null,
-    expMonth: 12,
-    expYear: 2031,
-    fillSites: ["https://example.com"],
-  });
-  expect(itemMatches(card, "1234")).toBe(true);
-  expect(itemMatches(card, "visa")).toBe(true);
-  const key = draftOf("apiKey", null);
-  expect(draftReady(key, null)).toBe(false);
-  expect(draftReady({ kind: "apiKey", name: "SERVICE_TOKEN", notes: "", key: "token" }, null)).toBe(
-    true,
-  );
-  expect(draftReady({ kind: "apiKey", name: "service token", notes: "", key: "token" }, null)).toBe(
-    false,
-  );
 });

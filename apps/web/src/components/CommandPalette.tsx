@@ -87,6 +87,7 @@ import {
   PaletteIcon,
   RotateCcwIcon,
   SettingsIcon,
+  KeyRoundIcon,
   MonitorIcon,
   PinIcon,
   PinOffIcon,
@@ -2371,6 +2372,37 @@ function OpenCommandPaletteDialog(props: {
     icon: <MonitorIcon className={ITEM_ICON_CLASS} />,
     run: async () => {
       await navigate({ to: "/remote-desktop" });
+    },
+  });
+
+  actionItems.push({
+    kind: "action",
+    value: "action:apps",
+    searchTerms: [
+      "apps",
+      "logins",
+      "accounts",
+      "sign in",
+      "keys",
+      "api key",
+      "ssh",
+      "secrets",
+      "passwords",
+      "vault",
+      "bitwarden",
+      "1password",
+      "gmail",
+      "linear",
+      "notion",
+      "integrations",
+      "connect",
+      "executor",
+      "sync",
+    ],
+    title: gt`Open Apps & logins`,
+    icon: <KeyRoundIcon className={ITEM_ICON_CLASS} />,
+    run: async () => {
+      await navigate({ to: "/apps" });
     },
   });
 

@@ -20,7 +20,8 @@ const THEMED_FAVICON_BY_HOSTNAME: Readonly<
   },
 };
 
-function themedFaviconUrlForPage(
+/** A sharper icon than the site's favicon, for the few sites that have one here. */
+export function themedFaviconUrlForPage(
   rawUrl: string | null | undefined,
   appearance: "light" | "dark",
 ): string | null {

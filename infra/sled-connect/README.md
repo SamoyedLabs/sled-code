@@ -83,6 +83,16 @@ host enables that preference. The personal inbox retains at most 20 requests per
 environment, 10 MiB total, for 24 hours. A five-minute job retries held requests.
 An offline host can also request delivery immediately when it returns.
 
+Machines can share keys, connected apps, MCP servers and skills through the relay's D1
+database (**Apps & logins → Devices**). Each machine encrypts them
+first, with a key the relay only ever holds sealed to one machine at a time. If
+every synced machine is lost, what the relay holds cannot be read.
+
+A machine that runs connected apps gets a second address, `apps-<id>` next to its
+`sled-<id>`, on the same tunnel. The relay adds and removes that DNS record and
+tunnel route when connected apps are switched on or off. Executor, not the relay,
+checks who may use it.
+
 Free-tier usage limits apply to the owner's Cloudflare account, shared with that
 account's other applications. Domains and native app distribution are separate.
 

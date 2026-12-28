@@ -7,13 +7,14 @@ import * as Layer from "effect/Layer";
 import * as HostProcess from "./HostProcess.ts";
 
 /**
- * One comma-separated list, such as `secret_providers,github_app_client_id=Iv23…`. A bare name
- * turns a flag on. Read once when the server starts; changing it takes a restart.
+ * One comma-separated list, such as `home_widgets,github_app_client_id=Iv23…`. A bare name
+ * turns a flag on, and `name=0` turns it off. Read once when the server starts; changing it takes
+ * a restart.
  */
 const VARIABLE = "T3CODE_FEATURE_FLAGS";
 
 const config = Config.all({
-  secretProviders: Config.Boolean("secret_providers").pipe(Config.withDefault(false)),
+  secretProviders: Config.Boolean("secret_providers").pipe(Config.withDefault(true)),
   /** Agent-made phone Home Screen widgets, which only the unreleased Nitro app can place yet. */
   homeWidgets: Config.Boolean("home_widgets").pipe(Config.withDefault(false)),
   /** The public client ID of the T3 Code for GitHub app; unset turns its sign-in off. */
@@ -43,7 +44,7 @@ const parse = (record: Record<string, string>) => config.parse(ConfigProvider.fr
 export const resolve = Effect.fn("FeatureFlags.resolve")(function* (list: string | undefined) {
   return yield* parse(parseList(list)).pipe(
     Effect.catch((error) =>
-      Effect.logWarning(`Ignoring invalid ${VARIABLE}; every flag is off.`, error).pipe(
+      Effect.logWarning(`Ignoring invalid ${VARIABLE}; every flag keeps its default.`, error).pipe(
         Effect.andThen(parse({})),
       ),
     ),

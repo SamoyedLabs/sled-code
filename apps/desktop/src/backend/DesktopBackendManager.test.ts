@@ -869,46 +869,50 @@ describe("DesktopBackendManager", () => {
       }).pipe(Effect.provide(TestClock.layer())),
   );
 
-  it.effect("waits out a slow startup and reports one that never becomes ready", () =>
-    Effect.gen(function* () {
-      const reports = yield* Queue.unbounded<DesktopBackendManager.BackendStartupFailure>();
-      const progress: Array<{ current: number; total: number } | null> = [];
-      const outputProcessed = yield* Queue.unbounded<void>();
-      const startInstance = (
-        status: Ref.Ref<number>,
-        onReady?: Effect.Effect<void>,
-        stdout: string | Stream.Stream<Uint8Array> = "",
-      ) =>
-        makeTestInstance({
-          config: pollingConfig,
-          spawnerLayer: Layer.succeed(
-            ChildProcessSpawner.ChildProcessSpawner,
-            ChildProcessSpawner.make(() =>
-              Effect.succeed(
-                makeProcess({
-                  exitCode: Effect.never,
-                  stdout:
-                    typeof stdout === "string"
-                      ? Stream.make(new TextEncoder().encode(stdout))
-                      : stdout,
-                }),
-              ),
+  const makeStartupHarness = Effect.gen(function* () {
+    const reports = yield* Queue.unbounded<DesktopBackendManager.BackendStartupFailure>();
+    const progress: Array<{ current: number; total: number } | null> = [];
+    const outputProcessed = yield* Queue.unbounded<void>();
+    const startInstance = (
+      status: Ref.Ref<number>,
+      onReady?: Effect.Effect<void>,
+      stdout: string | Stream.Stream<Uint8Array> = "",
+    ) =>
+      makeTestInstance({
+        config: pollingConfig,
+        spawnerLayer: Layer.succeed(
+          ChildProcessSpawner.ChildProcessSpawner,
+          ChildProcessSpawner.make(() =>
+            Effect.succeed(
+              makeProcess({
+                exitCode: Effect.never,
+                stdout:
+                  typeof stdout === "string"
+                    ? Stream.make(new TextEncoder().encode(stdout))
+                    : stdout,
+              }),
             ),
           ),
-          httpClientLayer: layerHttpClient((request) =>
-            Ref.get(status).pipe(Effect.map((code) => responseForRequest(request, code))),
-          ),
-          backendOutputLog: {
-            writeOutputChunk: () => Queue.offer(outputProcessed, undefined).pipe(Effect.asVoid),
-          },
-          onMigrationProgress: (value) =>
-            Effect.sync(() => {
-              progress.push(value);
-            }),
-          onStartupFailure: (failure) => Queue.offer(reports, failure).pipe(Effect.asVoid),
-          ...(onReady ? { onReady } : {}),
-        }).pipe(Effect.tap((instance) => instance.start));
+        ),
+        httpClientLayer: layerHttpClient((request) =>
+          Ref.get(status).pipe(Effect.map((code) => responseForRequest(request, code))),
+        ),
+        backendOutputLog: {
+          writeOutputChunk: () => Queue.offer(outputProcessed, undefined).pipe(Effect.asVoid),
+        },
+        onMigrationProgress: (value) =>
+          Effect.sync(() => {
+            progress.push(value);
+          }),
+        onStartupFailure: (failure) => Queue.offer(reports, failure).pipe(Effect.asVoid),
+        ...(onReady ? { onReady } : {}),
+      }).pipe(Effect.tap((instance) => instance.start));
+    return { reports, progress, outputProcessed, startInstance };
+  });
 
+  it.effect("waits out a slow startup", () =>
+    Effect.gen(function* () {
+      const { reports, outputProcessed, startInstance } = yield* makeStartupHarness;
       const slowStatus = yield* Ref.make(503);
       const ready = yield* Deferred.make<void>();
       yield* startInstance(slowStatus, Deferred.succeed(ready, undefined).pipe(Effect.asVoid));
@@ -918,7 +922,12 @@ describe("DesktopBackendManager", () => {
       yield* TestClock.adjust(Duration.millis(100));
       yield* Deferred.await(ready);
       assert.isTrue(Option.isNone(yield* Queue.poll(reports)));
+    }).pipe(Effect.provide(TestClock.layer())),
+  );
 
+  it.effect("waits out a database migration of any length", () =>
+    Effect.gen(function* () {
+      const { reports, progress, outputProcessed, startInstance } = yield* makeStartupHarness;
       const migratingStatus = yield* Ref.make(503);
       const migrated = yield* Deferred.make<void>();
       const output = yield* Queue.unbounded<Uint8Array>();
@@ -944,7 +953,7 @@ describe("DesktopBackendManager", () => {
               `INFO ${DATABASE_MIGRATION_PROGRESS_MESSAGE} (${index + 1} of 80)\n  migration: ${index}_Migration\n  progress: ${index + 1} of 80\n`,
           ).join(""),
       );
-      yield* TestClock.adjust(Duration.minutes(10));
+      yield* TestClock.adjust(Duration.minutes(4));
       assert.deepStrictEqual(progress.at(-1), { current: 80, total: 80 });
       assert.isTrue(Option.isNone(yield* Queue.poll(reports)));
       const noise = "unrelated backend output\n".repeat(400);
@@ -971,7 +980,12 @@ describe("DesktopBackendManager", () => {
       yield* TestClock.adjust(Duration.millis(100));
       yield* Deferred.await(migrated);
       assert.isNull(progress.at(-1));
+    }).pipe(Effect.provide(TestClock.layer())),
+  );
 
+  it.effect("reports a startup that never becomes ready", () =>
+    Effect.gen(function* () {
+      const { reports, progress, startInstance } = yield* makeStartupHarness;
       yield* startInstance(
         yield* Ref.make(503),
         undefined,

@@ -424,7 +424,7 @@ function resolveScheduledTaskEnvironmentId(preferred?: string): EnvironmentId | 
 /** Shows `tab`, or its page under Settings when the user took it off the tab bar. */
 function showTabOr(
   tab: keyof TabRoutes,
-  overflow: "OverflowChats" | "OverflowPullRequests" | "OverflowUsage",
+  overflow: "OverflowChats" | "OverflowPullRequests" | "OverflowUsage" | "OverflowApps",
 ) {
   if (hasTab(tab)) {
     container?.navigate("Tabs", { screen: tab });
@@ -452,6 +452,9 @@ export function openAppLink(link: AppLink): void {
       return;
     case "usage":
       showTabOr("UsageTab", "OverflowUsage");
+      return;
+    case "apps":
+      showTabOr("AppsTab", "OverflowApps");
       return;
     case "workflows":
       selectForgeList("workflows");

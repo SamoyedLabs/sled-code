@@ -128,6 +128,10 @@ export const ExecutionEnvironmentCapabilities = Schema.Struct({
   agentMcpServerUpdates: Schema.optionalKey(Schema.Boolean),
   /** Serves `server.checkSecretSource`; hide the secret check where it is absent. */
   secretSourceCheck: Schema.optionalKey(Schema.Boolean),
+  /** Keeps saved keys and syncs them, MCP servers and skills with the user's other machines. */
+  machineSync: Schema.optionalKey(Schema.Boolean),
+  /** Can run the page where the user connects Gmail, Linear and other accounts for agents. */
+  connectedApps: Schema.optionalKey(Schema.Boolean),
   projectWorktreeCleanup: Schema.optionalKey(Schema.Boolean),
   settledWorktreeCleanup: Schema.optionalKey(Schema.Boolean),
   worktreesDirectory: Schema.optionalKey(Schema.Boolean),
