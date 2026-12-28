@@ -4,7 +4,7 @@ import {
   setPendingUserInputCustomAnswer,
   togglePendingUserInputOptionSelection,
 } from "@t3tools/client-runtime/state/pending-user-input";
-import { runAtomCommand } from "@t3tools/client-runtime/state/runtime";
+import { type AtomCommandOptions, runAtomCommand } from "@t3tools/client-runtime/state/runtime";
 import {
   appendUnsentAnswers,
   declinePendingApprovals,
@@ -134,21 +134,27 @@ export function respondToApproval(
   requestId: RuntimeRequestId,
   decision: ProviderApprovalDecision,
   feedback?: string,
+  options?: AtomCommandOptions,
 ) {
   const approval = appAtomRegistry
     .get(environmentThreadDetails.pendingRequestsAtom(ref))
     ?.approvals.find((entry) => entry.requestId === requestId);
   if (approval?.responseCapability !== "live") return Promise.resolve(undefined);
   return whileResponding(requestId, () =>
-    runAtomCommand(appAtomRegistry, threadEnvironment.respondToApproval, {
-      environmentId: ref.environmentId,
-      input: {
-        threadId: ref.threadId,
-        requestId,
-        decision,
-        ...(feedback === undefined ? {} : { feedback }),
+    runAtomCommand(
+      appAtomRegistry,
+      threadEnvironment.respondToApproval,
+      {
+        environmentId: ref.environmentId,
+        input: {
+          threadId: ref.threadId,
+          requestId,
+          decision,
+          ...(feedback === undefined ? {} : { feedback }),
+        },
       },
-    }),
+      options,
+    ),
   );
 }
 
@@ -174,11 +180,13 @@ export async function declineForSend(
   return declinePendingApprovals(approvals, respond);
 }
 
-export function submitUserInput(ref: ThreadRef, request: ThreadPendingUserInput) {
-  const answers = buildPendingUserInputAnswers(
-    request.questions,
-    userInputDrafts(appAtomRegistry.get(userInputDraftsAtom), ref, request),
-  );
+export function submitUserInput(
+  ref: ThreadRef,
+  request: ThreadPendingUserInput,
+  drafts = userInputDrafts(appAtomRegistry.get(userInputDraftsAtom), ref, request),
+  options?: AtomCommandOptions,
+) {
+  const answers = buildPendingUserInputAnswers(request.questions, drafts);
   if (answers === null || request.responseCapability === "not_resumable") {
     return Promise.resolve(undefined);
   }
@@ -186,20 +194,44 @@ export function submitUserInput(ref: ThreadRef, request: ThreadPendingUserInput)
   const pick = appAtomRegistry.get(composerSettingsAtom(ref)).modelSelection;
   const selection = questionAnswerModel(request, thread?.projection.thread.modelSelection, pick);
   return whileResponding(request.requestId, async () => {
-    const result = await runAtomCommand(appAtomRegistry, threadEnvironment.respondToUserInput, {
-      environmentId: ref.environmentId,
-      input: {
-        threadId: ref.threadId,
-        requestId: request.requestId,
-        answers,
-        ...selection,
+    const result = await runAtomCommand(
+      appAtomRegistry,
+      threadEnvironment.respondToUserInput,
+      {
+        environmentId: ref.environmentId,
+        input: {
+          threadId: ref.threadId,
+          requestId: request.requestId,
+          answers,
+          ...selection,
+        },
       },
-    });
+      options,
+    );
     if (result._tag === "Success" && selection.modelSelection) {
       reconcileAnswerModel(ref, selection.modelSelection, result.value.sequence);
     }
     return result;
   });
+}
+
+/** Answers a request that is one question with one of its options, whatever was typed before. */
+export function submitUserInputOption(
+  ref: ThreadRef,
+  request: ThreadPendingUserInput,
+  optionIndex: number,
+  options?: AtomCommandOptions,
+) {
+  const question = request.questions[0];
+  const option = question?.options[optionIndex];
+  if (question === undefined || option === undefined) return Promise.resolve(undefined);
+  const value = option.value ?? option.label;
+  return submitUserInput(
+    ref,
+    request,
+    { [question.id]: togglePendingUserInputOptionSelection(question, undefined, value) },
+    options,
+  );
 }
 
 export function dismissUserInput(ref: ThreadRef, request: ThreadPendingUserInput) {

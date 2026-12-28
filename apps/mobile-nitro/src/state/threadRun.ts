@@ -5,7 +5,7 @@ import {
   resolveQueuedEditExit,
 } from "@t3tools/client-runtime/queued-run-edit";
 import { resumeThread } from "@t3tools/client-runtime/state/resume-thread";
-import { runAtomCommand } from "@t3tools/client-runtime/state/runtime";
+import { type AtomCommandOptions, runAtomCommand } from "@t3tools/client-runtime/state/runtime";
 import { threadRuntimeIsActive } from "@t3tools/client-runtime/state/shell";
 import {
   canResumeThread,
@@ -153,6 +153,7 @@ export function armLiveActivityForThread(ref: ThreadRef, fallbackTitle = "") {
     : undefined;
   armLiveActivityForLocalWork({
     environmentId: ref.environmentId,
+    threadId: ref.threadId,
     threadTitle: shell?.title || fallbackTitle,
     projectTitle: project?.title ?? "",
   });
@@ -166,7 +167,11 @@ export function stopThread(ref: ThreadRef, runId: RunId) {
 }
 
 /** apps/mobile's Resume: continues a stopped or usage-limited run, else releases the held queue. */
-export async function resumeThreadRun(ref: ThreadRef, modelSelection: ModelSelection | null) {
+export async function resumeThreadRun(
+  ref: ThreadRef,
+  modelSelection: ModelSelection | null,
+  options?: AtomCommandOptions,
+) {
   const thread = appAtomRegistry.get(environmentThreadDetails.threadAtom(ref));
   if (thread === null) return null;
   const { projection } = thread;
@@ -175,7 +180,7 @@ export async function resumeThreadRun(ref: ThreadRef, modelSelection: ModelSelec
   const command =
     <W, A, E>(atom: Parameters<typeof runAtomCommand<W, A, E>>[1]) =>
     (request: W) =>
-      runAtomCommand(appAtomRegistry, atom, request);
+      runAtomCommand(appAtomRegistry, atom, request, options);
   const result = await resumeThread({
     thread: {
       environmentId: ref.environmentId,

@@ -24,6 +24,7 @@ import {
   currentNetworkPath,
   lastBackgroundDurationMs,
   onAppStateChange,
+  onBackgroundRequest,
   onNetworkPathChange,
 } from "../platform/deviceSignals.ts";
 import { appAtomRegistry } from "../state/registry.ts";
@@ -115,10 +116,20 @@ const applicationActiveChanges = Stream.callback<
   ).pipe(Effect.asVoid),
 );
 
+const backgroundRequests = Stream.callback<"application-active-long">((queue) =>
+  Effect.acquireRelease(
+    Effect.sync(() =>
+      onBackgroundRequest(() => Queue.offerUnsafe(queue, "application-active-long")),
+    ),
+    (stop) => Effect.sync(stop),
+  ).pipe(Effect.asVoid),
+);
+
 const layerWakeups = Wakeups.layer({
   changes: Stream.mergeAll(
     [
       applicationActiveChanges,
+      backgroundRequests,
       networkPathChanges,
       managedRelayAccountChanges(appAtomRegistry).pipe(
         Stream.map(() => "credentials-changed" as const),

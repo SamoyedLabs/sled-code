@@ -6,6 +6,9 @@ import Foundation
 /// send prompts and run tasks. The app installs `handler` at launch; extensions leave it nil.
 nonisolated enum T3IntentDispatch {
   nonisolated(unsafe) static var handler: (@Sendable (String) async throws -> String)?
+  /// Plays an answer on the Live Activity and returns how to undo it. Installed with `handler`.
+  nonisolated(unsafe) static var showAnswer:
+    (@Sendable (_ requestId: String, _ answer: String) async -> (@Sendable () async -> Void)?)?
 
   struct Reply: Decodable {
     var ok: Bool

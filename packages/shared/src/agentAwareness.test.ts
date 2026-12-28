@@ -13,6 +13,7 @@ import * as DateTime from "effect/DateTime";
 
 import {
   describeAgentAlertItem,
+  describeAgentAlertRequest,
   projectThreadAwarenessV2,
   subagentUserWait,
 } from "./agentAwareness.ts";
@@ -311,6 +312,10 @@ describe("describeAgentAlertItem", () => {
       "Run: rm -rf dist",
     ],
     [
+      { type: "secret_request", label: "Password for desk", reason: "To restart the server." },
+      "Requesting a secret",
+    ],
+    [
       { type: "assistant_message", text: "## Done\n\nSee [the PR](https://example.test/1).\n" },
       "Done See the PR.",
     ],
@@ -318,5 +323,32 @@ describe("describeAgentAlertItem", () => {
   ])("quotes %j", (item, expected) => {
     // Only the fields each kind is quoted from.
     expect(describeAgentAlertItem(item as unknown as OrchestrationV2TurnItem)).toBe(expected);
+  });
+});
+
+describe("describeAgentAlertRequest", () => {
+  it("quotes a command exactly, and keeps its end when it is long", () => {
+    const quoted = (prompt: string) =>
+      describeAgentAlertRequest({
+        type: "approval_request",
+        requestKind: "command",
+        prompt,
+      } as unknown as OrchestrationV2TurnItem).subject;
+    expect(quoted("rm **/*.log && echo `date`")).toBe("rm **/*.log && echo `date`");
+    const long = quoted(`git add ${"file.ts ".repeat(80)}&& git push --force origin main`);
+    expect(long).toMatch(/^git add file\.ts .*…/);
+    expect(long).toMatch(/git push --force origin main$/);
+    expect(long).toHaveLength(300);
+  });
+
+  const options = [{ label: "Postgres" }, { label: "SQLite" }];
+  const question = { question: "Which **database**?", options };
+  it.each([
+    [[question], { subject: "Which database?", choices: ["Postgres", "SQLite"] }],
+    [[{ ...question, multiSelect: true }], { subject: "Which database?" }],
+    [[question, { question: "Which region?", options: [] }], { subject: "Which database?" }],
+  ])("offers choices only when one tap answers %j", (questions, expected) => {
+    const item = { type: "user_input_request", questions } as unknown as OrchestrationV2TurnItem;
+    expect(describeAgentAlertRequest(item)).toEqual(expected);
   });
 });

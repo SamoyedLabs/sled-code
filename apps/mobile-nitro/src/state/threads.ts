@@ -22,7 +22,7 @@ import {
   unloadedOlderSettledCount,
 } from "@t3tools/client-runtime/state/threads";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
-import { runAtomCommand } from "@t3tools/client-runtime/state/runtime";
+import { type AtomCommandOptions, runAtomCommand } from "@t3tools/client-runtime/state/runtime";
 import {
   type ChatAttachment,
   type EnvironmentId,
@@ -379,6 +379,7 @@ export function sendMessage(
     /** The model the composer shows; without it, the composer's pick. */
     readonly modelSelection?: ModelSelection | null;
   },
+  options?: AtomCommandOptions,
 ) {
   const thread = appAtomRegistry.get(environmentThreadDetails.threadAtom(input));
   if (thread === null) return Promise.resolve(null);
@@ -420,27 +421,32 @@ export function sendMessage(
       })
     : null;
   const send = () =>
-    runAtomCommand(appAtomRegistry, threadEnvironment.startTurn, {
-      environmentId: input.environmentId,
-      input: {
-        threadId: input.threadId,
-        message: {
-          messageId: MessageId.make(randomUUID()),
-          role: "user",
-          text: restoreAttachmentOnlyBootstrapPrompt(
-            input.text,
-            (input.attachments ?? []).length > 0,
-          ),
-          attachments: input.attachments ?? [],
-          ...(input.context === undefined ? {} : { context: input.context }),
+    runAtomCommand(
+      appAtomRegistry,
+      threadEnvironment.startTurn,
+      {
+        environmentId: input.environmentId,
+        input: {
+          threadId: input.threadId,
+          message: {
+            messageId: MessageId.make(randomUUID()),
+            role: "user",
+            text: restoreAttachmentOnlyBootstrapPrompt(
+              input.text,
+              (input.attachments ?? []).length > 0,
+            ),
+            attachments: input.attachments ?? [],
+            ...(input.context === undefined ? {} : { context: input.context }),
+          },
+          ...(modelSelection ? { modelSelection } : {}),
+          runtimeMode,
+          interactionMode,
+          dispatchMode,
+          ...(input.freshContext ? { freshContext: true } : {}),
         },
-        ...(modelSelection ? { modelSelection } : {}),
-        runtimeMode,
-        interactionMode,
-        dispatchMode,
-        ...(input.freshContext ? { freshContext: true } : {}),
       },
-    });
+      options,
+    );
   return (
     compaction === null
       ? send()
