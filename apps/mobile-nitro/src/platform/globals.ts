@@ -32,6 +32,16 @@ globalThis.clearInterval = ((id?: Parameters<typeof clearInterval>[0]) => {
   if (id !== undefined && id !== null) nitroClearInterval(id);
 }) as typeof clearInterval;
 
+// JSZip calls setImmediate bare. It carries a fallback, but installs it on `global`, `self` or
+// `window`, none of which exist here, so the call failed. A timer lets the UI run between chunks.
+if (typeof globalThis.setImmediate === "undefined") {
+  Object.assign(globalThis, {
+    setImmediate: (callback: (...args: Array<unknown>) => void, ...args: Array<unknown>) =>
+      globalThis.setTimeout(() => callback(...args), 0),
+    clearImmediate: globalThis.clearTimeout,
+  });
+}
+
 // Hermes here declares `crypto` as a non-configurable global holding undefined, so assign it.
 if (globalThis.crypto === undefined) {
   (globalThis as { crypto: unknown }).crypto = { getRandomValues, randomUUID };
