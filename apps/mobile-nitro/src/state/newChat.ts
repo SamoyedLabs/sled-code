@@ -272,6 +272,7 @@ export function projectSettingsOf(config: ServerConfig | null, project: Environm
     config?.settings ?? DEFAULT_SERVER_SETTINGS,
     project?.id ?? null,
     project,
+    null,
   ).settings;
 }
 
@@ -317,9 +318,7 @@ export function defaultWorkspaceMode(
   config: ServerConfig | null,
   project: EnvironmentProject | null,
 ): "local" | "worktree" {
-  return projectSettingsOf(config, project).defaultThreadEnvMode === "worktree"
-    ? "worktree"
-    : "local";
+  return projectSettingsOf(config, project).defaultThreadEnvMode;
 }
 
 /**

@@ -154,3 +154,26 @@ export function taskPrompt(input: OrchestratorMcpDelegateTaskInput): string {
     ? input.task
     : `Act as the ${input.role} sub-agent for this task.\n\n${input.task}`;
 }
+
+/** Worktree base/branch options apply only when isolation is "worktree". */
+export function validateDelegatedTaskWorktreeOptions(
+  input: Pick<
+    OrchestratorMcpDelegateTaskInput,
+    "isolation" | "baseRef" | "branch" | "startFromOrigin"
+  >,
+): Effect.Effect<void, OrchestratorMcpFailure> {
+  if (
+    input.isolation !== "worktree" &&
+    (input.baseRef !== undefined ||
+      input.branch !== undefined ||
+      input.startFromOrigin !== undefined)
+  ) {
+    return Effect.fail(
+      new OrchestratorMcpFailure({
+        code: "invalid_request",
+        message: 'baseRef, branch, and startFromOrigin require isolation: "worktree".',
+      }),
+    );
+  }
+  return Effect.void;
+}

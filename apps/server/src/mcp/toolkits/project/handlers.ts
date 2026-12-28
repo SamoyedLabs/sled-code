@@ -10,7 +10,6 @@ import {
   type OrchestrationV2ThreadLaunchWorkspaceStrategy,
   ProjectId,
   type OrchestrationV2ThreadShell,
-  type TaskFolderError,
   type Project as ProjectRecord,
   type RunId,
   type ServerProvider,
@@ -70,6 +69,7 @@ import {
   unavailable,
 } from "../../threadAccess.ts";
 import { assertSameLink } from "../../linkOrigin.ts";
+import { worktreeCheckHint } from "../../worktreeCheckHint.ts";
 import { ProjectToolkit } from "./tools.ts";
 
 const isAboveCeilingError = Schema.is(OrchestratorRuntimeModeAboveCeilingError);
@@ -85,37 +85,6 @@ function projectFailure(error: Project.ProjectServiceError) {
           ? "The workspace is already registered to a project."
           : "The project is not empty; force=true is required to delete it.";
   return new OrchestratorMcpFailure({ code: "invalid_request", message });
-}
-
-function worktreeCheckHint(
-  error:
-    | ThreadLaunch.ThreadLaunchBaseRefError
-    | ThreadLaunch.ThreadLaunchBranchExistsError
-    | ThreadLaunch.ThreadLaunchBranchConflictError
-    | ThreadLaunch.ThreadLaunchNotRepositoryError
-    | ThreadLaunch.ThreadLaunchRepositoryUnusableError
-    | TaskFolderError,
-  strategy: { readonly startFromOrigin?: boolean | undefined },
-) {
-  if (error._tag === "TaskFolderError")
-    return "Pass `repositories` paths from the project's tracked Git folders.";
-  if (error._tag === "ThreadLaunchRepositoryUnusableError")
-    return `Fix the repository's Git configuration, or use workspaceStrategy: {type: "root"}.`;
-  if (error._tag === "ThreadLaunchNotRepositoryError")
-    return `Use workspaceStrategy: {type: "root"}, or pass the projectId of a Git repository.`;
-  if (error._tag === "ThreadLaunchBranchExistsError")
-    return "Pass a branch name that does not exist yet, or omit branch to get a generated name.";
-  if (error._tag === "ThreadLaunchBranchConflictError") {
-    const sibling = error.branch.replaceAll("/", "-");
-    return `Use a name that does not nest under or contain an existing branch${
-      sibling === error.branch ? "" : `, such as "${sibling}"`
-    }.`;
-  }
-  return `Pass a branch, tag, or commit that exists there${
-    strategy.startFromOrigin === true
-      ? "; no remote of the project has it either."
-      : ", or set startFromOrigin:true if it exists only on a remote."
-  }`;
 }
 
 /**
@@ -162,14 +131,18 @@ const projectFileThreadEnvMode = Effect.fn("mcp.projectFileThreadEnvMode")(funct
 const NON_REPOSITORY_FATAL =
   /^fatal: (?:not a git repository|gitfile does not point to a valid repository)/im;
 
-/** Branches from the checkout's current branch, as the composer does; a checkout with no commit or a detached HEAD stays shared. */
+/** Branches from the checkout's current branch, as the composer does; a missing folder, a checkout with no commit, or a detached HEAD stays shared. */
 const defaultWorktreeStrategy = Effect.fn("mcp.defaultWorktreeStrategy")(function* (
   workspaceRoot: string,
 ): Effect.fn.Return<
   OrchestrationV2ThreadLaunchWorkspaceStrategy | undefined,
   OrchestratorMcpFailure,
-  GitVcsDriver.GitVcsDriver
+  GitVcsDriver.GitVcsDriver | FileSystem.FileSystem
 > {
+  const fileSystem = yield* FileSystem.FileSystem;
+  if (!(yield* fileSystem.exists(workspaceRoot).pipe(Effect.orElseSucceed(() => false)))) {
+    return undefined;
+  }
   const git = yield* GitVcsDriver.GitVcsDriver;
   const unreadable = new OrchestratorMcpFailure({
     code: "orchestration_error",
@@ -570,6 +543,7 @@ const launchesThread = McpToolAccess.startsThreads(
         const requestedStrategy =
           workspaceStrategy === undefined &&
           caller === undefined &&
+          input.scratch !== true &&
           project !== undefined &&
           projectSettings !== undefined &&
           (projectSettings.defaultThreadEnvMode ??
