@@ -230,11 +230,18 @@ it.effect("Windows updater opt-in pins its publisher and portable profile", () =
       undefined,
       undefined,
     );
+    assert.strictEqual(config.appId, "com.samoyedlabs.sled.desktop");
+    assert.deepStrictEqual(config.nsis, {
+      differentialPackage: true,
+      include: "apps/desktop/resources/installer.nsh",
+      guid: "bd88ed23-0b57-5535-ad77-71452fcd571a",
+    });
     assert.deepStrictEqual(config.extraMetadata, {
       sledPrivateEnvironment: {
         SLED_PORTABLE_PROFILE: "true",
         T3CODE_DISABLE_AUTO_UPDATE: "false",
         T3CODE_DESKTOP_APP_NAME: "Sled Code",
+        T3CODE_DESKTOP_APP_USER_MODEL_ID: "com.samoyedlabs.sled.desktop",
       },
     });
     assert.strictEqual(config.forceCodeSigning, true);

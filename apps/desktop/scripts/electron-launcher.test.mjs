@@ -73,4 +73,6 @@ it("dev environment script carries the desktop user data override into link cold
     script,
     `if [ -z "\${T3CODE_DESKTOP_USER_DATA_DIR:-}" ]; then export T3CODE_DESKTOP_USER_DATA_DIR='/tmp/side-by-side-profile'; fi`,
   );
+  assert.include(script, "T3CODE_DESKTOP_APP_USER_MODEL_ID='com.samoyedlabs.sled.desktop");
+  assert.notInclude(script, "com.t3tools.t3code");
 });

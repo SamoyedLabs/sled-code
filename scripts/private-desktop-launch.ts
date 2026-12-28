@@ -10,6 +10,7 @@ export function privateDesktopLaunchEnvironment(
     portable?: boolean;
     displayName?: string | undefined;
     stageLabel?: string | undefined;
+    appUserModelId?: string | undefined;
   } = {},
 ) {
   const profile = options.portable ? NodePath.join(NodeOS.homedir(), ".sled") : home.trim();
@@ -32,6 +33,8 @@ export function privateDesktopLaunchEnvironment(
   if (options.displayName?.trim()) environment.T3CODE_DESKTOP_APP_NAME = options.displayName.trim();
   if (options.stageLabel?.trim())
     environment.T3CODE_DESKTOP_STAGE_LABEL = options.stageLabel.trim();
+  if (options.appUserModelId?.trim())
+    environment.T3CODE_DESKTOP_APP_USER_MODEL_ID = options.appUserModelId.trim();
   for (const key of [
     "T3CODE_RELAY_URL",
     "T3CODE_CLERK_PUBLISHABLE_KEY",

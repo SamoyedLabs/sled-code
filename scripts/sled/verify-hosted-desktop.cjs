@@ -181,10 +181,17 @@ async function main() {
     assert.equal(packaged.sledPrivateEnvironment.SLED_PORTABLE_PROFILE, "true");
     assert.equal(packaged.sledPrivateEnvironment.T3CODE_DISABLE_AUTO_UPDATE, "false");
     assert.equal(packaged.sledPrivateEnvironment.T3CODE_HOME, undefined);
+    if (platform === "win") {
+      assert.equal(
+        packaged.sledPrivateEnvironment.T3CODE_DESKTOP_APP_USER_MODEL_ID,
+        process.env.T3CODE_DESKTOP_PRIVATE_APP_ID || "com.samoyedlabs.sled.desktop",
+      );
+    }
     const feed = yaml.load(fs.readFileSync(path.join(resources, "app-update.yml"), "utf8"));
     assert.equal(feed.provider, "github");
     assert.equal(feed.owner, "SamoyedLabs");
     assert.equal(feed.repo, "sled-code");
+    assert.equal(feed.updaterCacheDirName, "sled-code-updater");
     assert.equal(feed.token, undefined);
     assert.equal(feed.private, undefined);
     if (platform === "win")

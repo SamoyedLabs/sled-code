@@ -73,6 +73,7 @@ describe("DesktopEnvironment", () => {
         environment.clientAssetsDir,
         "/install/resources/server.asar/apps/server/dist/client",
       );
+      assert.equal(environment.appUserModelId, "com.samoyedlabs.sled.desktop");
     }),
   );
 
@@ -86,6 +87,8 @@ describe("DesktopEnvironment", () => {
 
       assert.equal(development.stateDir, "/Users/alice/.t3/dev");
       assert.equal(production.stateDir, "/Users/alice/.t3/userdata");
+      assert.equal(development.appUserModelId, "com.samoyedlabs.sled.desktop.dev");
+      assert.equal(production.appUserModelId, "com.samoyedlabs.sled.desktop");
     }),
   );
 });
