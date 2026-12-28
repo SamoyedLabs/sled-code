@@ -3,6 +3,7 @@ node_modules/
 .DS_Store
 *.tsbuildinfo
 **/xcuserdata/
+ios/ReactNitro.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved
 android/.gradle/
 android/.kotlin/
 android/local.properties

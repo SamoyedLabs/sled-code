@@ -27,6 +27,7 @@ export function ComputerEnvironment({
   return (
     <BotComputer
       workspace={workspace}
+      environmentId={environmentId}
       actions={{
         viewer,
         canCheckSetup,

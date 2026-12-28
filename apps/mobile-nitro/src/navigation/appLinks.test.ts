@@ -67,6 +67,10 @@ describe("parseAppLink", () => {
       environmentId: "env",
       threadId: "thread",
     });
+    expect(parseAppLink("sled://remote-desktop")).toEqual({
+      kind: "settings",
+      screen: { name: "DesktopComputers" },
+    });
     expect(parseAppLink("t3nitro://settings/thread-rows")).toEqual({
       kind: "settings",
       screen: { name: "ThreadRows" },

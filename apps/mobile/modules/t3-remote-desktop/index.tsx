@@ -5,6 +5,7 @@ import type { Ref } from "react";
 import type { RemoteDesktopStartInput, RemoteDesktopRestartInput } from "@t3tools/contracts";
 
 export interface RemoteDesktopHandle {
+  streamRequest(json: string): Promise<string>;
   createNativeOffer(fingerprint: string): Promise<RemoteDesktopStartInput>;
   createConfiguredNativeOffer(
     fingerprint: string,
@@ -26,6 +27,7 @@ interface RemoteDesktopProps extends ViewProps {
         | "connecting"
         | "closed"
         | "stopRequested"
+        | "paused"
         | "path"
         | "network"
         | "needsRestart"
@@ -42,8 +44,10 @@ interface RemoteDesktopProps extends ViewProps {
 export const RemoteDesktopView = requireNativeView<RemoteDesktopProps>("T3RemoteDesktop");
 const nativeModule = requireNativeModule<{
   acceptanceEnabled: boolean;
+  streamEnabled?: boolean;
   getPickerPreview?(fingerprint: string): Promise<string | null>;
 }>("T3RemoteDesktop");
+export const appleStreamAvailable = nativeModule.streamEnabled === true;
 export const remoteDesktopAcceptanceEnabled = nativeModule.acceptanceEnabled;
 export const getRemoteDesktopPreview = (fingerprint: string) =>
   nativeModule.getPickerPreview?.(fingerprint) ?? Promise.resolve(null);

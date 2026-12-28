@@ -703,6 +703,8 @@ package final class StreamCoordinator {
     /// settings, never over this.)
     private var target: HostConfig { pendingConfig ?? config }
     package var t3Target: HostConfig { target }
+    package var onAudioDisabled: (@MainActor () -> Void)?
+    package var onClipboardChange: (@MainActor (Bool) -> Void)?
 
     /// Who keeps the settings when a device changes one. Sill.app lays the change over its
     /// HostSettings (saved, shown in its menu and Settings) and returns the result: over the away
@@ -730,7 +732,11 @@ package final class StreamCoordinator {
         if !appKitLoop { new.virtualDisplay = false }
         // Share clipboard with devices, at once rather than between pipelines: off must stop what goes
         // out now, not after a restart. The lists say `clipboard` again (or no longer).
-        if clipboard.setEnabled(new.shareClipboard) { broadcastList() }
+        if target.sendAudio && !new.sendAudio { onAudioDisabled?() }
+        if clipboard.setEnabled(new.shareClipboard) {
+            onClipboardChange?(new.shareClipboard)
+            broadcastList()
+        }
         guard new != target else { return false }
         pendingConfig = new
         publishSettings()
@@ -2604,8 +2610,8 @@ package final class StreamCoordinator {
         case .pointer(let action, _, _):
             switch action {
             case .move: return .pointerMove
-            case .leftDown, .rightDown: return .buttonDown
-            case .leftUp, .rightUp: return .buttonUp
+            case .leftDown, .rightDown, .middleDown: return .buttonDown
+            case .leftUp, .rightUp, .middleUp: return .buttonUp
             }
         case .scroll, .scrollGesture: return .scroll
         case .key(_, let down, _): return down ? .keyDown : .keyUp

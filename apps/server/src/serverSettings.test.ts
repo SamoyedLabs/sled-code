@@ -2539,7 +2539,11 @@ it.effect("publishes edits made before the restored settings watch is registered
                       Stream.concat(Stream.never),
                     );
                   }
-                  if (directory !== active) return fs.watch(directory, options);
+                  if (directory !== active) {
+                    // A late macOS event for the new link would publish the old value first.
+                    options?.onReady?.();
+                    return Stream.never;
+                  }
                   if (yield* Deferred.isDone(replaced)) {
                     yield* Deferred.succeed(registering, undefined);
                     yield* Deferred.await(allowRegistration);

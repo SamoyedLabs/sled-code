@@ -1,13 +1,17 @@
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import { describe, expect, it } from "@effect/vitest";
+import { EnvironmentId } from "@t3tools/contracts";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
+import * as Fiber from "effect/Fiber";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as TestClock from "effect/testing/TestClock";
 import * as HttpClient from "effect/http/HttpClient";
 import * as HttpClientResponse from "effect/http/HttpClientResponse";
 import * as ServerSecretStore from "../auth/ServerSecretStore.ts";
+import { RELAY_ENVIRONMENT_CREDENTIAL_SECRET, RELAY_URL_SECRET } from "../cloud/config.ts";
+import * as ServerEnvironment from "../environment/ServerEnvironment.ts";
 import * as Connectivity from "./Connectivity.ts";
 
 const cloudflare = {
@@ -32,23 +36,27 @@ const setup = Effect.fn("ConnectivityTest.setup")(function* (
   initial?: unknown,
   body: unknown = issued,
   status = 201,
+  delay = 0,
 ) {
-  let stored = initial === undefined ? undefined : JSON.stringify(initial);
+  const stored = new Map<string, string>();
+  if (initial !== undefined) stored.set("remote-desktop-turn", JSON.stringify(initial));
   const requests: { url: string; authorization: string | undefined; body: string }[] = [];
   const secrets = ServerSecretStore.ServerSecretStore.of({
-    get: () =>
+    get: (name) =>
       Effect.sync(() =>
-        stored === undefined ? Option.none() : Option.some(new TextEncoder().encode(stored)),
+        Option.map(Option.fromUndefinedOr(stored.get(name)), (value) =>
+          new TextEncoder().encode(value),
+        ),
       ),
-    set: (_name, bytes) =>
+    set: (name, bytes) =>
       Effect.sync(() => {
-        stored = new TextDecoder().decode(bytes);
+        stored.set(name, new TextDecoder().decode(bytes));
       }),
     create: () => Effect.void,
     getOrCreateRandom: () => Effect.succeed(new Uint8Array()),
-    remove: () =>
+    remove: (name) =>
       Effect.sync(() => {
-        stored = undefined;
+        stored.delete(name);
       }),
   });
   const http = HttpClient.make((request) => {
@@ -62,18 +70,27 @@ const setup = Effect.fn("ConnectivityTest.setup")(function* (
         request,
         new Response(typeof body === "string" ? body : JSON.stringify(body), { status }),
       ),
-    );
+    ).pipe(Effect.delay(delay));
   });
   const context = yield* Layer.build(
     Connectivity.layer.pipe(
       Layer.provide(Layer.succeed(ServerSecretStore.ServerSecretStore, secrets)),
       Layer.provide(Layer.succeed(HttpClient.HttpClient, http)),
+      Layer.provide(
+        Layer.succeed(ServerEnvironment.ServerEnvironmentIdentity, {
+          getEnvironmentId: Effect.succeed(EnvironmentId.make("test-environment")),
+        }),
+      ),
       Layer.provide(NodeCrypto.layer),
     ),
   );
   return {
     service: Context.get(context, Connectivity.Connectivity),
     requests,
+    linkToSledConnect: Effect.sync(() => {
+      stored.set(RELAY_URL_SECRET, "https://connect.example.test");
+      stored.set(RELAY_ENVIRONMENT_CREDENTIAL_SECRET, "test-only-environment-credential");
+    }),
     replace: (value: unknown) =>
       Connectivity.setTurnConfiguration(new TextEncoder().encode(JSON.stringify(value))).pipe(
         Effect.provideService(ServerSecretStore.ServerSecretStore, secrets),
@@ -110,6 +127,41 @@ describe("remote desktop connectivity issuance", () => {
       });
       expect(f.requests).toHaveLength(0);
     }).pipe(Effect.scoped),
+  );
+  it.effect("asks Sled Connect for a linked computer's logins, unless it has its own relay", () =>
+    Effect.gen(function* () {
+      const f = yield* setup();
+      yield* f.linkToSledConnect;
+      expect(yield* f.service.get("owner")).toMatchObject({
+        relayAvailable: true,
+        relayOnly: false,
+        expiresAt: 3_600_000,
+      });
+      expect(f.requests).toEqual([
+        {
+          url: "https://connect.example.test/v1/environments/test-environment/turn",
+          authorization: "Bearer test-only-environment-credential",
+          body: '{"ttl":3600}',
+        },
+      ]);
+      yield* f.replace(cloudflare);
+      yield* f.service.get("owner");
+      expect(f.requests.at(-1)?.url).toContain("/keys/test-key/");
+    }).pipe(Effect.scoped),
+  );
+  it.effect(
+    "connects without waiting for a slow provider, and uses its late answer next time",
+    () =>
+      Effect.gen(function* () {
+        const f = yield* setup(cloudflare, issued, 201, 3_000);
+        const first = yield* f.service.get("owner").pipe(Effect.forkChild);
+        yield* TestClock.adjust("1 second");
+        expect(yield* Fiber.join(first)).toMatchObject({ relayAvailable: false });
+        expect(yield* f.service.get("owner")).toMatchObject({ relayAvailable: false });
+        yield* TestClock.adjust("2 seconds");
+        expect(yield* f.service.get("owner")).toMatchObject({ relayAvailable: true });
+        expect(f.requests).toHaveLength(1);
+      }).pipe(Effect.scoped),
   );
   it.effect("rejects coturn configuration that cannot mint usable relay candidates", () =>
     Effect.gen(function* () {
@@ -162,9 +214,7 @@ describe("remote desktop connectivity issuance", () => {
     Effect.gen(function* () {
       const f = yield* setup(cloudflare);
       for (let index = 0; index < 32; index++) yield* f.service.get(`owner-${index}`);
-      expect(yield* f.service.get("overflow").pipe(Effect.flip)).toBeInstanceOf(
-        Connectivity.ConnectivityError,
-      );
+      expect(yield* f.service.get("overflow")).toMatchObject({ relayAvailable: false });
       expect(f.requests).toHaveLength(32);
       yield* TestClock.adjust("51 minutes");
       expect((yield* f.service.get("overflow")).expiresAt).toBe(6_660_000);
@@ -172,23 +222,40 @@ describe("remote desktop connectivity issuance", () => {
     }).pipe(Effect.scoped),
   );
 
-  it.effect("keeps provider failures and invalid secret material out of printable errors", () =>
+  it.effect("connects directly while the provider fails, unless only the relay is allowed", () =>
     Effect.gen(function* () {
-      for (const [body, status] of [
-        [issued, 401],
-        ["invalid-json", 201],
-        ["x".repeat(16_385), 201],
+      for (const [body, status, pause] of [
+        [issued, 401, "10 minutes"],
+        [issued, 502, "20 seconds"],
+        ["invalid-json", 201, "20 seconds"],
+        ["x".repeat(16_385), 201, "20 seconds"],
         [
           { iceServers: [{ urls: ["turn:evil.example:99999"], username: "u", credential: "p" }] },
           201,
+          "20 seconds",
         ],
-        [{ iceServers: [{ urls: ["turns:turn.cloudflare.com:443?transport=tcp"] }] }, 201],
+        [
+          { iceServers: [{ urls: ["turns:turn.cloudflare.com:443?transport=tcp"] }] },
+          201,
+          "20 seconds",
+        ],
       ] as const) {
-        const f = yield* setup(cloudflare, body, status);
+        const f = yield* setup({ ...cloudflare, relayOnly: true }, body, status);
         const error = yield* f.service.get("owner").pipe(Effect.flip);
         expect(error).toBeInstanceOf(Connectivity.ConnectivityError);
         expect(String(error)).not.toContain(cloudflare.apiToken);
         expect(JSON.stringify(error)).not.toContain(cloudflare.apiToken);
+
+        const optional = yield* setup(cloudflare, body, status);
+        for (const owner of ["owner", "other-owner"])
+          expect(yield* optional.service.get(owner)).toMatchObject({
+            relayAvailable: false,
+            relayOnly: false,
+          });
+        expect(optional.requests).toHaveLength(1);
+        yield* TestClock.adjust(pause);
+        yield* optional.service.get("owner");
+        expect(optional.requests).toHaveLength(2);
       }
       const invalid = yield* setup({ ...cloudflare, keyId: "../../unexpected" });
       expect(yield* invalid.service.get("owner").pipe(Effect.flip)).toBeInstanceOf(

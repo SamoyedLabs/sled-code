@@ -16,6 +16,7 @@ import { GroupedSection } from "../../ui/Grouped.tsx";
 import { useTheme } from "../../ui/theme.ts";
 import { Note, SettingsPage, ToggleRow } from "./controls.tsx";
 import { ProvidersSection, RoutesSection, ServerUpdateSection } from "./EnvironmentSections.tsx";
+import { DesktopStreamRow } from "./DesktopComputersScreen.tsx";
 import { ConnectionEnvironmentRow, setEnvironmentPinned } from "./EnvironmentRows.tsx";
 
 /** apps/mobile's environment detail page: connection, routes, T3 Code updates and providers. */
@@ -73,6 +74,7 @@ export function EnvironmentScreen() {
           onToggle={() => setExpanded((value) => !value)}
           onRemoved={() => navigation.goBack()}
         />
+        {connected && !outdated ? <DesktopStreamRow environmentId={environmentId} /> : null}
         <ToggleRow
           title={m(msg({ context: "verb, keep the environment at the top" })`Pin`)}
           description={m(msg("Pinned environments come first in environment pickers."))}

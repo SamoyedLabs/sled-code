@@ -20,7 +20,7 @@ public final class T3RemoteDesktopModule: Module {
 
     public func definition() -> ModuleDefinition {
         Name("T3RemoteDesktop")
-        Constants(["acceptanceEnabled": T3Acceptance.enabled])
+        Constants(["acceptanceEnabled": T3Acceptance.enabled, "streamEnabled": true])
         Events("onBotVoiceState")
         AsyncFunction("createBotVoiceOffer") { (id: String, promise: Promise) in
             guard self.botVoice == nil, UUID(uuidString: id) != nil else {
@@ -61,6 +61,9 @@ public final class T3RemoteDesktopModule: Module {
             Events("onNativeState")
             Prop("appearance") { (view: T3RemoteDesktopView, value: String) in
                 view.setAppearance(value)
+            }
+            AsyncFunction("streamRequest") { (view: T3RemoteDesktopView, json: String, promise: Promise) in
+                view.streamRequest(json, promise: promise)
             }
             AsyncFunction("createNativeOffer") { (view: T3RemoteDesktopView, fingerprint: String, promise: Promise) in
                 view.createNativeOffer(fingerprint, promise: promise)
@@ -122,6 +125,34 @@ final class T3RemoteDesktopView: ExpoView {
     private var controller: T3RemoteHostingController?
     private let client = StreamClient()
     private var session: T3NativeSession?
+    private var stream: SledDesktopSurface?
+
+    func streamRequest(_ json: String, promise: Promise) {
+        let surface: SledDesktopSurface
+        if let stream { surface = stream }
+        else {
+            guard window != nil, SledDesktopSurface.startsStream(json) else {
+                promise.reject(T3NativeSession.failure("Viewer unavailable."))
+                return
+            }
+            closeNativeSession()
+            client.t3Disconnect()
+            surface = SledDesktopSurface(frame: bounds)
+            surface.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+            surface.onState = { [weak self, weak surface] state in
+                guard let self, let surface, self.stream === surface else { return }
+                if state == "direct" || state == "relayed" {
+                    self.onNativeState(["state":"path", "path":state])
+                } else { self.onNativeState(["state":state]) }
+            }
+            stream = surface
+            addSubview(surface)
+        }
+        surface.request(json) { result in
+            if let result { promise.resolve(result) }
+            else { promise.reject(T3NativeSession.failure("Desktop stream ended.")) }
+        }
+    }
     private var connectionObservation: AnyCancellable?
     private var backgroundObservation: AnyCancellable?
     private var measurementObservation: AnyCancellable?
@@ -188,6 +219,10 @@ final class T3RemoteDesktopView: ExpoView {
         session.restart(config, promise: promise)
     }
     func closeNativeSession() {
+        let surface = stream
+        stream = nil
+        surface?.close()
+        surface?.removeFromSuperview()
         let previous = session
         session = nil
         previous?.close()

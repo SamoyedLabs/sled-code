@@ -28,7 +28,7 @@ T3 Code has 3 key app surfaces: **web**, **desktop**, and **mobile**.
 
 **Desktop** is the main surface most users install first. It's a full Electron app that bundles the server runner as well. The desktop app can also be used as the host server, allowing remote connections from app.t3.codes or the mobile app.
 
-**Mobile** is a React Native app for both iOS and Android, available on the App Store and Google Play. The mobile app allows for connecting to any T3 Code server to control work remotely.
+**Mobile** is the Nitro UI app in `apps/mobile-nitro` ([Platform scope](#platform-scope)). The mobile app allows for connecting to any T3 Code server to control work remotely.
 
 ## A note from Theo
 
@@ -50,7 +50,12 @@ Of note: Most T3 Code contributions will come from T3 Code itself, often control
 **Android is out of scope in Sled.** Do not build, test, polish or review for Android, and do not list it as a gap, a risk, a follow-up or a "not tested" item. The phone client is iOS only. This overrides every mention of Android in this file, `docs/internals/`, skills and review checks.
 
 - Do not write new Android-only code. When you change a shared component, do not delete or break its existing Android branch, but do not extend it or spend time on it either.
-- "Both mobile clients" means `apps/mobile` and `apps/mobile-nitro` on iOS.
+
+**The mobile client is `apps/mobile-nitro`.** The React Native app in `apps/mobile` is retired: it is no longer released, and new features, redesigns and fixes do not go there. This overrides every mention of two mobile clients in `docs/internals/`, skills and review checks.
+
+- Do not port a change to `apps/mobile`, and do not list it as a gap, a follow-up or a "not tested" item. Its own screens stay as they are.
+- `apps/mobile` still holds source that Nitro ships: the screens it bundles ([list](apps/mobile-nitro/README.md#screens-shared-with-appsmobile)), native Swift modules, assets and translation catalogs. Edit those in place and check them in Nitro.
+- Keep `apps/mobile` compiling, because CI still builds it. Do the least that works when a shared change breaks it.
 
 ## Terminology
 
@@ -68,7 +73,7 @@ Of note: Most T3 Code contributions will come from T3 Code itself, often control
 The most common defect in this repo is a change that works on the path you tested and is missing everywhere else. Before calling any feature or fix done, walk this list and fill in the PR's **Surfaces** section (the `Surface Parity` review check reads it):
 
 - **Entry points.** Chat view, Settings, command palette, and keybindings. Fixing one is not fixing the feature.
-- **Clients.** Web, desktop (Electron shell/IPC), `apps/mobile` (React Native, shipping today) and `apps/mobile-nitro` (Nitro UI, the future mobile client). Every feature or user-visible change ships on all of them in the same PR; a follow-up, "deferred" or "separate PR" is never a reason to skip one, only the reasons in [18_client-parity.md](docs/internals/18_client-parity.md) are (platform-bound work, or a client that lacks the changed feature, never for a new feature). Core-command keyboard shortcuts belong on both mobile clients (iPad hardware keyboards).
+- **Clients.** Web, desktop (Electron shell/IPC) and mobile (`apps/mobile-nitro`, not the retired `apps/mobile`). Every feature or user-visible change ships on all of them in the same PR; a follow-up, "deferred" or "separate PR" is never a reason to skip one, only the reasons in [18_client-parity.md](docs/internals/18_client-parity.md) are (platform-bound work, or a client that lacks the changed feature, never for a new feature). Core-command keyboard shortcuts belong on mobile too (iPad hardware keyboards).
 - **Shared logic.** Non-rendering logic goes in `packages/client-runtime`, never a new copy in an app, even if only one client uses it today. Before fixing such logic in one app, search the other apps and `client-runtime` for a copy and fix every copy, or replace them with the shared version.
 - **Providers.** Every provider adapter needs a decision, even if the decision is "not supported here".
 - **Agents.** Capabilities a user triggers are service methods reachable by MCP tools and scheduled tasks, not inline handler code. A new field on a user command reaches the matching MCP tool's input too.
@@ -127,7 +132,7 @@ Most code changes do not need an internal documentation change. Agents can read 
 ## Where code lives
 
 - `apps/server` - WebSocket, event-sourced orchestration (`Orchestrator` → `EventSink` → `EffectWorker`), providers, checkpointing. Read [02_effect-services.md](docs/internals/02_effect-services.md) and `.repos/effect/LLMS.md`.
-- `apps/web` - React/Vite UI. `apps/desktop` wraps it; `apps/mobile` is React Native; `apps/mobile-nitro` is the Nitro UI mobile client that will supersede it; `apps/marketing` is the site.
+- `apps/web` - React/Vite UI. `apps/desktop` wraps it; `apps/mobile-nitro` is the Nitro UI mobile client; `apps/mobile` is the retired React Native app, kept for the source Nitro shares with it; `apps/marketing` is the site.
 - `packages/contracts` - Effect/Schema wire contracts plus small derived helpers. No heavy runtime logic.
 - `packages/shared` - shared runtime utils, subpath exports, no barrel.
 - `packages/client-runtime` - client connection and domain state shared by web and mobile.

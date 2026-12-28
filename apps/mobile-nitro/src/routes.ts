@@ -16,7 +16,7 @@ import type {
   TurnItemId,
 } from "@t3tools/contracts";
 
-/** The root stack: just the tabs. `Tabs` params open a screen in a tab's stack. */
+/** The root stack: the tabs, and what covers them. `Tabs` params open a screen in a tab's stack. */
 export type RootRoutes = {
   Tabs:
     | {
@@ -29,6 +29,8 @@ export type RootRoutes = {
         };
       }
     | undefined;
+  /** Above the tabs, so rotating into the split layout keeps the session and its full width. */
+  DesktopStream: { readonly environmentId: EnvironmentId };
 };
 
 /** apps/mobile's Add project flow; the Chats and Settings stacks both hold it. */
@@ -335,6 +337,7 @@ export type SettingsRoutes = SharedSettingsRoutes & {
   Settings: undefined;
   Environments: undefined;
   Environment: { readonly environmentId: EnvironmentId };
+  DesktopComputers: undefined;
   /** `pairingUrl` (from a pairing link) fills in the address and code. */
   AddEnvironment: { readonly pairingUrl?: string; readonly mode?: "direct" } | undefined;
   Notifications: undefined;

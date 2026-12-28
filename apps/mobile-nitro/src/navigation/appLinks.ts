@@ -1,5 +1,5 @@
 import { promptLinkSearchFromQuery } from "../features/prompt-links/prompt-link-model.ts";
-import type { SourceControlProviderKind } from "@t3tools/contracts";
+import type { EnvironmentId, SourceControlProviderKind } from "@t3tools/contracts";
 
 import { parseBotNotificationDeepLink } from "@t3tools/shared/agentAwareness";
 
@@ -86,6 +86,7 @@ export type AppLink =
       readonly host?: string;
     }
   | { readonly kind: "bots"; readonly route: BotsRoute }
+  | { readonly kind: "desktop"; readonly environmentId: EnvironmentId }
   | { readonly kind: "settings"; readonly screen: SettingsLinkScreen };
 
 export type SettingsLinkScreen =
@@ -356,6 +357,10 @@ export function parseAppLink(href: string): AppLink | null {
       if (!environmentId || !hostId || segments.length !== 3) return null;
       return { kind: "bots", route: { name: "BotSchedule", params: { environmentId, hostId } } };
     }
+    case "remote-desktop":
+      return segments.length === 1
+        ? { kind: "settings", screen: { name: "DesktopComputers" } }
+        : null;
     case "connect-onboarding":
       return segments.length === 1
         ? { kind: "settings", screen: { name: "ConnectOnboarding" } }

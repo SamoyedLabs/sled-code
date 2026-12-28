@@ -54,7 +54,9 @@ import {
 import { clearComposerDraftsEnvironment } from "../composerDraftStore";
 import { isHostedStaticApp } from "../hostedPairing";
 import { isLocalEnvironmentDisabled } from "../localEnvironment";
+import { removeLocalStorageItem } from "../hooks/useLocalStorage";
 import { randomUUID } from "../lib/utils";
+import { desktopPreviewKey } from "../remoteDesktop/preferences";
 import { appAtomRegistry } from "../rpc/atomRegistry";
 import {
   desktopLocalConnectionId,
@@ -900,6 +902,7 @@ const layerEnvironmentOwnedDataCleanup = Layer.succeed(
       return Effect.sync(() => {
         clearComposerDraftsEnvironment(environmentId);
         clearIssueCommentDraftsEnvironment(appAtomRegistry, environmentId);
+        removeLocalStorageItem(desktopPreviewKey(environmentId));
       }).pipe(
         Effect.andThen(
           Effect.ignore(browserThreadTriageOutboxStore.clearEnvironment(environmentId)),

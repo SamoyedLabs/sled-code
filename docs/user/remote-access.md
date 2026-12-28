@@ -65,7 +65,135 @@ on that host.
 A relay with an Apple push key also sends [iPhone notifications](./mobile-notifications.md)
 and updates the Live Activity while the app is closed.
 
-### Sound from a Windows host
+### Control a computer with Sled Stream
+
+On the computer you want to control, open **Settings → Devices** and turn on
+**Allow Remote Desktop**. On a Mac, grant Screen Recording and Accessibility
+and leave **Remote connections** and **Internet access** on.
+
+Sled Stream shows the whole Mac on one virtual display that fits the viewer. The
+Mac’s own monitors mirror it while you’re connected. When you disconnect, the
+monitors and windows return to how they were. To keep the monitors unchanged,
+turn off **Virtual displays**, or pick a monitor or app window in the viewer.
+
+Windows builds that include Sled Stream show the whole PC on one virtual display
+that fits the viewer. The PC’s own monitors turn off while you’re connected.
+A few seconds after you disconnect, they turn back on and your windows return to
+where they were. If the connection drops, this can take up to half a minute. If the
+monitors ever stay off, restart the PC.
+
+The virtual display requires the SudoVDA driver. If the driver is missing, the
+connection stops. To keep the monitors on, turn off **SudoVDA**, or pick a monitor
+or app window in the viewer.
+
+When pairing a viewer, grant **Control desktop** on the host. Standard pairing
+leaves that permission off. Then connect to the computer’s environment.
+
+- **Web and desktop** — Select **Remote Desktop** in the icon bar on the left, or
+  **Open Remote Desktop** in the command palette, then select the computer. It opens
+  in its own window; to keep it in the main window, choose **••• → Open on this
+  page**. There, click the picture to use your keyboard and press **Esc** to stop.
+  In its own window or full screen, **Esc** goes to the computer instead. In full
+  screen, move the pointer to the top edge for the controls. To send text in
+  another keyboard layout, choose **Options → Type with a text box**.
+- **iPhone and iPad** — Open **Settings → Remote Desktop** and tap the
+  computer to connect. **•••** holds every setting and a list of the gestures. If
+  you leave the app, the session resumes when you return within 10 minutes.
+  - An iPhone held upright shows the desktop on top, with a row of keys and a
+    trackpad under it. Slide on the trackpad to move the pointer and tap to
+    click. To drag, rest a finger for a moment, then move it. Tap with two
+    fingers to right-click, slide two to scroll, or pinch to zoom. Swipe with
+    three fingers to see all windows or change desktops, as on a Mac trackpad.
+    You can also tap the picture itself. The keyboard covers part of the
+    trackpad, never the picture.
+  - Turn the iPhone sideways to fill the screen with the desktop. The whole
+    picture is then the trackpad. To tap and drag directly on it instead, choose
+    **Touch** under **••• → Finger**. An iPad starts with **Touch**.
+    With Apple Pencil, double-tap the Pencil to right-click.
+  - For a shortcut, tap **ctrl**, **shift**, **opt** or **⌘** (**alt** or
+    **win** on Windows), then the other key or a click. Hold one down to use it
+    with several keys, such as **⌘** and **tab**. Tap it twice to press it alone.
+- **Bots** — A bot’s computer opens in Sled Stream when Remote Desktop is set up
+  on that computer. Otherwise it opens
+  in the original viewer.
+
+Each online computer shows its main screen as it is when you open the list. If one
+isn’t set up yet, the list says what to turn on there. While
+it is locked, asleep, offline or needs an update, you see the last picture from your
+own sessions instead. That picture stays on your device. To delete it, choose
+**Remove picture**: under **•••** on web and desktop, or by holding the computer on
+iPhone and iPad.
+
+One device controls a computer at a time. Connecting from a second device takes
+over, and the first shows **Another device is using this computer**. If your
+connection drops, Sled Stream keeps trying to reconnect for two minutes, unless
+another device has taken over.
+
+A Mac stays awake and doesn’t start its screen saver while you’re connected. Its
+usual sleep and lock settings apply again when you disconnect.
+
+#### Displays and app windows
+
+Select **Choose display or window** to stream one display or a single app
+window. On iPhone and iPad, choose under **••• → Show**; **This screen** gives
+you a desktop made for your device: wide on an iPhone, and the shape of the screen
+on an iPad. On web and desktop, select the computer again to open another window,
+up to four, and choose a different app in each. Resizing a window resizes the app
+on the remote computer. On iPhone and iPad, use **Fit window to this screen** under
+**•••**. The app returns to its earlier size when you disconnect.
+
+Each device remembers its quality, sound and trackpad settings, and the display
+or app window you last chose on each computer. If that app window is closed when
+you connect, Sled Stream opens the computer’s default display.
+
+#### Quality
+
+- **Sharp text** keeps code readable, and a still screen becomes pixel-perfect.
+- **Smooth motion** lowers picture quality before it drops frames.
+- **Low data** lowers the resolution and frame rate for slow or metered
+  connections.
+
+A Mac, or a Windows PC with an NVIDIA graphics card, streams at up to 120 frames
+per second in both, when your screen supports it. Other Windows PCs stream at up
+to 60; large displays need Windows 11 24H2 or newer to reach that.
+
+#### Slow or unstable networks
+
+Sled Stream adapts to plane, train and phone networks by itself. While something
+moves, the picture gets blurrier, and on very slow networks it also updates less
+often. It turns sharp again as soon as the screen is still. Sound then uses less
+data, and files take longer so that typing and the picture stay responsive.
+
+Some plane, hotel and company networks block the direct connection. The viewer
+then says that the network blocks the connection to this computer. Try another
+Wi-Fi or a phone hotspot, or [set up a relay](#remote-desktop-across-networks).
+
+#### Sound, clipboard and files
+
+To hear the computer, select **Play audio**, or tap **••• → Sound** on iPhone
+and iPad. The host
+also needs **Mac audio** on macOS or **Share computer audio** on Windows.
+This shares system output, including other apps on the computer.
+Turning off audio sharing on the host ends Sled Stream sessions using audio.
+
+To transfer text, enable **Clipboard sharing** on the host. Then use **Send and
+get** or, on iPhone and iPad, **•••**. You can
+send plain text up to 8 KB at a time. To copy from the host, copy the text
+there after connecting. Sending text to the clipboard leaves it ready to
+paste in the app you choose.
+
+If a Mac blocks copying, open **Manage permissions → Clipboard** on the host.
+In **Privacy & Security → Paste from Other Apps**, allow the remote desktop
+helper. Reconnect and copy the text again.
+
+To move files, turn on **File transfer** on the host. It is off by default.
+Files you send are saved in the computer’s **Downloads** folder. To get a file,
+copy one file on the computer in Finder or File Explorer, then select **Get copied
+file** in the same place. Each file can be up to 1 GB.
+
+Turn off **Allow Remote Desktop** on the host to disconnect active viewers.
+
+### Sound from a Windows host in the original viewer
 
 In the Remote Desktop viewer, open Settings and turn on **Send Audio** to hear
 the Windows host's default multimedia output during that session. Windows keeps
@@ -74,11 +202,18 @@ Send Audio starts off with each new connection.
 
 ### Remote Desktop across networks
 
-Sled Connect discovers your computer and carries Remote Desktop signaling. To
-relay the media when the viewer and computer cannot reach one another directly,
-configure a TURN provider on the computer hosting Remote Desktop.
+Sled Connect finds your computer and sets up the connection. The picture itself
+goes directly between the viewer and the computer. Some offices, hotels and planes
+prevent that by blocking UDP. A TURN relay then passes the picture on, still
+encrypted. Direct connections don't use it and still work when it is down.
 
-Save one of these configurations to a private JSON file:
+Add a TURN key to [your own Cloudflare relay](../../infra/sled-connect/README.md#remote-desktop),
+and every computer linked to it can use TURN. You don't set anything up on the
+computers.
+
+To use a coturn server, or a computer without Sled Connect, configure TURN on the
+computer hosting Remote Desktop. This replaces what it gets from Sled Connect. Save
+one of these configurations to a private JSON file:
 
 ```json
 { "provider": "cloudflare", "keyId": "<TURN key ID>", "apiToken": "<TURN key API token>" }

@@ -24,8 +24,7 @@ A follow-up, "deferred", "separate PR" or "N/A" is not a reason: every client sh
 Delete this section only when the PR touches no client, contract or user-triggered capability. -->
 
 - Web / desktop:
-- Mobile (`apps/mobile`):
-- Nitro (`apps/mobile-nitro`, the future mobile client):
+- Mobile (`apps/mobile-nitro`):
 - Shared logic in `client-runtime`:
 - Agents (MCP tool):
 

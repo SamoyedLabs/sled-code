@@ -1,5 +1,9 @@
 import { ComputerView } from "./ComputerView";
-import { useEffect, useState } from "react";
+import { RegistryContext, useAtomValue } from "@effect/atom-react";
+import type { EnvironmentId } from "@t3tools/contracts";
+import { useContext, useEffect, useState } from "react";
+import { DesktopScreen } from "~/remoteDesktop/DesktopScreen";
+import { remoteDesktopCommands } from "~/remoteDesktop/commands";
 import {
   computerCheckLabel,
   computerChecks,
@@ -14,9 +18,11 @@ import { T, useGT } from "gt-react";
 
 export function BotComputer({
   actions,
+  environmentId,
   workspace = false,
 }: {
   actions: ComputerActions;
+  environmentId: EnvironmentId;
   workspace?: boolean;
 }) {
   const gt = useGT();
@@ -33,19 +39,38 @@ export function BotComputer({
           <T>Computer</T>
         </Button>
       )}
-      {(expanded || workspace) && <ComputerPanel actions={actions} workspace={workspace} />}
+      {(expanded || workspace) && (
+        <ComputerPanel actions={actions} environmentId={environmentId} workspace={workspace} />
+      )}
     </section>
   );
 }
-function ComputerPanel({ actions, workspace }: { actions: ComputerActions; workspace: boolean }) {
+function ComputerPanel({
+  actions,
+  environmentId,
+  workspace,
+}: {
+  actions: ComputerActions;
+  environmentId: EnvironmentId;
+  workspace: boolean;
+}) {
   const gt = useGT();
   const computer = useBotComputer(actions);
+  const registry = useContext(RegistryContext);
+  const streamAllowed = useAtomValue(remoteDesktopCommands.start.permissionAtom(environmentId));
+  const [streaming, setStreaming] = useState<"opening" | "open" | null>(null);
+  const open = async () => {
+    setStreaming("opening");
+    const ready = await remoteDesktopCommands.ready(registry, environmentId);
+    setStreaming(ready ? "open" : null);
+    if (!ready) computer.openViewer();
+  };
   const refresh = useStableCallback(computer.refresh);
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Read host capabilities on opening the computer workspace; starting a viewer remains explicit.
   useEffect(() => {
     if (workspace) refresh();
   }, [workspace, refresh]);
-  const canOpen = !!actions.viewer?.canOpen;
+  const canOpen = !!actions.viewer?.canOpen || streamAllowed;
   return (
     <div className="space-y-4" aria-busy={computer.busy}>
       {computer.error && (
@@ -71,12 +96,12 @@ function ComputerPanel({ actions, workspace }: { actions: ComputerActions; works
               <T>Check again</T>
             </Button>
           )}
-          {computer.viewer ? (
+          {streaming === "open" || computer.viewer ? (
             <Button
               size="sm"
               variant="outline"
-              disabled={computer.busy || !computer.viewer.canClose()}
-              onClick={computer.closeViewer}
+              disabled={computer.busy || !(streaming === "open" || computer.viewer?.canClose())}
+              onClick={streaming === "open" ? () => setStreaming(null) : computer.closeViewer}
             >
               <T>Stop viewing</T>
             </Button>
@@ -84,8 +109,8 @@ function ComputerPanel({ actions, workspace }: { actions: ComputerActions; works
             <Button
               size="sm"
               variant={computer.setup || !actions.canCheckSetup ? "default" : "outline"}
-              disabled={computer.busy || !canOpen}
-              onClick={computer.openViewer}
+              disabled={computer.busy || streaming !== null || !canOpen}
+              onClick={() => void open()}
             >
               <T>View computer</T>
             </Button>
@@ -151,6 +176,12 @@ function ComputerPanel({ actions, workspace }: { actions: ComputerActions; works
           </SettingsRow>
         )}
       </SettingsCard>
+      {streaming === "open" && (
+        <DesktopScreen
+          view={{ environmentId, label: gt`Computer` }}
+          onClose={() => setStreaming(null)}
+        />
+      )}
       {computer.viewer && (
         <ComputerView key={computer.viewer.id} id={computer.viewer.id} url={computer.viewer.url} />
       )}

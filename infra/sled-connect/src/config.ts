@@ -10,6 +10,9 @@ export interface RelayBindings {
   readonly CLOUDFLARE_ZONE_ID: string;
   readonly ALLOWED_ORIGINS: string;
   readonly CLOUDFLARE_API_TOKEN: string;
+  /** Cloudflare TURN key. Without both, Remote Desktop only connects directly. */
+  readonly TURN_KEY_ID?: string;
+  readonly TURN_KEY_API_TOKEN?: string;
   readonly MINT_PRIVATE_KEY: string;
   readonly MINT_PUBLIC_KEY: string;
   /** Apple push key. Without all three the relay works but sends no notifications. */

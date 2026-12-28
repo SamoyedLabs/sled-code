@@ -20,7 +20,8 @@ import StreamProtocol
 /// (`watch`), so the pointer moving under it reads as Sill's own motion, not the Mac's. A synthetic
 /// host posts nothing (`dryRun`).
 @MainActor
-final class InputInjector {
+package final class InputInjector {
+    package init() {}
     /// Two downs of the same button within this time and distance are a double (then triple) click.
     private static let multiClickInterval: CFTimeInterval = 0.35
     private static let multiClickSlop: CGFloat = 12
@@ -38,6 +39,7 @@ final class InputInjector {
     private var lastMoveArrival: CFTimeInterval = 0   // jitter probe, see apply()
     private var left = ButtonState()
     private var right = ButtonState()
+    private var middle = ButtonState()
 
     /// The Mac's pointer (docs/pointer-visibility-plan.md §4.5): told just before each post of a
     /// pointer or scroll event, never after. The network queue reads the pointer while this posts,
@@ -51,7 +53,7 @@ final class InputInjector {
     /// reaches the Mac, since the test pattern is not the screen; the per-type counters stay at
     /// zero and no Accessibility reminder prints. With the TEST ONLY scripted pointer a pointer
     /// event moves that pointer to its position instead (PointerWatch.sillMoved(to:)).
-    var dryRun = false
+    package var dryRun = false
     /// TEST ONLY (SILL_TEST_INPUT_LOG=1, a synthetic host, which posts nothing: `testInputLog`): each
     /// event a dry run would post is printed, a keyboard event with the flags it was made with ("Test
     /// input: key 49 up (none)"), a pointer or scroll event with those the last keyboard event would
@@ -78,8 +80,9 @@ final class InputInjector {
     /// come up or it leaves (`releaseKeys`). `rect` is the streamed source's rectangle, or `.null` for
     /// input with nowhere to land that still goes (`isUpOfSomethingDown`: StreamCoordinator), a
     /// button's up then going where the pointer is.
-    func apply(_ event: InputEvent, in rect: CGRect, from device: KeyStrokes.Device) {
+    package func apply(_ event: InputEvent, in rect: CGRect, from device: KeyStrokes.Device) {
         if !dryRun { remindAboutAccessibilityIfNeeded() }
+        gestures.input(StreamCoordinator.gestureInput(event))
         switch event {
         case .pointer(let action, let x, let y):
             // Jitter probe: how evenly do pointer moves arrive? A Pencil or trackpad drag should
@@ -206,6 +209,7 @@ final class InputInjector {
             // text selection and window dragging.
             if left.isDown { type = .leftMouseDragged; button = .left; clicks = left.clicks }
             else if right.isDown { type = .rightMouseDragged; button = .right; clicks = right.clicks }
+            else if middle.isDown { type = .otherMouseDragged; button = .center; clicks = middle.clicks }
             else { type = .mouseMoved; button = .left }
         case .leftDown:
             beginClick(&left, at: location)
@@ -219,6 +223,12 @@ final class InputInjector {
         case .rightUp:
             right.isDown = false
             type = .rightMouseUp; button = .right; clicks = right.clicks
+        case .middleDown:
+            beginClick(&middle, at: location)
+            type = .otherMouseDown; button = .center; clicks = middle.clicks
+        case .middleUp:
+            middle.isDown = false
+            type = .otherMouseUp; button = .center; clicks = middle.clicks
         }
 
         guard let event = CGEvent(mouseEventSource: source, mouseType: type,
@@ -519,10 +529,11 @@ final class InputInjector {
 
     /// The host is going: every key any device holds down goes up (KeyStrokes.releaseAll), then a
     /// button still down, where the pointer is, so nothing a device pressed outlives Sill on the Mac.
-    func releaseAll() {
+    package func releaseAll() {
         post(keys.releaseAll(), letGo: true)
         if left.isDown { pointer(.leftUp, at: pointerNow()) }
         if right.isDown { pointer(.rightUp, at: pointerNow()) }
+        if middle.isDown { pointer(.middleUp, at: pointerNow()) }
     }
 
     /// Shift, control, option and command: the modifiers that change a click or a scroll.
@@ -588,6 +599,15 @@ final class InputInjector {
         guard posted else { return }
         Stats.shared.bump("in.gesture")
         checkModifiersLeft(chord: flags, before: before)
+    }
+
+    private var gestures = GestureChords()
+
+    /// Sled Stream's trackpad swipe: the shortcut this Mac's owner has set for it.
+    package func gesture(_ name: String) {
+        let table = SymbolicHotKeys.read(GestureChords.hotKeyIDs) ?? GestureChords.defaults
+        guard case .chord(_, _, let keyCode, let flags) = gestures.resolve(name, table: table) else { return }
+        chord(keyCode: keyCode, flags: flags)
     }
 
     /// Said once a run: a chord left modifiers set that were not set before it.

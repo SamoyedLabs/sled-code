@@ -3,10 +3,11 @@ import LiveKitWebRTC
 import Network
 import ApplicationServices
 import SillHostCore
+import SledStream
 import StreamProtocol
 
 /// Only inherited, parent-owned IPC reaches this supervisor. T3's server issues
-/// leases; the TLS ingress independently requires the exact lease-bound device key.
+/// leases. Both transports independently verify the lease-bound client certificate.
 @MainActor
 final class T3NativeSessions {
     struct Request: Decodable {
@@ -15,6 +16,15 @@ final class T3NativeSessions {
     }
     struct Command: Decodable {
         let type: String
+        let transport: String?
+        let display: DesktopViewport?
+        let includeSources: Bool?
+        let includePicture: Bool?
+        let displayId: String?
+        let source: String?
+        let details: Bool?
+        let quality: DesktopQuality?
+        let files: Bool?
         let sessionId: String?
         let clientNonce: String?
         let clientFingerprint: String?
@@ -26,11 +36,20 @@ final class T3NativeSessions {
     private let host: StreamCoordinator
     private let remote: RemoteAccess
     private let queue = DispatchQueue(label: "com.t3tools.remote-desktop.native")
+    private lazy var rtpIdentity = DesktopStreamIdentity()
+    // H.264 only. WebRTC's HEVC receiver freezes after a bandwidth probe repeats a keyframe's first
+    // packet (H26xPacketBuffer), which happens whenever the desktop is nearly still.
+    private lazy var rtpFactory = LKRTCPeerConnectionFactory(encoderFactory: DesktopEncoders(), decoderFactory: LKRTCDefaultVideoDecoderFactory())
     private let factory = LKRTCPeerConnectionFactory()
     private var sessions: [String: Session] = [:]
+    /// Off until the computer's owner allows it. Survives only as long as this helper; Electron sends it on every start.
+    var filesEnabled = false {
+        didSet { for session in sessions.values { session.desktop?.filesEnabled = filesEnabled } }
+    }
     private static let uuid = try! NSRegularExpression(pattern: "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$")
 
-    private final class Session {
+    @MainActor private final class Session {
+        var desktop: DesktopStream?
         let nonce: String
         let transport: Transport
         var ingress: T3TunnelIngress?
@@ -42,7 +61,12 @@ final class T3NativeSessions {
             self.answerRequest = requestId
             self.expiresAt = expiresAt
         }
-        func close() { ingress?.close(); transport.close() }
+        func renew(until end: Date, completion: @escaping (Bool) -> Void) {
+            if let desktop { completion(desktop.renew(until: end)) }
+            else if let ingress { ingress.renew(expiresAt: end, completion: completion) }
+            else { completion(false) }
+        }
+        func close() { desktop?.close(); ingress?.close(); transport.close() }
     }
 
     /// Peer/channel/socket state belongs exclusively to the native serial queue.
@@ -100,6 +124,14 @@ final class T3NativeSessions {
     init(host: StreamCoordinator, remote: RemoteAccess) {
         self.host = host
         self.remote = remote
+        host.onAudioDisabled = { [weak self] in
+            guard let self else { return }
+            for (id, session) in sessions where session.desktop?.sharesAudio == true { close(id) }
+        }
+        host.onClipboardChange = { [weak self] enabled in
+            guard let self else { return }
+            for session in sessions.values { session.desktop?.setClipboardEnabled(enabled) }
+        }
     }
 
     private func emit(_ value: [String: Any]) { event(["type": "native", "event": value]) }
@@ -123,17 +155,36 @@ final class T3NativeSessions {
                 "remoteEnabled":host.t3Target.remoteAccess, "internetEnabled":host.t3Target.internetAccess,
                 "hostFingerprint":remote.identity.map { Base64URL.encode($0.fingerprint) } ?? NSNull(),
             ]
+            status["rtpFingerprint"] = rtpIdentity?.fingerprint
             if !synthetic { status["permissions"] = ["screenRecording":CGPreflightScreenCaptureAccess(),"accessibility":AXIsProcessTrusted()] }
-            reply(request.requestId,["type":"status","status":status])
+            let sources = command.includeSources == true, picture = command.includePicture == true
+            guard sources || picture, host.t3Target.remoteAccess, host.t3Target.internetAccess,
+                  synthetic || (CGPreflightScreenCaptureAccess() && AXIsProcessTrusted()) else {
+                reply(request.requestId,["type":"status","status":status])
+                return
+            }
+            Task { @MainActor in
+                do {
+                    if sources { status["sources"] = try await DesktopSource.list(virtual: host.t3Target.virtualDisplay) }
+                } catch { self.error(request.requestId, "disabled"); return }
+                if picture { status["picture"] = await DesktopStill.take() }
+                guard host.t3Target.remoteAccess, host.t3Target.internetAccess else {
+                    error(request.requestId, "disabled"); return
+                }
+                reply(request.requestId,["type":"status","status":status])
+            }
         case "start": start(request)
         case "restart": restart(request)
         case "renew":
             guard let id = command.sessionId, validID(id), let session = sessions[id],
-                  let expiry = command.expiresAt, let ingress = session.ingress else { error(request.requestId, "not_found"); return }
-            ingress.renew(expiresAt: Date(timeIntervalSince1970: Double(expiry) / 1000)) { [weak self, weak session] okay in
+                  let expiry = command.expiresAt else { error(request.requestId, "not_found"); return }
+            session.renew(until: Date(timeIntervalSince1970: Double(expiry) / 1000)) { [weak self, weak session] okay in
                 Task { @MainActor in
                     guard let self, let session else { return }
-                    guard okay, self.sessions[id] === session else { self.error(request.requestId, "expired"); return }
+                    guard okay, self.sessions[id] === session else {
+                        if self.sessions[id] === session { self.close(id) }
+                        self.error(request.requestId, "expired"); return
+                    }
                     session.expiresAt = expiry
                     self.reply(request.requestId, ["type": "renewed", "sessionId": id, "expiresAt": expiry])
                 }
@@ -149,7 +200,9 @@ final class T3NativeSessions {
     private func start(_ request: Request) {
         let command = request.command
         guard host.t3Target.remoteAccess, host.t3Target.internetAccess else { error(request.requestId, "disabled"); return }
-        guard let identity = remote.identity, command.hostFingerprint == Base64URL.encode(identity.fingerprint),
+        let rtp = command.transport == "rtp-v1"
+        let pin = rtp ? rtpIdentity?.fingerprint : remote.identity.map { Base64URL.encode($0.fingerprint) }
+        guard command.transport == nil || rtp, let pin, command.hostFingerprint == pin,
               let expectedText = command.clientFingerprint, let expected = Base64URL.decode(expectedText), expected.count == 32 else {
             error(request.requestId, "identity_mismatch"); return
         }
@@ -173,19 +226,39 @@ final class T3NativeSessions {
                 self.close(id)
             }
         }
+        let answered: (String) -> Void = { [weak self, weak session] answer in
+            Task { @MainActor in
+                guard let self, let session, self.sessions[id] === session,
+                      let requestId = session.answerRequest else { return }
+                session.answerRequest = nil
+                self.reply(requestId, ["type": "answer", "sessionId": id, "expiresAt": session.expiresAt,
+                    "clientNonce": nonce, "hostFingerprint": pin, "answer": answer])
+            }
+        }
+        let end = Date(timeIntervalSince1970: Double(expiry) / 1000)
+        let relayOnly = command.connectivity?.relayOnly ?? false
+        if rtp, let identity = rtpIdentity {
+            let wantsAudio = offer.components(separatedBy: .newlines).contains { $0.hasPrefix("m=audio ") }
+            let audio = wantsAudio && command.source?.hasPrefix("window:") != true && host.t3Target.sendAudio ? DesktopAudio() : nil
+            let streamFactory = audio.map {
+                LKRTCPeerConnectionFactory(encoderFactory: DesktopEncoders(),
+                                           decoderFactory: LKRTCDefaultVideoDecoderFactory(), audioDevice: $0)
+            } ?? rtpFactory
+            let desktop = DesktopStream(factory: streamFactory, audio: audio, identity: identity, client: expected,
+                                        viewer: command.display, selection: command.source, displayKey: command.displayId,
+                                        details: command.details == true, quality: command.quality ?? .sharp,
+                                        files: command.files == true, filesEnabled: filesEnabled, settings: host.t3Target,
+                                        servers: servers, relayOnly: relayOnly, failed: failed)
+            session.desktop = desktop
+            guard desktop.renew(until: end) else { close(id); return }
+            desktop.answer(offer, ready: answered)
+            return
+        }
         session.ingress = host.t3OpenTunnel(remote: remote, admission: .authenticatedLease(expected),
-            expiresAt: Date(timeIntervalSince1970: Double(expiry) / 1000), ready: { [weak self, weak session] port in
-                guard let session, let port else { failed(); return }
-                transport.start(port: port, offer: offer, servers: servers, relayOnly: command.connectivity?.relayOnly ?? false,
-                    answer: { [weak self, weak session] answer in
-                    Task { @MainActor in
-                        guard let self, let session, self.sessions[id] === session,
-                              let requestId = session.answerRequest else { return }
-                        session.answerRequest = nil
-                        self.reply(requestId, ["type": "answer", "sessionId": id, "expiresAt": session.expiresAt,
-                            "clientNonce": nonce, "hostFingerprint": command.hostFingerprint!, "answer": answer])
-                    }
-                }, failed: failed)
+            expiresAt: end, ready: { [weak session] port in
+                guard session != nil, let port else { failed(); return }
+                transport.start(port: port, offer: offer, servers: servers, relayOnly: relayOnly,
+                                answer: answered, failed: failed)
             }, ended: failed)
     }
 
@@ -199,11 +272,11 @@ final class T3NativeSessions {
     private func restart(_ request: Request) {
         let command = request.command
         guard let id = command.sessionId, let session = sessions[id],
-              session.answerRequest == nil, let ingress = session.ingress else {
+              session.answerRequest == nil else {
             error(request.requestId, "not_found"); return
         }
-        guard command.clientNonce == session.nonce,
-              command.hostFingerprint == remote.identity.map({ Base64URL.encode($0.fingerprint) }) else {
+        let pin = session.desktop != nil ? rtpIdentity?.fingerprint : remote.identity.map { Base64URL.encode($0.fingerprint) }
+        guard command.clientNonce == session.nonce, let pin, command.hostFingerprint == pin else {
             error(request.requestId, "identity_mismatch"); return
         }
         guard let offer = command.offer, offer.hasPrefix("v=0\n") || offer.hasPrefix("v=0\r\n"),
@@ -213,22 +286,27 @@ final class T3NativeSessions {
               let expiry = command.expiresAt, let config = command.connectivity,
               let servers = try? config.validatedServers() else { error(request.requestId, "transport"); return }
         session.answerRequest = request.requestId
-        ingress.renew(expiresAt: Date(timeIntervalSince1970: Double(expiry) / 1000)) { [weak self, weak session] okay in
+        session.renew(until: Date(timeIntervalSince1970: Double(expiry) / 1000)) { [weak self, weak session] okay in
             Task { @MainActor in
                 guard let self, let session, self.sessions[id] === session else { return }
                 guard okay else { self.close(id); return }
                 session.expiresAt = expiry
-                session.transport.restart(offer: offer, servers: servers, relayOnly: config.relayOnly,
-                    answer: { [weak self, weak session] answer in
-                        Task { @MainActor in
-                            guard let self, let session, self.sessions[id] === session,
-                                  session.answerRequest == request.requestId else { return }
-                            session.answerRequest = nil
-                            self.reply(request.requestId, ["type":"answer", "sessionId":id,
-                                "clientNonce":session.nonce, "hostFingerprint":command.hostFingerprint!,
-                                "expiresAt":expiry, "answer":answer])
-                        }
-                    }, failed: { [weak self] in Task { @MainActor in self?.close(id) } })
+                let answered: (String) -> Void = { [weak self, weak session] answer in
+                    Task { @MainActor in
+                        guard let self, let session, self.sessions[id] === session,
+                              session.answerRequest == request.requestId else { return }
+                        session.answerRequest = nil
+                        self.reply(request.requestId, ["type":"answer", "sessionId":id,
+                            "clientNonce":session.nonce, "hostFingerprint":pin,
+                            "expiresAt":expiry, "answer":answer])
+                    }
+                }
+                if let desktop = session.desktop {
+                    desktop.answer(offer, restart: (servers, config.relayOnly), ready: answered)
+                } else {
+                    session.transport.restart(offer: offer, servers: servers, relayOnly: config.relayOnly,
+                        answer: answered, failed: { [weak self] in Task { @MainActor in self?.close(id) } })
+                }
             }
         }
     }

@@ -507,6 +507,22 @@ export const make = Effect.gen(function* () {
         },
         environment.baseDir,
       );
+    } else if (environment.platform === "win32") {
+      RemoteDesktopHost.configureRemoteDesktopHost(
+        (yield* desktopSettings.get).remoteDesktop,
+        (next) => runPromise(desktopSettings.setRemoteDesktop(next)),
+        undefined,
+        undefined,
+        undefined,
+        {
+          preload: environment.path.join(environment.dirname, "desktop-stream-preload.cjs"),
+          helpers: environment.resolveResourcePathCandidates("sled-win.exe"),
+          engine: {
+            entry: environment.path.join(environment.dirname, "desktop-stream-engine.cjs"),
+            libraries: environment.resolveResourcePathCandidates("sled-engine.node"),
+          },
+        },
+      );
     }
     yield* electronMenu.setApplicationMenu(template);
   }).pipe(Effect.withSpan("desktop.menu.configure"));

@@ -79,6 +79,17 @@ export const make = Effect.gen(function* () {
     const linux =
       platform === "linux" ? resolveEarlyLinuxElectronOptionsFromProcess(homeDirectory) : null;
 
+    if (platform === "win32") {
+      // Remote Desktop: screen capture hands over GPU textures instead of copying every frame to
+      // memory, which held large displays under 60 fps. Older Windows versions ignore it.
+      // Chromium keeps only the last --enable-features value, so pass the merged list.
+      const enabled = readCommandLineSwitchValue(Electron.app.commandLine, "enable-features");
+      Electron.app.commandLine.appendSwitch(
+        "enable-features",
+        [...(enabled === null ? [] : [enabled]), "WebRtcAllowWgcUsingTexture"].join(","),
+      );
+    }
+
     if (linux !== null) {
       DesktopEarlyElectronStartup.restoreEarlyLinuxDeviceScaleFactor({
         env: process.env,

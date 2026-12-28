@@ -9,6 +9,7 @@ import { app, dialog, Menu, type MenuItemConstructorOptions } from "electron";
 import { RemoteDesktopNativeEvent, type RemoteDesktopNativeRequest } from "@t3tools/contracts";
 import * as Schema from "effect/Schema";
 import type { DesktopRemoteDesktopCommand, DesktopRemoteDesktopState } from "@t3tools/contracts";
+import { WindowsStreamHost, type WindowsStreamFiles } from "./WindowsStreamHost.ts";
 import { inspectRemoteDesktopPermissions } from "./RemoteDesktopPermissions.ts";
 import {
   DEFAULT_REMOTE_DESKTOP,
@@ -21,6 +22,8 @@ import {
   readAgentState,
   changeAgentState,
 } from "./RemoteDesktopAgentClient.ts";
+let windows: WindowsStreamHost | undefined;
+let windowsFiles: { available: WindowsStreamFiles | undefined } | undefined;
 let managedHome: string | undefined;
 let lifecycle: "with-t3" | "persistent" = "with-t3";
 
@@ -54,10 +57,20 @@ export function observeRemoteDesktopNative(observer: (event: RemoteDesktopNative
 }
 
 export function sendRemoteDesktopNative(request: RemoteDesktopNativeRequest) {
+  if (windows) return windows.handle(request);
   const command = request.command;
   if (command.type === "status") {
     if (ready && nativeTransportReady && nativePermissions) {
       helper?.stdin?.write(JSON.stringify({ type: "native-control", ...request }) + "\n");
+      return;
+    }
+    // Viewers give up on a host that is off, but wait for one that is coming back.
+    if (desired && restartAttempts > 0 && !(ready && nativeTransportReady)) {
+      emitNative({
+        type: "reply",
+        requestId: request.requestId,
+        result: { type: "error", reason: "unavailable" },
+      });
       return;
     }
     emitNative({
@@ -67,7 +80,7 @@ export function sendRemoteDesktopNative(request: RemoteDesktopNativeRequest) {
         type: "status",
         status: {
           // oxlint-disable-next-line t3code/no-global-process-runtime -- This imperative Electron/helper boundary reports host availability outside the Effect runtime.
-          available: process.platform === "darwin",
+          available: process.platform === "darwin" || !!windowsFiles?.available,
           enabled: ready,
           remoteEnabled: settings.remote ?? false,
           internetEnabled: settings.internet ?? false,
@@ -105,6 +118,7 @@ export function sendRemoteDesktopNative(request: RemoteDesktopNativeRequest) {
 }
 const settings: Record<string, boolean> = {
   clipboard: true,
+  files: false,
   "virtual-display": true,
   audio: true,
   "direct-wireless": false,
@@ -113,6 +127,7 @@ const settings: Record<string, boolean> = {
 };
 const settingKeys = [
   "clipboard",
+  "files",
   "virtual-display",
   "audio",
   "direct-wireless",
@@ -127,9 +142,25 @@ export function configureRemoteDesktopHost(
   setUpPermissions?: (explicit: boolean) => Promise<void>,
   openSettings?: () => void,
   home?: string,
+  windowsPaths?: {
+    preload: string;
+    helpers: readonly string[];
+    engine: { entry: string; libraries: readonly string[] };
+  },
 ) {
   if (configured) return;
   configured = true;
+  if (windowsPaths) {
+    const { preload, engine } = windowsPaths;
+    const found = (files: readonly string[]) => files.find((file) => NodeFS.existsSync(file));
+    const helper = found(windowsPaths.helpers);
+    const library = found(engine.libraries);
+    windowsFiles = {
+      available: helper
+        ? { helper, preload, ...(library ? { engine: { entry: engine.entry, library } } : {}) }
+        : undefined,
+    };
+  }
   for (const key of settingKeys) settings[key] = preferences[key];
   savePreferences = save;
   permissionSetup = setUpPermissions;
@@ -150,7 +181,7 @@ export function configureRemoteDesktopHost(
     );
     return;
   }
-  if (preferences.enabled) {
+  if (preferences.enabled && (!windowsFiles || windowsFiles.available)) {
     desired = true;
     launch();
   }
@@ -195,6 +226,9 @@ function stop() {
   nativePermissions = false;
   hostFingerprint = null;
   emitNative({ type: "unavailable" });
+  const activeWindowsHost = windows;
+  windows = undefined;
+  activeWindowsHost?.close();
   const owned = helper;
   if (!owned || stoppingHelper === owned) return;
   stoppingHelper = owned;
@@ -215,6 +249,8 @@ function start() {
     return;
   }
   if (quitting) return;
+  if (windowsFiles && !windowsFiles.available)
+    throw new Error("The Windows desktop helper is missing.");
   desired = true;
   persist();
   restartAttempts = 0;
@@ -243,13 +279,27 @@ export function remoteDesktopExecutable(): string | undefined {
 }
 
 function launch() {
-  if (helper || quitting || !desired) return;
+  if (helper || windows || quitting || !desired) return;
   if (!lifecycleInstalled) {
     lifecycleInstalled = true;
     app.on("before-quit", () => {
       quitting = true;
       stop();
     });
+  }
+  if (windowsFiles?.available) {
+    const host = new WindowsStreamHost(windowsFiles.available, settings, emitNative, (value) => {
+      if (windows !== host) return;
+      ready = value;
+      if (!value) {
+        windows = undefined;
+        desired = false;
+        emitNative({ type: "unavailable" });
+        if (!quitting) persist();
+      }
+    });
+    windows = host;
+    return;
   }
   const executable = remoteDesktopExecutable();
   if (!executable) {
@@ -388,15 +438,19 @@ function refreshRemoteDesktopMenu() {
 
 export async function readRemoteDesktopSettings(): Promise<DesktopRemoteDesktopState> {
   if (managedHome) return readAgentState(managedHome);
-  const executable = remoteDesktopExecutable();
+  const executable = windowsFiles ? undefined : remoteDesktopExecutable();
   const permissions = executable ? await inspectRemoteDesktopPermissions(executable) : null;
   return {
     lifecycle,
+    ...(windowsFiles
+      ? { available: !!windowsFiles.available, inUse: windows?.inUse ?? false }
+      : {}),
     enabled: desired,
     ready,
     pairing,
     preferences: {
       clipboard: settings.clipboard ?? true,
+      files: settings.files ?? false,
       audio: settings.audio ?? true,
       "virtual-display": settings["virtual-display"] ?? true,
       "direct-wireless": settings["direct-wireless"] ?? false,
@@ -446,7 +500,16 @@ export async function changeRemoteDesktopSettings(
       await permissionSetup?.(true);
       return;
     case "setting":
+      if (
+        windows &&
+        (command.key === "virtual-display" ||
+          (command.key === "audio" && !command.value && windows.sharesAudio) ||
+          (!command.value && (command.key === "remote" || command.key === "internet")))
+      )
+        windows.end();
       settings[command.key] = command.value;
+      if (command.key === "clipboard") windows?.resetClipboard();
+      if (command.key === "files") windows?.resetFiles();
       persist();
       if (ready) helper?.stdin?.write(`setting ${command.key} ${command.value ? 1 : 0}\n`);
       if ((command.key === "remote" || command.key === "internet") && !command.value)

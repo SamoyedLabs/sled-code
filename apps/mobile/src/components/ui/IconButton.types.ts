@@ -3,6 +3,7 @@ import type { AppSymbolName } from "./AppSymbol";
 export interface IconButtonProps {
   readonly accessibilityLabel: string;
   readonly icon: AppSymbolName;
+  readonly minimumTargetSize?: number;
   readonly onPress?: () => void;
   readonly disabled?: boolean;
   readonly selected?: boolean;

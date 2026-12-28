@@ -19,7 +19,7 @@ import ScreenCaptureKit
 ///
 /// Not run by any test here: the tests never capture a person's sound (the test tone, SyntheticAudio,
 /// stands in for it). The device tests P1–P16 are Noah's.
-final class AudioCapture: NSObject, AudioSource, SCStreamOutput, SCStreamDelegate, @unchecked Sendable {
+package final class AudioCapture: NSObject, AudioSource, SCStreamOutput, SCStreamDelegate, @unchecked Sendable {
     var onPCM: ((PCMChunk) -> Void)?
     var onStopped: ((String) -> Void)?
 
@@ -112,7 +112,7 @@ final class AudioCapture: NSObject, AudioSource, SCStreamOutput, SCStreamDelegat
 
     // MARK: SCStreamOutput, SCStreamDelegate (on `queue`, and ScreenCaptureKit's own queue)
 
-    func stream(_ stream: SCStream, didOutputSampleBuffer buffer: CMSampleBuffer, of type: SCStreamOutputType) {
+    package func stream(_ stream: SCStream, didOutputSampleBuffer buffer: CMSampleBuffer, of type: SCStreamOutputType) {
         guard type == .audio else { return }   // the 2×2 picture
         guard CMSampleBufferIsValid(buffer), CMSampleBufferDataIsReady(buffer),
               let description = CMSampleBufferGetFormatDescription(buffer),
@@ -157,6 +157,17 @@ final class AudioCapture: NSObject, AudioSource, SCStreamOutput, SCStreamDelegat
 
     /// The buffer's samples as interleaved stereo Float32, read in place (the block buffer kept alive
     /// while they are read).
+    package static func desktopStereo(_ buffer: CMSampleBuffer) -> [Float]? {
+        guard buffer.isValid, buffer.dataReadiness == .ready, (1...4800).contains(buffer.numSamples),
+              let description = buffer.formatDescription,
+              let asbd = CMAudioFormatDescriptionGetStreamBasicDescription(description)?.pointee,
+              asbd.mSampleRate == 48000,
+              let layout = PCMLayout.from(formatID: asbd.mFormatID, flags: asbd.mFormatFlags,
+                                          bitsPerChannel: asbd.mBitsPerChannel, channels: asbd.mChannelsPerFrame)
+        else { return nil }
+        return stereo(buffer, frames: buffer.numSamples, layout: layout)
+    }
+
     private static func stereo(_ buffer: CMSampleBuffer, frames: Int, layout: PCMLayout) -> [Float]? {
         var needed = 0
         guard CMSampleBufferGetAudioBufferListWithRetainedBlockBuffer(buffer, bufferListSizeNeededOut: &needed, bufferListOut: nil,
@@ -180,7 +191,7 @@ final class AudioCapture: NSObject, AudioSource, SCStreamOutput, SCStreamDelegat
         }
     }
 
-    func stream(_ stream: SCStream, didStopWithError error: Error) {
+    package func stream(_ stream: SCStream, didStopWithError error: Error) {
         guard take(stream) != nil else { return }   // a stream already replaced or stopped
         onStopped?(Self.describe(error))
     }
