@@ -8,6 +8,7 @@ import {
   EventId,
   type ExecutionEnvironmentDescriptor,
   GitCommandError,
+  GitRefName,
   isLiveSubagentShell,
   MessageId,
   type ModelSelection,
@@ -2956,6 +2957,223 @@ it.layer(layerMcpSupportBase)("OrchestratorMcpService provider resolution", (it)
               }),
             ),
           );
+        }),
+      ),
+  );
+
+  it.effect(
+    "delegate_task forwards explicit baseRef, branch, and startFromOrigin and rejects invalid options",
+    () =>
+      Effect.scoped(
+        Effect.gen(function* () {
+          const fileSystem = yield* FileSystem.FileSystem;
+          const git = yield* GitVcsDriver.GitVcsDriver;
+          const workspaceRoot = yield* fileSystem.realPath(
+            yield* fileSystem.makeTempDirectoryScoped({ prefix: "t3-mcp-delegate-explicit-base-" }),
+          );
+          for (const args of [
+            ["init", "-b", "main"],
+            ["config", "user.email", "delegate@example.test"],
+            ["config", "user.name", "Delegate"],
+            ["commit", "--allow-empty", "-m", "main"],
+            ["checkout", "-b", "feature/parent"],
+            ["commit", "--allow-empty", "-m", "parent"],
+          ]) {
+            yield* git.execute({
+              operation: "delegate-explicit-base-test",
+              cwd: workspaceRoot,
+              args,
+            });
+          }
+          const createdProject = yield* (yield* ProjectService.ProjectService).create({
+            commandId: CommandId.make("command:delegate-explicit-base-project"),
+            projectId: ProjectId.make("project:delegate-explicit-base"),
+            title: "parent",
+            workspaceRoot,
+          });
+          const commands: Array<OrchestrationV2ServerCommand> = [];
+          const accepted = new Set<string>();
+          const task = makeSubagent({
+            id: taskId,
+            threadId: parentThreadId,
+            childThreadId,
+            providerInstanceId: codexInstanceId,
+            model: "gpt-5.4",
+            status: "running",
+          });
+          const runWith = (newWorktreesStartFromOrigin: boolean) =>
+            Effect.gen(function* () {
+              const service = yield* OrchestratorMcpService.OrchestratorMcpService;
+
+              // Worktree-only options require isolation: "worktree".
+              const withoutIsolation = yield* service
+                .delegateTask(scope, {
+                  task: "Work off main.",
+                  baseRef: GitRefName.make("main"),
+                  mode: "async",
+                  clientRequestId: "delegate-no-isolation",
+                })
+                .pipe(Effect.result);
+              if (!Result.isFailure(withoutIsolation)) {
+                assert.fail("Expected baseRef without isolation: worktree to fail");
+              }
+              assert.equal(withoutIsolation.failure.code, "invalid_request");
+              assert.include(withoutIsolation.failure.message, 'isolation: "worktree"');
+
+              const sharedIsolation = yield* service
+                .delegateTask(scope, {
+                  task: "Work off main.",
+                  isolation: "shared",
+                  branch: GitRefName.make("feat/child"),
+                  mode: "async",
+                  clientRequestId: "delegate-shared-branch",
+                })
+                .pipe(Effect.result);
+              if (!Result.isFailure(sharedIsolation)) {
+                assert.fail("Expected branch with isolation: shared to fail");
+              }
+              assert.equal(sharedIsolation.failure.code, "invalid_request");
+              assert.equal(commands.length, 0);
+
+              // Invalid baseRef and already-existing branch fail before creating a child.
+              const badBase = yield* service
+                .delegateTask(scope, {
+                  task: "Work off missing ref.",
+                  isolation: "worktree",
+                  baseRef: GitRefName.make("no-such-branch"),
+                  startFromOrigin: false,
+                  mode: "async",
+                  clientRequestId: "delegate-bad-base",
+                })
+                .pipe(Effect.result);
+              if (!Result.isFailure(badBase)) {
+                assert.fail("Expected unresolvable baseRef to fail");
+              }
+              assert.equal(badBase.failure.code, "invalid_request");
+              assert.include(badBase.failure.message, "No delegated task was created.");
+              assert.include(badBase.failure.message, "startFromOrigin:true");
+
+              const existingBranch = yield* service
+                .delegateTask(scope, {
+                  task: "Reuse an existing branch name.",
+                  isolation: "worktree",
+                  baseRef: GitRefName.make("main"),
+                  branch: GitRefName.make("feature/parent"),
+                  startFromOrigin: false,
+                  mode: "async",
+                  clientRequestId: "delegate-existing-branch",
+                })
+                .pipe(Effect.result);
+              if (!Result.isFailure(existingBranch)) {
+                assert.fail("Expected existing branch name to fail");
+              }
+              assert.equal(existingBranch.failure.code, "invalid_request");
+              assert.include(existingBranch.failure.message, "No delegated task was created.");
+              assert.include(existingBranch.failure.message, "omit branch");
+              assert.equal(commands.length, 0);
+
+              // Explicit baseRef with omitted startFromOrigin follows newWorktreesStartFromOrigin.
+              yield* service.delegateTask(scope, {
+                task: "Branch off main.",
+                isolation: "worktree",
+                baseRef: GitRefName.make("main"),
+                branch: GitRefName.make("feat/from-main"),
+                mode: "async",
+                clientRequestId: `delegate-explicit-${String(newWorktreesStartFromOrigin)}`,
+              });
+              const explicitStrategy = (commands.at(-1) as { workspaceStrategy?: object })
+                .workspaceStrategy;
+              assert.deepInclude(explicitStrategy, {
+                type: "worktree",
+                baseRef: "main",
+                branch: "feat/from-main",
+                startFromOrigin: newWorktreesStartFromOrigin,
+              });
+
+              // Explicit startFromOrigin overrides the setting.
+              yield* service.delegateTask(scope, {
+                task: "Branch off main locally.",
+                isolation: "worktree",
+                baseRef: GitRefName.make("main"),
+                startFromOrigin: !newWorktreesStartFromOrigin,
+                mode: "async",
+                clientRequestId: `delegate-override-${String(newWorktreesStartFromOrigin)}`,
+              });
+              const overrideStrategy = (commands.at(-1) as { workspaceStrategy?: object })
+                .workspaceStrategy;
+              assert.deepInclude(overrideStrategy, {
+                type: "worktree",
+                baseRef: "main",
+                startFromOrigin: !newWorktreesStartFromOrigin,
+              });
+
+              // Retrying an accepted delegation skips checkWorktreeBase even if the branch now exists.
+              const retryCountBefore = commands.length;
+              accepted.add("retry-existing-branch");
+              const retried = yield* service
+                .delegateTask(scope, {
+                  task: "Retry accepted delegation.",
+                  isolation: "worktree",
+                  baseRef: GitRefName.make("main"),
+                  branch: GitRefName.make("feature/parent"),
+                  mode: "async",
+                  clientRequestId: "retry-existing-branch",
+                })
+                .pipe(Effect.result);
+              assert.isTrue(Result.isSuccess(retried));
+              assert.equal(commands.length, retryCountBefore + 1);
+            }).pipe(
+              Effect.provide(
+                layerOrchestratorMcp({
+                  settings: { newWorktreesStartFromOrigin },
+                  providers: [
+                    providerSnapshot({
+                      instanceId: codexInstanceId,
+                      driver: ProviderDriverKind.make("codex"),
+                      model: "gpt-5.4",
+                    }),
+                  ],
+                  adapterInstanceIds: [codexInstanceId],
+                  wrapThreads: (real) =>
+                    ThreadManagementService.ThreadManagementService.of({
+                      ...real,
+                      hasReceipt: (commandId) =>
+                        Effect.succeed(
+                          [...accepted].some((key) => commandId.includes(encodeURIComponent(key))),
+                        ),
+                      getThreadRecords: (threadId) =>
+                        Effect.succeed(
+                          threadId === parentThreadId
+                            ? (() => {
+                                const parent = parentProjection(commands.length > 0 ? [task] : []);
+                                return {
+                                  ...parent,
+                                  thread: {
+                                    ...parent.thread,
+                                    projectId: createdProject.id,
+                                    worktreePath: null,
+                                    branch: "feature/parent",
+                                  },
+                                };
+                              })()
+                            : childProjection,
+                        ),
+                      dispatch: (command) =>
+                        Effect.sync(() => {
+                          commands.push(command);
+                          return {
+                            sequence: commands.length,
+                            storedEvents: [subagentUpdatedEvent(commands.length, task)],
+                          };
+                        }),
+                    }),
+                }),
+              ),
+            );
+
+          yield* runWith(true);
+          commands.length = 0;
+          yield* runWith(false);
         }),
       ),
   );

@@ -89,9 +89,11 @@ const clientLaunchHarness = (input: {
       ...(input.defaultRuntimeMode === undefined
         ? {}
         : { defaultRuntimeMode: input.defaultRuntimeMode }),
-      ...(input.defaultThreadEnvMode === undefined
-        ? {}
-        : { defaultThreadEnvMode: input.defaultThreadEnvMode }),
+      ...(input.defaultThreadEnvMode !== undefined
+        ? { defaultThreadEnvMode: input.defaultThreadEnvMode }
+        : input.workspaceRoot === undefined
+          ? { defaultThreadEnvMode: "local" as const }
+          : {}),
       ...(input.overrideModel === undefined
         ? {}
         : {
@@ -989,7 +991,7 @@ it.effect("a launch into a new worktree creates nothing when its base ref has no
 it.effect("a launch that omits its workspace follows the new-threads-in-a-worktree default", () =>
   Effect.gen(function* () {
     const fileSystem = yield* FileSystem.FileSystem;
-    for (const source of ["setting", "t3.json"] as const) {
+    for (const source of ["built-in", "setting", "t3.json", "t3.json-local"] as const) {
       const repo = yield* fileSystem.makeTempDirectoryScoped({ prefix: "t3-launch-env-mode-" });
       const launched: Array<ThreadLaunch.ThreadLaunchInput> = [];
       const { projectId, built, call } = yield* clientLaunchHarness({
@@ -1005,10 +1007,12 @@ it.effect("a launch that omits its workspace follows the new-threads-in-a-worktr
       ]) {
         yield* git.execute({ operation: "test.setupRepo", cwd: repo, args });
       }
-      if (source === "t3.json")
+      if (source === "t3.json" || source === "t3.json-local")
         yield* fileSystem.writeFileString(
           `${repo}/t3.json`,
-          JSON.stringify({ defaultThreadEnvMode: "worktree" }),
+          JSON.stringify({
+            defaultThreadEnvMode: source === "t3.json-local" ? "local" : "worktree",
+          }),
         );
       for (const workspaceStrategy of [undefined, { type: "root" as const }]) {
         yield* call("t3_thread_launch", {
@@ -1021,7 +1025,7 @@ it.effect("a launch that omits its workspace follows the new-threads-in-a-worktr
       expect(
         launched.map((launch) => launch.workspaceStrategy.type),
         source,
-      ).toEqual(["worktree", "root"]);
+      ).toEqual([source === "t3.json-local" ? "root" : "worktree", "root"]);
     }
   }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
 );

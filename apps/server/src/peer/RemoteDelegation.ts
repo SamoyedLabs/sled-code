@@ -43,6 +43,7 @@ import {
   resolveInteractionMode,
   resolveRuntimeMode,
   taskPrompt,
+  validateDelegatedTaskWorktreeOptions,
   withoutAgentModePicks,
 } from "../mcp/delegatedTaskModes.ts";
 import { followUpOwnerRun } from "../orchestration-v2/CommandPolicy.ts";
@@ -319,6 +320,7 @@ const make = Effect.gen(function* () {
         });
       }
       const parentNodeId = parentRun.rootNodeId;
+      yield* validateDelegatedTaskWorktreeOptions(input);
       const { target } = input;
       // The provider and model inherit as they do for a task here. Another
       // provider there has no model to inherit, so the caller names one.
@@ -393,10 +395,25 @@ const make = Effect.gen(function* () {
           modelSelection: { instanceId, model, ...(options === undefined ? {} : { options }) },
           ...(runtimeMode === undefined ? {} : { runtimeMode }),
           ...(interactionMode === undefined ? {} : { interactionMode }),
-          // A remote worktree branches from the peer project's default branch, fetching only its configured remote.
+          // A remote worktree branches from the peer project's default branch (fetching its remote)
+          // unless baseRef is set, in which case an omitted startFromOrigin follows the peer's setting.
+          // Shared isolation passes root explicitly so the peer's new-thread worktree default does not isolate it.
           ...(input.isolation === "worktree"
-            ? { workspaceStrategy: { type: "worktree" as const, startFromOrigin: true } }
-            : {}),
+            ? {
+                workspaceStrategy: {
+                  type: "worktree" as const,
+                  ...(input.baseRef === undefined ? {} : { baseRef: input.baseRef }),
+                  ...(input.branch === undefined ? {} : { branch: input.branch }),
+                  ...(input.startFromOrigin !== undefined
+                    ? { startFromOrigin: input.startFromOrigin }
+                    : input.baseRef === undefined
+                      ? { startFromOrigin: true }
+                      : {}),
+                },
+              }
+            : "scratch" in remoteProject
+              ? {}
+              : { workspaceStrategy: { type: "root" as const } }),
           message: task,
           clientRequestId: `delegate:${scope.thread.threadId}:${key}`,
           // The thread there shows it is this thread's subagent, with a way back.
@@ -410,13 +427,14 @@ const make = Effect.gen(function* () {
           Effect.catchIf(
             (error) =>
               input.isolation === "worktree" &&
+              input.baseRef === undefined &&
               error.code === "invalid_request" &&
               error.message.includes("baseRef"),
             () =>
               new OrchestratorMcpFailure({
                 code: "invalid_request",
                 message:
-                  'This linked environment does not yet support isolation "worktree" on delegate_task. Update the peer, omit isolation, or use t3_thread_launch with environmentId and an explicit workspaceStrategy.baseRef.',
+                  'This linked environment does not yet support isolation "worktree" on delegate_task without baseRef. Update the peer, pass baseRef on delegate_task, or omit isolation.',
               }),
           ),
           Effect.catchIf(

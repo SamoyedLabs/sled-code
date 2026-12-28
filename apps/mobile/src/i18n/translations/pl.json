@@ -2928,6 +2928,7 @@
   "643ce90b70e3e880": "Worktree'y",
   "bc8eac5a8919c85d": "Konserwacja",
   "e6535d88f90039cc": "Dziedzicz",
+  "1760916e1ecbb266": "Use the repository's t3.json, or a new worktree.",
   "750644884d474a34": "Użyj t3.json repozytorium albo bieżącego checkoutu.",
   "5d846b3658d199c0": "Rozpoczynaj nowe wątki w istniejącym obszarze roboczym.",
   "8026905e4e0749c4": "Daj każdemu nowemu wątkowi osobny checkout.",

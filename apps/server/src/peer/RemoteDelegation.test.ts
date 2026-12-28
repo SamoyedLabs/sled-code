@@ -129,6 +129,8 @@ interface BoxThread {
   readonly delegatedFrom: Ref.Ref<ThreadLaunch.ThreadLaunchInput["delegatedFrom"] | null>;
   /** The model and modes it was launched with. */
   readonly launchedWith: Ref.Ref<LaunchedWith | null>;
+  /** The workspace strategy it was launched with. */
+  readonly workspaceStrategy: Ref.Ref<ThreadLaunch.ThreadLaunchInput["workspaceStrategy"] | null>;
   /** The first message the thread there was launched with. */
   readonly message: Ref.Ref<string | null>;
   readonly status: Ref.Ref<OrchestrationV2Run["status"]>;
@@ -187,6 +189,9 @@ const makeBoxThread = Effect.gen(function* () {
     ),
     delegatedFrom: yield* Ref.make<ThreadLaunch.ThreadLaunchInput["delegatedFrom"] | null>(null),
     launchedWith: yield* Ref.make<LaunchedWith | null>(null),
+    workspaceStrategy: yield* Ref.make<ThreadLaunch.ThreadLaunchInput["workspaceStrategy"] | null>(
+      null,
+    ),
     message: yield* Ref.make<string | null>(null),
     status: yield* Ref.make<OrchestrationV2Run["status"]>("running"),
     reply: yield* Ref.make<string | null>("Working…"),
@@ -705,6 +710,7 @@ const boxToolkitLayer = (thread: BoxThread, projects: ReadonlyArray<Project> = b
     Effect.map(ThreadLaunch.ThreadLaunchService, (real) =>
       ThreadLaunch.ThreadLaunchService.of({
         ...real,
+        checkWorktreeBase: () => Effect.void,
         launch: (input) =>
           Ref.get(thread.runless).pipe(
             Effect.flatMap((runless) =>
@@ -712,6 +718,7 @@ const boxToolkitLayer = (thread: BoxThread, projects: ReadonlyArray<Project> = b
                 Effect.andThen(Ref.set(thread.launchedProjectId, input.projectId)),
                 Effect.andThen(Ref.set(thread.linkOrigin, input.linkOrigin ?? null)),
                 Effect.andThen(Ref.set(thread.delegatedFrom, input.delegatedFrom ?? null)),
+                Effect.andThen(Ref.set(thread.workspaceStrategy, input.workspaceStrategy)),
                 Effect.andThen(Ref.set(thread.message, input.initialMessage?.text ?? null)),
                 Effect.andThen(
                   Ref.set(thread.launchedWith, {
@@ -2762,4 +2769,57 @@ it.effect("refuses ambiguous repository matches instead of falling back to Scrat
       expect(yield* Ref.get(thread.launchedProjectId)).toBe(duplicate.id);
     }),
   ).pipe(Effect.provide(NodeHttpServer.layerTest)),
+);
+
+it.effect(
+  "forwards baseRef, branch, and startFromOrigin to remote worktree launches and rejects them without worktree isolation",
+  () =>
+    Effect.scoped(
+      Effect.gen(function* () {
+        const { thread, a } = yield* setupDelegation();
+
+        const withoutWorktree = yield* a.call("delegate_task", {
+          task: "Work off origin/main on the box.",
+          target: { environmentId: box.environmentId },
+          baseRef: "origin/main",
+          clientRequestId: "remote-base-without-worktree",
+        });
+        expect(withoutWorktree.isError).toBe(true);
+        expect(JSON.stringify(withoutWorktree.content)).toContain(
+          "baseRef, branch, and startFromOrigin require isolation",
+        );
+        expect(yield* Ref.get(thread.launched)).toBeNull();
+
+        const explicit = yield* a.call("delegate_task", {
+          task: "Backport on the box.",
+          target: { environmentId: box.environmentId },
+          isolation: "worktree",
+          baseRef: "release/2.0",
+          branch: "fix/backport",
+          startFromOrigin: false,
+          clientRequestId: "remote-explicit-worktree",
+        });
+        expect(explicit.isError, JSON.stringify(explicit.content)).not.toBe(true);
+        expect(yield* Ref.get(thread.workspaceStrategy)).toEqual({
+          type: "worktree",
+          baseRef: "release/2.0",
+          branch: "fix/backport",
+          startFromOrigin: false,
+        });
+
+        const withDefaultOrigin = yield* a.call("delegate_task", {
+          task: "Feature off origin/main on the box.",
+          target: { environmentId: box.environmentId },
+          isolation: "worktree",
+          baseRef: "origin/main",
+          clientRequestId: "remote-base-default-origin",
+        });
+        expect(withDefaultOrigin.isError, JSON.stringify(withDefaultOrigin.content)).not.toBe(true);
+        expect(yield* Ref.get(thread.workspaceStrategy)).toEqual({
+          type: "worktree",
+          baseRef: "origin/main",
+          startFromOrigin: true,
+        });
+      }),
+    ).pipe(Effect.provide(NodeHttpServer.layerTest)),
 );

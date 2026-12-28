@@ -2797,6 +2797,7 @@
   "643ce90b70e3e880": "Worktrees",
   "bc8eac5a8919c85d": "Underhåll",
   "e6535d88f90039cc": "Ärv",
+  "1760916e1ecbb266": "Use the repository's t3.json, or a new worktree.",
   "750644884d474a34": "Använd repots t3.json, eller den aktuella utcheckningen.",
   "5d846b3658d199c0": "Starta nya trådar i den befintliga arbetsytan.",
   "8026905e4e0749c4": "Ge varje ny tråd en egen utcheckning.",

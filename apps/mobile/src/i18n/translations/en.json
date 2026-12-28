@@ -2777,6 +2777,7 @@
   "643ce90b70e3e880": "Worktrees",
   "bc8eac5a8919c85d": "Maintenance",
   "e6535d88f90039cc": "Inherit",
+  "1760916e1ecbb266": "Use the repository's t3.json, or a new worktree.",
   "750644884d474a34": "Use the repository's t3.json, or the current checkout.",
   "5d846b3658d199c0": "Start new threads in the existing workspace.",
   "8026905e4e0749c4": "Give each new thread a separate checkout.",
