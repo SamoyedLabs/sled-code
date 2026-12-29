@@ -246,11 +246,12 @@ the organization runner groups `sled-local-macs` and `sled-local-linux` accept o
 workflows at `refs/heads/main`. Never widen them to pull requests: job code runs as the logged-in
 user.
 
-SledTop publishes which Macs are online, which WSL runners are idle and estimated hosted usage to the
-`SLED_LOCAL_CAPACITY` repository variable through the `com.samoyedlabs.sled-capacity` LaunchAgent.
-It runs a copy of `.github/scripts/sled-capacity.py` in `~/sled-ci/bin`; copy it again after
-changing the script. Workflows ignore a snapshot older than five minutes and use GitHub's runners,
-so an offline machine slows a release instead of blocking it.
+Each Mac mini publishes which Macs are online, which WSL runners are idle and estimated hosted usage to
+the `SLED_LOCAL_CAPACITY` repository variable through the `com.samoyedlabs.sled-capacity` LaunchAgent.
+Every snapshot covers all the machines, so one frozen Mac does not hide the others. Each runs a copy of
+`.github/scripts/sled-capacity.py` in `~/sled-ci/bin`; copy it to all three again after changing the
+script. Workflows ignore a snapshot older than five minutes and use GitHub's runners, so losing every
+publisher slows a release instead of blocking it.
 
 Release, native and package-test jobs go to the minis even when all of them are busy, and wait for the first one
 to finish. Tests that GitHub's Linux runners can also run take a mini only when one is idle, because a
@@ -268,8 +269,8 @@ the next run compile again. Its compiler cache is the one releases use, so a rel
 Approve macOS permission pop-ups on a Mac as they appear. A build that triggers one waits silently
 until somebody clicks it.
 
-- Pause every local runner: `launchctl bootout gui/$(id -u)/com.samoyedlabs.sled-capacity` on
-  SledTop, then wait five minutes.
-- Resume: `launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.samoyedlabs.sled-capacity.plist`.
+- Pause every local runner: `launchctl bootout gui/$(id -u)/com.samoyedlabs.sled-capacity` on each
+  Mac mini, then wait five minutes.
+- Resume, on each: `launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.samoyedlabs.sled-capacity.plist`.
 - A new signing Mac needs Apple's WWDR G3 intermediate in its login keychain. Without it, release
   signing stops with "Require exactly one authorized Apple Development signing identity".

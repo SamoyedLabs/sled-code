@@ -942,7 +942,7 @@ struct LiveCardDog: View {
 /// because that would close an island someone opened by hand.
 @available(iOS 18.0, *)
 struct LiveCardSign: View {
-  static let width: CGFloat = 37
+  static let width: CGFloat = 45
 
   let moment: LiveCardMoment
   let text: LiveCardText
@@ -965,25 +965,32 @@ struct LiveCardSign: View {
   private func symbol(_ character: String, _ scene: LiveCard.Scene) -> some View {
     LiveCardIcon(character: character, size: 21)
       .foregroundStyle(LiveCardInk.tone(scene)).modifier(slot(scene))
+      // An empty slot is one point wide. A fixed size keeps a symbol from sliding in from there.
+      .frame(width: 21, height: 21).padding(.trailing, 5)
   }
 
   var body: some View {
     let worked = moment.now.scene == .work ? moment.now : moment.was
-    ZStack {
+    ZStack(alignment: .trailing) {
       ZStack {
         if let began = worked.began {
           Text(
             .currentDate,
             format: .timer(
-              countingUpIn: began..<Date.distantFuture, maxFieldCount: 2, maxPrecision: .seconds(1))
+              countingUpIn: began..<Date.distantFuture, maxPrecision: .seconds(1))
           )
           .font(.system(size: 14, weight: .semibold).monospacedDigit())
+          // Past an hour the time is wider than its room.
+          .lineLimit(1).minimumScaleFactor(0.6)
+          .multilineTextAlignment(.trailing)
           .contentTransition(.identity)
         } else {
-          LiveCardIcon(character: "M", size: 21)
+          LiveCardIcon(character: "M", size: 21).padding(.trailing, 3)
         }
       }
-      .frame(width: Self.width).foregroundStyle(LiveCardInk.blue).modifier(slot(.work))
+      .frame(width: Self.width - 3, alignment: .trailing)
+      .foregroundStyle(LiveCardInk.blue).modifier(slot(.work))
+      .frame(width: Self.width - 3).padding(.trailing, 3)
       symbol("M", .many)
       symbol("L", .lost)
       symbol("Y", .approve)
@@ -992,7 +999,7 @@ struct LiveCardSign: View {
       symbol("F", .failed)
       symbol("X", .done)
     }
-    .frame(width: Self.width)
+    .frame(width: Self.width, alignment: .trailing)
     .accessibilityElement(children: .ignore)
     .accessibilityLabel(Text(verbatim: "\(moment.now.title), \(text.status(moment.now))"))
   }
