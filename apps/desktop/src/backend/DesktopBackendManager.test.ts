@@ -875,12 +875,12 @@ describe("DesktopBackendManager", () => {
       const progress: Array<{ current: number; total: number } | null> = [];
       const outputProcessed = yield* Queue.unbounded<void>();
       const startInstance = (
-        status: Ref.Ref<number>,
+        readiness: { status: Ref.Ref<number> } | { announced: Deferred.Deferred<void> },
         onReady?: Effect.Effect<void>,
         stdout: string | Stream.Stream<Uint8Array> = "",
       ) =>
         makeTestInstance({
-          config: pollingConfig,
+          config: "announced" in readiness ? baseConfig : pollingConfig,
           spawnerLayer: Layer.succeed(
             ChildProcessSpawner.ChildProcessSpawner,
             ChildProcessSpawner.make(() =>
@@ -891,12 +891,22 @@ describe("DesktopBackendManager", () => {
                     typeof stdout === "string"
                       ? Stream.make(new TextEncoder().encode(stdout))
                       : stdout,
+                  ...("announced" in readiness
+                    ? {
+                        getOutputFd: (fd) =>
+                          Stream.fromEffect(Deferred.await(readiness.announced)).pipe(
+                            Stream.flatMap(() => readyControlChannel(fd)),
+                          ),
+                      }
+                    : {}),
                 }),
               ),
             ),
           ),
           httpClientLayer: layerHttpClient((request) =>
-            Ref.get(status).pipe(Effect.map((code) => responseForRequest(request, code))),
+            ("announced" in readiness ? Effect.succeed(503) : Ref.get(readiness.status)).pipe(
+              Effect.map((code) => responseForRequest(request, code)),
+            ),
           ),
           backendOutputLog: {
             writeOutputChunk: () => Queue.offer(outputProcessed, undefined).pipe(Effect.asVoid),
@@ -911,7 +921,10 @@ describe("DesktopBackendManager", () => {
 
       const slowStatus = yield* Ref.make(503);
       const ready = yield* Deferred.make<void>();
-      yield* startInstance(slowStatus, Deferred.succeed(ready, undefined).pipe(Effect.asVoid));
+      yield* startInstance(
+        { status: slowStatus },
+        Deferred.succeed(ready, undefined).pipe(Effect.asVoid),
+      );
       yield* Queue.take(outputProcessed);
       yield* TestClock.adjust(Duration.seconds(66));
       yield* Ref.set(slowStatus, 200);
@@ -919,7 +932,8 @@ describe("DesktopBackendManager", () => {
       yield* Deferred.await(ready);
       assert.isTrue(Option.isNone(yield* Queue.poll(reports)));
 
-      const migratingStatus = yield* Ref.make(503);
+      // Polling through these waits takes thousands of probes, too slow for a busy CI machine.
+      const migratedSignal = yield* Deferred.make<void>();
       const migrated = yield* Deferred.make<void>();
       const output = yield* Queue.unbounded<Uint8Array>();
       const writeOutput = (text: string) =>
@@ -927,7 +941,7 @@ describe("DesktopBackendManager", () => {
           Effect.andThen(Queue.take(outputProcessed)),
         );
       yield* startInstance(
-        migratingStatus,
+        { announced: migratedSignal },
         Deferred.succeed(migrated, undefined).pipe(Effect.asVoid),
         Stream.fromQueue(output),
       );
@@ -967,13 +981,12 @@ describe("DesktopBackendManager", () => {
         `${DATABASE_MIGRATIONS_STARTED_MESSAGE}\n${DATABASE_MIGRATION_PROGRESS_MESSAGE} (1 of 1)\n`,
       );
       assert.deepStrictEqual(progress.at(-1), { current: 1, total: 1 });
-      yield* Ref.set(migratingStatus, 200);
-      yield* TestClock.adjust(Duration.millis(100));
+      yield* Deferred.succeed(migratedSignal, undefined);
       yield* Deferred.await(migrated);
       assert.isNull(progress.at(-1));
 
       yield* startInstance(
-        yield* Ref.make(503),
+        { status: yield* Ref.make(503) },
         undefined,
         `${DATABASE_MIGRATIONS_STARTED_MESSAGE}\n${DATABASE_MIGRATIONS_FINISHED_MESSAGE}\n`,
       );
