@@ -9,7 +9,9 @@ import {
   ManagedRelay,
   managedRelaySessionAtom,
   readManagedRelaySnapshotState,
+  requestRelayPortUrl,
   setManagedRelaySession,
+  type RelayPortUrlVisibility,
 } from "@t3tools/client-runtime/relay";
 import { createRelayEnvironmentDiscoveryAtoms } from "@t3tools/client-runtime/state/relay";
 import {
@@ -74,6 +76,20 @@ export { cloudAccountLoadedAtom };
 export const managedRelayQueries = createManagedRelayQueryManager(relayAtomRuntime, {
   onHostLinked: (registry) =>
     void runAtomCommand(registry, relayEnvironmentDiscovery.refreshAfterMutation, undefined),
+});
+
+export const mintRelayPortUrlCommand = createRuntimeCommand(relayAtomRuntime, {
+  label: "nitro:cloud:mint-port-url",
+  execute: (input: {
+    readonly environmentId: EnvironmentId;
+    readonly port: number;
+    readonly path?: string | undefined;
+    readonly visibility?: RelayPortUrlVisibility | undefined;
+  }) =>
+    requestRelayPortUrl({
+      ...input,
+      session: appAtomRegistry.get(managedRelaySessionAtom),
+    }),
 });
 
 export const deregisterRelayEnvironment = createRuntimeCommand(connectionAtomRuntime, {

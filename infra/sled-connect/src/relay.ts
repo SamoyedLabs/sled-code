@@ -409,6 +409,11 @@ export class PersonalRelay {
           current.tunnel_id !== input.tunnelId
         )
           return { status: "recovery_required" };
+        if (current.dns_id !== null) {
+          if (current.origin_json === JSON.stringify(input.origin)) return { status: "ready" };
+          const updated = await this.tunnels.updateOrigin(current, input.origin);
+          return { status: updated === "updated" ? "ready" : "recovery_required" };
+        }
         const provisioned = await this.tunnels.provision(current, input.origin);
         return {
           status: provisioned.runtime.tunnelId === input.tunnelId ? "ready" : "recovery_required",
@@ -434,13 +439,19 @@ export class PersonalRelay {
         .bind(id, userId)
         .first<EnvironmentRow>();
       if (!row) throw new RelayError(403, "environment_link_not_found");
-      if (!releaseOnly) {
-        await this.store.db
-          .prepare("UPDATE environments SET revoked=1,credential_hash=NULL WHERE id=?")
-          .bind(id)
-          .run();
+      if (releaseOnly) {
+        // Keep personal tunnels across CLI restarts; ok:false tells CloudLink to preserve its token.
+        return { ok: false };
       }
-      await this.tunnels.release(row, !releaseOnly);
+      await this.store.db
+        .prepare("DELETE FROM exposed_ports WHERE environment_id=?")
+        .bind(id)
+        .run();
+      await this.store.db
+        .prepare("UPDATE environments SET revoked=1,credential_hash=NULL WHERE id=?")
+        .bind(id)
+        .run();
+      await this.tunnels.release(row, true);
       return { ok: true };
     });
   }

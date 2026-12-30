@@ -1,4 +1,11 @@
 import { useAtomValue } from "@effect/atom-react";
+import { hasRelayRoute } from "@t3tools/client-runtime/connection";
+import { parseLoopbackPortAndPath } from "@t3tools/client-runtime/relay";
+import {
+  isAtomCommandInterrupted,
+  runAtomCommand,
+  squashAtomCommandFailure,
+} from "@t3tools/client-runtime/state/runtime";
 import type { EnvironmentId } from "@t3tools/contracts";
 import { normalizePreviewUrl } from "@t3tools/shared/preview";
 import { msg } from "gt-i18n";
@@ -7,8 +14,12 @@ import { useNavigation, useRoute } from "nitro-ui-navigation";
 import { Text, View } from "nitro-ui-renderer";
 
 import { m as resolveNow, useMessages } from "../../i18n/messages.ts";
+import { openUrl } from "../../platform/native.ts";
 import type { DetailRoutes } from "../../routes.ts";
+import { cloudAccountAtom, mintRelayPortUrlCommand } from "../../state/cloud.ts";
+import { environmentCatalog } from "../../state/environments.ts";
 import { useEnvironmentPreviewTunnelOff } from "../../state/preview.ts";
+import { appAtomRegistry } from "../../state/registry.ts";
 import { Button } from "../../ui/Button.tsx";
 import { useTheme } from "../../ui/theme.ts";
 import {
@@ -54,8 +65,38 @@ export function LocalPreviewScreen(props?: { readonly inspector?: LocalPreviewIn
   const [outdated, setOutdated] = useState(false);
   const [debug, setDebug] = useState("");
   const [unsupported, setUnsupported] = useState<string | null>(null);
+  const [openingExternal, setOpeningExternal] = useState(false);
+  const hasRelay = useAtomValue(environmentCatalog.catalogValueAtom, (catalog) => {
+    const entry = catalog.entries.get(environmentId);
+    return entry !== undefined && hasRelayRoute(entry);
+  });
+  const signedIn = useAtomValue(cloudAccountAtom) !== null;
   // After a failed load the webview reports no URL, so the address stays on the one asked for.
   const current = (!failed && page?.url) || requested;
+  const externalPortTarget =
+    hasRelay && signedIn && !tunnelOff ? parseLoopbackPortAndPath(current) : null;
+
+  const openInSafari = async () => {
+    if (externalPortTarget === null || openingExternal) return;
+    setOpeningExternal(true);
+    const result = await runAtomCommand(appAtomRegistry, mintRelayPortUrlCommand, {
+      environmentId,
+      port: externalPortTarget.port,
+      path: externalPortTarget.path,
+    });
+    setOpeningExternal(false);
+    if (result._tag === "Success") {
+      openUrl(result.value.launchUrl);
+      return;
+    }
+    if (!isAtomCommandInterrupted(result)) {
+      const error = squashAtomCommandFailure(result);
+      alert(
+        resolveNow(msg("Could not open in Safari")),
+        error instanceof Error ? error.message : String(error),
+      );
+    }
+  };
 
   const open = (value: string) => {
     const normalized = normalizedOrNull(value);
@@ -117,6 +158,30 @@ export function LocalPreviewScreen(props?: { readonly inspector?: LocalPreviewIn
 
   const { ink, scheme } = browserInk(pageColor || theme.sheet);
 
+  const trailing =
+    externalPortTarget !== null || inspector !== undefined ? (
+      <View layout={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+        {externalPortTarget === null ? null : (
+          <RoundButton
+            label={m(msg("Open in Safari"))}
+            icon="safari"
+            ink={ink}
+            scheme={scheme}
+            onPress={() => void openInSafari()}
+          />
+        )}
+        {inspector === undefined ? null : (
+          <RoundButton
+            label={m(msg("Full screen"))}
+            icon="arrow.up.left.and.arrow.down.right"
+            ink={ink}
+            scheme={scheme}
+            onPress={() => inspector.onMaximize(current)}
+          />
+        )}
+      </View>
+    ) : undefined;
+
   return (
     <BrowserChrome
       bar={{
@@ -128,19 +193,7 @@ export function LocalPreviewScreen(props?: { readonly inspector?: LocalPreviewIn
         onReload: retry,
         onSubmit: open,
         pageColor,
-        ...(inspector === undefined
-          ? {}
-          : {
-              trailing: (
-                <RoundButton
-                  label={m(msg("Full screen"))}
-                  icon="arrow.up.left.and.arrow.down.right"
-                  ink={ink}
-                  scheme={scheme}
-                  onPress={() => inspector.onMaximize(current)}
-                />
-              ),
-            }),
+        ...(trailing === undefined ? {} : { trailing }),
       }}
     >
       <TunnelWebView

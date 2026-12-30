@@ -25,6 +25,7 @@ function sqliteD1() {
     "0001_connect.sql",
     "0002_notifications.sql",
     "0005_live_activities.sql",
+    "0006_port_proxy.sql",
   ])
     sqlite.exec(
       NodeFS.readFileSync(new URL(`../migrations/${migration}`, import.meta.url), "utf8"),
@@ -937,6 +938,304 @@ describe("phone notifications", () => {
       status = 200;
       await f.publish(failed, "thread-2");
       expect(f.last()).toMatchObject({ to: "token-1", aps: { sound: "default" } });
+    });
+  });
+
+  describe("permanent tunnels, boot fast-path, and wildcard port proxy", () => {
+    it("keeps personal tunnels alive across CLI releaseOnly shutdown and deletes only on unlink", async () => {
+      using sql = sqliteD1();
+      const f = await fixture(sql.db);
+      const cfCalls: Array<{ url: string; method: string }> = [];
+      const fetchSpy = vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
+        const url = String(input);
+        const method = init?.method ?? "GET";
+        cfCalls.push({ url, method });
+        if (url.includes("/cfd_tunnel?name=")) return Response.json({ success: true, result: [] });
+        if (url.endsWith("/cfd_tunnel") && method === "POST")
+          return Response.json({
+            success: true,
+            result: { id: "tun-keep", name: "sled-managedendpoint" },
+          });
+        if (url.endsWith("/configurations")) return Response.json({ success: true, result: {} });
+        if (url.includes("/dns_records?name=")) return Response.json({ success: true, result: [] });
+        if (url.endsWith("/dns_records") && method === "POST")
+          return Response.json({ success: true, result: { id: "dns-keep" } });
+        if (url.endsWith("/token"))
+          return Response.json({ success: true, result: "connector-token" });
+        return Response.json({ success: true, result: {} });
+      });
+      try {
+        const linked = await f.relay.link(f.env.OWNER_USER_ID, await f.makeLink());
+        expect(linked.ok).toBe(true);
+        cfCalls.length = 0;
+
+        // Shutdown releaseOnly must NOT delete the tunnel and returns ok:false so CloudLink keeps its token.
+        const releaseResult = await f.relay.remove(f.env.OWNER_USER_ID, "env-test", true);
+        expect(releaseResult).toEqual({ ok: false });
+        expect(cfCalls).toHaveLength(0);
+
+        // Full unlink still deletes the tunnel and DNS.
+        fetchSpy.mockImplementation(async (input, init) => {
+          const url = String(input);
+          const method = init?.method ?? "GET";
+          cfCalls.push({ url, method });
+          if (url.includes("/cfd_tunnel?name="))
+            return Response.json({
+              success: true,
+              result: [{ id: "tun-keep", name: linked.endpointRuntime.tunnelName }],
+            });
+          return Response.json({ success: true, result: {} });
+        });
+        const unlinkResult = await f.relay.remove(f.env.OWNER_USER_ID, "env-test", false);
+        expect(unlinkResult).toEqual({ ok: true });
+        expect(cfCalls.some((c) => c.method === "DELETE" && c.url.endsWith("/tun-keep"))).toBe(
+          true,
+        );
+        expect(cfCalls.some((c) => c.method === "DELETE" && c.url.endsWith("/dns-keep"))).toBe(
+          true,
+        );
+      } finally {
+        fetchSpy.mockRestore();
+      }
+    });
+
+    it("uses 0 Cloudflare calls when boot origin matches and 1 call when only local port changes", async () => {
+      using sql = sqliteD1();
+      const f = await fixture(sql.db);
+      const cfCalls: Array<{ url: string; method: string; body?: string }> = [];
+      const fetchSpy = vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
+        const url = String(input);
+        const method = init?.method ?? "GET";
+        cfCalls.push({
+          url,
+          method,
+          ...(typeof init?.body === "string" ? { body: init.body } : {}),
+        });
+        if (url.includes("/cfd_tunnel?name=")) return Response.json({ success: true, result: [] });
+        if (url.endsWith("/cfd_tunnel") && method === "POST")
+          return Response.json({ success: true, result: { id: "tun-fast", name: "t" } });
+        if (url.endsWith("/configurations")) return Response.json({ success: true, result: {} });
+        if (url.includes("/dns_records?name=")) return Response.json({ success: true, result: [] });
+        if (url.endsWith("/dns_records") && method === "POST")
+          return Response.json({ success: true, result: { id: "dns-fast" } });
+        if (url.endsWith("/token")) return Response.json({ success: true, result: "tok" });
+        return Response.json({ success: true, result: {} });
+      });
+      try {
+        const linked = await f.relay.link(f.env.OWNER_USER_ID, await f.makeLink());
+        const makeRegisterRequest = async (port: number) => {
+          const origin = { localHttpHost: "127.0.0.1", localHttpPort: port };
+          const now = Math.floor(workerNow() / 1000);
+          const proof = await new SignJWT({
+            iss: "t3-env:env-test",
+            aud: f.env.RELAY_URL,
+            sub: "env-test",
+            jti: workerUuid(),
+            iat: now,
+            exp: now + 120,
+            environmentId: "env-test",
+            cloudUserId: f.env.OWNER_USER_ID,
+            action: "register",
+            tunnelId: "tun-fast",
+            origin,
+          })
+            .setProtectedHeader({ alg: "EdDSA", typ: "t3-env-managed-tunnel-recovery+jwt" })
+            .sign(f.environment.privateKey);
+          return new Request(`${f.env.RELAY_URL}/v1/environments/env-test/tunnel/recovery`, {
+            method: "POST",
+            headers: {
+              authorization: `Bearer ${linked.environmentCredential}`,
+              "content-type": "application/json",
+            },
+            body: JSON.stringify({
+              cloudUserId: f.env.OWNER_USER_ID,
+              tunnelId: "tun-fast",
+              origin,
+              proof,
+            }),
+          });
+        };
+
+        cfCalls.length = 0;
+        const unchanged = await f.relay.recover(await makeRegisterRequest(3773), "env-test", true);
+        expect(unchanged).toEqual({ status: "ready" });
+        expect(cfCalls).toHaveLength(0);
+
+        const portChanged = await f.relay.recover(
+          await makeRegisterRequest(4555),
+          "env-test",
+          true,
+        );
+        expect(portChanged).toEqual({ status: "ready" });
+        expect(cfCalls).toHaveLength(1);
+        expect(cfCalls[0]?.method).toBe("PUT");
+        expect(cfCalls[0]?.url).toContain("/cfd_tunnel/tun-fast/configurations");
+        expect(cfCalls[0]?.body).toContain("http://127.0.0.1:4555");
+      } finally {
+        fetchSpy.mockRestore();
+      }
+    });
+
+    it("enforces private-by-default auth, single-use launch tickets, and signed proxying on p-<port>-<suffix>", async () => {
+      using sql = sqliteD1();
+      const f = await fixture(sql.db);
+      const jwksUrl = `${f.env.CLERK_ISSUER}/.well-known/jwks.json`;
+      const forwarded: Array<{ url: string; headers: Headers }> = [];
+      const fetchSpy = vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
+        const url =
+          typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
+        if (url === jwksUrl) return Response.json({ keys: [f.jwk] });
+        if (url.includes("/cfd_tunnel?name=")) return Response.json({ success: true, result: [] });
+        if (url.endsWith("/cfd_tunnel"))
+          return Response.json({ success: true, result: { id: "tun-port", name: "t" } });
+        if (url.endsWith("/configurations")) return Response.json({ success: true, result: {} });
+        if (url.includes("/dns_records?name=")) return Response.json({ success: true, result: [] });
+        if (url.endsWith("/dns_records"))
+          return Response.json({ success: true, result: { id: "dns-port" } });
+        if (url.endsWith("/token")) return Response.json({ success: true, result: "tok" });
+        if (url.includes("/api/t3-connect/port-proxy/") || url.endsWith("/api/health")) {
+          forwarded.push({ url, headers: new Headers(init?.headers) });
+          return new Response("hello-from-dev-server", {
+            status: 200,
+            headers: { "content-type": "text/plain" },
+          });
+        }
+        return new Response("not found", { status: 404 });
+      });
+      const ctx = { waitUntil: () => {} } as unknown as ExecutionContext;
+      try {
+        const linked = await f.relay.link(f.env.OWNER_USER_ID, await f.makeLink());
+        const suffix = new URL(linked.endpoint.httpBaseUrl).hostname
+          .replace(/^sled-/u, "")
+          .replace(/\.example\.test$/u, "");
+        const portHost = `p-3000-${suffix}.example.test`;
+        const clerkJwt = await f.userToken();
+
+        // 1. Self-port (3773) is refused with 403.
+        const selfPortRes = await worker.fetch(
+          new Request(`${f.env.RELAY_URL}/v1/environments/env-test/port-url`, {
+            method: "POST",
+            headers: {
+              authorization: `Bearer ${clerkJwt}`,
+              "content-type": "application/json",
+            },
+            body: JSON.stringify({ port: 3773 }),
+          }),
+          f.env,
+          ctx,
+        );
+        expect(selfPortRes.status).toBe(403);
+
+        // 2. Unauthenticated request to private port is blocked at edge with 401.
+        const unauthRes = await worker.fetch(
+          new Request(`https://${portHost}/dashboard?tab=1`),
+          f.env,
+          ctx,
+        );
+        expect(unauthRes.status).toBe(401);
+        expect(forwarded).toHaveLength(0);
+
+        // 3. Mint a private port launchUrl.
+        const mintRes = await worker.fetch(
+          new Request(`${f.env.RELAY_URL}/v1/environments/env-test/port-url`, {
+            method: "POST",
+            headers: {
+              authorization: `Bearer ${clerkJwt}`,
+              "content-type": "application/json",
+            },
+            body: JSON.stringify({ port: 3000, path: "/dashboard?tab=1" }),
+          }),
+          f.env,
+          ctx,
+        );
+        expect(mintRes.status).toBe(200);
+        const minted = (await mintRes.json()) as {
+          url: string;
+          launchUrl: string;
+          visibility: string;
+        };
+        expect(minted.visibility).toBe("private");
+        expect(minted.url).toBe(`https://${portHost}/dashboard?tab=1`);
+        expect(minted.launchUrl).toContain("/_sled_port_auth?ticket=");
+
+        // 4. Redeem one-time launchUrl -> 302 + HttpOnly cookie; replay fails with 401.
+        const redeemRes = await worker.fetch(new Request(minted.launchUrl), f.env, ctx);
+        expect(redeemRes.status).toBe(302);
+        expect(redeemRes.headers.get("location")).toBe(`https://${portHost}/dashboard?tab=1`);
+        const setCookie = redeemRes.headers.get("set-cookie") ?? "";
+        expect(setCookie).toContain("sled_port_session=");
+        expect(setCookie).toContain("HttpOnly");
+        expect(setCookie).toContain("Secure");
+        const replayRes = await worker.fetch(new Request(minted.launchUrl), f.env, ctx);
+        expect(replayRes.status).toBe(401);
+
+        // 5. Request with cookie succeeds, strips sled_port_session cookie, and signs proof.
+        const sessionCookie = setCookie.split(";")[0]!;
+        const proxiedRes = await worker.fetch(
+          new Request(`https://${portHost}/dashboard?tab=1`, {
+            headers: { cookie: `${sessionCookie}; app_session=abc123` },
+          }),
+          f.env,
+          ctx,
+        );
+        expect(proxiedRes.status).toBe(200);
+        expect(await proxiedRes.text()).toBe("hello-from-dev-server");
+        expect(forwarded).toHaveLength(1);
+        expect(forwarded[0]?.url).toBe(
+          `${linked.endpoint.httpBaseUrl}/api/t3-connect/port-proxy/3000/dashboard?tab=1`,
+        );
+        expect(forwarded[0]?.headers.get("cookie")).toBe("app_session=abc123");
+        expect(forwarded[0]?.headers.get("x-sled-port-proxy-proof")).toBeTruthy();
+        expect(forwarded[0]?.headers.get("x-forwarded-host")).toBe(portHost);
+
+        // 6. Marking public allows unauthenticated requests (e.g. webhooks); unpublishing restores 401.
+        const pubRes = await worker.fetch(
+          new Request(`${f.env.RELAY_URL}/v1/environments/env-test/port-url`, {
+            method: "POST",
+            headers: {
+              authorization: `Bearer ${clerkJwt}`,
+              "content-type": "application/json",
+            },
+            body: JSON.stringify({ port: 3000, visibility: "public" }),
+          }),
+          f.env,
+          ctx,
+        );
+        expect(pubRes.status).toBe(200);
+        const publicHit = await worker.fetch(
+          new Request(`https://${portHost}/webhook`),
+          f.env,
+          ctx,
+        );
+        expect(publicHit.status).toBe(200);
+
+        const unpubRes = await worker.fetch(
+          new Request(`${f.env.RELAY_URL}/v1/environments/env-test/exposed-ports/3000`, {
+            method: "DELETE",
+            headers: { authorization: `Bearer ${clerkJwt}` },
+          }),
+          f.env,
+          ctx,
+        );
+        expect(unpubRes.status).toBe(200);
+        const blockedAgain = await worker.fetch(
+          new Request(`https://${portHost}/webhook`),
+          f.env,
+          ctx,
+        );
+        expect(blockedAgain.status).toBe(401);
+
+        // 7. Non-port-proxy, non-relay hostnames on the wildcard route pass straight through.
+        const passthrough = await worker.fetch(
+          new Request(`${linked.endpoint.httpBaseUrl}/api/health`),
+          f.env,
+          ctx,
+        );
+        expect(passthrough.status).toBe(200);
+        expect(forwarded.at(-1)?.url).toBe(`${linked.endpoint.httpBaseUrl}/api/health`);
+      } finally {
+        fetchSpy.mockRestore();
+      }
     });
   });
 });

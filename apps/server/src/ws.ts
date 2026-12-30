@@ -187,6 +187,7 @@ import * as HomeWidgets from "./homeWidgets.ts";
 import * as Keybindings from "./keybindings.ts";
 import * as ExternalLauncher from "./process/externalLauncher.ts";
 import * as ThreadManagementService from "./orchestration-v2/ThreadManagementService.ts";
+import * as ClientTurnContext from "./orchestration-v2/ClientTurnContext.ts";
 import * as ThreadViewers from "./orchestration-v2/ThreadViewers.ts";
 import * as CommandOutputHub from "./orchestration-v2/CommandOutputHub.ts";
 import * as McpAppRequests from "./mcpApps/McpAppRequests.ts";
@@ -3212,6 +3213,15 @@ export const layerOrchestrationDispatchWsRpc = (options: {
       const threadLaunch = yield* ThreadLaunchService.ThreadLaunchService;
       const startup = yield* ServerRuntimeStartup.ServerRuntimeStartup;
       const analytics = yield* AnalyticsService.AnalyticsService;
+      const clientTurnContext = yield* Effect.serviceOption(ClientTurnContext.ClientTurnContext);
+      const clientSender = ClientTurnContext.clientSenderFromAnalyticsProps(
+        originProps,
+        currentSession.subject === "desktop-bootstrap",
+      );
+      const recordThreadClientContext = (threadId: ThreadId) =>
+        Option.isSome(clientTurnContext)
+          ? clientTurnContext.value.record(threadId, clientSender)
+          : Effect.void;
       const recordClientCommandAnalytics = (command: OrchestrationV2Command) => {
         const usage = commandFeatureUsage(command);
         return Effect.all(
@@ -3249,48 +3259,49 @@ export const layerOrchestrationDispatchWsRpc = (options: {
               : {}),
           }).pipe(
             Effect.andThen(
-              startup
-                .enqueueCommand(
-                  (command.type === "prepared-run.retry"
-                    ? threadLaunch.retryPreparation(command)
-                    : ThreadMessageIntake.dispatchCommand(
-                        ThreadManagementService.withCreationProvenance(command, {
-                          createdBy: "user",
-                          creationSource:
-                            ("creationSource" in command ? command.creationSource : undefined) ??
-                            "web",
-                        }),
-                        {
-                          managesProviders:
-                            currentSession.scopes.includes(AuthProvidersManageScope),
-                        },
-                      )
-                  ).pipe(
-                    Effect.provide(intakeContext),
-                    Effect.provideService(
-                      CanRememberProjectApproval,
-                      currentSession.scopes.includes(AuthSettingsWriteScope),
-                    ),
-                  ),
-                )
-                .pipe(
-                  Effect.tap((result) =>
-                    result.replayed ? Effect.void : recordClientCommandAnalytics(command),
-                  ),
-                  Effect.map((result) => ({ sequence: result.sequence })),
-                  Effect.mapError((cause) => {
-                    if (cause._tag === "EnvironmentAuthorizationError") return cause;
-                    const detail = userFacingDispatchErrorMessage(cause);
-                    return new OrchestrationV2DispatchCommandError({
-                      commandId: command.commandId,
-                      commandType: command.type,
-                      message: detail ?? "Failed to dispatch orchestration V2 command",
-                      ...(detail === undefined ? {} : { detail }),
-                      cause,
-                    });
-                  }),
-                ),
+              command.type === "message.dispatch"
+                ? recordThreadClientContext(command.threadId)
+                : Effect.void,
             ),
+            Effect.andThen(
+              startup.enqueueCommand(
+                (command.type === "prepared-run.retry"
+                  ? threadLaunch.retryPreparation(command)
+                  : ThreadMessageIntake.dispatchCommand(
+                      ThreadManagementService.withCreationProvenance(command, {
+                        createdBy: "user",
+                        creationSource:
+                          ("creationSource" in command ? command.creationSource : undefined) ??
+                          "web",
+                      }),
+                      {
+                        managesProviders: currentSession.scopes.includes(AuthProvidersManageScope),
+                      },
+                    )
+                ).pipe(
+                  Effect.provide(intakeContext),
+                  Effect.provideService(
+                    CanRememberProjectApproval,
+                    currentSession.scopes.includes(AuthSettingsWriteScope),
+                  ),
+                ),
+              ),
+            ),
+            Effect.tap((result) =>
+              result.replayed ? Effect.void : recordClientCommandAnalytics(command),
+            ),
+            Effect.map((result) => ({ sequence: result.sequence })),
+            Effect.mapError((cause) => {
+              if (cause._tag === "EnvironmentAuthorizationError") return cause;
+              const detail = userFacingDispatchErrorMessage(cause);
+              return new OrchestrationV2DispatchCommandError({
+                commandId: command.commandId,
+                commandType: command.type,
+                message: detail ?? "Failed to dispatch orchestration V2 command",
+                ...(detail === undefined ? {} : { detail }),
+                cause,
+              });
+            }),
           ),
       });
     }),
@@ -3422,6 +3433,15 @@ const layerWsRpc = (
         const agentMcpServers = yield* AgentMcpServers.AgentMcpServers;
         const analytics = yield* AnalyticsService.AnalyticsService;
         const originProps = clientAnalyticsProps;
+        const clientTurnContext = yield* Effect.serviceOption(ClientTurnContext.ClientTurnContext);
+        const clientSender = ClientTurnContext.clientSenderFromAnalyticsProps(
+          originProps,
+          currentSession.subject === "desktop-bootstrap",
+        );
+        const recordThreadClientContext = (threadId: ThreadId) =>
+          Option.isSome(clientTurnContext)
+            ? clientTurnContext.value.record(threadId, clientSender)
+            : Effect.void;
         const threadLaunch = yield* ThreadLaunchService.ThreadLaunchService;
         const threadViewers = yield* ThreadViewers.ThreadViewers;
         const providerSessionManager = yield* ProviderSessionManager.ProviderSessionManagerV2;
@@ -3928,7 +3948,10 @@ const layerWsRpc = (
                         projectId: input.projectId,
                         workspaceStrategy,
                       });
-                      return yield* ThreadMessageIntake.launchThread({
+                      if (input.initialMessage !== undefined && input.threadId !== undefined) {
+                        yield* recordThreadClientContext(input.threadId);
+                      }
+                      const launched = yield* ThreadMessageIntake.launchThread({
                         ...(projectCheckStartedAt && { projectCheckStartedAt }),
                         commandId: input.commandId,
                         ...(input.threadId === undefined ? {} : { threadId: input.threadId }),
@@ -3962,6 +3985,10 @@ const layerWsRpc = (
                         createdBy: "user",
                         creationSource: input.creationSource ?? "web",
                       });
+                      if (input.initialMessage !== undefined && input.threadId === undefined) {
+                        yield* recordThreadClientContext(launched.projection.thread.id);
+                      }
+                      return launched;
                     }).pipe(Effect.provide(intakeContext)),
                   )
                   .pipe(

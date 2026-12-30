@@ -6,7 +6,9 @@ import {
   ManagedRelay,
   managedRelaySessionAtom,
   readManagedRelaySnapshotState,
+  requestRelayPortUrl,
   unlinkManagedRelayT3Chat,
+  type RelayPortUrlVisibility,
 } from "@t3tools/client-runtime/relay";
 import {
   createAtomCommandScheduler,
@@ -46,6 +48,20 @@ const managedRelayQueryManager = createManagedRelayQueryManager(managedRelayAtom
 });
 
 const managedRelayMutationScheduler = createAtomCommandScheduler();
+
+export const mintRelayPortUrlCommand = createRuntimeCommand(managedRelayAtomRuntime, {
+  label: "web:managed-relay:mint-port-url",
+  execute: (input: {
+    readonly environmentId: EnvironmentId;
+    readonly port: number;
+    readonly path?: string | undefined;
+    readonly visibility?: RelayPortUrlVisibility | undefined;
+  }) =>
+    requestRelayPortUrl({
+      ...input,
+      session: appAtomRegistry.get(managedRelaySessionAtom),
+    }),
+});
 
 export const deregisterManagedRelayEnvironmentCommand = createRuntimeCommand(
   managedRelayAtomRuntime,

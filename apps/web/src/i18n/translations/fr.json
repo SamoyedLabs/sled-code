@@ -11138,10 +11138,13 @@
   "261dc1d79b08bab9": ["Impossible de rediriger le port ", ["port"]],
   "b59db11faa0ed7ac": "Impossible d’ouvrir l’aperçu",
   "db2ab9179ba7afa9": "Impossible d’arrêter le serveur",
+  "210979f1a20518ca": ["Could not open HTTPS link for port ", ["port"]],
+  "ccf2009fb15195aa": "Copied HTTPS link",
   "09592a930d28bb13": "Serveurs",
   "df16ec348abc57fe": ["Redirigé vers :", ["port"]],
   "7e061a21f32d4640": "Agent",
   "96dbbbeda9fe9308": "Terminal",
+  "7a9d93e845e72166": ["Open HTTPS link for localhost:", ["port"]],
   "934e34d29c3f289b": ["Arrêter de rediriger localhost:", ["port"]],
   "91c91cc1064bd723": ["Rediriger localhost:", ["port"], " vers cette machine"],
   "09756246b4f00416": ["Arrêter localhost:", ["port"]],
@@ -11153,6 +11156,7 @@
     },
     " pour votre navigateur."
   ],
+  "9ba741056d9e952a": "Open via Sled Connect HTTPS. Shift-click to copy link.",
   "b24eb03e35d6ddef": [
     "Redirigé vers localhost:",
     {

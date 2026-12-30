@@ -96,7 +96,14 @@ try {
   deployment.d1_databases[0]!.database_id = databaseId;
   if (relayUrl && !new URL(relayUrl).hostname.endsWith(".workers.dev")) {
     Object.assign(deployment, {
-      routes: [{ pattern: new URL(relayUrl).hostname, custom_domain: true }],
+      routes: [
+        { pattern: new URL(relayUrl).hostname, custom_domain: true },
+        { pattern: `*.${domain}/*`, zone_name: domain },
+      ],
+    });
+  } else {
+    Object.assign(deployment, {
+      routes: [{ pattern: `*.${domain}/*`, zone_name: domain }],
     });
   }
   NodeFS.writeFileSync(configPath, JSON.stringify(deployment, null, 2), { mode: 0o600 });

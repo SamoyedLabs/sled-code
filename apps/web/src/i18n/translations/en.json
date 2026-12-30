@@ -10896,10 +10896,13 @@
   "261dc1d79b08bab9": ["Could not forward port ", ["port"]],
   "b59db11faa0ed7ac": "Unable to open preview",
   "db2ab9179ba7afa9": "Could not stop server",
+  "210979f1a20518ca": ["Could not open HTTPS link for port ", ["port"]],
+  "ccf2009fb15195aa": "Copied HTTPS link",
   "09592a930d28bb13": "Servers",
   "df16ec348abc57fe": ["Forwarded to :", ["port"]],
   "7e061a21f32d4640": "Agent",
   "96dbbbeda9fe9308": "Terminal",
+  "7a9d93e845e72166": ["Open HTTPS link for localhost:", ["port"]],
   "934e34d29c3f289b": ["Stop forwarding localhost:", ["port"]],
   "91c91cc1064bd723": ["Forward localhost:", ["port"], " to this machine"],
   "09756246b4f00416": ["Stop localhost:", ["port"]],
@@ -10911,6 +10914,7 @@
     },
     " for your browser."
   ],
+  "9ba741056d9e952a": "Open via Sled Connect HTTPS. Shift-click to copy link.",
   "b24eb03e35d6ddef": [
     "Forwarded to localhost:",
     {

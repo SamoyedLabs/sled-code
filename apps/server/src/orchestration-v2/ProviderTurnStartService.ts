@@ -75,6 +75,7 @@ import {
   type PreparedBackgroundCompaction,
 } from "./BackgroundCompaction.ts";
 import * as BackgroundCompactionService from "./BackgroundCompactionService.ts";
+import * as ClientTurnContext from "./ClientTurnContext.ts";
 import * as ProviderUsageAnalytics from "../telemetry/ProviderUsageAnalytics.ts";
 import * as ContextHandoffService from "./ContextHandoffService.ts";
 import { canForkBusySourceNatively, isActiveRun } from "./CommandPolicy.ts";
@@ -1867,11 +1868,21 @@ export const layer: Layer.Layer<
         manualResume,
         session,
       }).pipe(Effect.provideService(ProjectionStore.ProjectionStoreV2, projectionStore));
+      const clientTurnContext = yield* Effect.serviceOption(ClientTurnContext.ClientTurnContext);
+      const clientPrefix =
+        message.createdBy === "user" &&
+        Option.isSome(clientTurnContext) &&
+        !isProviderCommand(providerMessage) &&
+        !promptText.trimStart().startsWith("/")
+          ? yield* clientTurnContext.value.consumePromptPrefix(projection.thread.id)
+          : undefined;
       // Part of the user text, so every way a turn starts carries it, after the user's own words.
-      const userText =
+      const baseUserText =
         run.outputSchema === undefined || goalCommand || isProviderCommand(providerMessage)
           ? promptText
           : `${promptText}\n\n${outputInstructions(run.outputSchema)}`;
+      const userText =
+        clientPrefix === undefined ? baseUserText : `${clientPrefix}\n\n${baseUserText}`;
       // A scheduled side session can leave the last visible answer outside the conversation we resume.
       // An undelivered send stays in the retry handoff until a prompt reaches the provider.
       const earlierRuns = projection.runs.filter((source) => source.ordinal < followUp.ordinal);
