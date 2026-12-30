@@ -1424,7 +1424,7 @@ export interface DesktopPreviewBridge {
     listener: (request: DesktopPreviewTunnelAccessRequest) => void,
   ) => () => void;
   resolveTunnelAccess: (requestId: string, url: string | null) => Promise<void>;
-  /** Forwards an environment's loopback port to this machine until stopped or the app quits. */
+  /** Forwards an environment's loopback port to this machine until stopped, across app restarts. */
   forwardPort: (environmentId: EnvironmentId, remotePort: number) => Promise<DesktopPortForward>;
   stopPortForward: (environmentId: EnvironmentId, remotePort: number) => Promise<void>;
   listPortForwards: () => Promise<ReadonlyArray<DesktopPortForward>>;

@@ -31,6 +31,7 @@ import * as Socket from "effect/socket/Socket";
 
 import * as ElectronWindow from "../electron/ElectronWindow.ts";
 import { PREVIEW_TUNNEL_ACCESS_REQUEST_CHANNEL } from "../ipc/channels.ts";
+import * as DesktopAppSettings from "../settings/DesktopAppSettings.ts";
 
 const ACCESS_TIMEOUT = "15 seconds";
 const PROBE_TIMEOUT = "3 seconds";
@@ -322,6 +323,8 @@ export class LoopbackTunnel extends Context.Service<
       readonly environmentId: EnvironmentId;
       readonly remotePort: number;
     }) => Effect.Effect<void>;
+    /** Reopens the forwards saved by earlier runs. Needs loaded settings, not a connection. */
+    readonly restoreForwards: Effect.Effect<void>;
     readonly forwards: Effect.Effect<ReadonlyArray<DesktopPortForward>>;
     /** Whether the environment's loopback is this machine's, so forwarding would only loop. */
     readonly sharesLoopback: (
@@ -335,6 +338,7 @@ export class LoopbackTunnel extends Context.Service<
 
 const make = Effect.gen(function* () {
   const electronWindow = yield* ElectronWindow.ElectronWindow;
+  const settings = yield* DesktopAppSettings.DesktopAppSettings;
   const fileSystem = yield* FileSystem.FileSystem;
   const platform = yield* HostProcess.Platform;
   const userId = yield* HostProcess.UserId;
@@ -454,8 +458,9 @@ const make = Effect.gen(function* () {
     );
 
   /** Serves one connection to a forwarded port; closes it when the environment is out of reach. */
-  const serveForward = (environmentId: string, port: number) => {
+  const serveForward = (environmentId: string, port: number, provenRemote: boolean) => {
     let active = 0;
+    let remote = provenRemote;
     return Effect.fn("LoopbackTunnel.serveForward")(
       function* (socket: Socket.Socket) {
         // Acquiring the socket ties it to this scope, so returning early closes it.
@@ -466,6 +471,10 @@ const make = Effect.gen(function* () {
         active++;
         yield* Effect.addFinalizer(() => Effect.sync(() => active--));
         if (!(yield* isOwnConnection())) return;
+        if (!remote) {
+          if (yield* sharesLoopback(environmentId)) return;
+          remote = true;
+        }
         const tunnelUrl = yield* requestAccess(environmentId);
         if (tunnelUrl === null) return;
         const destination = yield* dialDestination(tunnelUrl, port);
@@ -568,6 +577,55 @@ const make = Effect.gen(function* () {
       Effect.map((free) => free.includes(false)),
     );
 
+  const openForward = Effect.fn("LoopbackTunnel.openForward")(function* (
+    { environmentId, remotePort }: DesktopAppSettings.SavedPortForward,
+    provenRemote: boolean,
+  ) {
+    const scope = yield* Scope.fork(listenerScope);
+    const bind = (port: number, target: Scope.Scope = scope) =>
+      NodeSocketServer.make({ port, host: "127.0.0.1" }).pipe(Scope.provide(target));
+    // An ephemeral 127.0.0.1 port can be one an IPv6 server here already answers `localhost`
+    // on. Rejected binds stay open until one is kept so the kernel cannot hand them back.
+    // Only ::1 is probed: a dual-stack :: probe collides with this very 127.0.0.1 bind.
+    const bindEphemeral = Effect.gen(function* () {
+      const rejected = yield* Scope.fork(scope);
+      for (let attempt = 0; attempt < EPHEMERAL_BIND_ATTEMPTS; attempt++) {
+        const kept = yield* Scope.fork(scope);
+        const server = yield* bind(0, kept);
+        const port = (server.address as NetAddress.InetAddress).port;
+        if (yield* net.canListenOnHost(port, "::1")) {
+          yield* Scope.close(rejected, Exit.void);
+          return server;
+        }
+        yield* Scope.addFinalizer(rejected, Scope.close(kept, Exit.void));
+      }
+      return yield* new NetService.NetError({
+        message: "Every ephemeral port tried is already served over IPv6 here.",
+      });
+    });
+    const server = yield* (
+      (yield* servedOverIpv6(remotePort)) ? bindEphemeral : bind(remotePort)
+    ).pipe(
+      // Taken here, or privileged: any free port still reaches the environment's.
+      Effect.catch(() => bindEphemeral),
+      Effect.onError(() => Scope.close(scope, Exit.void)),
+      Effect.mapError(
+        (cause) => new LoopbackTunnelForwardError({ environmentId, port: remotePort, cause }),
+      ),
+    );
+    yield* server
+      .run(serveForward(environmentId, remotePort, provenRemote))
+      .pipe(Effect.forkIn(scope));
+    const forward = {
+      environmentId,
+      remotePort,
+      localPort: (server.address as NetAddress.InetAddress).port,
+    };
+    forwarded.set(forwardKey(environmentId, remotePort), { forward, scope });
+    yield* announceForwards;
+    return forward;
+  });
+
   const forward: LoopbackTunnel["Service"]["forward"] = Effect.fn("LoopbackTunnel.forward")(
     function* ({ environmentId, remotePort }) {
       const existing = forwarded.get(forwardKey(environmentId, remotePort));
@@ -575,54 +633,34 @@ const make = Effect.gen(function* () {
       if (yield* sharesLoopback(environmentId)) {
         return yield* new LoopbackTunnelSameMachineError({ environmentId, port: remotePort });
       }
-      const scope = yield* Scope.fork(listenerScope);
-      const bind = (port: number, target: Scope.Scope = scope) =>
-        NodeSocketServer.make({ port, host: "127.0.0.1" }).pipe(Scope.provide(target));
-      // An ephemeral 127.0.0.1 port can be one an IPv6 server here already answers `localhost`
-      // on. Rejected binds stay open until one is kept so the kernel cannot hand them back.
-      // Only ::1 is probed: a dual-stack :: probe collides with this very 127.0.0.1 bind.
-      const bindEphemeral = Effect.gen(function* () {
-        const rejected = yield* Scope.fork(scope);
-        for (let attempt = 0; attempt < EPHEMERAL_BIND_ATTEMPTS; attempt++) {
-          const kept = yield* Scope.fork(scope);
-          const server = yield* bind(0, kept);
-          const port = (server.address as NetAddress.InetAddress).port;
-          if (yield* net.canListenOnHost(port, "::1")) {
-            yield* Scope.close(rejected, Exit.void);
-            return server;
-          }
-          yield* Scope.addFinalizer(rejected, Scope.close(kept, Exit.void));
-        }
-        return yield* new NetService.NetError({
-          message: "Every ephemeral port tried is already served over IPv6 here.",
-        });
-      });
-      const server = yield* (
-        (yield* servedOverIpv6(remotePort)) ? bindEphemeral : bind(remotePort)
-      ).pipe(
-        // Taken here, or privileged: any free port still reaches the environment's.
-        Effect.catch(() => bindEphemeral),
-        Effect.onError(() => Scope.close(scope, Exit.void)),
-        Effect.mapError(
-          (cause) => new LoopbackTunnelForwardError({ environmentId, port: remotePort, cause }),
-        ),
-      );
-      yield* server.run(serveForward(environmentId, remotePort)).pipe(Effect.forkIn(scope));
-      const forward = {
-        environmentId,
-        remotePort,
-        localPort: (server.address as NetAddress.InetAddress).port,
-      };
-      forwarded.set(forwardKey(environmentId, remotePort), { forward, scope });
-      yield* announceForwards;
-      return forward;
+      const opened = yield* openForward({ environmentId, remotePort }, true);
+      yield* settings
+        .savePortForward({ environmentId, remotePort })
+        .pipe(
+          Effect.catch((cause) => Effect.logWarning("Could not save a forwarded port.", cause)),
+        );
+      return opened;
     },
     forwarding.withPermits(1),
   );
 
+  const restoreForwards = Effect.gen(function* () {
+    for (const saved of (yield* settings.get).portForwards) {
+      if (forwarded.has(forwardKey(saved.environmentId, saved.remotePort))) continue;
+      yield* openForward(saved, false).pipe(
+        Effect.catch((cause) => Effect.logWarning("Could not reopen a forwarded port.", cause)),
+      );
+    }
+  }).pipe(forwarding.withPermits(1), Effect.withSpan("LoopbackTunnel.restoreForwards"));
+
   const stopForward: LoopbackTunnel["Service"]["stopForward"] = Effect.fn(
     "LoopbackTunnel.stopForward",
   )(function* ({ environmentId, remotePort }) {
+    yield* settings
+      .forgetPortForward({ environmentId, remotePort })
+      .pipe(
+        Effect.catch((cause) => Effect.logWarning("Could not forget a forwarded port.", cause)),
+      );
     const key = forwardKey(environmentId, remotePort);
     const existing = forwarded.get(key);
     if (!existing) return;
@@ -700,6 +738,7 @@ const make = Effect.gen(function* () {
     resolveAccess,
     forward,
     stopForward,
+    restoreForwards,
     forwards: Effect.sync(currentForwards),
     sharesLoopback,
     subscribeForwards,
