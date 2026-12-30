@@ -8,21 +8,32 @@ import {
   type EnvironmentId,
   type ThreadId,
 } from "@t3tools/contracts";
+import { managedRelaySessionAtom } from "@t3tools/client-runtime/relay";
 import {
   isAtomCommandInterrupted,
+  runAtomCommand,
   squashAtomCommandFailure,
 } from "@t3tools/client-runtime/state/runtime";
 import { isLoopbackHost } from "@t3tools/shared/preview";
 import { useMessages, T, useGT, Var } from "gt-react";
 
-import { CableIcon, GlobeIcon, SquareIcon, ChevronDownIcon, ChevronUpIcon } from "lucide-react";
+import {
+  CableIcon,
+  ExternalLinkIcon,
+  GlobeIcon,
+  SquareIcon,
+  ChevronDownIcon,
+  ChevronUpIcon,
+} from "lucide-react";
 import { type MouseEvent, useState } from "react";
 
 import {
   resolveExternalServerUrl,
   tunnelsEnvironmentLoopback,
 } from "../../browser/browserTargetResolver";
+import { mintRelayPortUrlCommand } from "../../cloud/managedRelayState";
 import { readLocalApi } from "../../localApi";
+import { appAtomRegistry } from "../../rpc/atomRegistry";
 import { cn, isMacPlatform } from "../../lib/utils";
 import { useThreadDiscoveredPorts } from "../../portDiscoveryState";
 import { useEnvironment } from "../../state/environments";
@@ -83,12 +94,15 @@ function ThreadServersList(props: ThreadServersPanelProps) {
     canForwardPorts(environment);
   const locality = useForwardLocality(forwardable ? props.environmentId : null);
   const canForward = locality === "remote";
+  const relaySession = useAtomValue(managedRelaySessionAtom);
+  const canOpenHttps = environment?.relayManaged === true && relaySession !== null;
   const openPreview = useAtomCommand(previewEnvironment.open, { reportFailure: false });
   const stopServer = useAtomCommand(previewEnvironment.stopLocalServer, {
     label: "thread server stop",
   });
   const [stoppingKey, setStoppingKey] = useState<string | null>(null);
   const [forwardingPort, setForwardingPort] = useState<number | null>(null);
+  const [openingHttpsPort, setOpeningHttpsPort] = useState<number | null>(null);
   const [visibleCount, setVisibleCount] = useState(SERVER_PAGE_COUNT);
 
   if (servers.length === 0) return null;
@@ -176,6 +190,44 @@ function ThreadServersList(props: ThreadServersPanelProps) {
     setForwardingPort(null);
   };
 
+  const openHttps = async (server: DiscoveredLocalServer, event: MouseEvent<HTMLElement>) => {
+    if (openingHttpsPort !== null) return;
+    setOpeningHttpsPort(server.port);
+    const result = await runAtomCommand(appAtomRegistry, mintRelayPortUrlCommand, {
+      environmentId: props.environmentId,
+      port: server.port,
+    });
+    setOpeningHttpsPort(null);
+    if (result._tag === "Failure") {
+      if (!isAtomCommandInterrupted(result)) {
+        reportFailure(
+          gt`Could not open HTTPS link for port ${{ port: server.port }}`,
+          squashAtomCommandFailure(result),
+        );
+      }
+      return;
+    }
+    if (event.shiftKey) {
+      await navigator.clipboard.writeText(result.value.url).catch(() => undefined);
+      toastManager.add(
+        stackedThreadToast({
+          type: "success",
+          title: gt`Copied HTTPS link`,
+          description: result.value.url,
+        }),
+      );
+      return;
+    }
+    const localApi = readLocalApi();
+    if (localApi) {
+      await localApi.shell
+        .openExternal(result.value.launchUrl)
+        .catch((error: unknown) => reportFailure(gt`Unable to open in browser`, error));
+    } else {
+      window.open(result.value.launchUrl, "_blank", "noopener,noreferrer");
+    }
+  };
+
   return (
     <ThreadDetailsSection
       headingId="thread-details-servers-heading"
@@ -186,7 +238,7 @@ function ThreadServersList(props: ThreadServersPanelProps) {
           const key = serverKey(server);
           const stoppable = canStop && supportsStop && server.pid !== null;
           const forward = findPortForward(forwards, props.environmentId, server.port);
-          const actionCount = Number(stoppable) + Number(canForward);
+          const actionCount = Number(stoppable) + Number(canForward) + Number(canOpenHttps);
           return (
             <li
               key={key}
@@ -215,6 +267,7 @@ function ThreadServersList(props: ThreadServersPanelProps) {
                       "flex min-w-0 flex-1 flex-col gap-0.5",
                       actionCount === 1 && "pe-6",
                       actionCount === 2 && "pe-12",
+                      actionCount >= 3 && "pe-18",
                     )}
                   >
                     <span className="truncate text-sm font-medium leading-4 text-foreground/85">
@@ -253,6 +306,28 @@ function ThreadServersList(props: ThreadServersPanelProps) {
                       "pointer-events-none opacity-0 group-hover:pointer-events-auto group-hover:opacity-100 group-focus-within:pointer-events-auto group-focus-within:opacity-100 pointer-coarse:pointer-events-auto pointer-coarse:opacity-100 [@media(hover:none)]:pointer-events-auto [@media(hover:none)]:opacity-100",
                   )}
                 >
+                  {canOpenHttps ? (
+                    <SharedTooltipTrigger
+                      render={
+                        <ThreadDetailsControl
+                          size="icon-xs"
+                          variant="ghost"
+                          part="icon"
+                          aria-label={gt`Open HTTPS link for localhost:${{ port: server.port }}`}
+                          disabled={openingHttpsPort !== null}
+                          onClick={(event) => void openHttps(server, event)}
+                        />
+                      }
+                      label={<T>Open via Sled Connect HTTPS. Shift-click to copy link.</T>}
+                      side="left"
+                    >
+                      {openingHttpsPort === server.port ? (
+                        <Spinner aria-hidden size="xs" />
+                      ) : (
+                        <ExternalLinkIcon aria-hidden className="size-3.5" />
+                      )}
+                    </SharedTooltipTrigger>
+                  ) : null}
                   {canForward ? (
                     <SharedTooltipTrigger
                       render={

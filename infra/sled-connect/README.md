@@ -107,3 +107,17 @@ Linked computers then get TURN logins from the relay whenever someone connects. 
 logins last an hour, and the key stays in the Worker. The picture passes through
 Cloudflare encrypted, and only when there is no direct connection. Cloudflare charges
 for [traffic beyond the free allowance](https://developers.cloudflare.com/realtime/turn/faq/).
+
+## Wildcard HTTPS port proxy
+
+Setup also binds the Worker route `*.<TUNNEL_DOMAIN>/*` (passing non-`p-*`, non-relay
+subdomains straight through to their origin; exclude any Cloudflare Pages subdomain on
+the same zone with a `None` route if needed). On the first port-URL mint, the relay
+automatically creates a proxied wildcard DNS record (`*` → `100::` AAAA) if none exists
+so any host's local port can be opened in Safari or a browser at
+`https://p-<port>-<machine-suffix>.<TUNNEL_DOMAIN>` with zero per-port DNS records.
+
+Ports are **private by default**: the Worker requires a signed `HttpOnly` cookie minted
+from a one-time launch ticket (`POST /v1/environments/:id/port-url`) before forwarding
+signed requests through the machine's existing tunnel. A port can be explicitly marked
+public for webhooks or external sharing.

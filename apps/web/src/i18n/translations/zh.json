@@ -10200,10 +10200,13 @@
   "261dc1d79b08bab9": ["无法转发端口 ", ["port"]],
   "b59db11faa0ed7ac": "无法打开预览",
   "db2ab9179ba7afa9": "无法停止服务器",
+  "210979f1a20518ca": ["Could not open HTTPS link for port ", ["port"]],
+  "ccf2009fb15195aa": "Copied HTTPS link",
   "09592a930d28bb13": "服务器",
   "df16ec348abc57fe": ["已转发到 :", ["port"]],
   "7e061a21f32d4640": "智能体",
   "96dbbbeda9fe9308": "终端",
+  "7a9d93e845e72166": ["Open HTTPS link for localhost:", ["port"]],
   "934e34d29c3f289b": ["停止转发 localhost:", ["port"]],
   "91c91cc1064bd723": ["将 localhost:", ["port"], " 转发到本机"],
   "09756246b4f00416": ["停止 localhost:", ["port"]],
@@ -10215,6 +10218,7 @@
     },
     " 以在你的浏览器中打开。"
   ],
+  "9ba741056d9e952a": "Open via Sled Connect HTTPS. Shift-click to copy link.",
   "b24eb03e35d6ddef": [
     "已转发到本机的 localhost:",
     {

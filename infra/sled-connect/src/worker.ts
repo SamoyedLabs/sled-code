@@ -4,6 +4,7 @@ import { apnsConfiguration } from "./apns.ts";
 import { RelayError, validateConfiguration, type RelayBindings } from "./config.ts";
 import { RelayHooks } from "./hooks.ts";
 import { RelayNotifications } from "./notifications.ts";
+import { parsePortProxyHost, RelayPortProxy } from "./portProxy.ts";
 import { PersonalRelay } from "./relay.ts";
 import { workerUuid } from "./platform.ts";
 import { bearer } from "./security.ts";
@@ -27,6 +28,7 @@ async function dispatch(
       relayUrl: relay.issuer,
       clerkIssuer: env.CLERK_ISSUER,
       notifications: apnsConfiguration(env) !== null,
+      portProxy: true,
     });
   if (request.method === "POST" && path === "/v1/client/dpop-token")
     return json(await relay.exchange(request));
@@ -112,6 +114,32 @@ async function dispatch(
     }
     throw new RelayError(404, "not_found");
   }
+  const portProxy = new RelayPortProxy(relay);
+  const hostPortUrl = path.match(/^\/v1\/environments\/([^/]+)\/host-port-url$/u);
+  if (hostPortUrl?.[1] && request.method === "POST") {
+    const id = decodeURIComponent(hostPortUrl[1]);
+    await relay.environmentAuthorization(request, id);
+    return json(await portProxy.mintPortUrl(env.OWNER_USER_ID, id, await request.json()));
+  }
+  const clientPortUrl = path.match(
+    /^\/v1\/environments\/([^/]+)\/(port-url|exposed-ports(?:\/(\d+))?)$/u,
+  );
+  if (clientPortUrl?.[1] && clientPortUrl[2]) {
+    const id = decodeURIComponent(clientPortUrl[1]);
+    const authHeader = request.headers.get("authorization") ?? "";
+    const userId = authHeader.startsWith("DPoP ")
+      ? (await relay.authorizeConnection(request, "environment:connect")).userId
+      : await relay.security.user(bearer(request));
+    if (clientPortUrl[2] === "port-url" && request.method === "POST") {
+      return json(await portProxy.mintPortUrl(userId, id, await request.json()));
+    }
+    if (clientPortUrl[2] === "exposed-ports" && request.method === "GET") {
+      return json(await portProxy.listExposedPorts(userId, id));
+    }
+    if (clientPortUrl[3] && request.method === "DELETE") {
+      return json(await portProxy.unexposePort(userId, id, Number(clientPortUrl[3])));
+    }
+  }
   const connection = path.match(/^\/v1\/environments\/([^/]+)\/(connect|status)$/u);
   if (connection?.[1] && request.method === "POST")
     return json(
@@ -143,6 +171,40 @@ async function dispatch(
 
 export default {
   async fetch(request: Request, env: RelayBindings, context: ExecutionContext): Promise<Response> {
+    const requestHost = new URL(request.url).hostname.toLowerCase();
+    const portTarget = env.TUNNEL_DOMAIN
+      ? parsePortProxyHost(requestHost, env.TUNNEL_DOMAIN)
+      : null;
+    if (portTarget !== null) {
+      try {
+        validateConfiguration(env);
+        return await new RelayPortProxy(new PersonalRelay(env)).handleHostRequest(
+          request,
+          portTarget,
+        );
+      } catch (error) {
+        const known = error instanceof RelayError;
+        const invalidToken = error instanceof joseErrors.JOSEError;
+        const status = known ? error.status : invalidToken ? 401 : 500;
+        return Response.json(
+          { error: known ? error.reason : invalidToken ? "invalid_token" : "request_failed" },
+          { status, headers: { "cache-control": "no-store" } },
+        );
+      }
+    }
+    const relayHost = env.RELAY_URL ? new URL(env.RELAY_URL).hostname.toLowerCase() : "";
+    // Cloudflare Worker routes only support leading wildcards (*.domain/*), so pass other
+    // subdomains (such as sled-<suffix>.domain tunnels) straight through to their origin.
+    if (
+      relayHost &&
+      requestHost !== relayHost &&
+      !requestHost.endsWith(".workers.dev") &&
+      requestHost !== "localhost" &&
+      requestHost !== "127.0.0.1"
+    ) {
+      // oxlint-disable-next-line effecttsgo/global-fetch -- Cloudflare Worker passthrough for non-relay subdomains on the wildcard route.
+      return fetch(request);
+    }
     const origin = request.headers.get("origin");
     const allowed = env.ALLOWED_ORIGINS?.split(",").map((item) => item.trim()) ?? [];
     if (origin && !allowed.includes(origin))

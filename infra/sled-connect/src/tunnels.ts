@@ -38,6 +38,8 @@ export function endpoint(row: EnvironmentRow) {
   };
 }
 
+const ensuredWildcardZones = new Set<string>();
+
 export class Tunnels {
   readonly env: RelayBindings;
   readonly store: RelayStore;
@@ -152,6 +154,53 @@ export class Tunnels {
         tunnelName: row.tunnel_name,
       },
     };
+  }
+
+  async updateOrigin(
+    row: EnvironmentRow,
+    origin: RelayManagedEndpointOrigin,
+  ): Promise<"updated" | "missing"> {
+    validateOrigin(origin);
+    if (!row.tunnel_id) return "missing";
+    const base = `/accounts/${this.env.CLOUDFLARE_ACCOUNT_ID}/cfd_tunnel`;
+    const host = origin.localHttpHost === "::1" ? "[::1]" : origin.localHttpHost;
+    try {
+      await this.api(`${base}/${row.tunnel_id}/configurations`, "PUT", {
+        config: {
+          ingress: [
+            { hostname: row.hostname, service: `http://${host}:${origin.localHttpPort}` },
+            { service: "http_status:404" },
+          ],
+        },
+      });
+    } catch (error) {
+      if (error instanceof RelayError && error.reason === "cloudflare_resource_missing")
+        return "missing";
+      throw error;
+    }
+    await this.store.db
+      .prepare("UPDATE environments SET origin_json=? WHERE id=?")
+      .bind(JSON.stringify(origin), row.id)
+      .run();
+    return "updated";
+  }
+
+  async ensureWildcardDns(): Promise<void> {
+    const name = `*.${this.env.TUNNEL_DOMAIN.toLowerCase()}`;
+    const key = `${this.env.CLOUDFLARE_ZONE_ID}:${name}`;
+    if (ensuredWildcardZones.has(key)) return;
+    const dnsBase = `/zones/${this.env.CLOUDFLARE_ZONE_ID}/dns_records`;
+    const records = await this.api<DnsRecord[]>(`${dnsBase}?name=${encodeURIComponent(name)}`);
+    if (!records.some((item) => item.name.toLowerCase() === name)) {
+      await this.api<DnsRecord>(dnsBase, "POST", {
+        type: "AAAA",
+        name,
+        content: "100::",
+        proxied: true,
+        ttl: 1,
+      });
+    }
+    ensuredWildcardZones.add(key);
   }
 
   private async deleteIfPresent(path: string): Promise<void> {
