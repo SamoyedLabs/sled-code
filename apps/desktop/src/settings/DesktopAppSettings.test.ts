@@ -209,6 +209,7 @@ describe("DesktopSettings", () => {
 
         assert.deepEqual(yield* settings.load, {
           customFrontend: null,
+          portForwards: [],
           remoteDesktop: DesktopAppSettings.DEFAULT_DESKTOP_SETTINGS.remoteDesktop,
           linuxPasswordStore: "auto",
           localEnvironmentEnabled: true,
@@ -290,6 +291,7 @@ describe("DesktopSettings", () => {
         assert.deepEqual(yield* settings.load, {
           remoteDesktop: DesktopAppSettings.DEFAULT_DESKTOP_SETTINGS.remoteDesktop,
           customFrontend: null,
+          portForwards: [],
           linuxPasswordStore: "auto",
           localEnvironmentEnabled: true,
           mainWindowBounds: null,
@@ -321,6 +323,7 @@ describe("DesktopSettings", () => {
         assert.deepEqual(yield* settings.load, {
           remoteDesktop: DesktopAppSettings.DEFAULT_DESKTOP_SETTINGS.remoteDesktop,
           customFrontend: null,
+          portForwards: [],
           linuxPasswordStore: "auto",
           localEnvironmentEnabled: true,
           mainWindowBounds: null,

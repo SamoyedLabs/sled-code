@@ -18,6 +18,7 @@ import * as Sink from "effect/Sink";
 import * as Stream from "effect/Stream";
 
 import * as ElectronWindow from "../electron/ElectronWindow.ts";
+import * as DesktopAppSettings from "../settings/DesktopAppSettings.ts";
 import * as LoopbackTunnel from "./LoopbackTunnel.ts";
 
 const addressPort = (server: NodeNet.Server | NodeWS.WebSocketServer) =>
@@ -95,6 +96,7 @@ const makeTunnel = (
   /** A function answers each access request with its current value. */
   tunnelUrl: string | null | (() => string | null),
   host?: HostLayer,
+  settings: Layer.Layer<DesktopAppSettings.DesktopAppSettings> = DesktopAppSettings.layerTest(),
 ) =>
   Effect.gen(function* () {
     const accessRequests = yield* Queue.unbounded<string>();
@@ -113,6 +115,7 @@ const makeTunnel = (
               currentMainOrFirst: Effect.succeedSome(window as unknown as Electron.BrowserWindow),
             }),
             host ?? Layer.empty,
+            settings,
             NodeCrypto.layerSecureRandom,
             NetService.layer,
           ),
@@ -441,6 +444,23 @@ const refusesConnections = (port: number) =>
       }),
   );
 
+/** Connects to a local port and resolves true when it closes without answering. */
+const closesWithoutData = (port: number) =>
+  Effect.promise(
+    () =>
+      new Promise<boolean>((resolve, reject) => {
+        const socket = NodeNet.connect(port, "127.0.0.1", () => socket.write(Uint8Array.of(1)));
+        socket.once("data", () => {
+          resolve(false);
+          socket.destroy();
+        });
+        socket.once("close", () => resolve(true));
+        socket.on("error", (error: NodeJS.ErrnoException) =>
+          error.code === "ECONNRESET" ? undefined : reject(error),
+        );
+      }),
+  );
+
 it.effect("forwards a port over the tunnel on the same local port until stopped", () =>
   Effect.gen(function* () {
     const endpoint = yield* listenEndpoint;
@@ -464,6 +484,58 @@ it.effect("forwards a port over the tunnel on the same local port until stopped"
     expect(yield* refusesConnections(remotePort)).toBe(true);
     expect(yield* tunnel.forwards).toEqual([]);
     expect(announced).toEqual([[remotePort], []]);
+  }),
+);
+
+const savedForward = (remotePort: number) =>
+  DesktopAppSettings.layerTest({
+    ...DesktopAppSettings.DEFAULT_DESKTOP_SETTINGS,
+    portForwards: [{ environmentId: EnvironmentId.make("remote"), remotePort }],
+  });
+
+it.effect("reopens saved forwards before the environment is back, and forgets stopped ones", () =>
+  Effect.gen(function* () {
+    const endpoint = yield* listenEndpoint;
+    const remotePort = yield* unusedPort;
+    const environmentId = EnvironmentId.make("remote");
+    const context = yield* Layer.build(DesktopAppSettings.layerTest());
+    const settings = Layer.succeedContext(context);
+    const tunnelUrl = `ws://127.0.0.1:${addressPort(endpoint.server)}/api/preview/tunnel`;
+
+    yield* Effect.scoped(
+      Effect.gen(function* () {
+        const firstRun = yield* makeTunnel(tunnelUrl, undefined, settings);
+        yield* firstRun.forward({ environmentId, remotePort });
+      }),
+    );
+    expect(yield* refusesConnections(remotePort)).toBe(true);
+
+    let access: string | null = null;
+    const tunnel = yield* makeTunnel(() => access, undefined, settings);
+    yield* tunnel.restoreForwards;
+    expect(yield* tunnel.forwards).toEqual([{ environmentId, remotePort, localPort: remotePort }]);
+    expect(yield* closesWithoutData(remotePort)).toBe(true);
+
+    access = tunnelUrl;
+    expect(yield* exchange(remotePort, Uint8Array.of(6))).toEqual([0xee, 6]);
+
+    yield* tunnel.stopForward({ environmentId, remotePort });
+    const saved = yield* Context.get(context, DesktopAppSettings.DesktopAppSettings).get;
+    expect(saved.portForwards).toEqual([]);
+  }),
+);
+
+it.effect("does not loop a saved forward whose environment now shares this machine", () =>
+  Effect.gen(function* () {
+    const endpoint = yield* listenSameMachineEndpoint;
+    const remotePort = yield* unusedPort;
+    const tunnel = yield* makeTunnel(
+      `ws://127.0.0.1:${addressPort(endpoint)}/api/preview/tunnel`,
+      undefined,
+      savedForward(remotePort),
+    );
+    yield* tunnel.restoreForwards;
+    expect(yield* closesWithoutData(remotePort)).toBe(true);
   }),
 );
 

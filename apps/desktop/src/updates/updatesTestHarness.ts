@@ -254,6 +254,8 @@ export function makeHarness(options: UpdatesHarnessOptions = {}) {
           setCustomFrontend: () => Effect.die("unexpected custom frontend change"),
           setLocalEnvironmentEnabled: () => Effect.die("unexpected local environment toggle"),
           setWslOnly: () => Effect.die("unexpected WSL-only toggle"),
+          savePortForward: () => Effect.die("unexpected port forward save"),
+          forgetPortForward: () => Effect.die("unexpected port forward removal"),
           applyWslWindowsFallback: Effect.die("unexpected WSL Windows fallback"),
           applyWslWindowsFallbackInMemory: Effect.die("unexpected WSL Windows fallback"),
         } satisfies DesktopAppSettings.DesktopAppSettings["Service"])

@@ -5,6 +5,7 @@ import {
   type RemoteDesktopPreferences,
 } from "../remote-desktop/RemoteDesktopPreferences.ts";
 import {
+  DesktopPortForwardInputSchema,
   DesktopServerExposureModeSchema,
   DesktopUpdateChannelSchema,
   type DesktopServerExposureMode,
@@ -39,7 +40,11 @@ const CustomFrontend = Schema.Union([
 ]);
 export type CustomFrontend = typeof CustomFrontend.Type;
 
+export type SavedPortForward = typeof DesktopPortForwardInputSchema.Type;
+
 export interface DesktopSettings {
+  /** Ports the user forwards from other environments, reopened when the app starts. */
+  readonly portForwards: ReadonlyArray<SavedPortForward>;
   readonly remoteDesktop: RemoteDesktopPreferences;
   readonly customFrontend: CustomFrontend | null;
   readonly localEnvironmentEnabled: boolean;
@@ -83,6 +88,7 @@ export const DEFAULT_MAIN_WINDOW_SIZE = {
 } as const;
 
 export const DEFAULT_DESKTOP_SETTINGS: DesktopSettings = {
+  portForwards: [],
   remoteDesktop: DEFAULT_REMOTE_DESKTOP,
   customFrontend: null,
   localEnvironmentEnabled: true,
@@ -112,6 +118,7 @@ const optionalReadableKey = <S extends Schema.Top>(schema: S) =>
   Schema.optionalKey(schema.pipe(Schema.catchDecoding(() => Effect.succeedNone)));
 
 const DesktopSettingsDocument = Schema.Struct({
+  portForwards: optionalReadableKey(Schema.Array(DesktopPortForwardInputSchema)),
   remoteDesktop: optionalReadableKey(Schema.Unknown),
   customFrontend: optionalReadableKey(CustomFrontend),
   localEnvironmentEnabled: optionalReadableKey(Schema.Boolean),
@@ -173,6 +180,12 @@ export class DesktopAppSettings extends Context.Service<
     readonly get: Effect.Effect<DesktopSettings>;
     readonly setRemoteDesktop: (
       preferences: RemoteDesktopPreferences,
+    ) => Effect.Effect<DesktopSettingsChange, DesktopSettingsWriteError>;
+    readonly savePortForward: (
+      forward: SavedPortForward,
+    ) => Effect.Effect<DesktopSettingsChange, DesktopSettingsWriteError>;
+    readonly forgetPortForward: (
+      forward: SavedPortForward,
     ) => Effect.Effect<DesktopSettingsChange, DesktopSettingsWriteError>;
     readonly setCustomFrontend: (
       frontend: CustomFrontend | null,
@@ -249,6 +262,7 @@ function normalizeDesktopSettingsDocument(
     (parsed.wslBackendEnabled === undefined && parsed.wslMode === "wsl");
 
   return {
+    portForwards: parsed.portForwards ?? [],
     remoteDesktop: normalizeRemoteDesktopPreferences(parsed.remoteDesktop),
     customFrontend: parsed.customFrontend ?? null,
     localEnvironmentEnabled: parsed.localEnvironmentEnabled !== false,
@@ -277,6 +291,7 @@ function toDesktopSettingsDocument(
   if (!sameRemoteDesktopPreferences(settings.remoteDesktop, defaults.remoteDesktop))
     document.remoteDesktop = settings.remoteDesktop;
 
+  if (settings.portForwards.length > 0) document.portForwards = settings.portForwards;
   if (settings.customFrontend) document.customFrontend = settings.customFrontend;
   if (settings.localEnvironmentEnabled !== defaults.localEnvironmentEnabled) {
     document.localEnvironmentEnabled = settings.localEnvironmentEnabled;
@@ -405,6 +420,26 @@ function setWslOnly(settings: DesktopSettings, enabled: boolean): DesktopSetting
         ...settings,
         wslOnly: enabled,
       };
+}
+
+const isSamePortForward = (a: SavedPortForward, b: SavedPortForward) =>
+  a.environmentId === b.environmentId && a.remotePort === b.remotePort;
+
+function savePortForward(
+  settings: DesktopSettings,
+  { environmentId, remotePort }: SavedPortForward,
+): DesktopSettings {
+  const forward = { environmentId, remotePort };
+  return settings.portForwards.some((saved) => isSamePortForward(saved, forward))
+    ? settings
+    : { ...settings, portForwards: [...settings.portForwards, forward] };
+}
+
+function forgetPortForward(settings: DesktopSettings, forward: SavedPortForward): DesktopSettings {
+  const portForwards = settings.portForwards.filter((saved) => !isSamePortForward(saved, forward));
+  return portForwards.length === settings.portForwards.length
+    ? settings
+    : { ...settings, portForwards };
 }
 
 function setLocalEnvironmentEnabled(settings: DesktopSettings, enabled: boolean): DesktopSettings {
@@ -630,6 +665,12 @@ export const make = Effect.gen(function* () {
           : { ...settings, remoteDesktop: preferences },
       );
     }),
+    savePortForward: Effect.fn("desktop.settings.savePortForward")((forward) =>
+      persist((settings) => savePortForward(settings, forward)),
+    ),
+    forgetPortForward: Effect.fn("desktop.settings.forgetPortForward")((forward) =>
+      persist((settings) => forgetPortForward(settings, forward)),
+    ),
     setCustomFrontend: Effect.fn("desktop.settings.setCustomFrontend")((customFrontend) =>
       persist((settings) => ({ ...settings, customFrontend })),
     ),
@@ -705,6 +746,12 @@ export const layerTest = (initialSettings: DesktopSettings = DEFAULT_DESKTOP_SET
               : { ...settings, remoteDesktop: preferences },
           );
         }),
+        savePortForward: Effect.fn("DesktopAppSettings.savePortForward")((forward) =>
+          update((settings) => savePortForward(settings, forward)),
+        ),
+        forgetPortForward: Effect.fn("DesktopAppSettings.forgetPortForward")((forward) =>
+          update((settings) => forgetPortForward(settings, forward)),
+        ),
         setCustomFrontend: Effect.fn("DesktopAppSettings.setCustomFrontend")((customFrontend) =>
           update((settings) => ({ ...settings, customFrontend })),
         ),
