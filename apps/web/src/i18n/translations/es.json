@@ -16922,7 +16922,7 @@
   "a353886ba6693ab7": "Clientes autorizados",
   "320abbac2c297ca3": "¿Activar el acceso a la red?",
   "e3f8e8aa11137a18": "¿Desactivar el acceso a la red?",
-  "71e59ed3b9b632a3": "Permite que tus otros dispositivos se conecten a Sled Code por la red. Empareja dispositivos para darles acceso. Sled Code se reiniciará.",
+  "1e1b1325f8d8a092": "Permite que tus otros dispositivos se conecten a Sled Code por la red. Empareja dispositivos para darles acceso. Las conexiones directas no están cifradas, así que úsalo solo en redes de confianza. En las demás, usa Sled Connect o Tailscale HTTPS. Sled Code se reiniciará.",
   "b4cc1ad13bae7b33": "Los dispositivos conectados por tu red local se desconectarán. Los túneles existentes, como Sled Connect o HTTPS de Tailscale, siguen funcionando. Sled Code se reiniciará.",
   "cbe80eca0e698d0a": "Reiniciar y activar",
   "2628614d596fcd69": "Reiniciar y desactivar",

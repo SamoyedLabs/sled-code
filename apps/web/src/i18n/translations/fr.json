@@ -17003,7 +17003,7 @@
   "a353886ba6693ab7": "Clients autorisés",
   "320abbac2c297ca3": "Activer l’accès réseau ?",
   "e3f8e8aa11137a18": "Désactiver l’accès réseau ?",
-  "71e59ed3b9b632a3": "Permettez à vos autres appareils de se connecter à Sled Code via le réseau. Appairez des appareils pour leur donner accès. Sled Code va redémarrer.",
+  "1e1b1325f8d8a092": "Permettez à vos autres appareils de se connecter à Sled Code via le réseau. Appairez des appareils pour leur donner accès. Les connexions directes ne sont pas chiffrées : ne les utilisez que sur des réseaux de confiance. Ailleurs, utilisez Sled Connect ou Tailscale HTTPS. Sled Code va redémarrer.",
   "b4cc1ad13bae7b33": "Les appareils connectés via votre réseau local seront déconnectés. Les tunnels existants, comme Sled Connect ou Tailscale HTTPS, continuent de fonctionner. Sled Code va redémarrer.",
   "cbe80eca0e698d0a": "Redémarrer et activer",
   "2628614d596fcd69": "Redémarrer et désactiver",

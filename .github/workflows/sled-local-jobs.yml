@@ -49,8 +49,8 @@ permissions:
 
 jobs:
   # Always runs on GitHub-hosted ubuntu-24.04 before any job is dispatched.
-  # Reads sled-capacity.sh from refs/heads/main once SLED_LOCAL_PR_READY is enabled
-  # so pull requests can never alter routing or touch local runners unless allowlisted.
+  # A pull request always gets sled-capacity.sh from main, so it cannot choose its own runner.
+  # Do not make this depend on a variable: runs from a fork do not receive repository variables.
   route:
     name: Route Local CI
     runs-on: ubuntu-24.04
@@ -68,7 +68,7 @@ jobs:
       - name: Checkout trusted router
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
-          ref: ${{ github.event_name == 'pull_request' && vars.SLED_LOCAL_PR_READY == 'true' && 'main' || github.sha }}
+          ref: ${{ github.event_name == 'pull_request' && 'main' || github.sha }}
           persist-credentials: false
           sparse-checkout: |
             /.github/scripts/sled-capacity.sh

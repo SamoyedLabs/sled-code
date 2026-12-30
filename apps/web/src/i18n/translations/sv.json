@@ -16835,7 +16835,7 @@
   "a353886ba6693ab7": "Auktoriserade klienter",
   "320abbac2c297ca3": "Aktivera nätverksåtkomst?",
   "e3f8e8aa11137a18": "Inaktivera nätverksåtkomst?",
-  "71e59ed3b9b632a3": "Låt dina andra enheter ansluta till Sled Code via nätverket. Parkoppla enheter för att ge dem åtkomst. Sled Code startas om.",
+  "1e1b1325f8d8a092": "Låt dina andra enheter ansluta till Sled Code via nätverket. Parkoppla enheter för att ge dem åtkomst. Direkta anslutningar är inte krypterade, så använd detta bara i nätverk du litar på. Använd annars Sled Connect eller Tailscale HTTPS. Sled Code startas om.",
   "b4cc1ad13bae7b33": "Enheter som är anslutna via ditt lokala nätverk kopplas från. Befintliga tunnlar, som Sled Connect eller Tailscale HTTPS, fortsätter att fungera. Sled Code startas om.",
   "cbe80eca0e698d0a": "Starta om och aktivera",
   "2628614d596fcd69": "Starta om och inaktivera",

@@ -118,7 +118,7 @@ function ConfiguredConnectOnboardingDialog() {
   const [step, setStep] = useState<OnboardingStep>("devices");
   const [exposeEnvironment, setExposeEnvironment] = useState(true);
   const [publishAgentActivity, setPublishAgentActivity] = useState(true);
-  const [requireDeviceApproval, setRequireDeviceApproval] = useState(false);
+  const [requireDeviceApproval, setRequireDeviceApproval] = useState(true);
   const [dontShowAgain, setDontShowAgain] = useState(false);
   const [isApplying, setIsApplying] = useState(false);
   const [prefilledFromLinkState, setPrefilledFromLinkState] = useState(false);
@@ -161,7 +161,7 @@ function ConfiguredConnectOnboardingDialog() {
       setPrefilledFromLinkState(false);
       setExposeEnvironment(true);
       setPublishAgentActivity(true);
-      setRequireDeviceApproval(false);
+      setRequireDeviceApproval(true);
       setDontShowAgain(false);
       setStep(canManageRelay && controller.linkState.target !== null ? "publish" : "devices");
       setOpenForAccount(requestedAccount);
@@ -178,6 +178,8 @@ function ConfiguredConnectOnboardingDialog() {
     ) {
       setExposeEnvironment(linkStateData.managedTunnelActive ?? linkStateData.linked);
       setPublishAgentActivity(linkStateData.publishAgentActivity);
+      // Already set up, so approval being off is a choice to keep.
+      setRequireDeviceApproval(false);
     }
   }
 
@@ -198,7 +200,7 @@ function ConfiguredConnectOnboardingDialog() {
     if (isApplying) return;
     // Onboarding only turns approval on; turning it off stays in Settings. Publishing waits
     // for the save, so a failed save cannot leave the machine reachable without approval.
-    if (requireDeviceApproval && !deviceApprovalRequired) {
+    if (canRequireDeviceApproval && requireDeviceApproval && !deviceApprovalRequired) {
       setIsApplying(true);
       const saved = await new Promise<boolean>((resolve) =>
         updatePrimarySettings(

@@ -1575,7 +1575,7 @@ This forgets its pairing, credentials, and cached threads here. Switch it off in
                 </AlertDialogTitle>
                 <AlertDialogDescription>
                   {pendingDesktopServerExposureMode === "network-accessible"
-                    ? gt`Let your other devices connect to Sled Code over the network. Pair devices to give them access. Sled Code will restart.`
+                    ? gt`Let your other devices connect to Sled Code over the network. Pair devices to give them access. Direct connections are not encrypted, so only use this on networks you trust. Elsewhere, use Sled Connect or Tailscale HTTPS. Sled Code will restart.`
                     : gt`Devices connected over your local network will disconnect. Existing tunnels, such as Sled Connect or Tailscale HTTPS, keep working. Sled Code will restart.`}
                 </AlertDialogDescription>
               </AlertDialogHeader>

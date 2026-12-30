@@ -18545,7 +18545,7 @@
   "a353886ba6693ab7": "Autoryzowani klienci",
   "320abbac2c297ca3": "Włączyć dostęp do sieci?",
   "e3f8e8aa11137a18": "Wyłączyć dostęp do sieci?",
-  "71e59ed3b9b632a3": "Pozwól swoim innym urządzeniom łączyć się z Sled Code przez sieć. Sparuj urządzenia, aby nadać im dostęp. Sled Code uruchomi się ponownie.",
+  "1e1b1325f8d8a092": "Pozwól swoim innym urządzeniom łączyć się z Sled Code przez sieć. Sparuj urządzenia, aby nadać im dostęp. Połączenia bezpośrednie nie są szyfrowane, więc używaj ich tylko w zaufanych sieciach. W innych użyj Sled Connect lub Tailscale HTTPS. Sled Code uruchomi się ponownie.",
   "b4cc1ad13bae7b33": "Urządzenia połączone przez sieć lokalną zostaną rozłączone. Istniejące tunele, takie jak Sled Connect czy Tailscale HTTPS, będą nadal działać. Sled Code uruchomi się ponownie.",
   "cbe80eca0e698d0a": "Uruchom ponownie i włącz",
   "2628614d596fcd69": "Uruchom ponownie i wyłącz",

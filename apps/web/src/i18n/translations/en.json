@@ -16715,7 +16715,7 @@
   "a353886ba6693ab7": "Authorized clients",
   "320abbac2c297ca3": "Enable network access?",
   "e3f8e8aa11137a18": "Disable network access?",
-  "71e59ed3b9b632a3": "Let your other devices connect to Sled Code over the network. Pair devices to give them access. Sled Code will restart.",
+  "1e1b1325f8d8a092": "Let your other devices connect to Sled Code over the network. Pair devices to give them access. Direct connections are not encrypted, so only use this on networks you trust. Elsewhere, use Sled Connect or Tailscale HTTPS. Sled Code will restart.",
   "b4cc1ad13bae7b33": "Devices connected over your local network will disconnect. Existing tunnels, such as Sled Connect or Tailscale HTTPS, keep working. Sled Code will restart.",
   "cbe80eca0e698d0a": "Restart and enable",
   "2628614d596fcd69": "Restart and disable",
