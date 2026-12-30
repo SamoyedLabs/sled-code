@@ -5,13 +5,14 @@ import {
   Wakeups,
 } from "@t3tools/client-runtime/connection";
 import { ClientCapabilities, PlatformConnectionSource } from "@t3tools/client-runtime/platform";
-import { managedRelayAccountChanges, managedRelaySessionAtom } from "@t3tools/client-runtime/relay";
+import { managedRelaySessionAtom } from "@t3tools/client-runtime/relay";
 import * as Clock from "effect/Clock";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Queue from "effect/Queue";
+import { AtomRegistry } from "effect/reactivity";
 import * as Stream from "effect/Stream";
 import { msg } from "gt-i18n";
 import { Platform } from "nitro-ui-core";
@@ -29,6 +30,7 @@ import {
 } from "../platform/deviceSignals.ts";
 import { canTrustHostKeys, trustHostKey } from "../platform/native.ts";
 import { appAtomRegistry } from "../state/registry.ts";
+import { relayAccountIdAtom } from "../state/relaySessionRestore.ts";
 import { resolveNitroApplicationActiveWakeup } from "./appStateWakeups.ts";
 import * as EnvironmentCache from "./cache.ts";
 import * as EnvironmentOwnedData from "./environmentOwnedData.ts";
@@ -132,7 +134,9 @@ const layerWakeups = Wakeups.layer({
       applicationActiveChanges,
       backgroundRequests,
       networkPathChanges,
-      managedRelayAccountChanges(appAtomRegistry).pipe(
+      AtomRegistry.toStream(appAtomRegistry, relayAccountIdAtom).pipe(
+        Stream.changes,
+        Stream.drop(1),
         Stream.map(() => "credentials-changed" as const),
       ),
     ],
@@ -148,6 +152,7 @@ const layerCapabilities = Layer.succeedContext(
       identity: Effect.sync(() =>
         Option.fromNullishOr(appAtomRegistry.get(managedRelaySessionAtom)),
       ),
+      signedOut: Effect.sync(() => appAtomRegistry.get(relayAccountIdAtom) === null),
       clerkToken: Effect.gen(function* () {
         const session = appAtomRegistry.get(managedRelaySessionAtom);
         if (session === null) {

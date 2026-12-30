@@ -7273,6 +7273,7 @@
   "fa218ed09d743bea": "Seu login na nuvem mudou. Entre novamente para autorizar o ambiente.",
   "9ad2c04bd44625ea": "Aguardando o login do Sled Connect carregar.",
   "84d2e00915e85ac4": "Não foi possível criar a prova de autorização do ambiente.",
+  "51d8d8ac5039b48d": "Sign in to Sled Connect",
   "bb92b468263bf828": "Não foi possível carregar a chave de autorização do ambiente.",
   "10a08bee0ec77b65": "Tempo esgotado ao renovar a credencial do ambiente.",
   "9c707077ee352c90": [
@@ -7310,6 +7311,7 @@
     ", verifique Configurações > Compartilhamento e acesso ou execute `t3 connect status`."
   ],
   "6286c2a2feb3527a": "Conecte este dispositivo à internet. O Sled Code se reconecta sozinho.",
+  "cd36ecbcbb1e6fc4": "Open Settings > Sled Account and sign in.",
   "9bcb5c2e92546bd7": "Aguarde um momento. O Sled Code tenta novamente sozinho.",
   "1b01cd5c1e93421d": "Se continuar aguardando, recarregue ou reinicie o Sled Code neste dispositivo.",
   "d8acbd125d2486c5": [

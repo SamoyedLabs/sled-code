@@ -2727,6 +2727,7 @@
   "fa218ed09d743bea": "Tu inicio de sesión en la nube cambió. Vuelve a iniciar sesión para autorizar el entorno.",
   "9ad2c04bd44625ea": "Esperando a que cargue el inicio de sesión de Sled Connect.",
   "84d2e00915e85ac4": "No se pudo crear la prueba de autorización del entorno.",
+  "51d8d8ac5039b48d": "Sign in to Sled Connect",
   "bb92b468263bf828": "No se pudo cargar la clave de autorización del entorno.",
   "10a08bee0ec77b65": "Se agotó el tiempo al renovar la credencial del entorno.",
   "9c707077ee352c90": [
@@ -2764,6 +2765,7 @@
     ", revisa Ajustes > Compartir y acceso o ejecuta `t3 connect status`."
   ],
   "6286c2a2feb3527a": "Conecta este dispositivo a internet. Sled Code se vuelve a conectar solo.",
+  "cd36ecbcbb1e6fc4": "Open Settings > Sled Account and sign in.",
   "9bcb5c2e92546bd7": "Espera un momento. Sled Code lo reintenta solo.",
   "1b01cd5c1e93421d": "Si sigue esperando, recarga o reinicia Sled Code en este dispositivo.",
   "d8acbd125d2486c5": [

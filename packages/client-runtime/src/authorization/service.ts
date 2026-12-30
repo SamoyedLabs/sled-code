@@ -339,9 +339,7 @@ const makeWithOptions = Effect.fn("RemoteEnvironmentAuthorization.make")(functio
       ),
     });
 
-  // A missing identity before the attempt captures one means the cloud session
-  // is still loading, not a sign-out. Only a captured identity that goes away
-  // or changes is evidence of one.
+  // Until the platform confirms sign-out, an absent identity can still be loading.
   const sessionPending = () =>
     new ConnectionTransientError({
       reason: "session-pending",
@@ -464,6 +462,15 @@ const makeWithOptions = Effect.fn("RemoteEnvironmentAuthorization.make")(functio
   ) {
     const session = yield* cloudSession.identity;
     if (Option.isNone(session)) {
+      if (cloudSession.signedOut && (yield* cloudSession.signedOut)) {
+        return yield* new ConnectionBlockedError({
+          reason: "authentication",
+          hop: "device",
+          via: "relay",
+          failureCause: "signed_out",
+          ...translatableDetail(msg("Sign in to Sled Connect")),
+        });
+      }
       return yield* sessionPending();
     }
     const identity = session.value;

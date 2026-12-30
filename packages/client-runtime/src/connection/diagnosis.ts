@@ -108,6 +108,8 @@ function headline(
   switch (located.cause) {
     case "offline":
       return resolve(msg("This device is offline"));
+    case "signed_out":
+      return resolve(msg("Sign in to Sled Connect"));
     case "session_pending":
       return resolve(msg("This device is still loading its Sled Connect sign-in"));
     case "approval_pending":
@@ -192,6 +194,8 @@ function steps(
       return [
         resolve(msg("Connect this device to the internet. Sled Code reconnects on its own.")),
       ];
+    case "signed_out":
+      return [resolve(msg("Open Settings > Sled Account and sign in."))];
     case "session_pending":
       return [
         resolve(msg("Wait a moment. Sled Code retries on its own.")),
@@ -359,6 +363,7 @@ function helpSection(
       return "the-host-runs-an-older-t3-code";
     case "clock_skew":
       return "the-clock-is-off";
+    case "signed_out":
     case "session_pending":
     case "approval_pending":
     case "session_expired":

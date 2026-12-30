@@ -5,6 +5,30 @@ import * as Story from "../testkit/story/Story.ts";
 const { Auth } = Story;
 
 describe("Spec: Authorization, DPoP Renewal, and Relay Auth", () => {
+  it.effect("stops retrying a saved relay while signed out and connects on sign-in", () => {
+    const box = Story.Host.define("env-sign-in", {
+      label: "Mac mini",
+      httpBaseUrl: "https://sign-in.example.test",
+      dpopEnabled: true,
+    });
+    return Story.make({ name: "relay-sign-in-required", hosts: [box] })(
+      Story.Relay.linkHost(box),
+      Auth.setCloudState("pending"),
+      Story.Client.registerRelay(box),
+      Story.Client.awaitPhase(box, "backoff", (s) => s.lastFailure?.reason === "session-pending"),
+      Auth.setCloudState("signed-out"),
+      Auth.authorize(box, {
+        mode: "dpop-http",
+        expectFailure: { tag: "ConnectionBlockedError", reason: "authentication" },
+      }),
+      Story.Network.wakeup("credentials-changed"),
+      Story.Client.awaitPhase(box, "blocked", (s) => s.lastFailure?.failureCause === "signed_out"),
+      Story.Relay.signIn("account-1"),
+      Story.Network.wakeup("credentials-changed"),
+      Story.Client.awaitConnected(box),
+    );
+  });
+
   it.effect("enforces address-class authorization timeouts (3s LAN vs 10s tailnet and SSH)", () => {
     const lan = Story.Host.define("env-auth-lan", {
       label: "LAN Auth Box",

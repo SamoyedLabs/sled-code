@@ -2736,6 +2736,7 @@
   "fa218ed09d743bea": "Votre connexion cloud a changé. Reconnectez-vous pour autoriser l’environnement.",
   "9ad2c04bd44625ea": "En attente du chargement de la connexion Sled Connect.",
   "84d2e00915e85ac4": "Impossible de créer la preuve d’autorisation de l’environnement.",
+  "51d8d8ac5039b48d": "Sign in to Sled Connect",
   "bb92b468263bf828": "Impossible de charger la clé d’autorisation de l’environnement.",
   "10a08bee0ec77b65": "Délai dépassé lors du renouvellement des identifiants de l’environnement.",
   "9c707077ee352c90": [
@@ -2773,6 +2774,7 @@
     ", vérifiez Paramètres > Partage et accès ou exécutez `t3 connect status`."
   ],
   "6286c2a2feb3527a": "Connectez cet appareil à Internet. Sled Code se reconnecte tout seul.",
+  "cd36ecbcbb1e6fc4": "Open Settings > Sled Account and sign in.",
   "9bcb5c2e92546bd7": "Patientez un instant. Sled Code réessaie tout seul.",
   "1b01cd5c1e93421d": "Si l’attente se prolonge, rechargez ou redémarrez Sled Code sur cet appareil.",
   "d8acbd125d2486c5": [

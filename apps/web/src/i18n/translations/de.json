@@ -2742,6 +2742,7 @@
   "fa218ed09d743bea": "Deine Cloud-Anmeldung hat sich geändert. Melde dich erneut an, um die Umgebung zu autorisieren.",
   "9ad2c04bd44625ea": "Warte, bis die Anmeldung bei Sled Connect geladen ist.",
   "84d2e00915e85ac4": "Der Autorisierungsnachweis für die Umgebung konnte nicht erstellt werden.",
+  "51d8d8ac5039b48d": "Sign in to Sled Connect",
   "bb92b468263bf828": "Der Autorisierungsschlüssel der Umgebung konnte nicht geladen werden.",
   "10a08bee0ec77b65": "Zeitüberschreitung beim Erneuern der Zugangsdaten der Umgebung.",
   "9c707077ee352c90": [
@@ -2783,6 +2784,7 @@
     " Einstellungen > Freigabe & Zugriff oder führe `t3 connect status` aus."
   ],
   "6286c2a2feb3527a": "Verbinde dieses Gerät mit dem Internet. Sled Code verbindet sich von selbst neu.",
+  "cd36ecbcbb1e6fc4": "Open Settings > Sled Account and sign in.",
   "9bcb5c2e92546bd7": "Warte einen Moment. Sled Code versucht es von selbst erneut.",
   "1b01cd5c1e93421d": "Wenn es weiter wartet, lade Sled Code auf diesem Gerät neu oder starte es neu.",
   "d8acbd125d2486c5": [

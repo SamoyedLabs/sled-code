@@ -35,7 +35,11 @@ import { onAppStateChange } from "../platform/deviceSignals.ts";
 import { markStartupPhase } from "../platform/startupTrace.ts";
 import { environmentCatalog } from "./environments.ts";
 import { appAtomRegistry } from "./registry.ts";
-import { forgetRelayAccount, rememberRelayAccount } from "./relaySessionRestore.ts";
+import {
+  cloudAccountLoadedAtom,
+  forgetRelayAccount,
+  rememberRelayAccount,
+} from "./relaySessionRestore.ts";
 
 export interface CloudAccount {
   readonly userId: string;
@@ -64,11 +68,7 @@ export const availableRelayEnvironmentsAtom = Atom.make((get) => {
   );
 }).pipe(Atom.withLabel("nitro:available-relay-environments"));
 
-/** False until Clerk has loaded the stored client, like Clerk's `isLoaded`. */
-export const cloudAccountLoadedAtom = Atom.make(false).pipe(
-  Atom.keepAlive,
-  Atom.withLabel("nitro:cloud-account-loaded"),
-);
+export { cloudAccountLoadedAtom };
 
 /** The account's registered servers, for the T3 Connect profile page. */
 export const managedRelayQueries = createManagedRelayQueryManager(relayAtomRuntime, {
