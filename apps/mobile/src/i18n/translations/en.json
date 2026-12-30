@@ -7179,6 +7179,7 @@
   "fa218ed09d743bea": "Your cloud sign-in changed. Sign in again to authorize the environment.",
   "9ad2c04bd44625ea": "Waiting for the Sled Connect sign-in to load.",
   "84d2e00915e85ac4": "Could not create the environment authorization proof.",
+  "51d8d8ac5039b48d": "Sign in to Sled Connect",
   "bb92b468263bf828": "Could not load the environment authorization key.",
   "10a08bee0ec77b65": "Timed out renewing the environment credential.",
   "9c707077ee352c90": [
@@ -7216,6 +7217,7 @@
     ", check Settings > Sharing & access or run `t3 connect status`."
   ],
   "6286c2a2feb3527a": "Connect this device to the internet. Sled Code reconnects on its own.",
+  "cd36ecbcbb1e6fc4": "Open Settings > Sled Account and sign in.",
   "9bcb5c2e92546bd7": "Wait a moment. Sled Code retries on its own.",
   "1b01cd5c1e93421d": "If it keeps waiting, reload or restart Sled Code on this device.",
   "d8acbd125d2486c5": [

@@ -6662,6 +6662,7 @@
   "fa218ed09d743bea": "你的云端登录已变化。请重新登录以授权环境。",
   "9ad2c04bd44625ea": "正在等待 Sled Connect 登录状态加载。",
   "84d2e00915e85ac4": "无法创建环境授权证明。",
+  "51d8d8ac5039b48d": "Sign in to Sled Connect",
   "bb92b468263bf828": "无法加载环境授权密钥。",
   "10a08bee0ec77b65": "续期环境凭据超时。",
   "9c707077ee352c90": [
@@ -6695,6 +6696,7 @@
     " 上查看“设置 > 共享与访问”，或运行 `t3 connect status`。"
   ],
   "6286c2a2feb3527a": "请将此设备连接到互联网。Sled Code 会自动重新连接。",
+  "cd36ecbcbb1e6fc4": "Open Settings > Sled Account and sign in.",
   "9bcb5c2e92546bd7": "请稍等。Sled Code 会自动重试。",
   "1b01cd5c1e93421d": "如果一直没有进展，请在此设备上重新加载或重启 Sled Code。",
   "d8acbd125d2486c5": [

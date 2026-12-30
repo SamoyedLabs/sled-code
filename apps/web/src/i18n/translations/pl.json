@@ -3377,6 +3377,7 @@
   "fa218ed09d743bea": "Twoje logowanie do chmury się zmieniło. Zaloguj się ponownie, aby autoryzować środowisko.",
   "9ad2c04bd44625ea": "Oczekiwanie na załadowanie logowania Sled Connect.",
   "84d2e00915e85ac4": "Nie udało się utworzyć dowodu autoryzacji środowiska.",
+  "51d8d8ac5039b48d": "Sign in to Sled Connect",
   "bb92b468263bf828": "Nie udało się załadować klucza autoryzacji środowiska.",
   "10a08bee0ec77b65": "Minął limit czasu podczas odnawiania poświadczenia środowiska.",
   "9c707077ee352c90": [
@@ -3414,6 +3415,7 @@
     " sprawdź Ustawienia > Udostępnianie i dostęp albo uruchom `t3 connect status`."
   ],
   "6286c2a2feb3527a": "Połącz to urządzenie z internetem. Sled Code połączy się ponownie samodzielnie.",
+  "cd36ecbcbb1e6fc4": "Open Settings > Sled Account and sign in.",
   "9bcb5c2e92546bd7": "Odczekaj chwilę. Sled Code spróbuje ponownie samodzielnie.",
   "1b01cd5c1e93421d": "Jeśli nadal czeka, odśwież lub uruchom ponownie Sled Code na tym urządzeniu.",
   "d8acbd125d2486c5": [
