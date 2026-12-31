@@ -18,11 +18,10 @@ const isMainProcessExternal = (id: string) =>
 const shouldLaunchElectronAfterPack = process.env.T3CODE_DESKTOP_DEV === "1";
 // tsdown runs onSuccess through a shell. dash forks instead of exec'ing the last command, which
 // would leave an `sh` between `vp pack` and the supervisor and hide `vp pack` dying from it.
+// oxlint-disable-next-line t3code/no-global-process-runtime -- Build config has no Effect runtime.
+const hostPlatform = NodeOS.platform();
 const devElectronCommand =
-  // oxlint-disable-next-line t3code/no-global-process-runtime -- Build config has no Effect runtime.
-  NodeOS.platform() === "win32"
-    ? "node scripts/dev-electron.mjs"
-    : "exec node scripts/dev-electron.mjs";
+  hostPlatform === "win32" ? "node scripts/dev-electron.mjs" : "exec node scripts/dev-electron.mjs";
 const clerkPublishableKey = repoEnv.T3CODE_CLERK_PUBLISHABLE_KEY?.trim();
 const clerkJwtTemplate = repoEnv.T3CODE_CLERK_JWT_TEMPLATE?.trim();
 const relayUrl = repoEnv.T3CODE_RELAY_URL?.trim();
@@ -101,12 +100,20 @@ export default defineConfig({
       },
       test: {
         command: "vp test run --passWithNoTests",
-        cache: {
-          // Vitest reads and rewrites these caches while running otherwise unchanged tests.
-          input: [{ auto: true }, "!**/node_modules/.vite/**", "!**/node_modules/.vitest-cache/**"],
-          output: [],
-          untrackedEnv: ["GITHUB_ACTIONS", "GITHUB_STEP_SUMMARY"],
-        },
+        // vite-plus's macOS fspy preload breaks relative-cwd and clean-env posix_spawn in CLI tests.
+        cache:
+          hostPlatform === "darwin"
+            ? false
+            : {
+                // Vitest reads and rewrites these caches while running otherwise unchanged tests.
+                input: [
+                  { auto: true },
+                  "!**/node_modules/.vite/**",
+                  "!**/node_modules/.vitest-cache/**",
+                ],
+                output: [],
+                untrackedEnv: ["GITHUB_ACTIONS", "GITHUB_STEP_SUMMARY"],
+              },
       },
     },
   },
