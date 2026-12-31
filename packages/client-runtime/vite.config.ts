@@ -8,12 +8,21 @@ export default defineConfig({
     tasks: {
       test: {
         command: "vp test run",
-        cache: {
-          // Vitest reads and rewrites these caches while running otherwise unchanged tests.
-          input: [{ auto: true }, "!**/node_modules/.vite/**", "!**/node_modules/.vitest-cache/**"],
-          output: [],
-          untrackedEnv: ["GITHUB_ACTIONS", "GITHUB_STEP_SUMMARY"],
-        },
+        // Bypass task cache when CI requests benchmark output files (otherwise vp strips env vars or replays a hit without writing them).
+        cache:
+          process.env.T3CODE_CLIENT_WIRE_BENCHMARK_REPORT_PATH ||
+          process.env.T3CODE_CLIENT_WIRE_BENCHMARK_RESULT_PATH
+            ? false
+            : {
+                // Vitest reads and rewrites these caches while running otherwise unchanged tests.
+                input: [
+                  { auto: true },
+                  "!**/node_modules/.vite/**",
+                  "!**/node_modules/.vitest-cache/**",
+                ],
+                output: [],
+                untrackedEnv: ["GITHUB_ACTIONS", "GITHUB_STEP_SUMMARY"],
+              },
       },
     },
   },
