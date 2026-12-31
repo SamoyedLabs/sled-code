@@ -45,6 +45,8 @@ const CLEARED_SECONDS = 10 * 60;
 const MAX_PAYLOAD_BYTES = 4096;
 const HOST_LENGTH = 48;
 const FINISHED_SECONDS = FINISHED_CARD_MS / 1000;
+/** Unpopulated cards dismiss well before iOS's 10-minute local stale timer flips them to lost. */
+const UNPOPULATED_SECONDS = 2 * 60;
 /** How long the island shows a finished chat before only the Lock Screen keeps it. */
 export const FINISHED_ISLAND_MS = 12_000;
 
@@ -374,7 +376,7 @@ export class RelayLiveActivities {
     const last = row.content_json === null ? null : decodeContent(row.content_json);
     // A new card waits for the chat it was started for, not for one that ended before it.
     if (last === null && alert === null && (card === null || !isOpen(card))) {
-      if (now - row.sent_at < FINISHED_SECONDS) return null;
+      if (now - row.sent_at < UNPOPULATED_SECONDS) return null;
       return { outcome: await this.end(apns, row, null, now), alerted: false, finishedAt: null };
     }
     if (card === null) {
@@ -455,6 +457,18 @@ export class RelayLiveActivities {
       if (row?.content_json)
         await this.end(apns, row, decodeContent(row.content_json), sentAt + FINISHED_SECONDS);
     }
+  }
+
+  /** Ends newly armed cards that never received an active chat before iOS marks them stale. */
+  async endUnpopulated(): Promise<void> {
+    const now = Math.floor(workerNow() / 1000);
+    const { results } = await this.db
+      .prepare(
+        "SELECT DISTINCT user_id FROM live_activities WHERE content_json IS NULL AND sent_at < ?",
+      )
+      .bind(now - UNPOPULATED_SECONDS)
+      .all<{ user_id: string }>();
+    for (const { user_id } of results) await this.update(user_id, null);
   }
 
   /** Ends cards nothing will update again, such as a failed chat nobody retried. */

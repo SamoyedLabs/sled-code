@@ -11,6 +11,7 @@ import {
   type RelayLiveCard,
 } from "@t3tools/contracts/relay";
 import { buildAgentAwarenessDeepLink } from "@t3tools/shared/agentAwareness";
+import { clip } from "@t3tools/shared/liveActivityCard";
 import * as Effect from "effect/Effect";
 import { Atom } from "effect/reactivity";
 import { Platform } from "nitro-ui-core";
@@ -420,6 +421,7 @@ export function armLiveActivityForLocalWork(input: {
   if (Platform.OS !== "ios" || session === null || !isLiveActivitiesEnabled()) return;
   const config = appAtomRegistry.get(serverEnvironment.configValueAtom(input.environmentId));
   if (config?.environment.capabilities.agentActivityPublishing === false) return;
+  const host = config?.environment.label ? clip(config.environment.label, 48) : undefined;
 
   void (async () => {
     try {
@@ -435,6 +437,7 @@ export function armLiveActivityForLocalWork(input: {
             projectTitle: input.projectTitle,
             deepLink: buildAgentAwarenessDeepLink(input),
             startedAt: new Date().toISOString(),
+            ...(host ? { host } : {}),
             others: [],
           }),
         ),

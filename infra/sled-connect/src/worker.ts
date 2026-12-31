@@ -266,6 +266,7 @@ export default {
     const relay = new PersonalRelay(env);
     const notifications = new RelayNotifications(relay);
     await notifications.cards.checkHosts((hostname) => relay.tunnels.reaches(hostname));
+    await notifications.cards.endUnpopulated();
     // One job does both, because Cloudflare's free plan allows an account only five.
     if (Math.floor(event.scheduledTime / 60_000) % 5 !== 0) return;
     await new RelayHooks(relay).drain();

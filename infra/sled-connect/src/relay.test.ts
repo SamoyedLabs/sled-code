@@ -753,6 +753,14 @@ describe("phone notifications", () => {
       // The next chat needs a new card, which must not open on the result of the last one.
       await f.start();
       expect(f.last().aps.event).toBe("end");
+      const beforeUnpopulated = f.pushes().length;
+      vi.advanceTimersByTime(60_000);
+      await f.notifications.cards.endUnpopulated();
+      expect(f.pushes()).toHaveLength(beforeUnpopulated);
+      vi.advanceTimersByTime(61_000);
+      await f.notifications.cards.endUnpopulated();
+      expect(f.pushes()).toHaveLength(beforeUnpopulated + 1);
+      expect(f.last().aps.event).toBe("end");
     });
 
     it("shows several chats as one card, and the one that needs the user first", async () => {
