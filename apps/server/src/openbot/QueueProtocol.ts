@@ -1,4 +1,7 @@
-import { OpenbotQueueSnapshot, type OpenbotQueueCommand } from "@t3tools/contracts";
+import {
+  OpenbotQueueSnapshot,
+  type OpenbotQueueCommand,
+} from "@t3tools/contracts/openbotConversation";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 import { publicRichValue } from "./ConversationProtocol.ts";

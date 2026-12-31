@@ -2,8 +2,8 @@ import { useState } from "react";
 import {
   OpenbotConversationDetail,
   type OpenbotConversationDetailField,
-  type EnvironmentId,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/openbotConversation";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import * as Schema from "effect/Schema";
 import * as Result from "effect/Result";
 import { openbot } from "../../state/openbot";

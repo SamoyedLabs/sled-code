@@ -1,4 +1,4 @@
-import { OPENBOT_MAX_FILE_BYTES } from "@t3tools/contracts";
+import { OPENBOT_MAX_FILE_BYTES } from "@t3tools/contracts/openbotFiles";
 
 // OpenBot iOS 1.4.11 downloads attachments over 10 MiB only on demand by default.
 export const BOT_LARGE_FILE_BYTES = 10 * 1024 * 1024;

@@ -2,12 +2,13 @@ import { offersLinkedEnvironments } from "@t3tools/client-runtime/link-request";
 import { sessionDeniesScope } from "@t3tools/client-runtime/state/session";
 import {
   AuthOrchestrationOperateScope,
-  type AuthSessionState,
-  type EnvironmentId,
-  type ServerConfig,
   sessionGrantsScope,
-} from "@t3tools/contracts";
-import { AsyncResult, Atom } from "effect/reactivity";
+  type AuthSessionState,
+} from "@t3tools/contracts/auth";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { ServerConfig } from "@t3tools/contracts/server";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
+import * as Atom from "effect/reactivity/Atom";
 
 import { canShareWithGuest } from "@t3tools/client-runtime/state/guest-share";
 
@@ -18,6 +19,8 @@ export interface ThreadRowPermissions {
   readonly canMoveThreads: boolean;
   /** The machine has Thread groups on and this connection may change its threads. */
   readonly canGroupThreads: boolean;
+  /** The machine has T3 Leads on, so its threads can become leads. */
+  readonly leadsEnabled: boolean;
 }
 
 export const DEFAULT_THREAD_ROW_PERMISSIONS: ThreadRowPermissions = {
@@ -26,6 +29,7 @@ export const DEFAULT_THREAD_ROW_PERMISSIONS: ThreadRowPermissions = {
   canShareWithGuest: false,
   canMoveThreads: false,
   canGroupThreads: false,
+  leadsEnabled: false,
 };
 
 function samePermissions(left: ThreadRowPermissions, right: ThreadRowPermissions): boolean {
@@ -34,7 +38,8 @@ function samePermissions(left: ThreadRowPermissions, right: ThreadRowPermissions
     left.triageOnly === right.triageOnly &&
     left.canShareWithGuest === right.canShareWithGuest &&
     left.canMoveThreads === right.canMoveThreads &&
-    left.canGroupThreads === right.canGroupThreads
+    left.canGroupThreads === right.canGroupThreads &&
+    left.leadsEnabled === right.leadsEnabled
   );
 }
 
@@ -78,6 +83,7 @@ export function createThreadRowPermissionsAtom(input: {
         canMoveThreads:
           get(input.moveThreadPermissionAtom(environmentId)) && offersLinkedEnvironments(config),
         canGroupThreads: canOperateThread && config?.settings.threadGroupsEnabled === true,
+        leadsEnabled: config?.settings.leadsEnabled === true,
       };
       const prior = previous.get(environmentId);
       if (prior !== undefined && samePermissions(prior, computed)) {

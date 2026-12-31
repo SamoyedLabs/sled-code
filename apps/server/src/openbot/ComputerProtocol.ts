@@ -7,7 +7,7 @@ import {
   OpenbotComputerSetup,
   OpenbotComputerReadRequest,
   OpenbotComputerAdminRequest,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/openbotComputer";
 
 type Request = OpenbotComputerReadRequest | OpenbotComputerAdminRequest;
 export function isRequest(request: { readonly operation: string }): request is Request {

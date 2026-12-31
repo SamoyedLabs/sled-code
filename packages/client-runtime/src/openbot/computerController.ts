@@ -1,4 +1,4 @@
-import type { OpenbotComputerAdminRequest } from "@t3tools/contracts";
+import type { OpenbotComputerAdminRequest } from "@t3tools/contracts/openbotComputer";
 export type ComputerActions = {
   readonly viewer?: {
     readonly canOpen: boolean;

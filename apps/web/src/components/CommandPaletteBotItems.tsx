@@ -1,5 +1,6 @@
 import * as Schema from "effect/Schema";
-import { OpenbotConversationSearchPage, OpenbotConversationFilePage } from "@t3tools/contracts";
+import { OpenbotConversationSearchPage } from "@t3tools/contracts/openbotConversation";
+import { OpenbotConversationFilePage } from "@t3tools/contracts/openbotFiles";
 import { useLocation, useNavigate } from "@tanstack/react-router";
 import {
   MessagesSquareIcon,

@@ -1,4 +1,4 @@
-import type { EnvironmentId } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { useEffect, useState } from "react";
 import { Keyboard, Pressable, View } from "react-native";
 import { Menu } from "../../components/ui/Menu";

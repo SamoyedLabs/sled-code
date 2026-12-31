@@ -1,4 +1,7 @@
-import type { OpenbotConversationMessage, OpenbotConversationPage } from "@t3tools/contracts";
+import type {
+  OpenbotConversationMessage,
+  OpenbotConversationPage,
+} from "@t3tools/contracts/openbotConversation";
 import { m as i18nMessage } from "../../../../i18n/messages";
 import { msg } from "gt-react";
 export interface AssistantAttempt {

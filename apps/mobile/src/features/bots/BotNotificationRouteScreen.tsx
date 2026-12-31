@@ -1,6 +1,6 @@
 import { Platform } from "react-native";
 import { BotGroupChat } from "./BotGroupChat";
-import { OpenbotNotificationTarget } from "@t3tools/contracts";
+import { OpenbotNotificationTarget } from "@t3tools/contracts/openbot-continuity";
 import { botNotificationDeepLink } from "@t3tools/shared/agentAwareness";
 import type { StaticScreenProps } from "@react-navigation/native";
 import * as Option from "effect/Option";

@@ -1,19 +1,21 @@
 import { expect, it } from "@effect/vitest";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
+import { OpenbotWriteRequest } from "@t3tools/contracts/openbotApi";
+import type { OpenbotCodingTask } from "@t3tools/contracts/openbotCoding";
 import {
   EventId,
   EnvironmentId,
   MessageId,
   ProjectId,
-  ProviderInstanceId,
   RunId,
   RuntimeRequestId,
-  OpenbotWriteRequest,
   ThreadId,
-  type OpenbotCodingTask,
-  type OrchestrationV2AppThread,
-  type OrchestrationV2Run,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/baseSchemas";
+import type {
+  OrchestrationV2AppThread,
+  OrchestrationV2Run,
+} from "@t3tools/contracts/orchestrationV2";
+import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import * as Deferred from "effect/Deferred";
 import * as TestClock from "effect/testing/TestClock";
 import * as TeamClient from "./TeamClient.ts";
@@ -122,7 +124,10 @@ it.effect.each(["conversation", "main", "queued", "unconfirmed", "legacy"] as co
       Layer.mock(ProjectionStore.ProjectionStoreV2)({
         getThreadProjection: () => Effect.succeed(projection),
       }),
-      Layer.mock(Events.OrchestrationEventStore)({}),
+      Layer.mock(Events.OrchestrationEventStore)({
+        eventLogId: "test-log",
+        holdsCursor: () => true,
+      }),
       Layer.mock(Integration.Integration)({
         readyHostId: Effect.succeed("host"),
         readyChanges: Stream.empty,
@@ -308,7 +313,10 @@ it.effect.each([false, true])(
                 runs: [run],
               }),
       }),
-      Layer.mock(Events.OrchestrationEventStore)({}),
+      Layer.mock(Events.OrchestrationEventStore)({
+        eventLogId: "test-log",
+        holdsCursor: () => true,
+      }),
       Layer.mock(Integration.Integration)({
         readyHostId: Effect.sync(() => hostId),
         readyChanges: Stream.empty,
@@ -389,6 +397,8 @@ it.effect(
                   getThreadProjection: () => Effect.succeed(projection),
                 }),
                 Layer.mock(Events.OrchestrationEventStore)({
+                  eventLogId: "test-log",
+                  holdsCursor: () => true,
                   latestApplicationSequence: Effect.succeed(0),
                   streamApplicationEvents: () => Stream.empty,
                 }),

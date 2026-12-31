@@ -1,4 +1,4 @@
-import type { OpenbotHostStatus } from "@t3tools/contracts";
+import type { OpenbotHostStatus } from "@t3tools/contracts/openbot";
 import { mSource, msg } from "gt-i18n";
 
 /** What went wrong and what to do about it, or null while bots run normally or are off. */

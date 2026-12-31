@@ -1,5 +1,5 @@
 import * as Schema from "effect/Schema";
-import { OPENBOT_MAX_FILE_BYTES } from "@t3tools/contracts";
+import { OPENBOT_MAX_FILE_BYTES } from "@t3tools/contracts/openbotFiles";
 
 const Id = Schema.String.check(Schema.isMinLength(1), Schema.isMaxLength(512));
 const Chat = Schema.Union([

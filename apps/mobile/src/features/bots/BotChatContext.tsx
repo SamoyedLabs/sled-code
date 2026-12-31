@@ -1,10 +1,8 @@
 import { useAtomValue } from "@effect/atom-react";
 import { settingsCapabilities } from "@t3tools/client-runtime/openbot/settings";
-import {
-  OpenbotContextState,
-  type EnvironmentId,
-  type OpenbotAdminRequest,
-} from "@t3tools/contracts";
+import type { OpenbotAdminRequest } from "@t3tools/contracts/openbotApi";
+import { OpenbotContextState } from "@t3tools/contracts/openbotContext";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import * as Schema from "effect/Schema";
 import { useRef, useState } from "react";
 import { View } from "react-native";

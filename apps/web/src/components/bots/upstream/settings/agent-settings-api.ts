@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { settlePromise, squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
-import type { OpenbotAdminRequest } from "@t3tools/contracts";
+import type { OpenbotAdminRequest } from "@t3tools/contracts/openbotApi";
 import type { OpenbotSettingsRequest } from "@t3tools/contracts/openbot-settings";
-import type { Json } from "effect/Schema";
+import type * as Schema from "effect/Schema";
 import { useStableCallback } from "../../../../hooks/useStableCallback";
 import { useGT } from "gt-react";
 export interface AgentSettingsApi {
@@ -10,7 +10,10 @@ export interface AgentSettingsApi {
   capabilities: readonly string[];
   canAdmin: (request: OpenbotAdminRequest) => boolean;
   admin: (request: OpenbotAdminRequest) => Promise<unknown>;
-  setting: (operation: OpenbotSettingsRequest["operation"], parameters?: Json) => Promise<unknown>;
+  setting: (
+    operation: OpenbotSettingsRequest["operation"],
+    parameters?: Schema.Json,
+  ) => Promise<unknown>;
 }
 export function useAgentSettingsValue<T>(load: () => Promise<T>, key: string) {
   const gt = useGT();

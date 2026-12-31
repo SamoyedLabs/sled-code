@@ -3,9 +3,9 @@ import {
   OPENBOT_LIBRARY_AUTOMATIC_IMAGE_LIMIT,
   OpenbotLibraryPicture,
   OpenbotLibraryPictureMime,
-  type EnvironmentId,
   type OpenbotLibraryFile,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/openbotLibrary";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import * as Schema from "effect/Schema";
 import { Image } from "expo-image";
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";

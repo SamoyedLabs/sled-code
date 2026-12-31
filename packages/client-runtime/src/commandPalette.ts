@@ -1,6 +1,7 @@
 import {
   foldSearchQuery,
   isMessagePhraseMatch,
+  isNamePhraseMatch,
   PALETTE_SECONDARY_LIMIT,
   PALETTE_THREAD_LIMIT,
   rankSearchGroups,
@@ -14,6 +15,7 @@ import {
 import { type M, msg, mSource } from "gt-i18n";
 
 import type { EnvironmentProject } from "./state/models.ts";
+import { insertLead } from "./state/threadSearch.ts";
 
 const HOME_PROJECT_LIMIT = 2;
 const HOME_THREAD_LIMIT = 6;
@@ -46,6 +48,10 @@ export interface CommandPaletteResult extends CommandPaletteItem {
   readonly section: string;
   /** Listed because its messages match; the row shows the message snippet. */
   readonly fromMessages?: boolean;
+  /** The message match listed among the threads, so it takes no "In messages" heading. */
+  readonly leads?: boolean;
+  /** Matched only by its project or environment name; the leading message match goes above it. */
+  readonly contextOnly?: boolean;
   /** Title ranges the query matched, for highlighting. */
   readonly titleRanges?: ReadonlyArray<SearchRange>;
   /** Shown in place of the detail when the match is not in the title. */
@@ -135,6 +141,8 @@ export function commandPaletteResults(
     readonly messageMatches?:
       | ReadonlyMap<string, { readonly quality?: number | undefined }>
       | undefined;
+    /** The key of the message match that leads; see `leadFor`. */
+    readonly leadKey?: string | null | undefined;
     /** Offered when nothing already carries the name that was typed. */
     readonly createProject?: CommandPaletteItem | null;
     readonly now: number;
@@ -161,7 +169,12 @@ export function commandPaletteResults(
     (
       item,
       options,
-    ): (SearchTermsMatch & { explain?: () => SearchMatchHint | undefined }) | null => {
+    ):
+      | (SearchTermsMatch & {
+          explain?: () => SearchMatchHint | undefined;
+          contextOnly?: boolean;
+        })
+      | null => {
       const match = item.threadSearch
         ? scoreThreadSearch(query, item.threadSearch, now, options)
         : scoreSearchTerms(query, [item.title, ...item.searchTerms], options);
@@ -170,53 +183,83 @@ export function commandPaletteResults(
     },
   );
   const threadsMatch = groups.some(({ group }) => group === "thread");
-  const results = groups.flatMap(({ group, ranked }) =>
-    [...ranked]
-      .sort(
-        (left, right) =>
-          Number(left.item.secondary ?? false) - Number(right.item.secondary ?? false),
-      )
-      .slice(
-        0,
-        group === "thread"
-          ? PALETTE_THREAD_LIMIT
-          : threadsMatch
-            ? PALETTE_SECONDARY_LIMIT
-            : undefined,
-      )
-      .map(({ item, match }): CommandPaletteResult => {
-        const matchHint = match.explain?.();
-        return {
-          ...item,
-          section: sections[group],
-          titleRanges: match.ranges,
-          ...(matchHint ? { matchHint } : {}),
-        };
-      }),
+  const keys = tab === "bots" || tab === "commands" ? [] : (input.messageMatchKeys ?? []);
+  const phraseKeys = new Set(
+    messageMatches
+      ? keys.filter((key) => isMessagePhraseMatch(messageMatches.get(key)?.quality))
+      : [],
   );
-  if (tab === "bots" || tab === "commands") return results;
+  const namePhrases: CommandPaletteResult[] = [];
+  const ranked: CommandPaletteResult[] = [];
+  for (const { group, ranked: entries } of groups) {
+    const limit =
+      group === "thread"
+        ? PALETTE_THREAD_LIMIT
+        : threadsMatch
+          ? PALETTE_SECONDARY_LIMIT
+          : entries.length;
+    let remaining = limit;
+    for (const { item, match } of [...entries].sort(
+      (left, right) => Number(left.item.secondary ?? false) - Number(right.item.secondary ?? false),
+    )) {
+      if (remaining === 0) break;
+      const namePhrase = !item.secondary && phraseKeys.size > 0 && isNamePhraseMatch(match.quality);
+      if (!namePhrase && phraseKeys.has(item.key)) continue;
+      const matchHint = match.explain?.();
+      const result: CommandPaletteResult = {
+        ...item,
+        section: sections[group],
+        titleRanges: match.ranges,
+        ...(matchHint ? { matchHint } : {}),
+        ...(match.contextOnly ? { contextOnly: true } : {}),
+      };
+      (namePhrase ? namePhrases : ranked).push(result);
+      remaining -= 1;
+    }
+  }
+  if (tab === "bots" || tab === "commands") return ranked;
 
   const { createProject } = input;
   if (
     createProject &&
     query.length > 2 &&
-    !results.some((item) => foldSearchQuery(item.title) === query)
+    ![...namePhrases, ...ranked].some((item) => foldSearchQuery(item.title) === query)
   ) {
-    results.push({ ...createProject, section: m(msg("New project")) });
+    ranked.push({ ...createProject, section: m(msg("New project")) });
   }
-  const listed = new Set(results.map((item) => item.key));
+  if (keys.length === 0) return ranked;
+
+  const listed = new Set([...namePhrases, ...ranked].map((item) => item.key));
   const threadByKey = new Map(
     candidates.flatMap((item) => (item.kind === "thread" ? [[item.key, item] as const] : [])),
   );
-  const isPhrase = (key: string) => isMessagePhraseMatch(messageMatches?.get(key)?.quality);
-  const keys = input.messageMatchKeys ?? [];
-  for (const key of [...keys.filter(isPhrase), ...keys.filter((key) => !isPhrase(key))]) {
+  const inMessages = m(msg("In messages"));
+  const phrases: CommandPaletteResult[] = [];
+  const fromMessages: CommandPaletteResult[] = [];
+  for (const key of keys) {
     const item = threadByKey.get(key);
     if (item && !listed.has(key)) {
-      results.push({ ...item, section: m(msg("In messages")), fromMessages: true });
+      (phraseKeys.has(key) ? phrases : fromMessages).push({
+        ...item,
+        section: inMessages,
+        fromMessages: true,
+      });
     }
   }
-  return results;
+  const lead = ranked.some((item) => item.contextOnly)
+    ? fromMessages.find((item) => item.key === input.leadKey)
+    : undefined;
+  if (lead === undefined) return [...namePhrases, ...phrases, ...ranked, ...fromMessages];
+  return [
+    ...namePhrases,
+    ...phrases,
+    ...insertLead(
+      ranked,
+      { ...lead, section: sections.thread, leads: true },
+      (item) => item.contextOnly === true,
+    ),
+    ...fromMessages.filter((item) => item !== lead),
+  ];
 }
 
 export function nextPaletteIndex(index: number, direction: -1 | 1, count: number): number {

@@ -3,7 +3,7 @@
 // back the same on the other. Labels stay with each client.
 
 const INPUT_LIMITS = { routineCron: 255 };
-import type { OpenbotRoutineSchedule } from "@t3tools/contracts";
+import type { OpenbotRoutineSchedule } from "@t3tools/contracts/openbotEvents";
 type RoutineSchedule =
   | typeof OpenbotRoutineSchedule.Type
   | { kind: "once"; date: string; time: string };

@@ -1,12 +1,11 @@
 import { randomUUID } from "expo-crypto";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { Keyboard } from "react-native";
+import type { OpenbotChannelMessage, OpenbotChannelTask } from "@t3tools/contracts/openbotChannels";
 import type {
-  OpenbotChannelMessage,
-  OpenbotChannelTask,
   OpenbotConversationMessage,
   OpenbotQueueDelivery,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/openbotConversation";
 import { useAppForeground } from "../../../../lib/appState";
 import { useBotMessageReading } from "./BotMessageReading";
 import { getBotSpeechTranscriber, useBotRecognition } from "./botRecognition";

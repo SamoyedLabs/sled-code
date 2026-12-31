@@ -83,7 +83,7 @@ export function BotModelPicker(props: OpenbotProviderModelPickerProps & { scope?
       disabled={props.disabled ?? false}
       open={open}
       onOpenChange={setOpen}
-      triggerAriaLabel={props.ariaLabel ?? gt`Choose bot model`}
+      settingLabel={props.ariaLabel ?? gt`Choose bot model`}
       triggerSuffix={
         props.variant === "row" ? (
           <span className="ml-auto flex shrink-0 items-center gap-2">

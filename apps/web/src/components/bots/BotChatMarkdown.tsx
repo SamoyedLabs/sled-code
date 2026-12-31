@@ -1,7 +1,8 @@
 /* oxlint-disable shadcn/no-unknown-classes -- Quote chip selectors come from the pinned source ReferenceChip CSS imported here. */
 import { useState, type ComponentProps, type ReactNode } from "react";
 import { useAtomValue } from "@effect/atom-react";
-import type { EnvironmentId, OpenbotMaterializedFile } from "@t3tools/contracts";
+import type { OpenbotMaterializedFile } from "@t3tools/contracts/openbotFiles";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { settlePromise, squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
 import { TextQuoteIcon } from "lucide-react";
 import { Tooltip, TooltipTrigger, TooltipPopup } from "./upstream/OpenbotTooltip";

@@ -1,6 +1,6 @@
 /* oxlint-disable shadcn/no-unknown-classes -- Original SidebarPeopleSection selectors live in scoped source CSS. */
 import type { DragEvent, CSSProperties } from "react";
-import type { OpenbotPerson, OpenbotDirectThread } from "@t3tools/contracts";
+import type { OpenbotPerson, OpenbotDirectThread } from "@t3tools/contracts/openbotDirect";
 import { ChevronDownIcon } from "lucide-react";
 import { SourcePersonAvatar } from "./SourcePersonAvatar";
 import { personName } from "./directModel";

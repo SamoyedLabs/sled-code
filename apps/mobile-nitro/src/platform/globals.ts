@@ -32,14 +32,16 @@ globalThis.clearInterval = ((id?: Parameters<typeof clearInterval>[0]) => {
   if (id !== undefined && id !== null) nitroClearInterval(id);
 }) as typeof clearInterval;
 
-// JSZip calls setImmediate bare. It carries a fallback, but installs it on `global`, `self` or
-// `window`, none of which exist here, so the call failed. A timer lets the UI run between chunks.
-if (typeof globalThis.setImmediate === "undefined") {
-  Object.assign(globalThis, {
-    setImmediate: (callback: (...args: Array<unknown>) => void, ...args: Array<unknown>) =>
-      globalThis.setTimeout(() => callback(...args), 0),
-    clearImmediate: globalThis.clearTimeout,
-  });
+// JSZip's bundle calls a bare `setImmediate`. Its own shim installs on `self` or `global`, which
+// Android's runtime does not have, so every ZIP that needs JSZip failed there. A zero-delay timer
+// also gives the host a turn, which React Native's microtask version does not.
+if (typeof globalThis.setImmediate !== "function") {
+  (globalThis as { setImmediate: unknown }).setImmediate = (
+    callback: (...args: Array<unknown>) => void,
+    ...args: Array<unknown>
+  ) => setTimeout(() => callback(...args), 0);
+  // Effect's scheduler cancels what it scheduled with `setImmediate` through this.
+  (globalThis as { clearImmediate: unknown }).clearImmediate = clearTimeout;
 }
 
 // Hermes here declares `crypto` as a non-configurable global holding undefined, so assign it.

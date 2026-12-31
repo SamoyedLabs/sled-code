@@ -5,12 +5,10 @@ import { taskQueueAttachmentChoices } from "@t3tools/client-runtime/openbot/queu
 import { selectableDraft, acceptedDraft } from "@t3tools/client-runtime/openbot/rich-conversation";
 import { useEffect, useRef, useState } from "react";
 import { useAtomValue } from "@effect/atom-react";
-import type {
-  EnvironmentId,
-  OpenbotWriteRequest,
-  OpenbotConversationPage,
-  OpenbotDraftFile,
-} from "@t3tools/contracts";
+import type { OpenbotWriteRequest } from "@t3tools/contracts/openbotApi";
+import type { OpenbotConversationPage } from "@t3tools/contracts/openbotConversation";
+import type { OpenbotDraftFile } from "@t3tools/contracts/openbotFiles";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import {
   botConversationPage,
   botConversationSnapshot,

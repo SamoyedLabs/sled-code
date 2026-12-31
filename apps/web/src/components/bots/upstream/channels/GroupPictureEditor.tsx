@@ -3,12 +3,12 @@ import { Popover } from "@base-ui/react/popover";
 import { useRef, useState } from "react";
 import { useAtomValue } from "@effect/atom-react";
 import { Pencil, Plus, RotateCcw } from "lucide-react";
+import type { OpenbotAgent } from "@t3tools/contracts/openbot";
 import type {
-  EnvironmentId,
   OpenbotChannel,
-  OpenbotAgent,
   OpenbotChannelAdminRequest,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/openbotChannels";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { settlePromise, squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
 import { openbot } from "../../../../state/openbot";
 import { useAtomCommand } from "../../../../state/use-atom-command";

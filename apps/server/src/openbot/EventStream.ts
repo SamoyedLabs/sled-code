@@ -1,22 +1,20 @@
-import {
-  OPENBOT_LIBRARY_EVENTS_CAPABILITY,
-  OPENBOT_LIVE_VOICE_CAPABILITY,
-  OPENBOT_MESSAGE_PINS_CAPABILITY,
-} from "@t3tools/contracts";
+import { OPENBOT_MESSAGE_PINS_CAPABILITY } from "@t3tools/contracts/openbotConversation";
+import { OPENBOT_LIBRARY_EVENTS_CAPABILITY } from "@t3tools/contracts/openbotLibrary";
+import { OPENBOT_LIVE_VOICE_CAPABILITY } from "@t3tools/contracts/openbotLiveVoice";
 import * as NodeWS from "@effect/platform-node/NodeWS";
 import * as Effect from "effect/Effect";
 import * as Queue from "effect/Queue";
 import * as Cause from "effect/Cause";
 import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
+import { OpenbotContextState } from "@t3tools/contracts/openbotContext";
 import {
   OpenbotApprovalContext,
   OpenbotBrowserSecretContext,
-  OpenbotContextState,
-  OpenbotLiveVoiceEvent,
   type OpenbotAttentionRequest,
   type OpenbotChange,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/openbotEvents";
+import { OpenbotLiveVoiceEvent } from "@t3tools/contracts/openbotLiveVoice";
 
 export class EventStreamError extends Schema.TaggedError<EventStreamError>()(
   "OpenbotEventStreamError",

@@ -1,4 +1,4 @@
-import type { OpenbotOriginalUploadIdentity } from "@t3tools/contracts";
+import type { OpenbotOriginalUploadIdentity } from "@t3tools/contracts/openbotFiles";
 
 export function sameWorkspaceUploadTarget(
   identity: OpenbotOriginalUploadIdentity,

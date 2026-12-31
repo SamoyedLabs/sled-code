@@ -31,6 +31,7 @@ export function decide(
     rust: boolean;
     release_smoke: boolean;
     remote_native: boolean;
+    ghostty: boolean;
     mobile_native: boolean;
   };
 };

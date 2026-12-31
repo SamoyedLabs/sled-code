@@ -10,7 +10,8 @@ class RoutineCalendarLoadError extends Schema.TaggedError<RoutineCalendarLoadErr
 import { selectionAsync } from "./botFeedback";
 import { useEffect, useEffectEvent, useState } from "react";
 import { Pressable, View } from "react-native";
-import type { EnvironmentId, OpenbotReadRequest } from "@t3tools/contracts";
+import type { OpenbotReadRequest } from "@t3tools/contracts/openbotApi";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { channelList, workflowAgents } from "@t3tools/client-runtime/openbot/presentation";
 import {
   Routine,

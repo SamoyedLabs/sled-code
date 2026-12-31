@@ -12,7 +12,7 @@ import {
   OpenbotConversationDetail,
   type OpenbotConversationReadRequest,
   type OpenbotConversationCommand,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/openbotConversation";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 

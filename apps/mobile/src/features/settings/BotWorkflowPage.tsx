@@ -1,4 +1,4 @@
-import type { OpenbotWorkflowGraph } from "@t3tools/contracts";
+import type { OpenbotWorkflowGraph } from "@t3tools/contracts/openbotWorkflows";
 import {
   workflowAddNode,
   workflowCanRunNode,

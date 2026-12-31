@@ -1,5 +1,5 @@
 import { expect, it } from "@effect/vitest";
-import type { OpenbotChannelMessage } from "@t3tools/contracts";
+import type { OpenbotChannelMessage } from "@t3tools/contracts/openbotChannels";
 import {
   channelScheduleDraft,
   channelScheduleValue,

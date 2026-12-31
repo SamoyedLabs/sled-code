@@ -1,3 +1,4 @@
+import { copyFile, removeStaleCopies } from "./methods/copyFile.ts";
 import { startFileDrag } from "./methods/fileDrag.ts";
 import * as Effect from "effect/Effect";
 import {
@@ -13,6 +14,8 @@ import {
 } from "./methods/appleSpeech.ts";
 import * as DesktopIpc from "./DesktopIpc.ts";
 import { installNotificationBadge } from "./methods/notificationBadge.ts";
+import * as ThreadNotificationsIpc from "./methods/threadNotifications.ts";
+import * as DesktopThreadNotifications from "../app/DesktopThreadNotifications.ts";
 import { getClientSettings, setClientSettings } from "./methods/clientSettings.ts";
 import { getConnectionCatalog, setConnectionCatalog } from "./methods/connectionCatalog.ts";
 import {
@@ -66,6 +69,7 @@ import {
   checkSystemPermission,
   pasteAsText,
   probeRemoteEditors,
+  flushLocalStorage,
   revealWindow,
   allowThreadPopout,
   revealThreadPopout,
@@ -75,7 +79,6 @@ import {
   pickThemeFiles,
   setTheme,
   syncHtmlFullscreen,
-  showContextMenu,
 } from "./methods/window.ts";
 import {
   acknowledgeSnapShot,
@@ -109,6 +112,10 @@ import {
 export const installDesktopIpcHandlers = Effect.fn("desktop.ipc.installHandlers")(function* () {
   const ipc = yield* DesktopIpc.DesktopIpc;
   yield* installNotificationBadge();
+  yield* (yield* DesktopThreadNotifications.DesktopThreadNotifications).register;
+  yield* ipc.handle(ThreadNotificationsIpc.show);
+  yield* ipc.handle(ThreadNotificationsIpc.close);
+  yield* ipc.handle(ThreadNotificationsIpc.setReady);
   yield* PreviewIpc.installPreviewEventForwarding();
 
   yield* ipc.handle(AppActivationIpc.setReady);
@@ -136,6 +143,8 @@ export const installDesktopIpcHandlers = Effect.fn("desktop.ipc.installHandlers"
   yield* ipc.handle(getRemoteDesktopSettings);
   yield* ipc.handle(changeRemoteDesktop);
   yield* ipc.handle(startFileDrag);
+  yield* ipc.handle(copyFile);
+  yield* removeStaleCopies.pipe(Effect.forkScoped);
   yield* ipc.handle(restartAudioService);
   yield* ipc.handle(getClientSettings);
   yield* ipc.handle(setClientSettings);
@@ -179,7 +188,6 @@ export const installDesktopIpcHandlers = Effect.fn("desktop.ipc.installHandlers"
   yield* ipc.handle(pickProjectFavicon);
   yield* ipc.handle(pickThemeFiles);
   yield* ipc.handle(setTheme);
-  yield* ipc.handle(showContextMenu);
   yield* ipc.handle(openExternal);
   yield* ipc.handle(readMedia);
   yield* ipc.handle(takeWslImagePaste);
@@ -192,6 +200,7 @@ export const installDesktopIpcHandlers = Effect.fn("desktop.ipc.installHandlers"
   yield* ipc.handle(appleSpeechPrepare);
   yield* ipc.handle(appleSpeechTranscribe);
   yield* ipc.handle(pasteAsText);
+  yield* ipc.handle(flushLocalStorage);
   yield* ipc.handle(revealWindow);
   yield* ipc.handle(allowThreadPopout);
   yield* ipc.handle(revealThreadPopout);

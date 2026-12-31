@@ -2,17 +2,13 @@ import { expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 import { DEFAULT_RESOLVED_KEYBINDINGS } from "@t3tools/shared/keybindings";
 import { DEFAULT_CLIENT_SETTINGS } from "@t3tools/contracts/settings";
-import {
-  EnvironmentId,
-  ProjectId,
-  ProviderDriverKind,
-  ProviderInstanceId,
-  type ServerProvider,
-} from "@t3tools/contracts";
+import { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
+import { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+import type { ServerProvider } from "@t3tools/contracts/server";
 import { scopeProjectRef } from "@t3tools/client-runtime/environment";
 import type { EnvironmentProject } from "@t3tools/client-runtime/state/shell";
 import { act, render, stubGlobal } from "../../test/render";
-import { CommandPalette } from "./CommandPalette";
+import { CommandPalette } from "./CommandPaletteHost";
 import { toastManager } from "./ui/toast";
 import { openCommandPalette } from "../commandPaletteBus";
 import { DraftId } from "../composerDraftStore";
@@ -206,6 +202,7 @@ vi.mock("../state/environments", async (original) => ({
           environment: { platform: { os: "linux" }, capabilities: { projectCloneTracking: true } },
           settings: { addProjectBaseDirectory: "/workspace/" },
           newProjectsRoot: "/workspace/",
+          providers: [],
         },
       },
       ...(scopes.hasRemote
@@ -219,6 +216,7 @@ vi.mock("../state/environments", async (original) => ({
                 environment: { platform: { os: "linux" }, capabilities: {} },
                 settings: { addProjectBaseDirectory: "/remote/" },
                 newProjectsRoot: "/remote/",
+                providers: scopes.remoteProviders,
               },
             },
           ]
@@ -494,7 +492,7 @@ it("starts threads and projects on a machine with a usable provider", async () =
   scopes.projects = [checkout, usable];
   await using _screen = await render(<CommandPalette>{null}</CommandPalette>);
   await act(() => openCommandPalette({ open: "new-thread-in" }));
-  await page.getByRole("option", { name: /^New thread in demo/ }).click();
+  await page.getByRole("option", { name: /demo/ }).click();
   await vi.waitFor(() =>
     expect(scopes.openDraft).toHaveBeenCalledWith(scopeProjectRef(usable.environmentId, usable.id)),
   );
@@ -535,7 +533,7 @@ it("points at the project that already has the name", async () => {
   await act(() => openCommandPalette({ query: "new project" }));
   await page.getByRole("option", { name: /^New project/ }).click();
   await page.getByRole("combobox").fill("Demo");
-  await page.getByRole("option", { name: /^New thread in demo/ }).click();
+  await page.getByRole("option", { name: /demo/ }).click();
   await vi.waitFor(() =>
     expect(scopes.openDraft).toHaveBeenCalledWith(scopeProjectRef(environmentId, checkout.id)),
   );

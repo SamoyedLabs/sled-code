@@ -4,25 +4,29 @@ import * as RetainedManagedHost from "./RetainedManagedHost.ts";
 import { resolveRuntimeExecutable } from "./RuntimeExecutable.ts";
 import * as ServerEnvironment from "../environment/ServerEnvironment.ts";
 import type { ComputerSession } from "./ComputerViewSession.ts";
+import type { OpenbotAgentList, OpenbotHostStatus } from "@t3tools/contracts/openbot";
+import type {
+  OpenbotReadRequest,
+  OpenbotWriteRequest,
+  OpenbotAdminRequest,
+  OpenbotApiResponse,
+} from "@t3tools/contracts/openbotApi";
+import { OpenbotContextState } from "@t3tools/contracts/openbotContext";
+import type { OpenbotAttentionSnapshot, OpenbotChange } from "@t3tools/contracts/openbotEvents";
 import {
-  type OpenbotAgentList,
-  type OpenbotHostStatus,
-  type OpenbotReadRequest,
-  type OpenbotWriteRequest,
-  type OpenbotAdminRequest,
-  type OpenbotApiResponse,
-  type OpenbotAttentionSnapshot,
-  type OpenbotChange,
-  OpenbotContextState,
-  type OpenbotUpstreamInstallInput,
-  type OpenbotInstalledRuntime,
   type OpenbotLibraryPreviewRequest,
+  OPENBOT_LIBRARY_PREVIEW_LIMIT,
+  OpenbotLibraryPictureMime,
+} from "@t3tools/contracts/openbotLibrary";
+import {
   type OpenbotLiveVoiceCommand,
   type OpenbotLiveVoiceResult,
   OPENBOT_LIVE_VOICE_CAPABILITY,
-  OPENBOT_LIBRARY_PREVIEW_LIMIT,
-  OpenbotLibraryPictureMime,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/openbotLiveVoice";
+import type {
+  OpenbotUpstreamInstallInput,
+  OpenbotInstalledRuntime,
+} from "@t3tools/contracts/openbotUpstream";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import * as Context from "effect/Context";
 import * as Clock from "effect/Clock";

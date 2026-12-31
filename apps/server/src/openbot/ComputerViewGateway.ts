@@ -1,4 +1,7 @@
-import type { OpenbotComputerViewCommand, OpenbotComputerViewerGrant } from "@t3tools/contracts";
+import type {
+  OpenbotComputerViewCommand,
+  OpenbotComputerViewerGrant,
+} from "@t3tools/contracts/openbotComputer";
 import * as Cause from "effect/Cause";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";

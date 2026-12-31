@@ -33,7 +33,7 @@ import { isCommittedRightSwipe } from "./bots-edge-gesture";
 import { useReturnToCode } from "./useReturnToCode";
 import { scheduleOnRN } from "react-native-worklets";
 import { BotNativeWorkspace, type BotSelection } from "./BotNativeWorkspace";
-import type { EnvironmentId } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import {
   providerModels,
   providerStatus,

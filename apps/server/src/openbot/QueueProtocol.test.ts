@@ -1,7 +1,7 @@
 import { expect, it } from "@effect/vitest";
 import * as Schema from "effect/Schema";
 import * as Result from "effect/Result";
-import { OpenbotQueueCommand } from "@t3tools/contracts";
+import { OpenbotQueueCommand } from "@t3tools/contracts/openbotConversation";
 import { route } from "./QueueProtocol.ts";
 it("preserves expected turn and edit ownership instead of replacing them with transport identities", () => {
   expect(

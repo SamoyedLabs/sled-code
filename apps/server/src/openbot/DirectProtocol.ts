@@ -7,7 +7,7 @@ import {
   OpenbotDirectReadState,
   type OpenbotDirectReadRequest,
   type OpenbotDirectCommand,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/openbotDirect";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 

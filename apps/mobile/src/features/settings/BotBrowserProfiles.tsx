@@ -1,4 +1,5 @@
-import type { EnvironmentId, OpenbotAdminRequest } from "@t3tools/contracts";
+import type { OpenbotAdminRequest } from "@t3tools/contracts/openbotApi";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { Pressable, View } from "react-native";
 import { Button } from "../../components/ui/Button";
 import * as Dialog from "../../components/ui/Dialog";

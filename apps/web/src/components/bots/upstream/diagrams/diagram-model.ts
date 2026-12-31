@@ -6,7 +6,7 @@
  */
 
 import type { RoutineSchedule } from "../settings/routine-schedule-draft";
-import type { OpenbotRoutineFlowCanvas } from "@t3tools/contracts";
+import type { OpenbotRoutineFlowCanvas } from "@t3tools/contracts/openbotRoutineFlows";
 type Trigger = (typeof OpenbotRoutineFlowCanvas.Type)["routines"][number]["routine"]["trigger"];
 type EventFilter = Extract<Trigger, { kind: "webhook" }>["filters"][number];
 

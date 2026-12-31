@@ -1,5 +1,5 @@
 // oxlint-disable effecttsgo/global-timers -- A download link outlives the click that starts it, outside an Effect runtime.
-import { RemoteDesktopError, type RemoteDesktopQuality } from "@t3tools/contracts";
+import { RemoteDesktopError, type RemoteDesktopQuality } from "@t3tools/contracts/remoteDesktop";
 import { bindDesktopDetails } from "./details.ts";
 import { bindClipboard } from "./clipboard.ts";
 import { bindDesktopInput } from "./input.ts";

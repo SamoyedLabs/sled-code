@@ -1,11 +1,7 @@
-import {
-  ComposerContextRecord,
-  EnvironmentId,
-  ModelSelection,
-  ProjectId,
-  RuntimeMode,
-  ThreadId,
-} from "@t3tools/contracts";
+import { EnvironmentId, ProjectId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import { ComposerContextRecord } from "@t3tools/contracts/composerContext";
+import { ModelSelection } from "@t3tools/contracts/modelSelection";
+import { RuntimeMode } from "@t3tools/contracts/providerPolicy";
 import {
   collectComposerContextReferences,
   replaceComposerContextReferences,

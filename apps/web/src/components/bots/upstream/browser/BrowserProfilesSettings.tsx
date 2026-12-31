@@ -4,7 +4,8 @@ import { botAvatarProfile } from "../../avatar/avatar-profile";
 import { useEffect, useRef, useState } from "react";
 import { useAtomValue } from "@effect/atom-react";
 import * as Option from "effect/Option";
-import type { EnvironmentId, OpenbotAdminRequest } from "@t3tools/contracts";
+import type { OpenbotAdminRequest } from "@t3tools/contracts/openbotApi";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { browserProfiles } from "@t3tools/client-runtime/openbot/presentation";
 import { settlePromise, squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
 import {

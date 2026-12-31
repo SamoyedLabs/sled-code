@@ -1,6 +1,6 @@
 import { expect, it } from "vite-plus/test";
 import { directMessages, orderedPeople, readDirectDraft, validDirectPage } from "./directModel";
-import type { OpenbotDirectPage } from "@t3tools/contracts";
+import type { OpenbotDirectPage } from "@t3tools/contracts/openbotDirect";
 const message = {
   id: "m2",
   threadId: "thread",

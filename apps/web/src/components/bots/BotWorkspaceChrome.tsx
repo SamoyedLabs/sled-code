@@ -19,7 +19,9 @@ import {
   ArrowLeftIcon,
   ArrowRightIcon,
 } from "lucide-react";
-import type { EnvironmentId, OpenbotAgent, OpenbotChannelSummary } from "@t3tools/contracts";
+import type { OpenbotAgent } from "@t3tools/contracts/openbot";
+import type { OpenbotChannelSummary } from "@t3tools/contracts/openbotChannels";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { cn } from "../../lib/utils";
 import { shortcutLabelForCommand } from "../../keybindings";
 import { primaryServerKeybindingsAtom } from "../../state/server";

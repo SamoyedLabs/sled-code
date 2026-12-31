@@ -6,7 +6,7 @@ import {
   acceptedDraft,
   type BlockCommand,
 } from "./richConversation.ts";
-import type { OpenbotDraftFile } from "@t3tools/contracts";
+import type { OpenbotDraftFile } from "@t3tools/contracts/openbotFiles";
 const spec = {
   type: "choice",
   title: "Pick",

@@ -3,11 +3,9 @@ import { useStableCallback } from "../../../../hooks/useStableCallback";
 import { useEffect, useRef, useState } from "react";
 import { useAtomValue } from "@effect/atom-react";
 import * as Schema from "effect/Schema";
-import {
-  type EnvironmentId,
-  OpenbotMaterializedFile,
-  OpenbotArchiveUpload,
-} from "@t3tools/contracts";
+import { OpenbotMaterializedFile } from "@t3tools/contracts/openbotFiles";
+import { OpenbotArchiveUpload } from "@t3tools/contracts/openbotImportBridge";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import {
   OpenbotTransferSummary,
   OpenbotTransferReceipt,

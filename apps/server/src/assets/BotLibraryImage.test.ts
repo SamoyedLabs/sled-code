@@ -1,10 +1,10 @@
 import { assert, it } from "@effect/vitest";
-import { OPENBOT_LIBRARY_AUTOMATIC_IMAGE_LIMIT } from "@t3tools/contracts";
+import { OPENBOT_LIBRARY_AUTOMATIC_IMAGE_LIMIT } from "@t3tools/contracts/openbotLibrary";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 import * as Layer from "effect/Layer";
 import * as Stream from "effect/Stream";
-import { HttpServerResponse } from "effect/http";
+import * as HttpServerResponse from "effect/http/HttpServerResponse";
 import { createFileSession } from "../openbot/FileProtocol.ts";
 import { Integration, IntegrationError } from "../openbot/Integration.ts";
 import { TeamClientError } from "../openbot/TeamClient.ts";

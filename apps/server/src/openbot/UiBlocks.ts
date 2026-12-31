@@ -1,4 +1,4 @@
-import type { OpenbotConversationSnapshot } from "@t3tools/contracts";
+import type { OpenbotConversationSnapshot } from "@t3tools/contracts/openbotConversation";
 import { blockAnswers, type BlockCommand } from "@t3tools/contracts/openbot-ui-block-answer";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";

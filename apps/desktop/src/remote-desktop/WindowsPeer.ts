@@ -7,7 +7,7 @@ import {
   gatherDescription,
   neededCandidate,
 } from "@t3tools/client-runtime/remote-desktop/rtc";
-import type { RemoteDesktopNativeCommand } from "@t3tools/contracts";
+import type { RemoteDesktopNativeCommand } from "@t3tools/contracts/remoteDesktop";
 export type Offer = Extract<RemoteDesktopNativeCommand, { type: "start" | "restart" }>;
 
 export async function createWindowsIdentity() {

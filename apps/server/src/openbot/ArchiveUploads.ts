@@ -1,10 +1,8 @@
 // oxlint-disable effecttsgo/node-builtin-import -- archive spool path and signing secret encoding.
 import * as NodePath from "node:path";
-import {
-  AuthSessionId,
-  OpenbotFilesError,
-  type OpenbotArchiveUploadInput,
-} from "@t3tools/contracts";
+import { OpenbotFilesError } from "@t3tools/contracts/openbotFiles";
+import type { OpenbotArchiveUploadInput } from "@t3tools/contracts/openbotImportBridge";
+import { AuthSessionId } from "@t3tools/contracts/baseSchemas";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Clock from "effect/Clock";
@@ -12,7 +10,9 @@ import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
-import { HttpRouter, HttpServerRequest, HttpServerResponse } from "effect/http";
+import * as HttpRouter from "effect/http/HttpRouter";
+import * as HttpServerRequest from "effect/http/HttpServerRequest";
+import * as HttpServerResponse from "effect/http/HttpServerResponse";
 import * as ServerConfig from "../config.ts";
 import * as ServerSecretStore from "../auth/ServerSecretStore.ts";
 import { AuthSessionRepository, type AuthSessionRecord } from "../persistence/AuthSessions.ts";

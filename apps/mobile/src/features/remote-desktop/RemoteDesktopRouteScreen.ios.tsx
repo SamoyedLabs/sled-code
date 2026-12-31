@@ -22,8 +22,9 @@ import {
 import { useFocusEffect, useNavigation, type StaticScreenProps } from "@react-navigation/native";
 import { activateKeepAwakeAsync, deactivateKeepAwake } from "expo-keep-awake";
 import { AppState, View } from "react-native";
-import type { EnvironmentId, RemoteDesktopStatus } from "@t3tools/contracts";
-import { AsyncResult } from "effect/reactivity";
+import type { RemoteDesktopStatus } from "@t3tools/contracts/remoteDesktop";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { IconButton } from "../../components/ui/IconButton";
 import { AppText } from "../../components/ui/AppText";
 import { RegistryContext } from "@effect/atom-react";

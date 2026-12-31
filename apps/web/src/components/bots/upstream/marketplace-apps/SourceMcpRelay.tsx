@@ -3,7 +3,7 @@ import { SourceSignInRelayControls } from "../provider/ProviderSignInDialogs";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { settlePromise, squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
 import * as Schema from "effect/Schema";
-import type { OpenbotAdminRequest } from "@t3tools/contracts";
+import type { OpenbotAdminRequest } from "@t3tools/contracts/openbotApi";
 import { relayCallbackQuery } from "./relay-callback";
 import { SourceButton } from "../settings/SettingsParts";
 import type { McpServerConfig } from "./plugin-model";

@@ -1,8 +1,10 @@
 import { useAtomRefresh, useAtomValue } from "@effect/atom-react";
 import { formatRelativeTimeSentence, openedAgo } from "@t3tools/client-runtime/relative-time";
 import { desktopSetupCopy } from "@t3tools/client-runtime/remote-desktop/copy";
-import type { EnvironmentId, ExecutionEnvironmentPlatformOs } from "@t3tools/contracts";
-import { AsyncResult, Atom } from "effect/reactivity";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { ExecutionEnvironmentPlatformOs } from "@t3tools/contracts/environment";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
+import * as Atom from "effect/reactivity/Atom";
 import { msg } from "gt-i18n";
 import { Platform } from "nitro-ui-core";
 import { Image, Text, View } from "nitro-ui-renderer";

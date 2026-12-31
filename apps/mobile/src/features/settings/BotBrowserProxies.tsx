@@ -1,5 +1,5 @@
 import { useAtomValue } from "@effect/atom-react";
-import type { EnvironmentId } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { settingsCapabilities } from "@t3tools/client-runtime/openbot/settings";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";

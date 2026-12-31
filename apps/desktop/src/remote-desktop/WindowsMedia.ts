@@ -1,5 +1,5 @@
 import { BrowserWindow, type DesktopCapturerSource, type Rectangle, session } from "electron";
-import type { RemoteDesktopNativeRequest } from "@t3tools/contracts";
+import type { RemoteDesktopNativeRequest } from "@t3tools/contracts/remoteDesktop";
 import type { WindowsFileOperation } from "./WindowsFileChannel.ts";
 
 /** In physical pixels. A window is named by its handle. */

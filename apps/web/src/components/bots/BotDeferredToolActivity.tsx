@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { OpenbotConversationDetail, type EnvironmentId } from "@t3tools/contracts";
+import { OpenbotConversationDetail } from "@t3tools/contracts/openbotConversation";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import * as Schema from "effect/Schema";
 import * as Result from "effect/Result";
 import { settlePromise } from "@t3tools/client-runtime/state/runtime";

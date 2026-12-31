@@ -1,7 +1,8 @@
 import { RegistryContext, useAtomValue } from "@effect/atom-react";
 import { useContext, useEffect, useEffectEvent, useState } from "react";
 import * as Option from "effect/Option";
-import type { EnvironmentId, OpenbotMaterializedFile } from "@t3tools/contracts";
+import type { OpenbotMaterializedFile } from "@t3tools/contracts/openbotFiles";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { settlePromise, squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
 import { resolveAssetUrl } from "@t3tools/client-runtime/state/assets";
 import { openbot } from "../../../../state/openbot";

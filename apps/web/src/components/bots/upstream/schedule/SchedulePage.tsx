@@ -2,14 +2,15 @@ import { runStatusText } from "@t3tools/client-runtime/openbot/presentation";
 /* oxlint-disable shadcn/no-unknown-classes -- RoutineCalendar source selectors are imported below. */
 import { useEffect, useRef, useState } from "react";
 import { useAtomValue } from "@effect/atom-react";
-import { AsyncResult } from "effect/reactivity";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Schema from "effect/Schema";
-import { Effect } from "effect";
+import * as Effect from "effect/Effect";
 
 class ScheduleLoadError extends Schema.TaggedError<ScheduleLoadError>()("ScheduleLoadError", {
   cause: Schema.Defect(),
 }) {}
-import type { EnvironmentId, OpenbotReadRequest } from "@t3tools/contracts";
+import type { OpenbotReadRequest } from "@t3tools/contracts/openbotApi";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { channelList, workflowAgents } from "@t3tools/client-runtime/openbot/presentation";
 import {
   atomCommandFailureMessage,

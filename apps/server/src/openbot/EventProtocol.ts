@@ -1,11 +1,11 @@
 import {
-  SLED_ONCE_ROUTINES_ROUTES,
   OpenbotEventRoutine,
   OpenbotRoutineRun,
   OpenbotEventActivity,
   OpenbotEventReceipt,
   type OpenbotEventAdminRequest,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/openbotEvents";
+import { SLED_ONCE_ROUTINES_ROUTES } from "@t3tools/contracts/openbotOnceRoutinesWire";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 

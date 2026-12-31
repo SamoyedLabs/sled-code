@@ -1,13 +1,9 @@
 import { expect, it } from "@effect/vitest";
-import {
-  OrchestratorMcpFailure,
-  AuthSessionId,
-  AuthOrchestrationOperateScope,
-  EventId,
-  ProjectId,
-  ProviderInstanceId,
-  type OpenbotChannelCodingBinding,
-} from "@t3tools/contracts";
+import type { OpenbotChannelCodingBinding } from "@t3tools/contracts/openbotCoding";
+import { AuthOrchestrationOperateScope } from "@t3tools/contracts/auth";
+import { AuthSessionId, EventId, ProjectId } from "@t3tools/contracts/baseSchemas";
+import { OrchestratorMcpFailure } from "@t3tools/contracts/orchestratorMcp";
+import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as TestClock from "effect/testing/TestClock";
@@ -229,7 +225,10 @@ function fixture() {
           stored.set(name, value);
         }),
     }),
-    Layer.mock(OrchestrationEvents.OrchestrationEventStore)({}),
+    Layer.mock(OrchestrationEvents.OrchestrationEventStore)({
+      eventLogId: "test-log",
+      holdsCursor: () => true,
+    }),
     Layer.mock(PeerLinks.PeerLinks)({}),
     Layer.mock(PeerMcpClient.PeerMcpClient)({
       call: (input) =>

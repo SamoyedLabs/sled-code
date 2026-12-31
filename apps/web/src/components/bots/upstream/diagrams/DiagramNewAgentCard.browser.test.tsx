@@ -1,6 +1,6 @@
 import { expect, it, vi } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
-import { EnvironmentId } from "@t3tools/contracts";
+import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { render } from "../../../../../test/render";
 import { DiagramNewAgentCard } from "./DiagramNewAgentCard";
 vi.mock("../../../../state/query", () => ({

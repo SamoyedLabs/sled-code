@@ -1,6 +1,6 @@
 import * as Schema from "effect/Schema";
 import * as Result from "effect/Result";
-import type { EnvironmentId } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { providerModels, providerStatus } from "@t3tools/client-runtime/openbot/presentation";
 import { openbot } from "../../../../state/openbot";
 import { useEnvironmentQuery } from "../../../../state/query";

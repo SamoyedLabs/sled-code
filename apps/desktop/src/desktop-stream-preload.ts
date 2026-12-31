@@ -1,7 +1,7 @@
 // oxlint-disable effecttsgo/global-date, effecttsgo/global-timers -- The isolated media renderer enforces its lease even when the main process is unresponsive.
 import { ipcRenderer } from "electron";
 import { createWindowsIdentity, WindowsPeer } from "./remote-desktop/WindowsPeer.ts";
-import type { RemoteDesktopNativeRequest } from "@t3tools/contracts";
+import type { RemoteDesktopNativeRequest } from "@t3tools/contracts/remoteDesktop";
 
 async function initialize() {
   const identity = await createWindowsIdentity();

@@ -1,6 +1,7 @@
 import * as Schema from "effect/Schema";
 import * as Result from "effect/Result";
-import type { OpenbotAdminRequest, OpenbotAttentionRequest } from "@t3tools/contracts";
+import type { OpenbotAdminRequest } from "@t3tools/contracts/openbotApi";
+import type { OpenbotAttentionRequest } from "@t3tools/contracts/openbotEvents";
 export * from "./providers.ts";
 export * from "./connections.ts";
 export * from "./codingPolicy.ts";
@@ -95,7 +96,7 @@ export function routineViews(value: unknown) {
   return Result.isSuccess(result) ? result.success : null;
 }
 
-import type { OpenbotReadRequest } from "@t3tools/contracts";
+import type { OpenbotReadRequest } from "@t3tools/contracts/openbotApi";
 import { mSource, msg } from "gt-i18n";
 export function botViewRequest(
   agentId: string,

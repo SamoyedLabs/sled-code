@@ -1,8 +1,6 @@
-import type {
-  EnvironmentId,
-  OpenbotChannelMessage,
-  OpenbotConversationMessage,
-} from "@t3tools/contracts";
+import type { OpenbotChannelMessage } from "@t3tools/contracts/openbotChannels";
+import type { OpenbotConversationMessage } from "@t3tools/contracts/openbotConversation";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import * as Schema from "effect/Schema";
 import { useMemo, useRef, useState } from "react";
 import { Keyboard, Pressable, ScrollView, View, type ScrollViewInstance } from "react-native";

@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { settlePromise, squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
 import { settingRequest, settingResult } from "@t3tools/client-runtime/openbot/settings";
 import type { OpenbotSettingsRequest } from "@t3tools/contracts/openbot-settings";
-import type { Json } from "effect/Schema";
+import type * as Schema from "effect/Schema";
 import {
   decodeAgentPage,
   decodeInstalled,
@@ -41,7 +41,7 @@ export function useMarketplace(
   const generation = useRef(0);
   const skillsGeneration = useRef(0);
   const invoke = useStableCallback(
-    async (operation: OpenbotSettingsRequest["operation"], parameters: Json) => {
+    async (operation: OpenbotSettingsRequest["operation"], parameters: Schema.Json) => {
       const request = settingRequest(operation, parameters);
       if (!request || !props.actions.can(request))
         throw new Error("You need permission to manage this host’s Marketplace.");

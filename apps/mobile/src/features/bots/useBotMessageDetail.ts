@@ -1,8 +1,8 @@
 import {
   OpenbotConversationDetail,
-  type EnvironmentId,
   type OpenbotConversationDetailField,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/openbotConversation";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import * as Option from "effect/Option";
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";

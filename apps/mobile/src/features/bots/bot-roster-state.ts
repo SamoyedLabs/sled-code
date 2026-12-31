@@ -1,5 +1,7 @@
 import type { EnvironmentConnectionPhase } from "@t3tools/client-runtime/connection";
-import type { EnvironmentId, OpenbotAttentionRequest, OpenbotHostStatus } from "@t3tools/contracts";
+import type { OpenbotHostStatus } from "@t3tools/contracts/openbot";
+import type { OpenbotAttentionRequest } from "@t3tools/contracts/openbotEvents";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 
 export type BotRosterWait = OpenbotAttentionRequest["kind"];
 

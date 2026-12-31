@@ -1,8 +1,6 @@
 import * as Dialog from "../../components/ui/Dialog";
-import {
-  OPENBOT_CHANNEL_UPLOAD_RECOVERY_CAPABILITY,
-  OPENBOT_MESSAGE_DELETE_CAPABILITY,
-} from "@t3tools/contracts";
+import { OPENBOT_MESSAGE_DELETE_CAPABILITY } from "@t3tools/contracts/openbotConversation";
+import { OPENBOT_CHANNEL_UPLOAD_RECOVERY_CAPABILITY } from "@t3tools/contracts/openbotFiles";
 import {
   continuesGroupSender,
   groupAuthorName,
@@ -45,7 +43,8 @@ import {
 import Animated, { useSharedValue } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import * as Crypto from "expo-crypto";
-import type { EnvironmentId, OpenbotChannelMessage } from "@t3tools/contracts";
+import type { OpenbotChannelMessage } from "@t3tools/contracts/openbotChannels";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import {
   OpenBotText as Text,
   OpenBotTypography,

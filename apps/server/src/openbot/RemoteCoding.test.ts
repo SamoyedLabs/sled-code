@@ -1,18 +1,17 @@
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import { expect, it } from "@effect/vitest";
+import { OpenbotCodingLaunchInput } from "@t3tools/contracts/openbotCoding";
+import { AuthOrchestrationOperateScope, type AuthClientSession } from "@t3tools/contracts/auth";
 import {
   AuthSessionId,
-  AuthOrchestrationOperateScope,
   EnvironmentId,
-  OrchestratorMcpFailure,
   ProjectId,
-  ProviderInstanceId,
   ThreadId,
   CommandId,
-  OpenbotCodingLaunchInput,
-  type PeerLink,
-  type AuthClientSession,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/baseSchemas";
+import { OrchestratorMcpFailure } from "@t3tools/contracts/orchestratorMcp";
+import type { PeerLink } from "@t3tools/contracts/peerLink";
+import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";

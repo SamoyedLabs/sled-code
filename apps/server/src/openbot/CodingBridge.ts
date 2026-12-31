@@ -1,4 +1,4 @@
-import { CommandId, MessageId, ProjectId, ThreadId } from "@t3tools/contracts";
+import { CommandId, MessageId, ProjectId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import {
   type OpenbotCodingLaunchInput,
   type OpenbotCodingReference,
@@ -8,7 +8,7 @@ import {
   type OpenbotCodingTask,
   OpenbotCodingLaunchInput as LaunchSchema,
   OpenbotCodingDeliveryStatus,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/openbotCoding";
 import {
   delegatedTaskProgress,
   subagentResultForRun,

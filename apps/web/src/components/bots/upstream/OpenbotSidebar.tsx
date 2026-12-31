@@ -27,7 +27,9 @@ import {
   RotateCcwIcon,
   Trash2Icon,
 } from "lucide-react";
-import type { EnvironmentId, OpenbotAgent, OpenbotChannelSummary } from "@t3tools/contracts";
+import type { OpenbotAgent } from "@t3tools/contracts/openbot";
+import type { OpenbotChannelSummary } from "@t3tools/contracts/openbotChannels";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { chatPreview } from "@t3tools/client-runtime/openbot/presentation";
 import { settingResult, settingsCapabilities } from "@t3tools/client-runtime/openbot/settings";
 import { atomCommandFailureMessage } from "@t3tools/client-runtime/state/runtime";

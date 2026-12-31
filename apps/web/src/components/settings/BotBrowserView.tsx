@@ -1,13 +1,13 @@
 /* oxlint-disable shadcn/no-unknown-classes -- Optional source chrome preserves the existing browser stream and input transport. */
 import { useEffect, useRef, useState } from "react";
+import type { OpenbotBrowserViewFeatures } from "@t3tools/contracts/openbotBrowser";
 import {
   decodeBrowserViewFrame,
   decodeBrowserViewHostMessage,
   type BrowserViewInput,
-  type OpenbotBrowserViewFeatures,
   type BrowserViewContextMenu,
   type BrowserViewCursor,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/openbotBrowserWire";
 import { BrowserKeyboard } from "@t3tools/client-runtime/openbot/presentation";
 import { Button } from "../ui/button";
 import { m } from "../../i18n/messages";

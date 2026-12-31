@@ -1,10 +1,10 @@
+import { SLED_ONCE_ROUTINES_ROUTES } from "@t3tools/contracts/openbotOnceRoutinesWire";
 import {
-  SLED_ONCE_ROUTINES_ROUTES,
   OpenbotRoutineFlowCanvas,
   OpenbotRoutineFlowLink,
   type OpenbotRoutineFlowReadRequest,
   type OpenbotRoutineFlowCommand,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/openbotRoutineFlows";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 import { publicRoutineJson, invalidRoutineResponse } from "./EventProtocol.ts";

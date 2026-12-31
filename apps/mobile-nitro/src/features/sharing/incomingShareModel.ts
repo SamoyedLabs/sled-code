@@ -1,4 +1,4 @@
-import { PROVIDER_SEND_TURN_MAX_ATTACHMENTS } from "@t3tools/contracts";
+import { PROVIDER_SEND_TURN_MAX_ATTACHMENTS } from "@t3tools/contracts/chatAttachment";
 import type { IncomingSharePayload } from "app-t3platform";
 
 export interface SharedFile {
@@ -13,6 +13,8 @@ export interface ParsedIncomingShare {
   readonly fileURLs: ReadonlyArray<string>;
   /** `fileURLs` with what the sharing app said about each. */
   readonly files: ReadonlyArray<SharedFile>;
+  /** Files over the attachment limit, which native code did not keep. */
+  readonly oversizedNames: ReadonlyArray<string>;
   readonly allFileURIs: ReadonlyArray<string>;
 }
 
@@ -48,8 +50,11 @@ export function parseIncomingSharePayloads(
   if (payloads.length === 0) return null;
   const text = sharedTextFromPayloads(payloads);
   const allFiles: SharedFile[] = [];
+  const oversizedNames: string[] = [];
   for (const payload of payloads) {
-    if (
+    if (payload.shareType === "too-large") {
+      oversizedNames.push(payload.originalName);
+    } else if (
       payload.shareType === "image" ||
       payload.shareType === "video" ||
       payload.shareType === "audio" ||
@@ -61,13 +66,14 @@ export function parseIncomingSharePayloads(
       allFiles.push({ uri, name, mimeType: payload.mimeType || "application/octet-stream" });
     }
   }
-  if (!text && allFiles.length === 0) return null;
+  if (!text && allFiles.length === 0 && oversizedNames.length === 0) return null;
   const files = allFiles.slice(0, PROVIDER_SEND_TURN_MAX_ATTACHMENTS + 1);
   return {
     fingerprint: incomingShareFingerprint(payloads),
     text,
     fileURLs: files.map((file) => file.uri),
     files,
+    oversizedNames,
     allFileURIs: allFiles.map((file) => file.uri),
   };
 }

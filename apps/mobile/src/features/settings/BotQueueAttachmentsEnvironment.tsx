@@ -3,7 +3,7 @@ import { settlePromise } from "@t3tools/client-runtime/state/runtime";
 import { useEffect, useRef, useState } from "react";
 import * as Schema from "effect/Schema";
 import * as Option from "effect/Option";
-import { AsyncResult } from "effect/reactivity";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
 import {
   queueAttachmentInitial,
   type QueueAttachmentState,

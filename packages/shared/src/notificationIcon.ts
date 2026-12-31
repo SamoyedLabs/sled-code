@@ -1,4 +1,4 @@
-import type { ProjectIconOverride } from "@t3tools/contracts";
+import type { ProjectIconOverride } from "@t3tools/contracts/project";
 
 import { PROJECT_ICON_COLORS } from "./mobileTheme.ts";
 import { projectMonogram, projectMonogramColor } from "./projectMonogram.ts";

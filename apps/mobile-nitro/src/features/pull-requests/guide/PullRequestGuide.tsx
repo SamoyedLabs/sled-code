@@ -1,5 +1,5 @@
 import type { DiffRow } from "@t3tools/client-runtime/review-guide-tour";
-import type { PullRequestReviewGuideStop } from "@t3tools/contracts";
+import type { PullRequestReviewGuideStop } from "@t3tools/contracts/pullRequestReviewGuide";
 import { msg, plural, part } from "gt-i18n";
 import { Text, View } from "nitro-ui-renderer";
 
@@ -10,7 +10,7 @@ import { Pressable } from "../../../ui/Pressable.tsx";
 import { useCodeTextFont } from "../../../ui/fonts.ts";
 import { useTheme } from "../../../ui/theme.ts";
 import { ForgeMarkdown } from "../../forge/ForgeMarkdown.tsx";
-import { createNativeReviewDiffTheme } from "../../review/nativeReviewDiffAdapter.ts";
+import { useNativeReviewDiffTheme } from "../../review/useDiffColors.ts";
 import type { guideNoticeState } from "./useReviewGuide.ts";
 
 export type GuideNotice = ReturnType<typeof guideNoticeState>;
@@ -227,7 +227,7 @@ export function CodeExcerpt(props: {
 }) {
   const m = useMessages();
   const theme = useTheme();
-  const diffTheme = createNativeReviewDiffTheme(theme, theme.appearance === "dark");
+  const diffTheme = useNativeReviewDiffTheme();
   const codeFont = useCodeTextFont();
   const shown = props.rows.slice(0, MAX_EXCERPT_ROWS);
   return (

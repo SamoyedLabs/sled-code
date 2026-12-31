@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
-import type { OpenbotConversationMessage } from "@t3tools/contracts";
+import type { OpenbotConversationMessage } from "@t3tools/contracts/openbotConversation";
 import {
   botBranchDividerAfterId,
   botBranchPointIds,

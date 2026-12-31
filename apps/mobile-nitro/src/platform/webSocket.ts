@@ -1,11 +1,12 @@
 import { T3WebSocket } from "app-t3platform";
 import * as Layer from "effect/Layer";
 import * as Socket from "effect/socket/Socket";
-import { ORCHESTRATION_V2_WS_METHODS } from "@t3tools/contracts";
+import { ORCHESTRATION_V2_WS_METHODS } from "@t3tools/contracts/orchestrationV2";
 import { WebSocket as NitroWebSocket } from "nitro-networking";
+import { Platform } from "nitro-ui-core";
 import { markStartupPhase, startupTraceIsActive } from "./startupTrace.ts";
 
-import { makeConstructor, type NativeSocket } from "./webSocketConnection.ts";
+import { makeConstructor, usesNitroNetworking, type NativeSocket } from "./webSocketConnection.ts";
 
 export function openHeaderSocket(
   url: string,
@@ -34,10 +35,10 @@ export function openHeaderSocket(
   };
 }
 
-const openSocket = makeConstructor((url, headers) =>
-  headers !== undefined && Object.keys(headers).length > 0
-    ? openHeaderSocket(url, headers)
-    : new NitroWebSocket(url),
+const openSocket = makeConstructor((url, headers = {}) =>
+  usesNitroNetworking(Platform.OS, headers)
+    ? new NitroWebSocket(url)
+    : openHeaderSocket(url, headers),
 );
 let tracedSocketCount = 0;
 const shellRequestTag = JSON.stringify(ORCHESTRATION_V2_WS_METHODS.subscribeShell);

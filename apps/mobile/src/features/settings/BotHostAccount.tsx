@@ -1,5 +1,5 @@
 import { useAtomValue } from "@effect/atom-react";
-import type { EnvironmentId } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import {
   accountCallbackQuery,
   decodeHostAccount,
@@ -15,7 +15,7 @@ import {
 import { atomCommandFailureMessage } from "@t3tools/client-runtime/state/runtime";
 import * as Option from "effect/Option";
 import * as Result from "effect/Result";
-import type { Json } from "effect/Schema";
+import type * as Schema from "effect/Schema";
 import { T, Var, msg, useGT } from "gt-react-native";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { AppState, Keyboard, View } from "react-native";
@@ -118,7 +118,7 @@ function AccountPanel({
     return () => clearInterval(timer);
   }, [elsewhere]);
 
-  const run = async (action: AccountAction, parameters: Json = {}) => {
+  const run = async (action: AccountAction, parameters: Schema.Json = {}) => {
     const request = settingRequest(`settings.host-account.${action}`, parameters);
     if (!request || settingIsRead(request) || running.current) return;
     running.current = true;

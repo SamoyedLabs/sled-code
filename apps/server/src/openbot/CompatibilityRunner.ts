@@ -4,7 +4,7 @@ import {
   OpenbotCompatibilityRunInput,
   type OpenbotCompatibilityCheck,
   type OpenbotCompatibilityIdentity,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/openbotMaintenance";
 import { stableStringify } from "@t3tools/shared/relaySigning";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";

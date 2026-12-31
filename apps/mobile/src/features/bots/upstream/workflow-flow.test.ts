@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
-import type { OpenbotWorkflowGraph } from "@t3tools/contracts";
+import type { OpenbotWorkflowGraph } from "@t3tools/contracts/openbotWorkflows";
 import { insertAtPlace, placeKinds } from "./workflow-flow-edit";
 import { workflowFlowTree, workflowLoopEdges } from "./workflow-flow-tree";
 

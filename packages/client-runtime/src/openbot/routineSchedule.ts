@@ -1,6 +1,6 @@
 // oxlint-disable effecttsgo/global-date -- Pure civil-calendar and Intl schedule computation outside an Effect runtime.
 import * as Schema from "effect/Schema";
-import { OpenbotRoutineSchedule } from "@t3tools/contracts";
+import { OpenbotRoutineSchedule } from "@t3tools/contracts/openbotEvents";
 type RoutineSchedule =
   | typeof OpenbotRoutineSchedule.Type
   | { kind: "once"; date: string; time: string };

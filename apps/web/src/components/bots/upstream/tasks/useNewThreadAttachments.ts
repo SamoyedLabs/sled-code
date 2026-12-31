@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useAtomValue } from "@effect/atom-react";
-import type { EnvironmentId, OpenbotDraftFile } from "@t3tools/contracts";
+import type { OpenbotDraftFile } from "@t3tools/contracts/openbotFiles";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import {
   AttachmentTransferError,
   runAttachmentUploadCycle,

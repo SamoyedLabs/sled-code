@@ -39,7 +39,8 @@ import { BotTypingIndicator } from "./BotTypingIndicator";
 import { BotMessageFiles } from "./BotMessageFiles";
 import { BotGroupRichMessage, BotGroupRequests } from "./BotGroupRichMessage";
 import { GroupFiles } from "./GroupFiles";
-import type { EnvironmentId, OpenbotChannelTask } from "@t3tools/contracts";
+import type { OpenbotChannelTask } from "@t3tools/contracts/openbotChannels";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import {
   channelSetVisibleMembers,
   channelTaskActions,

@@ -1,4 +1,4 @@
-import type { OrchestrationV2TurnItem } from "@t3tools/contracts";
+import type { OrchestrationV2TurnItem } from "@t3tools/contracts/orchestrationV2";
 
 import { resolveT3McpSummaryAction, type T3McpToolSummaryAction } from "./t3McpToolPresentation.ts";
 
@@ -786,6 +786,10 @@ const SLED_ACTION_KINDS: Readonly<Record<T3McpToolSummaryAction, AgentStepKind |
   "html-preview": "look",
   "html-render": "show",
   "send-to-user": "show",
+  "status-update": null,
+  "board-post": "team",
+  "board-read": "team",
+  "board-mute": "team",
   feedback: null,
   "tool-search": null,
 };

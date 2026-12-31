@@ -1,4 +1,4 @@
-import type { OpenbotMaintenanceProposal } from "@t3tools/contracts";
+import type { OpenbotMaintenanceProposal } from "@t3tools/contracts/openbotMaintenance";
 import { mSource, msg } from "gt-i18n";
 
 export function openbotMaintenanceProgress(proposal: OpenbotMaintenanceProposal): string {

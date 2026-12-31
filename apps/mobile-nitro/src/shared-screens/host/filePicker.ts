@@ -1,5 +1,5 @@
 import { type AttachmentPickerOptions, type PickedAttachment, T3UIKit } from "app-t3uikit";
-import { OPENBOT_MAX_FILE_BYTES } from "@t3tools/contracts";
+import { OPENBOT_MAX_FILE_BYTES } from "@t3tools/contracts/openbotFiles";
 import { msg } from "gt-i18n";
 
 import { m } from "../../i18n/messages.ts";

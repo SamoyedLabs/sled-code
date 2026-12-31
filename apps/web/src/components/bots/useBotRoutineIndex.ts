@@ -2,12 +2,10 @@ import { useContext, useEffect, useState } from "react";
 import { RegistryContext } from "@effect/atom-react";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
-import {
-  OpenbotEventRoutine,
-  type EnvironmentId,
-  type OpenbotAgent,
-  type OpenbotChannelSummary,
-} from "@t3tools/contracts";
+import type { OpenbotAgent } from "@t3tools/contracts/openbot";
+import type { OpenbotChannelSummary } from "@t3tools/contracts/openbotChannels";
+import { OpenbotEventRoutine } from "@t3tools/contracts/openbotEvents";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { routineViews } from "@t3tools/client-runtime/openbot/presentation";
 import { settingsCapabilities } from "@t3tools/client-runtime/openbot/settings";
 import { settlePromise } from "@t3tools/client-runtime/state/runtime";

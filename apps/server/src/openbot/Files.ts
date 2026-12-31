@@ -9,13 +9,13 @@ import type {
   QueueAttachmentReceipt,
 } from "../../../../packages/contracts/src/openbotQueueAttachments.ts";
 import { OpenbotOriginalUploadIdentity } from "../../../../packages/contracts/src/openbotFiles.ts";
-import { AuthSessionId } from "@t3tools/contracts";
+import { AuthSessionId } from "@t3tools/contracts/baseSchemas";
 import { AuthSessionRepository } from "../persistence/AuthSessions.ts";
 import * as Clock from "effect/Clock";
 // oxlint-disable effecttsgo/node-builtin-import -- Stream hashing is the binary transport boundary.
 import * as Option from "effect/Option";
 import { type ImportRequest, type ImportReceipt } from "@t3tools/contracts/openbot-agent-import";
-import type { OpenbotArchiveUploadInput } from "@t3tools/contracts";
+import type { OpenbotArchiveUploadInput } from "@t3tools/contracts/openbotImportBridge";
 import * as ArchiveUploads from "./ArchiveUploads.ts";
 import * as NodeCrypto from "node:crypto";
 import {
@@ -35,7 +35,7 @@ import {
   type OpenbotDraftFile,
   type OpenbotFileSendInput,
   type OpenbotFileDiscardInput,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/openbotFiles";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";

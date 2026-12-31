@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import type { OpenbotBrowserTab } from "@t3tools/contracts";
+import type { OpenbotBrowserTab } from "@t3tools/contracts/openbotBrowser";
 import type { BrowserHistoryEntry } from "./browser-suggestions";
 import type { BrowserShortcutPlatform } from "./browser-view-shortcuts";
 export type BrowserTab = typeof OpenbotBrowserTab.Type;

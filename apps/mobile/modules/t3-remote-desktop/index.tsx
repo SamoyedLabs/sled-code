@@ -2,7 +2,10 @@ import { requireNativeModule, requireNativeView } from "expo";
 import type { ViewProps } from "react-native";
 import type { NativeSyntheticEvent } from "react-native";
 import type { Ref } from "react";
-import type { RemoteDesktopStartInput, RemoteDesktopRestartInput } from "@t3tools/contracts";
+import type {
+  RemoteDesktopStartInput,
+  RemoteDesktopRestartInput,
+} from "@t3tools/contracts/remoteDesktop";
 
 export interface RemoteDesktopHandle {
   streamRequest(json: string): Promise<string>;

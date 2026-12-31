@@ -6,7 +6,7 @@ import {
   twoStepRemainingMs,
   TWO_STEP_KEY_LIMIT,
   type TwoStepAlgorithm,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/openbotTwoStepCode";
 import { CameraView, scanFromURLAsync, useCameraPermissions } from "expo-camera";
 import { CryptoDigestAlgorithm, digest } from "expo-crypto";
 import * as Clipboard from "expo-clipboard";

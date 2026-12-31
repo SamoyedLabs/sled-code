@@ -22,6 +22,7 @@ final class HybridWebView: HybridWebViewSpec {
   var scrollEnabled = true { didSet { view.scrollEnabled = scrollEnabled } }
   var injectedScript = ""
   var mediaPlaybackRequiresUserAction = true
+  var allowsFullscreenVideo = false
 
   private var loadedSource: WebViewSource?
 

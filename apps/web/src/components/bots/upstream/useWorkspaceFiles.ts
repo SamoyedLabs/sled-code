@@ -1,8 +1,5 @@
-import {
-  OpenbotDraftFile,
-  OpenbotOriginalUploadIdentity,
-  type EnvironmentId,
-} from "@t3tools/contracts";
+import { OpenbotDraftFile, OpenbotOriginalUploadIdentity } from "@t3tools/contracts/openbotFiles";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import {
   AttachmentTransferError,
   runAttachmentUploadCycle,

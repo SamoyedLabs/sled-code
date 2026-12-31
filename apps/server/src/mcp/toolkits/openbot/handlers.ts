@@ -1,25 +1,28 @@
 import * as ChannelCoding from "../../../openbot/ChannelCoding.ts";
 import * as ChannelGrants from "../../../openbot/ChannelCodingGrants.ts";
-import { OpenbotMaintenanceCommand } from "@t3tools/contracts";
+import { OpenbotMaintenanceCommand } from "@t3tools/contracts/openbotMaintenance";
 import * as Maintenance from "../../../openbot/Maintenance.ts";
 import * as Invocation from "../../McpInvocationContext.ts";
+import { OpenbotHostAdminInput, OpenbotHostReadInput } from "@t3tools/contracts/openbot";
 import {
-  AuthSessionId,
   OpenbotReadRequest,
   OpenbotWriteRequest,
   OpenbotAdminRequest,
-  OrchestratorMcpFailure,
+  OpenbotAttentionResponseInput,
+} from "@t3tools/contracts/openbotApi";
+import {
   OpenbotCodingLaunchInput,
   OpenbotCodingReference,
   OpenbotCodingListInput,
   OpenbotCodingSendInput,
   OpenbotCodingCancelInput,
-  OpenbotRuntimeVersion,
-  OpenbotUpstreamStageInput,
-  OpenbotUpstreamInstallInput,
-  OpenbotAttentionResponseInput,
-  OpenbotHostAdminInput,
-  OpenbotHostReadInput,
+} from "@t3tools/contracts/openbotCoding";
+import {
+  OpenbotCodingPolicyScope,
+  OpenbotCodingPolicyEnableInput,
+  OpenbotCodingPolicyDisableInput,
+} from "@t3tools/contracts/openbotCodingPolicy";
+import {
   OpenbotWorkspaceListInput,
   OpenbotConversationFileSearchInput,
   OpenbotFileMaterializeInput,
@@ -28,10 +31,14 @@ import {
   OpenbotFileSendInput,
   OpenbotFileDiscardInput,
   type OpenbotFilesError,
-  OpenbotCodingPolicyScope,
-  OpenbotCodingPolicyEnableInput,
-  OpenbotCodingPolicyDisableInput,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/openbotFiles";
+import {
+  OpenbotRuntimeVersion,
+  OpenbotUpstreamStageInput,
+  OpenbotUpstreamInstallInput,
+} from "@t3tools/contracts/openbotUpstream";
+import { AuthSessionId } from "@t3tools/contracts/baseSchemas";
+import { OrchestratorMcpFailure } from "@t3tools/contracts/orchestratorMcp";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";

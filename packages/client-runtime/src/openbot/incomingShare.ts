@@ -1,6 +1,10 @@
 import { OpenbotOriginalUploadIdentity } from "../../../contracts/src/openbotFiles.ts";
 import * as Schema from "effect/Schema";
-import { OpenbotDraftFile, OpenbotFileTarget, type OpenbotFileSendInput } from "@t3tools/contracts";
+import {
+  OpenbotDraftFile,
+  OpenbotFileTarget,
+  type OpenbotFileSendInput,
+} from "@t3tools/contracts/openbotFiles";
 import { acceptedDraft } from "./richConversation.ts";
 import { mSource, msg } from "gt-i18n";
 

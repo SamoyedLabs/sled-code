@@ -1,7 +1,7 @@
 import * as Schema from "effect/Schema";
 import * as Result from "effect/Result";
+import { OpenbotAgentList } from "@t3tools/contracts/openbot";
 import {
-  OpenbotAgentList,
   OpenbotWorkflowDetail,
   OpenbotWorkflowGraph,
   OpenbotWorkflowSummary,
@@ -10,7 +10,7 @@ import {
   OpenbotWorkflowRunDetail,
   OpenbotWorkflowSaveResult,
   type OpenbotWorkflowAdminRequest,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/openbotWorkflows";
 import { mSource, msg } from "gt-i18n";
 
 const decodeAgents = Schema.decodeUnknownResult(OpenbotAgentList);

@@ -7,8 +7,11 @@ import { settlePromise } from "@t3tools/client-runtime/state/runtime";
 import { useState } from "react";
 import { useAtomValue } from "@effect/atom-react";
 import { openbot } from "../../state/openbot";
-import type { EnvironmentId } from "@t3tools/contracts";
-import type { OpenbotConversationMessage, OpenbotConversationSnapshot } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type {
+  OpenbotConversationMessage,
+  OpenbotConversationSnapshot,
+} from "@t3tools/contracts/openbotConversation";
 import {
   blockAnswers,
   blockInitialValues,

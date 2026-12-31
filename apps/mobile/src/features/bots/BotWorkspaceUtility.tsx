@@ -6,7 +6,7 @@ import {
   type UsageReport,
 } from "@t3tools/client-runtime/openbot/usage-analytics";
 import { usageSeries, usageTotalSeries } from "@t3tools/client-runtime/openbot/usage-series";
-import type { EnvironmentId } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import * as Result from "effect/Result";
 import { useMemo, useState } from "react";
 import { Platform, Pressable, View } from "react-native";

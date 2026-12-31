@@ -34,7 +34,8 @@ import {
   PuzzleIcon,
   XIcon,
 } from "lucide-react";
-import type { EnvironmentId, OpenbotAgent } from "@t3tools/contracts";
+import type { OpenbotAgent } from "@t3tools/contracts/openbot";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { resolveBotQuotedFileSource } from "@t3tools/client-runtime/openbot/presentation";
 import {
   botMessageSectionLabel,

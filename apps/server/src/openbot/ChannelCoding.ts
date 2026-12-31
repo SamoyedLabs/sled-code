@@ -1,16 +1,18 @@
+import type { OpenbotChannelAdminRequest } from "@t3tools/contracts/openbotChannels";
+import { OpenbotCodingLaunchInput } from "@t3tools/contracts/openbotCoding";
+import { ThreadLaunchReceipt } from "@t3tools/contracts/threadLaunchReceipt";
 import {
   AuthSessionId,
   EnvironmentId,
-  ThreadLaunchReceipt,
-  OrchestratorMcpThreadReadResult,
-  OrchestratorMcpThreadWaitResult,
   CommandId,
   MessageId,
-  OpenbotCodingLaunchInput,
   ThreadId,
   IsoDateTime,
-  type OpenbotChannelAdminRequest,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/baseSchemas";
+import {
+  OrchestratorMcpThreadReadResult,
+  OrchestratorMcpThreadWaitResult,
+} from "@t3tools/contracts/orchestratorMcp";
 import {
   delegatedTaskProgress,
   subagentResultForRun,

@@ -5,7 +5,7 @@ import {
   nextEnvironmentId,
   registerHardwareKeyboardCommand,
 } from "./hardwareKeyboardCommands.logic.ts";
-import { pickTriageEnvironment } from "../triage/triageTarget.ts";
+import { pickTriageEnvironment } from "@t3tools/client-runtime/state/triage-target";
 
 describe("hardwareKeyboardCommands & triageTarget", () => {
   it("cycles hosts and picks triage environments", () => {

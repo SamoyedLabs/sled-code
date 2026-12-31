@@ -12,8 +12,11 @@ import { SourceModelPicker } from "../../SourceProviderEnvironment";
 /* oxlint-disable shadcn/no-unknown-classes -- OpenBot TasksPage selectors are supplied by tasks.css. */
 import { useContext, useMemo, useRef, useState, useEffect } from "react";
 import { RegistryContext, useAtomValue } from "@effect/atom-react";
-import { Atom, AsyncResult } from "effect/reactivity";
-import type { EnvironmentId, OpenbotWriteRequest, OpenbotDraftFile } from "@t3tools/contracts";
+import * as Atom from "effect/reactivity/Atom";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
+import type { OpenbotWriteRequest } from "@t3tools/contracts/openbotApi";
+import type { OpenbotDraftFile } from "@t3tools/contracts/openbotFiles";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import {
   ArrowLeft,
   Archive,

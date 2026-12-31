@@ -5,7 +5,10 @@ import {
   workflowNodeTitle,
   workflowStartText,
 } from "@t3tools/client-runtime/openbot/presentation";
-import type { OpenbotWorkflowGraph, OpenbotWorkflowStep } from "@t3tools/contracts";
+import type {
+  OpenbotWorkflowGraph,
+  OpenbotWorkflowStep,
+} from "@t3tools/contracts/openbotWorkflows";
 import { useEffect, useMemo } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 import Animated, {

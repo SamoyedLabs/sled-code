@@ -1,5 +1,5 @@
 import { expect, it } from "vite-plus/test";
-import type { OpenbotDraftFile } from "@t3tools/contracts";
+import type { OpenbotDraftFile } from "@t3tools/contracts/openbotFiles";
 import {
   createBotShareTransfer,
   botShareRecovery,

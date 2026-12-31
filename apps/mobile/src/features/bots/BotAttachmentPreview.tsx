@@ -1,9 +1,9 @@
 import { useAtomValue } from "@effect/atom-react";
 import type {
-  EnvironmentId,
   OpenbotAgentFileSource,
   OpenbotFileMaterializeInput,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/openbotFiles";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import * as Option from "effect/Option";
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { Pressable, View } from "react-native";

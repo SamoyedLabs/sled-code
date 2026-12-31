@@ -2,7 +2,7 @@
 import { RegistryContext, useAtomValue } from "@effect/atom-react";
 import { useContext, useState } from "react";
 import * as Schema from "effect/Schema";
-import type { EnvironmentId } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { settingsCapabilities } from "@t3tools/client-runtime/openbot/settings";
 import { settlePromise, squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
 import { openbot } from "../../../../state/openbot";

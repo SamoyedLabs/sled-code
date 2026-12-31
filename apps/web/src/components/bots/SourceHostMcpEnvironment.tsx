@@ -4,7 +4,8 @@ import { useState } from "react";
 import { Dialog } from "@base-ui/react/dialog";
 import { randomUUID } from "../../lib/utils";
 import * as Schema from "effect/Schema";
-import { type EnvironmentId, OpenbotMcpConfig } from "@t3tools/contracts";
+import { OpenbotMcpConfig } from "@t3tools/contracts/openbotApi";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { ServerMcpPanel } from "./upstream/settings/ServerMcpPanel";
 import {
   type McpServerConfig,

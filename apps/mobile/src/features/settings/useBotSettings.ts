@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import type { Json } from "effect/Schema";
+import type * as Schema from "effect/Schema";
 import {
   invalidateSettingGroup,
   settingIsRead,
@@ -11,14 +11,14 @@ import type { OpenbotSettingsRequest } from "@t3tools/contracts/openbot-settings
 import { useGT } from "gt-react-native";
 export function useBotSettings(actions: SettingsActions) {
   const gt = useGT();
-  const [results, setResults] = useState<Readonly<Record<string, Json>>>({});
+  const [results, setResults] = useState<Readonly<Record<string, Schema.Json>>>({});
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const lock = useRef(false);
   const run = async (
     operation: OpenbotSettingsRequest["operation"],
-    parameters: Json,
-  ): Promise<Json | null> => {
+    parameters: Schema.Json,
+  ): Promise<Schema.Json | null> => {
     const request = settingRequest(operation, parameters);
     if (!request || lock.current || !actions.can(request)) return null;
     lock.current = true;
@@ -26,7 +26,7 @@ export function useBotSettings(actions: SettingsActions) {
     setNotice(null);
     if (!settingIsRead(request))
       setResults((current) => invalidateSettingGroup(current, operation));
-    return (async (): Promise<Json | null> => {
+    return (async (): Promise<Schema.Json | null> => {
       const value = await actions.execute(request);
       const result = settingResult(operation, value);
       if (result === null && value !== null) throw new Error("Unexpected host result");

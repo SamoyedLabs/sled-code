@@ -2,7 +2,7 @@
 import * as NodeCrypto from "node:crypto";
 import * as Stream from "effect/Stream";
 import { stableStringify } from "@t3tools/shared/relaySigning";
-import { OpenbotCompatibilityIdentity } from "@t3tools/contracts";
+import { OpenbotCompatibilityIdentity } from "@t3tools/contracts/openbotMaintenance";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";

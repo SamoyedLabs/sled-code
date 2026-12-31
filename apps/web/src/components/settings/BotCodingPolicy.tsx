@@ -1,11 +1,9 @@
 import { useState } from "react";
 import { useAtomValue } from "@effect/atom-react";
-import {
-  AuthOrchestrationOperateScope,
-  type EnvironmentId,
-  type OpenbotCodingPolicyState,
-  type RuntimeMode,
-} from "@t3tools/contracts";
+import type { OpenbotCodingPolicyState } from "@t3tools/contracts/openbotCodingPolicy";
+import { AuthOrchestrationOperateScope } from "@t3tools/contracts/auth";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { RuntimeMode } from "@t3tools/contracts/providerPolicy";
 import {
   botCodingPolicyChoice,
   botCodingPolicyDefaults,

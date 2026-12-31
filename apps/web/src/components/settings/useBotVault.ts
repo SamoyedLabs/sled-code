@@ -7,7 +7,7 @@ import {
   OpenbotVaultBitwardenStatus,
   OpenbotVaultImportResult,
   type OpenbotVaultRequest,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/openbotVault";
 import type { VaultExecute } from "@t3tools/client-runtime/openbot/presentation";
 import { useGT } from "gt-react";
 const decodeVaultBitwardenStatus = Schema.decodeUnknownSync(OpenbotVaultBitwardenStatus);

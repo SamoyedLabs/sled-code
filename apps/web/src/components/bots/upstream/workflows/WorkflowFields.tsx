@@ -2,7 +2,8 @@ import { WorkflowWebhookSettings } from "./WorkflowWebhookSettings";
 /* oxlint-disable shadcn/no-unknown-classes -- Source node fields, pills and setting rows use workflow-nodes.css. */
 import { useRef, useState, type ReactNode } from "react";
 import * as Schema from "effect/Schema";
-import type { EnvironmentId, OpenbotWorkflowDetail } from "@t3tools/contracts";
+import type { OpenbotWorkflowDetail } from "@t3tools/contracts/openbotWorkflows";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { Menu } from "@base-ui/react/menu";
 import { Check, ChevronDown } from "lucide-react";
 import { atomCommandFailureMessage, settlePromise } from "@t3tools/client-runtime/state/runtime";

@@ -1,7 +1,7 @@
 /* oxlint-disable shadcn/no-unknown-classes -- RoutineSchedulePicker card rows retain source workflow selectors. */
 import { useState } from "react";
 import * as Schema from "effect/Schema";
-import { OpenbotRoutineSchedule } from "@t3tools/contracts";
+import { OpenbotRoutineSchedule } from "@t3tools/contracts/openbotEvents";
 import {
   routineScheduleFromDraft,
   routineScheduleToDraft,

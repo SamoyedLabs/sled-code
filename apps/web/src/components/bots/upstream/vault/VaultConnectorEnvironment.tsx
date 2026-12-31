@@ -2,7 +2,8 @@
 import { RegistryContext, useAtomValue } from "@effect/atom-react";
 import { useContext, useEffect, useEffectEvent, useRef, useState } from "react";
 import * as Option from "effect/Option";
-import type { EnvironmentId, OpenbotVaultRequest } from "@t3tools/contracts";
+import type { OpenbotVaultRequest } from "@t3tools/contracts/openbotVault";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
 import { Lock, ShieldCheck } from "lucide-react";
 import { openbot } from "../../../../state/openbot";

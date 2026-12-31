@@ -1,4 +1,4 @@
-import type { TaskFolderError } from "@t3tools/contracts";
+import type { TaskFolderError } from "@t3tools/contracts/workspaceFolders";
 
 import type * as ThreadLaunch from "../orchestration-v2/ThreadLaunchService.ts";
 

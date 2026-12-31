@@ -1,5 +1,5 @@
 import { expect, it } from "vite-plus/test";
-import type { OpenbotConversationPage } from "@t3tools/contracts";
+import type { OpenbotConversationPage } from "@t3tools/contracts/openbotConversation";
 import { assistantReceipt, resolveRoutineAssistant } from "./routineAssistant";
 const attempt = { clientMessageId: "client", deliveryId: "delivery", messageId: "delivery" };
 const page = (

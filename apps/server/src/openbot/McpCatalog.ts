@@ -1,4 +1,4 @@
-import type { OpenbotAdminRequest, OpenbotMcpConfig } from "@t3tools/contracts";
+import type { OpenbotAdminRequest, OpenbotMcpConfig } from "@t3tools/contracts/openbotApi";
 type CatalogApp = Extract<OpenbotAdminRequest, { operation: "mcp.catalogMatches" }>["apps"][number];
 function accountFragment(url: string) {
   const index = url.indexOf("#");

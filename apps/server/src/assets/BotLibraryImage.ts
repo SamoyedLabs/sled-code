@@ -1,12 +1,12 @@
 import {
   OPENBOT_LIBRARY_AUTOMATIC_IMAGE_LIMIT,
   OpenbotLibraryPictureMime,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/openbotLibrary";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
-import { HttpServerResponse } from "effect/http";
+import * as HttpServerResponse from "effect/http/HttpServerResponse";
 import { Integration } from "../openbot/Integration.ts";
 import { TeamClientError } from "../openbot/TeamClient.ts";
 import type { ResolvedAsset } from "./AssetAccess.ts";

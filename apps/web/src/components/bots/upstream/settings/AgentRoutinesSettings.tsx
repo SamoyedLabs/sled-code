@@ -3,15 +3,15 @@
 import { useRef, useState, type ReactNode } from "react";
 import { settlePromise, squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
 import * as Schema from "effect/Schema";
+import type { OpenbotAdminRequest } from "@t3tools/contracts/openbotApi";
 import {
-  type EnvironmentId,
   OpenbotEventRoutine,
   OpenbotEventRoutineInput,
   OpenbotRoutineRun,
   OpenbotEventReceipt,
   OpenbotEventActivity,
-  type OpenbotAdminRequest,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/openbotEvents";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import {
   Clock3,
   Webhook,

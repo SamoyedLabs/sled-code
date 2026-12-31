@@ -1,6 +1,6 @@
 /* oxlint-disable shadcn/no-unknown-classes -- Original source token and quote classes are scoped in the imported CSS. */
 import { useRef } from "react";
-import { EnvironmentId } from "@t3tools/contracts";
+import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { expect, it, vi } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 import { render } from "../../../../../test/render";

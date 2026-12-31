@@ -1,4 +1,4 @@
-import { EnvironmentId, ThreadId } from "@t3tools/contracts";
+import { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
 
 import { openAppLink } from "../../navigation/rootNavigation.ts";
 import type { RootRoutes } from "../../routes.ts";

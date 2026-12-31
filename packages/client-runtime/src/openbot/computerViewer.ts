@@ -1,4 +1,4 @@
-import type { OpenbotComputerViewerGrant } from "@t3tools/contracts";
+import type { OpenbotComputerViewerGrant } from "@t3tools/contracts/openbotComputer";
 import type { DeviceHubAccess } from "../device/hubAccess.ts";
 export function computerViewerUrl(
   access: DeviceHubAccess,

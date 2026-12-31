@@ -1,4 +1,7 @@
-import { OpenbotThreadBranchLink, type OpenbotConversationMessage } from "@t3tools/contracts";
+import {
+  OpenbotThreadBranchLink,
+  type OpenbotConversationMessage,
+} from "@t3tools/contracts/openbotConversation";
 import * as Schema from "effect/Schema";
 
 export type BotThreadBranch = {

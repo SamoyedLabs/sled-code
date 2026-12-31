@@ -1,4 +1,4 @@
-import type { Json } from "effect/Schema";
+import type * as Schema from "effect/Schema";
 import {
   SETTING_FORMS,
   settingOptions,
@@ -71,7 +71,7 @@ function SettingForm({
   const gt = useGT();
   const c = useBotSettings(actions);
   const fields: readonly SettingsField[] = form.fields;
-  const scope: Record<string, Json> = form.agent && agentId ? { agentId } : {};
+  const scope: Record<string, Schema.Json> = form.agent && agentId ? { agentId } : {};
   const read = settingRequest(form.read, scope);
   const canRead = read !== null && actions.can(read);
   const value = c.results[form.read] ?? c.results[form.update];
@@ -79,12 +79,12 @@ function SettingForm({
   const load = () => void c.run(form.read, scope);
   useLoadOnOpen(canRead, load);
   if (!canRead) return null;
-  const body = (key: string, next: Json) => ({
+  const body = (key: string, next: Schema.Json) => ({
     ...scope,
     ...Object.fromEntries(fields.map((field) => [field.key, data[field.key] ?? null])),
     [key]: next,
   });
-  const save = async (key: string, next: Json) => {
+  const save = async (key: string, next: Schema.Json) => {
     if ((await c.run(form.update, body(key, next))) !== null) await c.run(form.read, scope);
   };
   return (

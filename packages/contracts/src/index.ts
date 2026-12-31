@@ -107,13 +107,9 @@ export * from "./openbotFiles.ts";
 export * from "./threadLaunchReceipt.ts";
 export * from "./openbotBrowser.ts";
 export {
-  decodeBrowserViewHostMessage,
   type BrowserViewCursor,
   type BrowserViewHostMessage,
   type BrowserViewContextMenu,
-  decodeBrowserViewFrame,
-  decodeBrowserViewInput,
-  browserViewInputForHost,
   type BrowserViewInput,
 } from "./openbotBrowserWire.ts";
 

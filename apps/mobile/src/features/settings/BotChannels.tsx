@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { Platform, View } from "react-native";
 import * as Crypto from "expo-crypto";
-import type { EnvironmentId, OpenbotChannelTask } from "@t3tools/contracts";
+import type { OpenbotChannelTask } from "@t3tools/contracts/openbotChannels";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import {
   channelSetVisibleMembers,
   channelTaskActions,

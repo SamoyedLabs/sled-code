@@ -1,6 +1,6 @@
 import { expect, it } from "@effect/vitest";
 import * as Schema from "effect/Schema";
-import { OpenbotAdminRequest } from "@t3tools/contracts";
+import { OpenbotAdminRequest } from "@t3tools/contracts/openbotApi";
 import {
   botConnectionResult,
   botMessagingGrant,

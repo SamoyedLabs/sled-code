@@ -4,7 +4,7 @@ import {
   type OpenbotVaultItem,
   type OpenbotVaultRequest,
   type OpenbotVaultVersion,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/openbotVault";
 const decodeVaultSave = Schema.decodeUnknownSync(OpenbotVaultSave);
 export type VaultExecute = (
   request: OpenbotVaultRequest,

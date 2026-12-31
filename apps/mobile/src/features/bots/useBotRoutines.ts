@@ -5,10 +5,10 @@ import { useAtomValue } from "@effect/atom-react";
 import {
   OpenbotEventActivity,
   OpenbotEventReceipt,
-  type EnvironmentId,
   type OpenbotEventAdminRequest,
-  type OpenbotRoutineFlowCommand,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/openbotEvents";
+import type { OpenbotRoutineFlowCommand } from "@t3tools/contracts/openbotRoutineFlows";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import {
   channelList,
   workflowAgents,

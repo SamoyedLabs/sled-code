@@ -1,5 +1,5 @@
 import { useId, useState } from "react";
-import type { OpenbotRoutineFlowCanvas } from "@t3tools/contracts";
+import type { OpenbotRoutineFlowCanvas } from "@t3tools/contracts/openbotRoutineFlows";
 import { cn } from "../../lib/utils";
 import { useGT } from "gt-react";
 

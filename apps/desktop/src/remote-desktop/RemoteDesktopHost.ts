@@ -6,9 +6,15 @@ import * as NodePath from "node:path";
 import * as NodeReadline from "node:readline";
 import * as NodeStream from "node:stream";
 import { app, dialog, Menu, type MenuItemConstructorOptions } from "electron";
-import { RemoteDesktopNativeEvent, type RemoteDesktopNativeRequest } from "@t3tools/contracts";
+import {
+  RemoteDesktopNativeEvent,
+  type RemoteDesktopNativeRequest,
+} from "@t3tools/contracts/remoteDesktop";
 import * as Schema from "effect/Schema";
-import type { DesktopRemoteDesktopCommand, DesktopRemoteDesktopState } from "@t3tools/contracts";
+import type {
+  DesktopRemoteDesktopCommand,
+  DesktopRemoteDesktopState,
+} from "@t3tools/contracts/desktopRemoteDesktopSettings";
 import { WindowsStreamHost, type WindowsStreamFiles } from "./WindowsStreamHost.ts";
 import { inspectRemoteDesktopPermissions } from "./RemoteDesktopPermissions.ts";
 import {

@@ -47,6 +47,7 @@ const EXTRA_OWNERS = [
   [/^apps\/desktop\/gnome-extension\//, ["@t3tools/scripts"]],
   [/^native\/browser-secret\//, ["@t3tools/desktop"]],
   [/^native\/kde-snap-shot\//, ["@t3tools/desktop"]],
+  [/^native\/mac-modifier-pair\//, ["@t3tools/desktop"]],
   [/^native\/libghostty-vt\//, ["@t3tools/web", "@t3tools/mobile-nitro"]],
   // apps/server/src/cloud/ConnectReachability.test.ts checks the guide's headings.
   [/^docs\/user\/t3-connect-troubleshooting\.md$/, ["t3"]],
@@ -63,13 +64,24 @@ const EXTRA_OWNERS = [
     /^apps\/mobile\/modules\/t3-preview-tunnel\/ios\/T3SocksListener\.swift$/,
     ["@t3tools/mobile-nitro"],
   ],
+  [
+    /^apps\/mobile\/modules\/t3-native-controls\/android\/src\/main\/java\/com\/t3tools\/media\//,
+    ["@t3tools/mobile-nitro"],
+  ],
 ];
 const RUST = /^native\/(resource-monitor|kde-snap-shot|hyprland-snap-shot)\//;
 
 // These tests read other packages without declaring dependencies.
 const TEST_ONLY_DEPS = {
-  // Evals import the server's source to test its real model-facing text.
-  "@t3tools/evals": ["t3"],
+  // Evals import the server's source to test its real model-facing text, and each client's search
+  // order to test where results land.
+  "@t3tools/evals": [
+    "t3",
+    "@t3tools/client-runtime",
+    "@t3tools/mobile",
+    "@t3tools/mobile-nitro",
+    "@t3tools/web",
+  ],
   "@t3tools/provider-pi": ["@t3tools/client-runtime"],
   "@t3tools/scripts": [
     "@t3tools/desktop",
@@ -102,6 +114,10 @@ const DESKTOP_LAUNCH = [
   /^scripts\/(smoke-desktop-app\.ts|fixtures\/desktop-launch\/)/,
 ];
 
+// The vendored terminal library, and what builds it or checks it.
+const GHOSTTY =
+  /^native\/libghostty-vt\/|^packages\/terminal-ghostty\/src\/vendor\/|^apps\/mobile\/modules\/t3-terminal\/(Vendor|scripts|android\/src\/main\/jniLibs)\/|^apps\/web\/scripts\/(build-libghostty-wasm\.sh|ghostty-write-pty\.zig)$|^\.github\/scripts\/ghostty-binaries\.sh$/;
+
 const OWN_TEST_JOB = new Set([
   "@t3tools/oxlint-plugin-t3code",
   "t3",
@@ -109,6 +125,49 @@ const OWN_TEST_JOB = new Set([
   "@t3tools/mobile",
   "@t3tools/scripts",
   "@t3tools/monorepo",
+]);
+
+// Packages whose `test` task lives in vite.config.ts (for Vite+ caching) rather than package.json scripts.
+const VITE_TASK_TEST_PACKAGES = new Set([
+  "@t3tools/client-runtime",
+  "@t3tools/contracts",
+  "@t3tools/desktop",
+  "@t3tools/evals",
+  "@t3tools/issue-tracker-jira",
+  "@t3tools/issue-tracker-linear",
+  "@t3tools/marketing",
+  "@t3tools/mobile",
+  "@t3tools/oxlint-plugin-t3code",
+  "@t3tools/provider-acp",
+  "@t3tools/provider-acp-registry",
+  "@t3tools/provider-copilot",
+  "@t3tools/provider-core",
+  "@t3tools/provider-cursor",
+  "@t3tools/provider-fx",
+  "@t3tools/provider-kiro",
+  "@t3tools/provider-muse",
+  "@t3tools/provider-opencode",
+  "@t3tools/provider-pi",
+  "@t3tools/provider-testing",
+  "@t3tools/secret-provider-core",
+  "@t3tools/secret-provider-onepassword",
+  "@t3tools/shared",
+  "@t3tools/source-control-azure-devops",
+  "@t3tools/source-control-bitbucket",
+  "@t3tools/source-control-bitbucket-data-center",
+  "@t3tools/source-control-core",
+  "@t3tools/source-control-cursor-origin",
+  "@t3tools/source-control-forgejo",
+  "@t3tools/source-control-gitcafe",
+  "@t3tools/source-control-github",
+  "@t3tools/source-control-gitlab",
+  "@t3tools/source-control-tanstack-source",
+  "@t3tools/ssh",
+  "@t3tools/tailscale",
+  "@t3tools/task-cache",
+  "effect-acp",
+  "effect-codex-app-server",
+  "t3code-relay",
 ]);
 
 function readWorkspace() {
@@ -139,7 +198,7 @@ function readWorkspace() {
     packages.push({
       name: manifest.name,
       dir,
-      hasTest: Boolean(manifest.scripts?.test),
+      hasTest: Boolean(manifest.scripts?.test) || VITE_TASK_TEST_PACKAGES.has(manifest.name),
       deps: Object.keys(deps).filter(
         (dep) =>
           String(deps[dep]).startsWith("workspace:") &&
@@ -252,6 +311,7 @@ function decide(files, packages, full) {
             file,
           ),
         ),
+      ghostty: files === null || files.some((file) => GHOSTTY.test(file)),
       mobile_native:
         everything ||
         has("@t3tools/mobile-nitro") ||

@@ -1,4 +1,4 @@
-import { OPENBOT_LIVE_VOICES } from "@t3tools/contracts";
+import { OPENBOT_LIVE_VOICES } from "@t3tools/contracts/openbotLiveVoice";
 import { Pressable } from "react-native";
 import { AppText } from "../../components/ui/AppText";
 import * as Dialog from "../../components/ui/Dialog";

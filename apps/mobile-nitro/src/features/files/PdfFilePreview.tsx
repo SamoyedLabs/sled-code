@@ -4,12 +4,13 @@ import { Text, View } from "nitro-ui-renderer";
 
 import { useMessages } from "../../i18n/messages.ts";
 import { openUrl } from "../../platform/native.ts";
+import { useUnloadedAssetUrl } from "../../state/assets.ts";
 import { ActivityIndicator } from "../../ui/ActivityIndicator.tsx";
 import { Button } from "../../ui/Button.tsx";
+import { useUnadjustedBottomInset } from "../../ui/bottomInsets.ts";
 import { PdfView } from "../../ui/PdfView.tsx";
 import { useTheme } from "../../ui/theme.ts";
 import { FilePasswordPrompt } from "./FilePasswordPrompt.tsx";
-import { usePinnedUrl } from "./usePinnedUrl.ts";
 
 function pdfInitialPage(url: string): number {
   const hashIndex = url.indexOf("#");
@@ -21,9 +22,18 @@ function pdfInitialPage(url: string): number {
 
 /** Native PDF viewer (PDFKit on iOS, PdfRenderer on Android) with password unlock support. */
 export function PdfFilePreview(props: { readonly url: string | null }) {
+  const file = useUnloadedAssetUrl(props.url);
+  return <PdfDocument key={file.url} url={file.url} onLoaded={file.setLoaded} />;
+}
+
+function PdfDocument(props: {
+  readonly url: string | null;
+  readonly onLoaded: (loaded: boolean) => void;
+}) {
   const theme = useTheme();
   const m = useMessages();
-  const { url, repin } = usePinnedUrl(props.url);
+  const bottomInset = useUnadjustedBottomInset();
+  const { url } = props;
   const [attempt, setAttempt] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -69,7 +79,7 @@ export function PdfFilePreview(props: { readonly url: string | null }) {
           label={m(msg("Try again"))}
           tone="secondary"
           onPress={() => {
-            repin();
+            props.onLoaded(false);
             setError(null);
             setLoading(true);
             setPasswordPrompt(null);
@@ -81,7 +91,7 @@ export function PdfFilePreview(props: { readonly url: string | null }) {
   }
 
   return (
-    <View layout={{ flex: 1 }} style={{ background: theme.card }}>
+    <View layout={{ flex: 1, paddingBottom: bottomInset }} style={{ background: theme.card }}>
       <PdfView
         key={`${url}:${attempt}`}
         url={url}
@@ -89,14 +99,17 @@ export function PdfFilePreview(props: { readonly url: string | null }) {
         initialPage={pdfInitialPage(url)}
         layout={{ flex: 1 }}
         onLoadEnd={() => {
+          props.onLoaded(true);
           setLoading(false);
           setPasswordPrompt(null);
         }}
         onPasswordRequired={(incorrect) => {
+          props.onLoaded(true);
           setLoading(false);
           setPasswordPrompt({ incorrect });
         }}
         onError={(message) => {
+          props.onLoaded(false);
           setLoading(false);
           setError(message || m(msg("The PDF could not be loaded.")));
         }}

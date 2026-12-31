@@ -1,10 +1,7 @@
 import { expect, it } from "@effect/vitest";
-import {
-  AuthOrchestrationOperateScope,
-  AuthSettingsWriteScope,
-  WS_METHODS,
-  clientRpcRequiredScopes,
-} from "@t3tools/contracts";
+import { AuthOrchestrationOperateScope, AuthSettingsWriteScope } from "@t3tools/contracts/auth";
+import { clientRpcRequiredScopes } from "@t3tools/contracts/clientRpcPermissions";
+import { WS_METHODS } from "@t3tools/contracts/rpc";
 import * as Effect from "effect/Effect";
 import { isRequest, publicRichValue, project, route } from "./ConversationProtocol.ts";
 import { normalize } from "./CoreWire.ts";

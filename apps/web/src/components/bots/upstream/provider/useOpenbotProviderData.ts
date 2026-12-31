@@ -1,6 +1,7 @@
 import { useContext, useEffect, useEffectEvent, useState } from "react";
 import { RegistryContext, useAtomValue } from "@effect/atom-react";
-import type { EnvironmentId, OpenbotAdminRequest } from "@t3tools/contracts";
+import type { OpenbotAdminRequest } from "@t3tools/contracts/openbotApi";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import {
   providerAccounts,
   type BotProviderAccounts,

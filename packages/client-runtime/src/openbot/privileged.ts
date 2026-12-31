@@ -1,5 +1,6 @@
-import { WS_METHODS, type EnvironmentId } from "@t3tools/contracts";
-import type { Atom } from "effect/reactivity";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import { WS_METHODS } from "@t3tools/contracts/rpc";
+import type * as Atom from "effect/reactivity/Atom";
 import type * as EnvironmentRegistry from "../connection/registry.ts";
 import { createEnvironmentQueryAtomFamily, createEnvironmentRpcCommand } from "../state/runtime.ts";
 import { privilegedScope } from "./rpc/privileged.ts";

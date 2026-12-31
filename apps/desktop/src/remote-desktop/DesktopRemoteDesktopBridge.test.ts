@@ -1,7 +1,10 @@
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import { describe, expect, it } from "@effect/vitest";
 import { vi } from "vite-plus/test";
-import { RemoteDesktopNativeEvent, type RemoteDesktopNativeRequest } from "@t3tools/contracts";
+import {
+  RemoteDesktopNativeEvent,
+  type RemoteDesktopNativeRequest,
+} from "@t3tools/contracts/remoteDesktop";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";

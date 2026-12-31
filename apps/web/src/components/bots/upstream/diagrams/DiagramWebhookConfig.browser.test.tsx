@@ -1,5 +1,6 @@
 import { expect, it, vi } from "vite-plus/test";
-import { EnvironmentId, type OpenbotRoutineFlowCanvas } from "@t3tools/contracts";
+import type { OpenbotRoutineFlowCanvas } from "@t3tools/contracts/openbotRoutineFlows";
+import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { render } from "../../../../../test/render";
 import { DiagramWebhookConfig } from "./DiagramWebhookConfig";
 const state = vi.hoisted(() => ({ execute: vi.fn(), setting: vi.fn(), foreign: false }));

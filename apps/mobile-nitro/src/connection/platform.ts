@@ -12,7 +12,7 @@ import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Queue from "effect/Queue";
-import { AtomRegistry } from "effect/reactivity";
+import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import * as Stream from "effect/Stream";
 import { msg } from "gt-i18n";
 import { Platform } from "nitro-ui-core";
@@ -51,10 +51,10 @@ const layerConnectivity = Connectivity.layer({
   changes: Stream.callback((queue) =>
     Effect.acquireRelease(
       Effect.sync(() => {
-        const offer = () => Queue.offerUnsafe(queue, networkStatus(currentNetworkPath()));
+        const offer = (path: NetworkPath) => Queue.offerUnsafe(queue, networkStatus(path));
         const stopNetwork = onNetworkPathChange(offer);
         const stopAppState = onAppStateChange((state) => {
-          if (state === "active") offer();
+          if (state === "active") offer(currentNetworkPath());
         });
         return () => {
           stopNetwork();
@@ -66,20 +66,20 @@ const layerConnectivity = Connectivity.layer({
   ),
 });
 
+const onlineKind = (path: NetworkPath) => (path.status === "online" ? path.kind : undefined);
+
 /** Wake on interface moves too; online/offline alone misses Wi-Fi to cellular. */
 const networkPathChanges = Stream.callback<"network-changed">((queue) =>
   Effect.acquireRelease(
     Effect.sync(() => {
-      let previous = currentNetworkPath();
+      // The last one the device was online on: it is often offline for a moment in between.
+      let previous = onlineKind(currentNetworkPath());
       return onNetworkPathChange((path) => {
-        if (
-          path.status === "online" &&
-          previous.status === "online" &&
-          path.kind !== previous.kind
-        ) {
+        const kind = onlineKind(path);
+        if (previous !== undefined && kind !== undefined && kind !== previous) {
           Queue.offerUnsafe(queue, "network-changed");
         }
-        previous = path;
+        previous = kind ?? previous;
       });
     }),
     (stop) => Effect.sync(stop),
@@ -129,6 +129,7 @@ const backgroundRequests = Stream.callback<"application-active-long">((queue) =>
 );
 
 const layerWakeups = Wakeups.layer({
+  appState: { current: currentAppState, onChange: onAppStateChange },
   changes: Stream.mergeAll(
     [
       applicationActiveChanges,

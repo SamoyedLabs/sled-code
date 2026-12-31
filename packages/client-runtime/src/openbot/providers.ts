@@ -1,6 +1,6 @@
 import * as Schema from "effect/Schema";
 import * as Result from "effect/Result";
-import { OpenbotAdminRequest } from "@t3tools/contracts";
+import { OpenbotAdminRequest } from "@t3tools/contracts/openbotApi";
 import { mSource, msg } from "gt-i18n";
 
 const Text = Schema.String;

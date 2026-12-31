@@ -1,10 +1,10 @@
 import { useAtomValue } from "@effect/atom-react";
-import {
-  PROVIDER_SEND_TURN_MAX_FILE_BYTES,
-  type EnvironmentId,
-  type OpenbotAgentFileSource,
-  type OpenbotMaterializedFile,
-} from "@t3tools/contracts";
+import type {
+  OpenbotAgentFileSource,
+  OpenbotMaterializedFile,
+} from "@t3tools/contracts/openbotFiles";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import { PROVIDER_SEND_TURN_MAX_FILE_BYTES } from "@t3tools/contracts/chatAttachment";
 import {
   AttachmentTransferError,
   deletePendingAttachmentUpload,

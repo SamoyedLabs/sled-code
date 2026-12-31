@@ -1,6 +1,6 @@
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
-import { Atom } from "effect/reactivity";
+import * as Atom from "effect/reactivity/Atom";
 import { appAtomRegistry } from "~/rpc/atomRegistry";
 class RemoteDesktopSettingsError extends Schema.TaggedError<RemoteDesktopSettingsError>()(
   "RemoteDesktopSettingsError",

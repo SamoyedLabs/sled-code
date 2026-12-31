@@ -7,7 +7,8 @@ import {
   type CSSProperties,
   type PointerEvent,
 } from "react";
-import type { EnvironmentId, OpenbotAgent } from "@t3tools/contracts";
+import type { OpenbotAgent } from "@t3tools/contracts/openbot";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import {
   Clock3,
   Webhook,

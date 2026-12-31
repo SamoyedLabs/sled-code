@@ -2,10 +2,10 @@ import { runStatusText } from "@t3tools/client-runtime/openbot/presentation";
 /* oxlint-disable shadcn/no-unknown-classes -- Pinned DiagramView selectors come from the imported diagram stylesheet. */
 import { useState } from "react";
 import type {
-  EnvironmentId,
   OpenbotRoutineFlowCommand,
   OpenbotRoutineFlowLink,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/openbotRoutineFlows";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { routineTriggerDescription } from "@t3tools/client-runtime/openbot/presentation";
 import { useBotRoutineFlows, useBotRoutineDiscovery } from "./useBotRoutines";
 import { RoutineFlowWorkspace } from "./upstream/diagrams/RoutineFlowWorkspace";

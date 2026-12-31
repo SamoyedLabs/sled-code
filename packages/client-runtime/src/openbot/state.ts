@@ -6,18 +6,16 @@ import { createOpenbotContinuityAtoms } from "./continuity.ts";
 import { createOpenbotTemplateAtoms } from "./TemplateAtoms.ts";
 import { createOpenbotCatalogAtoms } from "./CatalogAtoms.ts";
 import { createOpenbotDataAtoms } from "./DataAtoms.ts";
-import {
-  type OpenbotCodingListInput,
-  type OpenbotReadRequest,
-  type OpenbotHostReadInput,
-  type OpenbotCodingPolicyScope,
-  type EnvironmentId,
-  WS_METHODS,
-} from "@t3tools/contracts";
+import type { OpenbotHostReadInput } from "@t3tools/contracts/openbot";
+import type { OpenbotReadRequest } from "@t3tools/contracts/openbotApi";
+import type { OpenbotCodingListInput } from "@t3tools/contracts/openbotCoding";
+import type { OpenbotCodingPolicyScope } from "@t3tools/contracts/openbotCodingPolicy";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import { WS_METHODS } from "@t3tools/contracts/rpc";
 import type * as EnvironmentRegistry from "../connection/registry.ts";
 import * as Effect from "effect/Effect";
-import { Atom } from "effect/reactivity";
-import type { HttpClient } from "effect/http";
+import * as Atom from "effect/reactivity/Atom";
+import type * as HttpClient from "effect/http/HttpClient";
 import {
   createEnvironmentQueryAtomFamily,
   createEnvironmentRpcCommand,

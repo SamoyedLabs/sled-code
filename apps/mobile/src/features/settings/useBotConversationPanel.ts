@@ -5,13 +5,14 @@ import { useIsFocused } from "@react-navigation/native";
 import { AppState } from "react-native";
 import { useAtomValue } from "@effect/atom-react";
 import * as Schema from "effect/Schema";
-import { OpenbotPinnedThread, OpenbotThreadBranchResult } from "@t3tools/contracts";
-import type {
-  EnvironmentId,
-  OpenbotWriteRequest,
-  OpenbotConversationPage,
-  OpenbotDraftFile,
-} from "@t3tools/contracts";
+import {
+  OpenbotPinnedThread,
+  OpenbotThreadBranchResult,
+} from "@t3tools/contracts/openbotConversation";
+import type { OpenbotWriteRequest } from "@t3tools/contracts/openbotApi";
+import type { OpenbotConversationPage } from "@t3tools/contracts/openbotConversation";
+import type { OpenbotDraftFile } from "@t3tools/contracts/openbotFiles";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import {
   botConversationPage,
   botConversationSnapshot,

@@ -11,7 +11,7 @@ import {
   type DesktopSource,
 } from "@t3tools/client-runtime/remote-desktop/session";
 import { validDesktopText } from "@t3tools/client-runtime/remote-desktop/text";
-import type { EnvironmentId } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { useGT, useMessages } from "gt-react";
 import { useContext, useEffect, useState, useSyncExternalStore } from "react";
 import { Button } from "~/components/ui/button";

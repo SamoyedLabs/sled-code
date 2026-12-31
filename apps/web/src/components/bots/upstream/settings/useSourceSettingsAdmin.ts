@@ -1,7 +1,8 @@
 import { useContext } from "react";
 import { RegistryContext } from "@effect/atom-react";
 import * as Option from "effect/Option";
-import type { EnvironmentId, OpenbotAdminRequest } from "@t3tools/contracts";
+import type { OpenbotAdminRequest } from "@t3tools/contracts/openbotApi";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
 import {
   settingRequest,
@@ -9,7 +10,7 @@ import {
   settingResult,
 } from "@t3tools/client-runtime/openbot/settings";
 import type { OpenbotSettingsRequest } from "@t3tools/contracts/openbot-settings";
-import type { Json } from "effect/Schema";
+import type * as Schema from "effect/Schema";
 import { openbot } from "../../../../state/openbot";
 import { useAtomCommand } from "../../../../state/use-atom-command";
 import { usePreparedConnection, readPreparedConnection } from "../../../../state/session";
@@ -29,7 +30,10 @@ export function useSourceSettingsAdmin(environmentId: EnvironmentId, hostId: str
     if (!fresh()) throw new Error("The host session changed. Reload before continuing.");
     return result.value;
   };
-  const canSetting = (operation: OpenbotSettingsRequest["operation"], parameters: Json = {}) => {
+  const canSetting = (
+    operation: OpenbotSettingsRequest["operation"],
+    parameters: Schema.Json = {},
+  ) => {
     const request = settingRequest(operation, parameters);
     return Boolean(
       request &&
@@ -41,7 +45,7 @@ export function useSourceSettingsAdmin(environmentId: EnvironmentId, hostId: str
   };
   const setting = async (
     operation: OpenbotSettingsRequest["operation"],
-    parameters: Json = {},
+    parameters: Schema.Json = {},
   ): Promise<unknown> => {
     const request = settingRequest(operation, parameters);
     if (!request || !canSetting(operation, parameters))

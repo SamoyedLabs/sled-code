@@ -1,13 +1,13 @@
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import { describe, expect, it } from "@effect/vitest";
 import {
-  AuthDesktopOperateScope,
-  AuthSessionId,
   RemoteDesktopError,
   type RemoteDesktopNativeCommand,
   type RemoteDesktopNativeEvent,
   type RemoteDesktopNativeResult,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/remoteDesktop";
+import { AuthDesktopOperateScope } from "@t3tools/contracts/auth";
+import { AuthSessionId } from "@t3tools/contracts/baseSchemas";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import * as Context from "effect/Context";
 import * as Deferred from "effect/Deferred";

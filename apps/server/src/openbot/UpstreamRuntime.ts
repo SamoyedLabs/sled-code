@@ -11,7 +11,7 @@ import {
   type OpenbotUpstreamRelease,
   type OpenbotStagedRuntime,
   type OpenbotInstalledRuntime,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/openbotUpstream";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";

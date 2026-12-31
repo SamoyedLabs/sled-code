@@ -1,8 +1,6 @@
-import {
-  AuthDesktopOperateScope,
-  RemoteDesktopError,
-  type AuthSessionId,
-} from "@t3tools/contracts";
+import { RemoteDesktopError } from "@t3tools/contracts/remoteDesktop";
+import { AuthDesktopOperateScope } from "@t3tools/contracts/auth";
+import type { AuthSessionId } from "@t3tools/contracts/baseSchemas";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";

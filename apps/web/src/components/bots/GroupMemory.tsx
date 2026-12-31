@@ -1,4 +1,5 @@
-import type { EnvironmentId, OpenbotChannelAdminRequest } from "@t3tools/contracts";
+import type { OpenbotChannelAdminRequest } from "@t3tools/contracts/openbotChannels";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { channelExtras } from "@t3tools/client-runtime/openbot/presentation";
 import { squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
 import { useAtomValue } from "@effect/atom-react";

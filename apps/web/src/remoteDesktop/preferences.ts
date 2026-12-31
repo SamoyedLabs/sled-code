@@ -2,7 +2,7 @@ import {
   defaultDesktopPreferences,
   DesktopPreferences,
 } from "@t3tools/client-runtime/remote-desktop/preferences";
-import type { EnvironmentId } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import * as Schema from "effect/Schema";
 import { useLocalStorage, writeLocalStorageValue } from "~/hooks/useLocalStorage";
 

@@ -4,7 +4,7 @@ import { resolveAttachmentRelativePath } from "../attachmentPaths.ts";
 // oxlint-disable effecttsgo/node-builtin-import -- Hashing owned binary test fixtures.
 import * as NodeCrypto from "node:crypto";
 import { expect, it } from "@effect/vitest";
-import { AuthSessionId } from "@t3tools/contracts";
+import { AuthSessionId } from "@t3tools/contracts/baseSchemas";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
@@ -136,6 +136,7 @@ it.live.each([undefined, "group"] as const)(
                 expiresAt: DateTime.makeUnsafe("2099-01-01"),
                 lastConnectedAt: null,
                 revokedAt: revoked ? DateTime.makeUnsafe(0) : null,
+                proofKeyThumbprint: null,
               }),
             ),
         }),

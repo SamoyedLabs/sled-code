@@ -1,4 +1,4 @@
-import type { BrowserViewInput } from "@t3tools/contracts";
+import type { BrowserViewInput } from "@t3tools/contracts/openbotBrowserWire";
 
 type Key = { key: string; code: string; modifiers: number };
 export class BrowserKeyboard {

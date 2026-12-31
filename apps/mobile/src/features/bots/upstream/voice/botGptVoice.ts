@@ -1,4 +1,4 @@
-import { OPENBOT_LIVE_VOICES } from "@t3tools/contracts";
+import { OPENBOT_LIVE_VOICES } from "@t3tools/contracts/openbotLiveVoice";
 import { requireOptionalNativeModule, type NativeModule } from "expo";
 import Storage from "expo-sqlite/kv-store";
 import { useSyncExternalStore } from "react";

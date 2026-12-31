@@ -9,7 +9,8 @@ import {
 } from "react";
 import * as Schema from "effect/Schema";
 import * as Option from "effect/Option";
-import { type EnvironmentId, OpenbotAdminRequest } from "@t3tools/contracts";
+import { OpenbotAdminRequest } from "@t3tools/contracts/openbotApi";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { settingsCapabilities } from "@t3tools/client-runtime/openbot/settings";
 import { settlePromise, squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
 import { openbot } from "../../state/openbot";

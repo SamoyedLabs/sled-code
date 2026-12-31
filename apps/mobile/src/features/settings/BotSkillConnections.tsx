@@ -3,7 +3,7 @@ import { Button } from "../../components/ui/Button";
 import { AppText as Text } from "../../components/ui/AppText";
 import type { BotConnectionPanelProps as PanelProps } from "./useBotConnections";
 import { useState } from "react";
-import type { EnvironmentId } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { botConnectionAgents } from "@t3tools/client-runtime/openbot/presentation";
 import { useEnvironmentQuery } from "../../state/query";
 import { openbot } from "../../state/openbot";

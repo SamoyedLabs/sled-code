@@ -2,7 +2,8 @@ import { errorDisplayMessage } from "@t3tools/client-runtime/errors";
 import * as Dialog from "../../components/ui/Dialog";
 import Constants from "expo-constants";
 import * as Crypto from "expo-crypto";
-import { EnvironmentId, PROVIDER_SEND_TURN_MAX_FILE_BYTES } from "@t3tools/contracts";
+import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import { PROVIDER_SEND_TURN_MAX_FILE_BYTES } from "@t3tools/contracts/chatAttachment";
 import {
   clearSharedPayloads,
   getResolvedSharedPayloadsAsync,
@@ -12,7 +13,7 @@ import {
 } from "expo-sharing";
 import { m } from "../../i18n/messages";
 import { type M, getMessages, msg } from "gt-react-native";
-import { Atom } from "effect/reactivity";
+import * as Atom from "effect/reactivity/Atom";
 import { useSyncExternalStore } from "react";
 import { Platform } from "react-native";
 import { CommonActions } from "@react-navigation/native";
@@ -323,6 +324,16 @@ export function presentPendingIncomingShare(): void {
   const shareId = transition.shareIdToPresent;
   const pending = snapshot.drafts.find((share) => share.id === shareId);
   if (pending?.botTransfer) return;
+  // An interrupted import can only finish in the project it reserved.
+  if (pending?.destination) {
+    rootNavigationRef.dispatch(
+      selectWorkspaceDetail({
+        name: "Thread",
+        params: { draft: { ...pending.destination, incomingShareId: shareId } },
+      }),
+    );
+    return;
+  }
   Dialog.alert(
     m(msg("Where should this shared content go?")),
     m(msg("Choose a project draft or open a bot conversation. Nothing is sent automatically.")),

@@ -1,5 +1,6 @@
 import { RegistryContext, useAtomValue } from "@effect/atom-react";
-import type { EnvironmentId, OpenbotSettingsRequest } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { OpenbotSettingsRequest } from "@t3tools/contracts/openbot-settings";
 import { templateIsRead } from "@t3tools/contracts/openbot-templates";
 import {
   CATEGORY_LABELS,
@@ -25,7 +26,7 @@ import {
 import { squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
 import { randomUUID } from "expo-crypto";
 import * as Option from "effect/Option";
-import type { Json } from "effect/Schema";
+import type * as Schema from "effect/Schema";
 import { useContext, useEffect, useEffectEvent, useRef, useState } from "react";
 import { Pressable, View } from "react-native";
 import { AppText as Text, AppTextInput } from "../../components/ui/AppText";
@@ -137,7 +138,7 @@ export function BotMarketplace(scope: Scope) {
 type Agent = ReturnType<typeof decodeTemplateAgents>[number];
 type CatalogRead = (
   operation: OpenbotSettingsRequest["operation"],
-  parameters: Json,
+  parameters: Schema.Json,
 ) => Promise<unknown>;
 function contextRead(actions: SettingsActions): CatalogRead {
   return async (operation, parameters) => {

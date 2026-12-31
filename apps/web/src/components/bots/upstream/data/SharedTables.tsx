@@ -2,7 +2,7 @@
 import { Dialog } from "@base-ui/react/dialog";
 import { Trash2, X } from "lucide-react";
 import { useRef } from "react";
-import type { OpenbotSharedTables } from "@t3tools/contracts";
+import type { OpenbotSharedTables } from "@t3tools/contracts/openbotData";
 import { SourceButton } from "../settings/SettingsParts";
 import { t } from "./source-text";
 import { useSourceScrollFades } from "./useSourceScrollFades";

@@ -1,6 +1,9 @@
 /* oxlint-disable shadcn/no-unknown-classes -- Original group picture selectors are supplied by scoped source CSS. */
 import * as Schema from "effect/Schema";
-import { OpenbotChannelPresentations, OpenbotChannelPictureImage } from "@t3tools/contracts";
+import {
+  OpenbotChannelPresentations,
+  OpenbotChannelPictureImage,
+} from "@t3tools/contracts/openbotChannels";
 import { useSourceAvatarHost } from "./SourceAgentAvatar";
 import { useEnvironmentQuery } from "../../state/query";
 import { readPreparedConnection } from "../../state/session";

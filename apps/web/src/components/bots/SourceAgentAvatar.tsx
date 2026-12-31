@@ -1,6 +1,7 @@
 import { createContext, useContext, type ReactNode } from "react";
 import * as Schema from "effect/Schema";
-import type { EnvironmentId, OpenbotAgent } from "@t3tools/contracts";
+import type { OpenbotAgent } from "@t3tools/contracts/openbot";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { useEnvironmentQuery } from "../../state/query";
 import { openbot } from "../../state/openbot";
 import { BotAvatar, type AvatarMood } from "./avatar/BotAvatar";

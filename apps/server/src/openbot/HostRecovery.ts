@@ -1,4 +1,4 @@
-import type { OpenbotHostStatus } from "@t3tools/contracts";
+import type { OpenbotHostStatus } from "@t3tools/contracts/openbot";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";

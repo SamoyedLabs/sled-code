@@ -1,6 +1,6 @@
 /* oxlint-disable shadcn/no-unknown-classes, t3code/no-native-title-tooltip -- Exact source SettingsHostedSitesTab markup and hostname title. */
 import { ExternalLink, Trash2 } from "lucide-react";
-import type { OpenbotHostedSites } from "@t3tools/contracts";
+import type { OpenbotHostedSites } from "@t3tools/contracts/openbotData";
 import { hostedSiteLink } from "@t3tools/client-runtime/openbot/presentation";
 import { SettingsSection, SourceButton } from "../settings/SettingsParts";
 import { SourceConfirmDialog } from "./SourceConfirmDialog";

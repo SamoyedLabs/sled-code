@@ -1,5 +1,6 @@
 import { sha256 } from "@noble/hashes/sha2";
-import { ProviderDriverKind, ProviderInstanceId, type ServerProvider } from "@t3tools/contracts";
+import { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+import type { ServerProvider } from "@t3tools/contracts/server";
 import { deriveProviderInstanceEntries } from "../../providerInstances";
 import { agentProviderName, isAgentProvider } from "./upstream/provider/identity";
 import { providerOffersModels } from "./upstream/provider/provider-model-options";

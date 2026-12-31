@@ -7,11 +7,11 @@ import { SettingsSection } from "./components/SettingsSection";
 import { SettingsSwitchRow } from "./components/SettingsSwitchRow";
 import { useAtomValue } from "@effect/atom-react";
 import {
-  type EnvironmentId,
   type OpenbotMaintenanceCommand,
   type OpenbotMaintenanceState,
   OpenbotMaintenancePolicy,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/openbotMaintenance";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import * as Schema from "effect/Schema";
 import * as Result from "effect/Result";
 import { openbot } from "../../state/openbot";

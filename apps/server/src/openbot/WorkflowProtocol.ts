@@ -9,7 +9,7 @@ import {
   OpenbotWorkflowStep,
   type OpenbotWorkflowReadRequest,
   type OpenbotWorkflowAdminRequest,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/openbotWorkflows";
 import * as Schema from "effect/Schema";
 import * as Effect from "effect/Effect";
 

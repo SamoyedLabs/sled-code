@@ -4,9 +4,9 @@ import {
   OpenbotCodingPolicyEnableInput,
   OpenbotCodingPolicyDisableInput,
   type OpenbotCodingPolicyState,
-  Project,
-  OrchestratorMcpCapabilitiesResult,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/openbotCodingPolicy";
+import { OrchestratorMcpCapabilitiesResult } from "@t3tools/contracts/orchestratorMcp";
+import { Project } from "@t3tools/contracts/project";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";

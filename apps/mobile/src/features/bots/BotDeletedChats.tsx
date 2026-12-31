@@ -1,4 +1,4 @@
-import type { EnvironmentId } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { chatPreview } from "@t3tools/client-runtime/openbot/presentation";
 import { randomUUID } from "expo-crypto";
 import { useMemo } from "react";

@@ -1,7 +1,8 @@
-import type { SidebarProjectGroupingMode } from "@t3tools/contracts";
+import type { SidebarProjectGroupingMode } from "@t3tools/contracts/settings";
 import { chosenNotificationIcon, initialsNotificationIcon } from "@t3tools/shared/notificationIcon";
 import * as Equal from "effect/Equal";
-import { Atom, type AtomRegistry } from "effect/reactivity";
+import * as Atom from "effect/reactivity/Atom";
+import type * as AtomRegistry from "effect/reactivity/AtomRegistry";
 
 import { buildHomeProjectScopes, homeProjectIconFallbacksByKey } from "./homeProjectScopes.ts";
 import type { EnvironmentProject } from "./models.ts";

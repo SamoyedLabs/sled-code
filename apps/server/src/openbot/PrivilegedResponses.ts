@@ -1,4 +1,4 @@
-import { AuthSessionId } from "@t3tools/contracts";
+import { AuthSessionId } from "@t3tools/contracts/baseSchemas";
 import {
   OpenbotPrivilegedResponseError,
   type OpenbotPrivilegedExecuteInput,

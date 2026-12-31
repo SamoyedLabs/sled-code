@@ -1,7 +1,7 @@
 /* oxlint-disable shadcn/no-unknown-classes -- React translation of source ComposerAttachmentRow and composer.css. */
 import { useRef } from "react";
 import { moveBotDraft } from "./botComposerAttachmentOrder";
-import type { OpenbotFileSummary } from "@t3tools/contracts";
+import type { OpenbotFileSummary } from "@t3tools/contracts/openbotFiles";
 import { CircleAlertIcon, LoaderCircleIcon, RotateCcwIcon, XIcon } from "lucide-react";
 import type { ComposerUpload } from "./useBotComposerUploads";
 import { useGT } from "gt-react";

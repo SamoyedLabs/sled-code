@@ -1,4 +1,4 @@
-import type { RemoteDesktopConnectivity } from "@t3tools/contracts";
+import type { RemoteDesktopConnectivity } from "@t3tools/contracts/remoteDesktop";
 export function configuration(connectivity?: RemoteDesktopConnectivity): RTCConfiguration {
   return {
     iceServers:

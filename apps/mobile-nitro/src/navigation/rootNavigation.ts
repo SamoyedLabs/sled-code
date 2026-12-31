@@ -1,13 +1,14 @@
 import { useAtomValue } from "@effect/atom-react";
+import { sameChangeRequestRoute } from "@t3tools/client-runtime/change-request-routes";
 import {
   EnvironmentId,
   ProjectId,
-  type ScheduledTaskId,
-  type ScopedThreadRef,
   ThreadId,
   TurnItemId,
-} from "@t3tools/contracts";
-import { Atom } from "effect/reactivity";
+  type ScheduledTaskId,
+} from "@t3tools/contracts/baseSchemas";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
+import * as Atom from "effect/reactivity/Atom";
 import { msg } from "gt-i18n";
 import type { ComponentRef } from "react";
 import { Platform } from "nitro-ui-core";
@@ -33,7 +34,7 @@ import { appAtomRegistry } from "../state/registry.ts";
 import { environmentProjects, environmentThreadShells } from "../state/threads.ts";
 import { setComposeTabHidden } from "../ui/uikit.ts";
 import { type AppLink, parseAppLink } from "./appLinks.ts";
-import { notificationLinkFromBody } from "./notificationLinks.ts";
+import { notificationLinkFromBody, threadDeepLinkOnScreen } from "./notificationLinks.ts";
 import { isPresentedRoute } from "./routePresentations.ts";
 import {
   getTabSplitController,
@@ -259,6 +260,11 @@ export function openNewChatWithDraft(): void {
   showDetailInTab(targetTab, { name: "NewChat" }, [], (route) => route.name === "NewChat");
 }
 
+/** Opens Arrange threads in Chats, or in Settings when Chats is in the overflow. */
+export function openThreadArrangement(): void {
+  openTabDetail(hasTab("Chats") ? "Chats" : "SettingsTab", "ThreadArrangement");
+}
+
 /** Opens a scheduled task in Settings, with the ScheduledTasks list underneath it. */
 export function openScheduledTask(environmentId: EnvironmentId, taskId: ScheduledTaskId): void {
   if (container === null || !container.isReady()) return;
@@ -279,8 +285,8 @@ export function openTabDetail(tab: keyof TabRoutes, name: string, params?: objec
   if (container === null || !container.isReady()) return;
   uncoverTabs();
   // The user can take a tab off the bar; Settings hosts its pages then.
-  const host = hasTab(tab) ? tab : "SettingsTab";
-  pushInTab(host, [{ name, ...(params === undefined ? {} : { params }) }], (route) => {
+  const targetTab: keyof TabRoutes = hasTab(tab) ? tab : "SettingsTab";
+  pushInTab(targetTab, [{ name, ...(params === undefined ? {} : { params }) }], (route) => {
     if (route.name !== name) return false;
     return JSON.stringify(route.params ?? {}) === JSON.stringify(params ?? {});
   });
@@ -464,12 +470,34 @@ export function openAppLink(link: AppLink): void {
     case "chats":
       showTabOr("Chats", "OverflowChats");
       return;
+    case "wrapped":
+      if (hasTab("UsageTab")) {
+        openTabDetail("UsageTab", "Wrapped");
+      } else {
+        // Usage hidden or in overflow has no tab route. It opens under Settings, as `usage` does.
+        showDetailInTab(
+          "SettingsTab",
+          { name: "OverflowUsage" },
+          [{ name: "Wrapped" }],
+          (route) => route.name === "Wrapped",
+        );
+      }
+      return;
     case "usage":
       showTabOr("UsageTab", "OverflowUsage");
       return;
     case "workflows":
-      selectForgeList("workflows");
-      showTabOr("PullRequests", "OverflowPullRequests");
+      if (hasTab("PullRequests")) {
+        selectForgeList("workflows");
+        showTabOr("PullRequests", "OverflowPullRequests");
+      } else {
+        showDetailInTab(
+          "SettingsTab",
+          { name: "Workflows" },
+          [],
+          (route) => route.name === "Workflows",
+        );
+      }
       return;
     case "workflow-run": {
       const params = {
@@ -599,9 +627,7 @@ export function openAppLink(link: AppLink): void {
         [],
         (route) =>
           route.name === "PullRequest" &&
-          routeParams(route).environmentId === link.environmentId &&
-          routeParams(route).repository === link.repository &&
-          routeParams(route).number === link.number,
+          sameChangeRequestRoute("PullRequest", routeParams(route), params),
       );
       return;
     }
@@ -625,10 +651,7 @@ export function openAppLink(link: AppLink): void {
         { name: "Issue", params },
         [],
         (route) =>
-          route.name === "Issue" &&
-          routeParams(route).environmentId === link.environmentId &&
-          routeParams(route).scope === link.scope &&
-          routeParams(route).issueKey === link.issueKey,
+          route.name === "Issue" && sameChangeRequestRoute("Issue", routeParams(route), params),
       );
       return;
     }
@@ -668,7 +691,8 @@ export function openAppLink(link: AppLink): void {
         container.navigate("Tabs", { screen: "SettingsTab" });
         container.dispatch({
           type: "SET_PARAMS",
-          payload: { params },
+          // A link names its own machine, so it is no longer about the one a route was added to.
+          payload: { params: { ...params, routeFor: undefined } },
           source: top.key,
           target: stack.key,
         });
@@ -739,11 +763,8 @@ export function recordRootNavigationState(): void {
     if (changed) appAtomRegistry.set(selectedSplitDetailsAtom, nextMap);
   }
 
-  const onScreen =
-    route?.name === "Thread" && threadRef !== null
-      ? `/threads/${encodeURIComponent(threadRef.environmentId)}/${encodeURIComponent(threadRef.threadId)}`
-      : undefined;
-  t3Platform().setForegroundSuppressedDeepLink(onScreen);
+  const activeRoutes = tabs?.routes[tabs.index ?? 0]?.state?.routes ?? [];
+  t3Platform().setForegroundSuppressedDeepLink(threadDeepLinkOnScreen(activeRoutes));
 
   resolvePendingNewTaskPromptLink(promptLinkNav);
   resolvePendingThreadPromptLink(isThreadOnActiveStack);

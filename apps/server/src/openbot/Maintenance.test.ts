@@ -29,15 +29,10 @@ it.live("defaults to disabled and refuses an unconfigured release check before c
   ),
 );
 
-import {
-  ProjectId,
-  ProviderInstanceId,
-  ProviderDriverKind,
-  EventId,
-  ThreadId,
-  type OpenbotMaintenancePolicy,
-  type OpenbotUpstreamRelease,
-} from "@t3tools/contracts";
+import type { OpenbotMaintenancePolicy } from "@t3tools/contracts/openbotMaintenance";
+import type { OpenbotUpstreamRelease } from "@t3tools/contracts/openbotUpstream";
+import { ProjectId, EventId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import { ProviderInstanceId, ProviderDriverKind } from "@t3tools/contracts/providerInstance";
 import * as DateTime from "effect/DateTime";
 import * as Upstream from "./UpstreamRuntime.ts";
 import * as Launch from "../orchestration-v2/ThreadLaunchService.ts";

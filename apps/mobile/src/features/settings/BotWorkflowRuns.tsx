@@ -2,7 +2,7 @@ import type {
   OpenbotWorkflowGraph,
   OpenbotWorkflowRunDetail,
   OpenbotWorkflowStep,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/openbotWorkflows";
 import {
   workflowNodeTitle,
   workflowRunCanStop,

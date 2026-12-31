@@ -1,5 +1,5 @@
 import { createRemoteDesktopCommands } from "@t3tools/client-runtime/remote-desktop/commands";
-import type { EnvironmentId } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { DesktopPreviews } from "app-t3uikit";
 import * as Base64 from "effect/encoding/Base64";
 import * as Result from "effect/Result";

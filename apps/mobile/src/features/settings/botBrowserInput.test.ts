@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
-import { decodeBrowserViewInput } from "@t3tools/contracts";
+import { decodeBrowserViewInput } from "@t3tools/contracts/openbotBrowserWire";
 import { browserTextInput } from "./botBrowserInput";
 
 describe("native browser text entry", () => {

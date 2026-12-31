@@ -5,7 +5,7 @@ import {
   type BotConnectionState,
   type BotConnectionExecute,
 } from "@t3tools/client-runtime/openbot/presentation";
-import type { OpenbotAdminRequest } from "@t3tools/contracts";
+import type { OpenbotAdminRequest } from "@t3tools/contracts/openbotApi";
 import { useGT } from "gt-react-native";
 export function useBotConnections(execute: BotConnectionExecute) {
   const gt = useGT();

@@ -1,11 +1,13 @@
+import { SLED_CONNECT_WEBHOOKS_ROUTES } from "@t3tools/contracts/openbotConnectWebhooksWire";
 import {
-  OPENBOT_LIBRARY_FOLDERS_CAPABILITY,
-  OPENBOT_CHANNEL_UPLOAD_RECOVERY_CAPABILITY,
-  OPENBOT_LIBRARY_EVENTS_CAPABILITY,
   OPENBOT_MESSAGE_DELETE_CAPABILITY,
   OPENBOT_MESSAGE_PINS_CAPABILITY,
-  SLED_CONNECT_WEBHOOKS_ROUTES,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/openbotConversation";
+import { OPENBOT_CHANNEL_UPLOAD_RECOVERY_CAPABILITY } from "@t3tools/contracts/openbotFiles";
+import {
+  OPENBOT_LIBRARY_FOLDERS_CAPABILITY,
+  OPENBOT_LIBRARY_EVENTS_CAPABILITY,
+} from "@t3tools/contracts/openbotLibrary";
 import {
   OpenbotTransferSummary,
   OpenbotTransferPreview,
@@ -31,7 +33,8 @@ import * as SettingsProtocol from "./SettingsProtocol.ts";
 import * as TemplateProtocol from "./TemplateProtocol.ts";
 import * as ChannelCodingTransport from "./ChannelCodingTransport.ts";
 import * as UiBlocks from "./UiBlocks.ts";
-import { OpenbotAgent, OpenbotConversationSnapshot } from "@t3tools/contracts";
+import { OpenbotAgent } from "@t3tools/contracts/openbot";
+import { OpenbotConversationSnapshot } from "@t3tools/contracts/openbotConversation";
 import * as CatalogProtocol from "./CatalogProtocol.ts";
 const isHostAccountRequired = Schema.is(
   Schema.Struct({ code: Schema.Literal("host_account_required") }),
@@ -52,9 +55,9 @@ import {
   OpenbotWriteRequest,
   OpenbotAdminRequest,
   OpenbotMcpConfig,
-  OpenbotChannelCodingReceipt,
   type OpenbotApiResponse,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/openbotApi";
+import { OpenbotChannelCodingReceipt } from "@t3tools/contracts/openbotCoding";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -64,7 +67,7 @@ import {
   OPENBOT_LIVE_VOICE_ROUTES,
   OpenbotLiveVoiceAnswer,
   type OpenbotLiveVoiceOffer,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/openbotLiveVoice";
 import type * as HttpClientResponse from "effect/http/HttpClientResponse";
 import * as FetchHttpClient from "effect/http/FetchHttpClient";
 import * as HttpClient from "effect/http/HttpClient";

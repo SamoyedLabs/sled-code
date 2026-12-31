@@ -5,7 +5,7 @@ import {
   OpenbotMcpPatch,
   OpenbotMessagingOrchestratorRequest,
   type OpenbotAdminRequest,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/openbotApi";
 
 const Text = Schema.String.check(Schema.isMaxLength(4096));
 const NullableText = Schema.NullOr(Text);

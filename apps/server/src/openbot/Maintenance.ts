@@ -1,17 +1,16 @@
 import * as Fiber from "effect/Fiber";
 import * as CompatibilityRunner from "./CompatibilityRunner.ts";
 import * as CompatibilityEvidence from "./CompatibilityEvidence.ts";
+import type { OpenbotChange } from "@t3tools/contracts/openbotEvents";
 import {
-  type OpenbotChange,
-  CommandId,
-  ThreadId,
   OpenbotMaintenanceCommand,
   OpenbotMaintenanceState,
   type OpenbotMaintenanceProposal,
   type OpenbotMaintenancePolicy,
   type OpenbotCompatibilityRunInput,
   type OpenbotCompatibilityEvidence,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/openbotMaintenance";
+import { CommandId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import * as PubSub from "effect/PubSub";
 import * as Stream from "effect/Stream";
 import * as Context from "effect/Context";

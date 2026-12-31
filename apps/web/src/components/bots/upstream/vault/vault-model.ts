@@ -1,4 +1,4 @@
-import type { OpenbotVaultItem, OpenbotVaultSave } from "@t3tools/contracts";
+import type { OpenbotVaultItem, OpenbotVaultSave } from "@t3tools/contracts/openbotVault";
 export type VaultItemSummary = OpenbotVaultItem;
 export type VaultItemKind = OpenbotVaultItem["kind"];
 type VaultSaveInput = OpenbotVaultSave;

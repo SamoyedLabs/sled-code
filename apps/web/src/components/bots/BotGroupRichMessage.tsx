@@ -1,10 +1,10 @@
 import { useState } from "react";
 import { useAtomValue } from "@effect/atom-react";
 import type {
-  EnvironmentId,
   OpenbotChannelMessage,
   OpenbotChannelSummary,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/openbotChannels";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import {
   channelPromptSnapshot,
   channelConversationMessage,

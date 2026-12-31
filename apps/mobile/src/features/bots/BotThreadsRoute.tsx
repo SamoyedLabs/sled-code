@@ -4,7 +4,7 @@ import { useAtomValue } from "@effect/atom-react";
 import { randomUUID } from "expo-crypto";
 import * as Schema from "effect/Schema";
 import { useRef, useState } from "react";
-import type { EnvironmentId } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { taskStatusLabel, taskViews } from "@t3tools/client-runtime/openbot/presentation";
 import { Keyboard, Platform, Pressable, View } from "react-native";
 import ReanimatedSwipeable from "react-native-gesture-handler/ReanimatedSwipeable";

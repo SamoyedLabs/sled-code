@@ -1,7 +1,8 @@
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { AppState } from "react-native";
 import { useAtomValue } from "@effect/atom-react";
-import type { EnvironmentId, OpenbotChannelPage } from "@t3tools/contracts";
+import type { OpenbotChannelPage } from "@t3tools/contracts/openbotChannels";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import {
   workflowAgents,
   channelList,

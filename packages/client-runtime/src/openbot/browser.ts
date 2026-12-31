@@ -1,6 +1,6 @@
 import * as Schema from "effect/Schema";
 import * as Result from "effect/Result";
-import { OpenbotBrowserDisplay, OpenbotBrowserTab } from "@t3tools/contracts";
+import { OpenbotBrowserDisplay, OpenbotBrowserTab } from "@t3tools/contracts/openbotBrowser";
 const displayDecoder = Schema.decodeUnknownResult(
   Schema.Struct({
     ...OpenbotBrowserDisplay.fields,

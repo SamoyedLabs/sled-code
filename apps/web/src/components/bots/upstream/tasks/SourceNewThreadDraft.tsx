@@ -18,7 +18,8 @@ import { useEffect, useRef, useState } from "react";
 import { useAtomValue } from "@effect/atom-react";
 import * as Schema from "effect/Schema";
 import * as Result from "effect/Result";
-import type { EnvironmentId, OpenbotDraftFile } from "@t3tools/contracts";
+import type { OpenbotDraftFile } from "@t3tools/contracts/openbotFiles";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import {
   atomCommandFailureMessage,
   settlePromise,

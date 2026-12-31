@@ -14,10 +14,12 @@ import {
   type OpenbotChannelDraft,
   type OpenbotChannelMessage,
   type OpenbotChannelTask,
-  type OpenbotAttentionSnapshot,
+} from "@t3tools/contracts/openbotChannels";
+import {
   OpenbotConversationSnapshot,
   OpenbotConversationMessage,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/openbotConversation";
+import type { OpenbotAttentionSnapshot } from "@t3tools/contracts/openbotEvents";
 
 const decodeConversationMessage = Schema.decodeUnknownResult(OpenbotConversationMessage);
 export function channelConversationMessage(entry: OpenbotChannelMessage) {

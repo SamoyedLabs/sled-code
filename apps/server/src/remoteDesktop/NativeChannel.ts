@@ -5,7 +5,7 @@ import {
   RemoteDesktopNativeRequest,
   type RemoteDesktopNativeCommand,
   type RemoteDesktopNativeResult,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/remoteDesktop";
 import * as Context from "effect/Context";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as Deferred from "effect/Deferred";
