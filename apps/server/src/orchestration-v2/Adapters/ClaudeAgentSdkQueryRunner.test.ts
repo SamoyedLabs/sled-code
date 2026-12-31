@@ -646,10 +646,11 @@ describe.skipIf(HostProcess.Platform.defaultValue() === "win32")("Claude CLI pro
         ),
       );
       const command = "/bin/sh";
+      const sleeper = JSON.stringify(process.execPath);
       const args = [
         "-c",
         `read -r line
-        perl -e 'setpgrp(0,0); exec @ARGV' sh -c 'sleep 600 > alive & echo $! > pid'
+        perl -e 'setpgrp(0,0); exec @ARGV' sh -c '${sleeper} -e "setTimeout(()=>{},600000)" > alive & echo $! > pid'
         echo '{"id":1,"result":{"capabilities":{}}}'
         cat >/dev/null`,
       ];

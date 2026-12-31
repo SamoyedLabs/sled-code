@@ -81,7 +81,8 @@ export default function sharedMobileScreens(context: { readonly root: string }) 
     },
     /** In the unwrapped dev bundle the global `fetch` is effect/http's; see `platformFetch`. */
     transform(code: string, id: string): { readonly code: string; readonly map: null } | null {
-      if (!id.startsWith(`${mobile}/`) || !/(?<![.\w])fetch\(/.test(code)) return null;
+      if (!id.startsWith(`${mobile}/`) || !/\.[cm]?[jt]sx?$/.test(id)) return null;
+      if (!/(?<![.\w])fetch\(/.test(code)) return null;
       if (/^import .*\bfetch\b/m.test(code)) return null;
       const name = JSON.stringify(globals);
       return { code: `import { platformFetch as fetch } from ${name}; ${code}`, map: null };

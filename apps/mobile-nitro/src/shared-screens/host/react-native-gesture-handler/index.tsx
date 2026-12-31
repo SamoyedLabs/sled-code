@@ -77,6 +77,145 @@ export interface Gesture {
   readonly simultaneous: boolean;
 }
 
+class PanBuilder implements Gesture {
+  readonly simultaneous = false;
+  #recognizer: LongPressGestureRecognizer | PanGestureRecognizer = new PanGestureRecognizer();
+  #enabled = true;
+  #holdMs: number | undefined;
+  #onStart: ((event: PanEvent) => void) | undefined;
+  #onUpdate: ((event: PanEvent) => void) | undefined;
+  #onFinalize: ((event: PanEvent, success: boolean) => void) | undefined;
+  readonly #tag = nextTag++;
+  #active = false;
+  #start: Point = { x: 0, y: 0 };
+
+  constructor() {
+    this.#wirePan(this.#recognizer as PanGestureRecognizer);
+  }
+
+  get recognizers(): readonly Recognizer[] {
+    return [this.#recognizer];
+  }
+
+  enabled(value: boolean): this {
+    this.#enabled = value;
+    this.#recognizer.isEnabled = value;
+    return this;
+  }
+
+  activateAfterLongPress(durationMs: number): this {
+    this.#holdMs = durationMs;
+    const longPress = new LongPressGestureRecognizer();
+    longPress.minimumPressDuration = durationMs / 1000;
+    longPress.isEnabled = this.#enabled;
+    longPress.onLongPress = (recognizer, view) => this.#onLongPress(recognizer, view as ViewRef);
+    this.#recognizer = longPress;
+    return this;
+  }
+
+  shouldCancelWhenOutside(_value: boolean): this {
+    return this;
+  }
+
+  runOnJS(_value: boolean): this {
+    return this;
+  }
+
+  onStart(handler: (event: PanEvent) => void): this {
+    this.#onStart = handler;
+    return this;
+  }
+
+  onUpdate(handler: (event: PanEvent) => void): this {
+    this.#onUpdate = handler;
+    return this;
+  }
+
+  onFinalize(handler: (event: PanEvent, success: boolean) => void): this {
+    this.#onFinalize = handler;
+    return this;
+  }
+
+  #wirePan(recognizer: PanGestureRecognizer): void {
+    recognizer.isEnabled = this.#enabled;
+    recognizer.onPan = (panRecognizer, view) => {
+      if (this.#holdMs !== undefined) return;
+      const target = view as ViewRef;
+      const { state } = panRecognizer;
+      const translation = panRecognizer.translation(target);
+      const velocity = panRecognizer.velocity(target);
+      const canceled =
+        state === GestureRecognizerState.Cancelled || state === GestureRecognizerState.Failed;
+      const event: PanEvent = {
+        ...touchAt(panRecognizer, target),
+        handlerTag: this.#tag,
+        canceled,
+        numberOfPointers: panRecognizer.numberOfTouches,
+        translationX: translation.x,
+        translationY: translation.y,
+        velocityX: velocity.x,
+        velocityY: velocity.y,
+      };
+      if (state === GestureRecognizerState.Began) {
+        this.#active = true;
+        this.#onStart?.(event);
+        this.#onUpdate?.(event);
+      } else if (state === GestureRecognizerState.Changed) {
+        this.#onUpdate?.(event);
+      } else if (canceled || state === GestureRecognizerState.Ended) {
+        const success = this.#active && !canceled;
+        this.#active = false;
+        this.#onFinalize?.(event, success);
+      }
+    };
+  }
+
+  #onLongPress(recognizer: LongPressGestureRecognizer, view: ViewRef): void {
+    const { state } = recognizer;
+    const touch = touchAt(recognizer, view);
+    const canceled =
+      state === GestureRecognizerState.Cancelled || state === GestureRecognizerState.Failed;
+    if (state === GestureRecognizerState.Began) {
+      this.#active = true;
+      this.#start = { x: touch.absoluteX, y: touch.absoluteY };
+      const event: PanEvent = {
+        ...touch,
+        handlerTag: this.#tag,
+        canceled: false,
+        numberOfPointers: recognizer.numberOfTouches,
+        translationX: 0,
+        translationY: 0,
+        velocityX: 0,
+        velocityY: 0,
+      };
+      this.#onStart?.(event);
+      this.#onUpdate?.(event);
+      return;
+    }
+    const event: PanEvent = {
+      ...touch,
+      handlerTag: this.#tag,
+      canceled,
+      numberOfPointers: recognizer.numberOfTouches,
+      translationX: touch.absoluteX - this.#start.x,
+      translationY: touch.absoluteY - this.#start.y,
+      velocityX: 0,
+      velocityY: 0,
+    };
+    if (state === GestureRecognizerState.Changed) {
+      this.#onUpdate?.(event);
+    } else if (canceled || state === GestureRecognizerState.Ended) {
+      const success = this.#active && !canceled;
+      this.#active = false;
+      this.#onFinalize?.(event, success);
+    }
+  }
+}
+
+export const Gesture = {
+  Pan: () => new PanBuilder(),
+};
+
 interface Point {
   readonly x: number;
   readonly y: number;

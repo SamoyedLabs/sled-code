@@ -13,15 +13,7 @@ import * as ServerSettings from "../serverSettings.ts";
 import * as Orchestrator from "./Orchestrator.ts";
 import * as ProjectionStore from "./ProjectionStore.ts";
 
-export const BOARD_POST_KINDS = [
-  "claim",
-  "finding",
-  "warn",
-  "patch",
-  "question",
-  "done",
-  "note",
-] as const;
+const BOARD_POST_KINDS = ["claim", "finding", "warn", "patch", "question", "done", "note"] as const;
 
 export const BoardPostKind = Schema.Literals(BOARD_POST_KINDS);
 export type BoardPostKind = typeof BoardPostKind.Type;

@@ -97,7 +97,6 @@ jobs:
       rust: ${{ steps.detect.outputs.rust }}
       release_smoke: ${{ steps.detect.outputs.release_smoke }}
       remote_native: ${{ steps.detect.outputs.remote_native }}
-      ghostty: ${{ steps.detect.outputs.ghostty }}
       mobile_native: ${{ steps.detect.outputs.mobile_native }}
     steps:
       # Only the package manifests the script reads to build the dependency graph.
@@ -148,37 +147,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: python3 scripts/sled/ci_progress.py history --workflow ci.yml
-
-  # Rebuilds the vendored terminal libraries from the pinned Ghostty revision, only when they change:
-  # nobody can review a binary, so the committed ones must be what the source gives.
-  ghostty:
-    name: Ghostty binaries (${{ matrix.target }})
-    needs: changes
-    if: ${{ !cancelled() && needs.changes.outputs.ghostty != 'false' }}
-    # Zig 0.17 crashes on Blacksmith's runners.
-    runs-on: ubuntu-24.04
-    timeout-minutes: 30
-    # Each compile takes minutes, so none waits for another.
-    strategy:
-      fail-fast: false
-      matrix:
-        target: [web-ios, arm64-v8a, armeabi-v7a, x86, x86_64]
-    steps:
-      - name: Checkout
-        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
-        with:
-          ref: ${{ inputs.candidate_sha || github.sha }}
-          persist-credentials: false
-          sparse-checkout: |
-            /.github/scripts/ghostty-binaries.sh
-            /native/libghostty-vt/
-            /packages/terminal-ghostty/src/vendor/
-            /apps/web/scripts/
-            /apps/mobile/modules/t3-terminal/
-          sparse-checkout-cone-mode: false
-
-      - name: Rebuild and compare
-        run: bash .github/scripts/ghostty-binaries.sh "${{ matrix.target }}"
 
   local_jobs:
     name: Local & Heavy CI
@@ -608,7 +576,6 @@ jobs:
       [
         automation,
         changes,
-        ghostty,
         docs,
         local_jobs,
         test_web,

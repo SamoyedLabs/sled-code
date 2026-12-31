@@ -1825,7 +1825,7 @@ const layerWorkflowToolkit = servedToolkitRegistration(WorkflowToolkit, Workflow
 
 export const layerMessageToolkit = servedToolkitRegistration(MessageToolkit, MessageHandlers.layer);
 
-export const layerBoardToolkit = servedToolkitRegistration(BoardToolkit, BoardHandlers.layer).pipe(
+const layerBoardToolkit = servedToolkitRegistration(BoardToolkit, BoardHandlers.layer).pipe(
   Layer.provide(LeadBoardService.layer),
 );
 
