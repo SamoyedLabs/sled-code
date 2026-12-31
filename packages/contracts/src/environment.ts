@@ -219,6 +219,8 @@ export const ExecutionEnvironmentCapabilities = Schema.Struct({
   threadGroups: Schema.optionalKey(Schema.Boolean),
   /** Server has the T3 Leads beta and its `leadsEnabled` setting. */
   leads: Schema.optionalKey(Schema.Boolean),
+  /** Server has the Labs crew message board beta and its `leadMessageBoardEnabled` setting. */
+  leadMessageBoard: Schema.optionalKey(Schema.Boolean),
   /** Server's `/mcp` narrows an OAuth client's modes from `T3-Mode-Limit`, so
       a linked environment's calls keep its agent's limits. Another environment
       links to this one only when it is set. */

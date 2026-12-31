@@ -83,6 +83,7 @@ import {
   withLeadNote,
   withUntoldMoves,
 } from "./lead.ts";
+import { readBoardPromptContextForTurn } from "./LeadBoardService.ts";
 import { withMessageReferences } from "./NotificationMailbox.ts";
 import {
   backgroundCompactionApplyReason,
@@ -589,6 +590,7 @@ export const layer: Layer.Layer<
     const turnItemPositions = yield* TurnItemPositionStore.TurnItemPositionStoreV2;
     const backgroundCompactions = yield* BackgroundCompactionService.BackgroundCompactions;
     const serverSettings = yield* ServerSettings.ServerSettingsService;
+    const serverConfig = yield* ServerConfig.ServerConfig;
 
     // Build draining callbacks outside startup scope so they cannot retain full thread history.
     const makeRunControls = (input: {
@@ -2353,7 +2355,20 @@ export const layer: Layer.Layer<
               briefedAt,
             );
       const brief = briefFor(providerThread);
-      const requestText = brief === "" ? notedText : `${notedText}\n\n${brief}`;
+      const boardContext =
+        plainText || slashCommand
+          ? ""
+          : yield* readBoardPromptContextForTurn({
+              stateDir: serverConfig.stateDir,
+              serverSettings,
+              projections: projectionStore,
+              fs: fileSystem,
+              path,
+              threadId,
+            });
+      const requestText = [notedText, brief, boardContext]
+        .filter((part) => part !== "")
+        .join("\n\n");
       const userText =
         clientPrefix === undefined ? requestText : `${clientPrefix}\n\n${requestText}`;
       // A scheduled side session can leave the last visible answer outside the conversation we resume.

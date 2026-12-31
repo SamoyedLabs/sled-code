@@ -40,6 +40,7 @@ type MachineBetaSetting =
   | "deleteOldToolCalls"
   | "threadGroupsEnabled"
   | "leadsEnabled"
+  | "leadMessageBoardEnabled"
   | "backgroundCompactionEnabled";
 
 const updateSettings = (environmentId: EnvironmentId, patch: ServerSettingsPatch) =>
@@ -73,6 +74,9 @@ export function LabsScreen() {
   const threadGroups = environments.filter(
     (entry) => entry.config.environment.capabilities.threadGroups,
   );
+  const leadMessageBoards = environments.filter(
+    (entry) => entry.config.environment.capabilities.leadMessageBoard === true,
+  );
   const oldToolCalls = environments.filter(
     (entry) => entry.config.environment.capabilities.deleteOldToolCalls === true,
   );
@@ -92,6 +96,25 @@ export function LabsScreen() {
               key={entry.environmentId}
               environment={entry}
               setting="threadGroupsEnabled"
+            />
+          ))}
+        </GroupedSection>
+      )}
+      {leadMessageBoards.length === 0 ? null : (
+        <GroupedSection
+          key="lead-message-board"
+          title={m(msg`Beta: ${{ feature: m(msg("Crew message board")) }}`)}
+          footer={m(
+            msg(
+              "Let parallel workers share file claims, findings, and direct peer messages outside git. Uses more tokens.",
+            ),
+          )}
+        >
+          {leadMessageBoards.map((entry) => (
+            <MachineBetaRow
+              key={entry.environmentId}
+              environment={entry}
+              setting="leadMessageBoardEnabled"
             />
           ))}
         </GroupedSection>

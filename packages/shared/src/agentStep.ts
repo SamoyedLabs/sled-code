@@ -787,6 +787,9 @@ const SLED_ACTION_KINDS: Readonly<Record<T3McpToolSummaryAction, AgentStepKind |
   "html-render": "show",
   "send-to-user": "show",
   "status-update": null,
+  "board-post": "team",
+  "board-read": "team",
+  "board-mute": "team",
   feedback: null,
   "tool-search": null,
 };

@@ -18,6 +18,9 @@ export const LEAD_TOOLS: ReadonlySet<string> = new Set<T3McpToolId>([
   "t3_thread_interrupt",
   "t3_lead_thread",
   "t3_pending_request",
+  "board_post",
+  "board_read",
+  "board_mute",
   // Its threads may not watch: T3 Code has the parent do it, and the lead passes the news on.
   "watch_pull_request",
   "unwatch_pull_request",

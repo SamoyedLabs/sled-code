@@ -613,6 +613,15 @@ const SETTINGS_ROWS = [
     ],
   },
   {
+    id: "lead-message-board",
+    title: msg("Crew message board"),
+    to: "/settings/labs",
+    scope: "environment-defaults",
+    searchTerms: [
+      msg("beta lead crew swarm message board herd peer workers claims findings handoffs tokens"),
+    ],
+  },
+  {
     id: "boring-sidebar-multiline",
     title: msg("Two-line folder rows"),
     to: "/settings/general",
@@ -2066,6 +2075,7 @@ const SETTINGS_SUBSECTIONS = {
     title: msg("Beta"),
     rows: [
       "thread-groups",
+      "lead-message-board",
       "broadcast-mode",
       "thread-popout-windows",
       "guest-links",

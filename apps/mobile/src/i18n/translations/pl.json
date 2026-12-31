@@ -4097,6 +4097,8 @@
   "5e40373706a2f8cd": "Uruchomienia współdzielą jeden wątek, każde w świeżej sesji bez kontekstu wcześniejszych uruchomień. Usunięcie go usuwa też to zadanie.",
   "5e4172ced7f6928f": "Ścieżka",
   "5e54689f18889e02": "Grupuj powiązane wątki, przytrzymując dowolny wątek.",
+  "63c679e2c2b39bd8": "Crew message board",
+  "c1cca17c9f6d3446": "Let parallel workers share file claims, findings, and direct peer messages outside git. Uses more tokens.",
   "5e7879b0689aad4c": ["dodał etykietę ", ["label"]],
   "5e7ade367149c2f6": "Zażądano zmian",
   "5e8486b4fd70d886": "Organizuj",
@@ -10801,6 +10803,12 @@
   "f40cc9d7837350f8": "Ukrywa adres e-mail konta",
   "f415917ac79f4005": "usuń projekt",
   "f415bf6989a1cde1": "Próbowano zaktualizować status",
+  "2d5d919d99b993fd": [["count", "plural", { "one": ["Posted ", ["count"], " note to the crew board"], "other": ["Posted ", ["count"], " notes to the crew board"] }]],
+  "85d7ab2d422e9bc4": [["count", "plural", { "one": ["Tried to post ", ["count"], " note to the crew board"], "other": ["Tried to post ", ["count"], " notes to the crew board"] }]],
+  "3d9e56fc87fe4056": "Read the crew board",
+  "37812be4598146ba": "Tried to read the crew board",
+  "d29a74d114e38d3b": "Updated crew board mute",
+  "6d6f768e96e2bf7f": "Tried to update crew board mute",
   "f41c35d5ff8f3efe": "Zamknięto bez wysyłania",
   "f42bf953e876c4e4": [
     ["count", "plural", { "few": ["Wypisano gałęzie obszaru roboczego ", ["count"], " razy"], "many": ["Wypisano gałęzie obszaru roboczego ", ["count"], " razy"], "one": ["Wypisano gałęzie obszaru roboczego ", ["count"], " raz"], "other": ["Wypisano gałęzie obszaru roboczego ", ["count"], " razy"] }]

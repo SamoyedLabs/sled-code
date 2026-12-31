@@ -1688,6 +1688,12 @@ export const ServerSettings = Schema.Struct({
    * promotions; a thread that is already a lead stays one.
    */
   leadsEnabled: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
+  /**
+   * Beta: crew message board for Leads and parallel delegated workers. Lets sibling threads
+   * post claims, findings, warnings, and direct messages to each other outside git. Off hides
+   * the board tools and skips peer pushes.
+   */
+  leadMessageBoardEnabled: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
   /** Beta: durable workflows from the workflows folder of the T3 home. Off runs none of them. */
   workflowsEnabled: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
   /** Skipped top-level runs kept per workflow; older ones are deleted. */
@@ -2471,6 +2477,7 @@ export const ServerSettingsPatch = Schema.Struct({
   guestSharingEnabled: Schema.optionalKey(Schema.Boolean),
   threadGroupsEnabled: Schema.optionalKey(Schema.Boolean),
   leadsEnabled: Schema.optionalKey(Schema.Boolean),
+  leadMessageBoardEnabled: Schema.optionalKey(Schema.Boolean),
   workflowsEnabled: Schema.optionalKey(Schema.Boolean),
   workflowSkippedRunsKept: Schema.optionalKey(WorkflowSkippedRunsKept),
   promptSuggestionsEnabled: Schema.optionalKey(Schema.Boolean),

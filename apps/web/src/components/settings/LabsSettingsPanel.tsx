@@ -36,6 +36,7 @@ export function LabsSettingsPanel() {
     <SettingsPageContainer banner={<LabsNotice />}>
       <SettingsSection {...subsection("beta")}>
         <ThreadGroupsRow />
+        <LeadMessageBoardRow />
         <BroadcastModeRow />
         {threadPopoutsSupported ? <ThreadPopoutWindowsRow /> : null}
         {/* Clerk is only mounted when this build has Sled Connect. */}
@@ -143,6 +144,31 @@ function LeadsRow() {
           checked={settings.leadsEnabled}
           onCheckedChange={(checked) => updateSettings({ leadsEnabled: Boolean(checked) })}
           aria-label={gt`T3 Leads`}
+        />
+      }
+    />
+  );
+}
+
+function LeadMessageBoardRow() {
+  const searchableSetting = useSearchableSetting();
+  const settings = useScopedSettings();
+  const updateSettings = useUpdateScopedSettings();
+  const gt = useGT();
+  return (
+    <SettingsRow
+      serverScoped
+      {...searchableSetting("lead-message-board")}
+      settingKeys={["leadMessageBoardEnabled"]}
+      description={gt`Let parallel workers share file claims, findings, and direct peer messages on a crew board outside git. Uses more tokens.`}
+      control={
+        <ScopedSwitch
+          settingKeys={["leadMessageBoardEnabled"]}
+          checked={settings.leadMessageBoardEnabled}
+          onCheckedChange={(checked) =>
+            updateSettings({ leadMessageBoardEnabled: Boolean(checked) })
+          }
+          aria-label={gt`Crew message board`}
         />
       }
     />

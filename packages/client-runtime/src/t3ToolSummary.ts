@@ -1200,6 +1200,39 @@ export function summarizeT3ToolCalls(
         ? resolve(msg("Updated its status"))
         : resolve(msg("Tried to update its status"));
       break;
+    case "board-post": {
+      const count = selected.length;
+      label = done
+        ? resolve(
+            msg`${plural(
+              { count },
+              {
+                one: part`Posted ${{ count }} note to the crew board`,
+                other: part`Posted ${{ count }} notes to the crew board`,
+              },
+            )}`,
+          )
+        : resolve(
+            msg`${plural(
+              { count },
+              {
+                one: part`Tried to post ${{ count }} note to the crew board`,
+                other: part`Tried to post ${{ count }} notes to the crew board`,
+              },
+            )}`,
+          );
+      break;
+    }
+    case "board-read":
+      label = done
+        ? resolve(msg("Read the crew board"))
+        : resolve(msg("Tried to read the crew board"));
+      break;
+    case "board-mute":
+      label = done
+        ? resolve(msg("Updated crew board mute"))
+        : resolve(msg("Tried to update crew board mute"));
+      break;
     // In on-request mode the user still decides whether to send, so this says "wrote", not "sent".
     case "feedback": {
       const count = selected.length;

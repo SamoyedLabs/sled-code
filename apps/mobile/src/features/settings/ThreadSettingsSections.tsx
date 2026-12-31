@@ -112,6 +112,13 @@ export function SettingsLabsRouteScreen() {
           description={gt`Group related threads together by long-pressing any thread.`}
         />
         <MachineBetaSection
+          title={gt`Crew message board`}
+          icon="bubble.left.and.bubble.right"
+          capability="leadMessageBoard"
+          setting="leadMessageBoardEnabled"
+          description={gt`Let parallel workers share file claims, findings, and direct peer messages outside git. Uses more tokens.`}
+        />
+        <MachineBetaSection
           title={gt`Delete old tool calls`}
           icon="trash"
           capability="deleteOldToolCalls"
@@ -391,6 +398,7 @@ type MachineBetaSetting =
   | "deleteOldToolCalls"
   | "threadGroupsEnabled"
   | "leadsEnabled"
+  | "leadMessageBoardEnabled"
   | "backgroundCompactionEnabled";
 
 /** One switch per connected machine that offers the beta, since each machine's own setting decides. */
@@ -406,7 +414,7 @@ function MachineBetaSection({
   readonly title?: string;
   readonly heading?: string;
   readonly icon: ComponentProps<typeof SettingsSwitchRow>["icon"];
-  readonly capability?: "deleteOldToolCalls" | "threadGroups" | "leads";
+  readonly capability?: "deleteOldToolCalls" | "threadGroups" | "leads" | "leadMessageBoard";
   readonly setting: MachineBetaSetting;
   readonly description: string;
 }) {

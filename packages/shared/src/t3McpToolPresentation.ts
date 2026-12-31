@@ -97,6 +97,9 @@ export type T3McpToolSummaryAction =
   | "html-render"
   | "send-to-user"
   | "status-update"
+  | "board-post"
+  | "board-read"
+  | "board-mute"
   | "feedback"
   | "tool-search";
 
@@ -508,6 +511,9 @@ const T3_MCP_TOOL_DEFINITIONS = {
   send_to_user: tool(["Send", "Sending", "Sent", "a message"], "send-to-user"),
   message_user: tool(["Send", "Sending", "Sent", "a message"], "send-to-user"),
   user_status_update: tool(["Update", "Updating", "Updated", "its status"], "status-update"),
+  board_post: tool(["Post", "Posting", "Posted", "to the crew board"], "board-post"),
+  board_read: tool(["Read", "Reading", "Read", "the crew board"], "board-read"),
+  board_mute: tool(["Update", "Updating", "Updated", "crew board mute"], "board-mute"),
   t3_feedback: tool(["Write", "Writing", "Wrote", "T3 feedback"], "feedback"),
   tool_search: tool(["Search", "Searching", "Searched", "T3 tools"], "tool-search"),
 } satisfies Record<string, T3McpToolDefinition>;
