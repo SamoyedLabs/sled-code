@@ -1,6 +1,6 @@
-import { WS_METHODS } from "@t3tools/contracts";
-import type { HttpClient } from "effect/http";
-import type { Atom } from "effect/reactivity";
+import { WS_METHODS } from "@t3tools/contracts/rpc";
+import type * as HttpClient from "effect/http/HttpClient";
+import type * as Atom from "effect/reactivity/Atom";
 import type * as EnvironmentRegistry from "../connection/registry.ts";
 import { createEnvironmentQueryAtomFamily, createEnvironmentRpcCommand } from "../state/runtime.ts";
 

@@ -5,7 +5,8 @@
  * column, each agent one column further than the furthest step it runs in.
  */
 
-import type { OpenbotRoutineFlowCanvas, OpenbotRoutineRun } from "@t3tools/contracts";
+import type { OpenbotRoutineRun } from "@t3tools/contracts/openbotEvents";
+import type { OpenbotRoutineFlowCanvas } from "@t3tools/contracts/openbotRoutineFlows";
 import type { RoutineSchedule } from "../settings/routine-schedule-draft";
 import type {
   Diagram,

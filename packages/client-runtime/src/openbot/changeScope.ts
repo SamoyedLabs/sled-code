@@ -1,4 +1,5 @@
-import type { OpenbotChange, OpenbotReadRequest } from "@t3tools/contracts";
+import type { OpenbotReadRequest } from "@t3tools/contracts/openbotApi";
+import type { OpenbotChange } from "@t3tools/contracts/openbotEvents";
 
 export interface ChangeScope {
   readonly resources: readonly OpenbotChange["resource"][];

@@ -1,10 +1,10 @@
 import {
-  EnvironmentId,
   RemoteDesktopError,
   type RemoteDesktopConnectivity,
   type RemoteDesktopSource,
-  EnvironmentAuthorizationError,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/remoteDesktop";
+import { EnvironmentAuthorizationError } from "@t3tools/contracts/auth";
+import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { appleTransport } from "./apple.ts";
 import {

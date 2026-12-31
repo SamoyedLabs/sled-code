@@ -1,4 +1,4 @@
-import type { EnvironmentId } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { openbot } from "../../../state/openbot";
 import { useEnvironmentQuery } from "../../../state/query";
 import { decodePeople, decodeSelf, decodeDirectThreads } from "./directModel";

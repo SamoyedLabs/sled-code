@@ -6,7 +6,7 @@ import {
   decodeBrowserViewFrame,
   decodeBrowserViewInput,
   browserViewInputForHost,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/openbotBrowserWire";
 import { BrowserViews } from "./BrowserViews.ts";
 import { createBrowserSession } from "./BrowserProtocol.ts";
 

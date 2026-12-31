@@ -1,4 +1,4 @@
-import { OPENBOT_MAX_FILE_BYTES } from "@t3tools/contracts";
+import { OPENBOT_MAX_FILE_BYTES } from "@t3tools/contracts/openbotFiles";
 import { expect, it } from "vite-plus/test";
 import {
   BOT_LARGE_FILE_BYTES,

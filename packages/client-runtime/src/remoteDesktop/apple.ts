@@ -3,7 +3,7 @@ import {
   RemoteDesktopStartInput,
   RemoteDesktopRestartInput,
   type RemoteDesktopStatus,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/remoteDesktop";
 import * as Schema from "effect/Schema";
 import type { DesktopFileResult } from "./files.ts";
 import type { DesktopTransport, DesktopTransportState } from "./RemoteDesktopSession.ts";

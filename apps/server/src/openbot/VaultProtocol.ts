@@ -9,7 +9,7 @@ import {
   OpenbotVaultImportResult,
   OpenbotVaultOnePasswordStatus,
   OpenbotVaultBitwardenStatus,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/openbotVault";
 const decodeVaultBitwardenStatus = Schema.decodeUnknownEffect(OpenbotVaultBitwardenStatus);
 const decodeVaultOnePasswordStatus = Schema.decodeUnknownEffect(OpenbotVaultOnePasswordStatus);
 export function isRequest(request: { readonly operation: string }): request is OpenbotVaultRequest {

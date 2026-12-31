@@ -1,10 +1,8 @@
 import { sha256 } from "@noble/hashes/sha2";
 import { bytesToHex } from "@noble/hashes/utils";
-import {
-  OpenbotArchiveUpload,
-  OpenbotMaterializedFile,
-  type EnvironmentId,
-} from "@t3tools/contracts";
+import { OpenbotMaterializedFile } from "@t3tools/contracts/openbotFiles";
+import { OpenbotArchiveUpload } from "@t3tools/contracts/openbotImportBridge";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import {
   OpenbotPendingTransfer,
   OpenbotTransferReceipt,

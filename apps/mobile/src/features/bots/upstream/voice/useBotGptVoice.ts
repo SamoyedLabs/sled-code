@@ -1,5 +1,6 @@
 import { useAtomValue } from "@effect/atom-react";
-import { OPENBOT_LIVE_VOICE_CAPABILITY, type EnvironmentId } from "@t3tools/contracts";
+import { OPENBOT_LIVE_VOICE_CAPABILITY } from "@t3tools/contracts/openbotLiveVoice";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { settingsCapabilities } from "@t3tools/client-runtime/openbot/settings";
 import { requestRecordingPermissionsAsync } from "expo-audio";
 import { randomUUID } from "expo-crypto";

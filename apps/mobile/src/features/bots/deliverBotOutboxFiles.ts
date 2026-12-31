@@ -1,4 +1,5 @@
-import type { EnvironmentId, OpenbotOriginalUploadIdentity } from "@t3tools/contracts";
+import type { OpenbotOriginalUploadIdentity } from "@t3tools/contracts/openbotFiles";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import {
   runAtomCommand,
   squashAtomCommandFailure,

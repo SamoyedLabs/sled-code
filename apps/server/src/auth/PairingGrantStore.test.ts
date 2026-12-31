@@ -1,4 +1,4 @@
-import { AuthDesktopOperateScope, AuthStandardClientScopes } from "@t3tools/contracts";
+import { AuthDesktopOperateScope, AuthStandardClientScopes } from "@t3tools/contracts/auth";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { expect, it } from "@effect/vitest";

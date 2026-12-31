@@ -1,6 +1,6 @@
 import { Component, useLayoutEffect, type ReactNode } from "react";
 import type { Editor } from "@tiptap/core";
-import { EnvironmentId } from "@t3tools/contracts";
+import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { expect, it, vi } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 import { render } from "../../../test/render";

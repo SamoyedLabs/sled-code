@@ -2,8 +2,8 @@ import { useAtomValue } from "@effect/atom-react";
 import {
   OPENBOT_MESSAGE_PINS_CAPABILITY,
   OpenbotPinnedMessages,
-  type EnvironmentId,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/openbotConversation";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { settingsCapabilities } from "@t3tools/client-runtime/openbot/settings";
 import { StackActions, useNavigation, type StaticScreenProps } from "@react-navigation/native";
 import * as Schema from "effect/Schema";

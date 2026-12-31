@@ -23,7 +23,8 @@ import StarterKit from "@tiptap/starter-kit";
 import { useAtomValue } from "@effect/atom-react";
 import * as Schema from "effect/Schema";
 import * as Result from "effect/Result";
-import { type EnvironmentId, OpenbotAgentList } from "@t3tools/contracts";
+import { OpenbotAgentList } from "@t3tools/contracts/openbot";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import {
   botConnectionResult,
   EMPTY_BOT_CONNECTIONS,

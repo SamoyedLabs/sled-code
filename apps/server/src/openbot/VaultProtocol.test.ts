@@ -1,7 +1,7 @@
 import { describe, expect, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
-import { OpenbotVaultRequest } from "@t3tools/contracts";
+import { OpenbotVaultRequest } from "@t3tools/contracts/openbotVault";
 import * as Vault from "./VaultProtocol.ts";
 
 const isRequest = Schema.is(OpenbotVaultRequest);

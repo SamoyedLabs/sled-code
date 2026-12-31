@@ -1,6 +1,6 @@
 import { useAtomValue } from "@effect/atom-react";
 import { errorDisplayMessage } from "@t3tools/client-runtime/errors";
-import { AuthRelayWriteScope } from "@t3tools/contracts";
+import { AuthRelayWriteScope } from "@t3tools/contracts/auth";
 import { msg } from "gt-i18n";
 import { useEffect, useRef, useState } from "react";
 import { Platform } from "nitro-ui-core";

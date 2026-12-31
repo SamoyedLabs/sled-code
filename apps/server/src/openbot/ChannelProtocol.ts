@@ -2,7 +2,6 @@ import {
   OpenbotChannelPresentations,
   OpenbotChannelPictureImage,
   OpenbotChannelMemory,
-  OpenbotConversationDetail,
   OpenbotChannelRoutine,
   OpenbotChannelRoutineRun,
   OpenbotChannel,
@@ -10,7 +9,8 @@ import {
   OpenbotChannelPage,
   type OpenbotChannelReadRequest,
   type OpenbotChannelAdminRequest,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/openbotChannels";
+import { OpenbotConversationDetail } from "@t3tools/contracts/openbotConversation";
 import * as Schema from "effect/Schema";
 import * as Effect from "effect/Effect";
 

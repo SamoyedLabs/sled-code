@@ -33,7 +33,8 @@ import { StackActions, useIsFocused, useNavigation } from "@react-navigation/nat
 import Animated, { useSharedValue } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import * as Crypto from "expo-crypto";
-import { OPENBOT_MESSAGE_DELETE_CAPABILITY, type EnvironmentId } from "@t3tools/contracts";
+import { OPENBOT_MESSAGE_DELETE_CAPABILITY } from "@t3tools/contracts/openbotConversation";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { settingsCapabilities } from "@t3tools/client-runtime/openbot/settings";
 import { SymbolView } from "../../components/ui/AppSymbol";
 import { useEnvironmentQuery } from "../../state/query";

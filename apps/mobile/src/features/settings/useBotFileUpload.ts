@@ -1,9 +1,7 @@
 import { useAtomValue } from "@effect/atom-react";
-import {
-  OPENBOT_MAX_FILE_BYTES,
-  PROVIDER_SEND_TURN_MAX_FILE_BYTES,
-  type EnvironmentId,
-} from "@t3tools/contracts";
+import { OPENBOT_MAX_FILE_BYTES } from "@t3tools/contracts/openbotFiles";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import { PROVIDER_SEND_TURN_MAX_FILE_BYTES } from "@t3tools/contracts/chatAttachment";
 import { resolveAssetUrl } from "@t3tools/client-runtime/state/assets";
 import {
   AttachmentTransferError,

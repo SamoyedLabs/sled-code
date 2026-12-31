@@ -159,6 +159,11 @@ function makePublicValueConfig(name: string, fallback: string) {
   );
 }
 
+export const clerkPublishableKeyConfig = makePublicValueConfig(
+  "T3CODE_CLERK_PUBLISHABLE_KEY",
+  buildTimeClerkPublishableKey,
+);
+
 export interface CloudCliOAuthConfig {
   readonly tokenEndpoint: string;
   readonly deviceAuthorizationEndpoint: string;
@@ -213,9 +218,5 @@ export function makeCloudCliOAuthConfig({
 }
 
 export const cloudCliOAuthConfig = makeCloudCliOAuthConfig();
-export const clerkPublishableKeyConfig = makePublicValueConfig(
-  "T3CODE_CLERK_PUBLISHABLE_KEY",
-  buildTimeClerkPublishableKey,
-);
 
 export { hasCloudPublicConfig };

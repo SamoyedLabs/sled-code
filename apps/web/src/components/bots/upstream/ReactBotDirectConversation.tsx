@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useAtomValue } from "@effect/atom-react";
-import type { EnvironmentId, OpenbotPerson, OpenbotDirectPage } from "@t3tools/contracts";
+import type { OpenbotPerson, OpenbotDirectPage } from "@t3tools/contracts/openbotDirect";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import {
   atomCommandFailureMessage,
   settlePromise,

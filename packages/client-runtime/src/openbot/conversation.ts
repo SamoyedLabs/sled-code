@@ -6,7 +6,7 @@ import {
   OpenbotConversationSnapshot,
   OpenbotQueueSnapshot,
   type OpenbotConversationMessage,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/openbotConversation";
 const page = Schema.decodeUnknownResult(OpenbotConversationPage);
 const snapshot = Schema.decodeUnknownResult(OpenbotConversationSnapshot);
 const queue = Schema.decodeUnknownResult(OpenbotQueueSnapshot);

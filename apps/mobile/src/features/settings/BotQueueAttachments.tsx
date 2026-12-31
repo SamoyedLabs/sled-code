@@ -6,7 +6,7 @@ import {
   type QueueAttachmentState,
   type QueueAttachmentPorts,
 } from "@t3tools/client-runtime/openbot/queue-attachments";
-import type { OpenbotOriginalUploadIdentity } from "@t3tools/contracts";
+import type { OpenbotOriginalUploadIdentity } from "@t3tools/contracts/openbotFiles";
 import { Button } from "../../components/ui/Button";
 import { AppText as Text, AppTextInput } from "../../components/ui/AppText";
 import { T, useGT } from "gt-react-native";

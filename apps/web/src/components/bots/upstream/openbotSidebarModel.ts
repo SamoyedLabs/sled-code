@@ -1,6 +1,7 @@
 import * as Schema from "effect/Schema";
 import * as Result from "effect/Result";
-import type { OpenbotAgent, OpenbotChannelSummary } from "@t3tools/contracts";
+import type { OpenbotAgent } from "@t3tools/contracts/openbot";
+import type { OpenbotChannelSummary } from "@t3tools/contracts/openbotChannels";
 import { settingRequest, settingIsRead } from "@t3tools/client-runtime/openbot/settings";
 import {
   sidebarFolderAncestors,

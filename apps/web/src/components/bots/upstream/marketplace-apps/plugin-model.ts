@@ -10,7 +10,7 @@
  * same categories the rest of the marketplace already offers.
  */
 
-import type { OpenbotMcpConfig } from "@t3tools/contracts";
+import type { OpenbotMcpConfig } from "@t3tools/contracts/openbotApi";
 import type { Category as SkillCategory } from "../marketplace/marketplace-model";
 export type McpServerConfig = OpenbotMcpConfig;
 export type McpKeyValue = McpServerConfig["env"][number];

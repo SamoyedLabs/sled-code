@@ -1,12 +1,11 @@
 import { randomUUID } from "expo-crypto";
 import { useRef, useState } from "react";
 import { useAtomValue } from "@effect/atom-react";
-import {
-  IsoDateTime,
-  type EnvironmentId,
-  type OpenbotChannelGrant,
-  type OpenbotChannelGrantCommand,
-} from "@t3tools/contracts";
+import { IsoDateTime, type EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type {
+  OpenbotChannelGrant,
+  OpenbotChannelGrantCommand,
+} from "@t3tools/contracts/openbotChannelGrants";
 import { channelGrantList } from "@t3tools/client-runtime/openbot/channelGrants";
 import {
   botCodingPolicyView,

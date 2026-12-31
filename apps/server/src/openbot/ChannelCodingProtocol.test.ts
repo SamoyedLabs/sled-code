@@ -1,5 +1,5 @@
 import * as Schema from "effect/Schema";
-import { OpenbotChannelCodingReceipt } from "@t3tools/contracts";
+import { OpenbotChannelCodingReceipt } from "@t3tools/contracts/openbotCoding";
 import { expect, it } from "@effect/vitest";
 import {
   channelCoding,

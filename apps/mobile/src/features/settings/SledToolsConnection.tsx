@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { View } from "react-native";
 import { useAtomValue } from "@effect/atom-react";
-import type { AuthMcpClientAccess, EnvironmentId } from "@t3tools/contracts";
+import type { AuthMcpClientAccess } from "@t3tools/contracts/auth";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { sledToolAccessOptions } from "@t3tools/client-runtime/openbot/presentation";
 import { atomCommandFailureMessage } from "@t3tools/client-runtime/state/runtime";
 import { useGT } from "gt-react-native";

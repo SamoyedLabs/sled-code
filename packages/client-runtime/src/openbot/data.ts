@@ -5,7 +5,7 @@ import {
   OpenbotHostedSites,
   type OpenbotDataReadRequest,
   type OpenbotDataAdminRequest,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/openbotData";
 import { mSource, msg } from "gt-i18n";
 export type DataRequest = OpenbotDataReadRequest | OpenbotDataAdminRequest;
 export type DataActions = {

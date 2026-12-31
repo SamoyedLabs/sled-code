@@ -1,7 +1,8 @@
 import { useRef, useState } from "react";
 import { View } from "react-native";
 import { useAtomValue } from "@effect/atom-react";
-import type { EnvironmentId, OpenbotAdminRequest } from "@t3tools/contracts";
+import type { OpenbotAdminRequest } from "@t3tools/contracts/openbotApi";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import {
   customProviderEndpoints,
   customAcpAgents,

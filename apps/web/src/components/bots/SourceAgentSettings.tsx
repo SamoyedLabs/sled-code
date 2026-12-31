@@ -4,7 +4,9 @@ import { useContext, useState } from "react";
 import { RegistryContext, useAtomValue } from "@effect/atom-react";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
-import { type EnvironmentId, type OpenbotAgent, OpenbotAdminRequest } from "@t3tools/contracts";
+import type { OpenbotAgent } from "@t3tools/contracts/openbot";
+import { OpenbotAdminRequest } from "@t3tools/contracts/openbotApi";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import {
   settingIsRead,
   settingRequest,

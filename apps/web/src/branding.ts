@@ -1,5 +1,5 @@
 import samoyedMark from "../../../assets/branding/samoyed-mark.png";
-import type { DesktopAppBranding } from "@t3tools/contracts";
+import type { DesktopAppBranding } from "@t3tools/contracts/ipc";
 import {
   formatAppDisplayName,
   resolveHostedAppChannelLabel,

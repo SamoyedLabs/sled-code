@@ -4,7 +4,7 @@ import {
   isRemoteDesktopTurnUrl,
   RemoteDesktopConnectivity,
   RemoteDesktopIceServer,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/remoteDesktop";
 import * as Context from "effect/Context";
 import * as Digest from "effect/crypto/Digest";
 import * as SecureRandom from "effect/crypto/SecureRandom";

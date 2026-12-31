@@ -1,7 +1,7 @@
 import { desktopQualities, desktopSourceKind } from "@t3tools/client-runtime/remote-desktop/copy";
 import { findDesktopSource } from "@t3tools/client-runtime/remote-desktop/preferences";
 import type { DesktopSource } from "@t3tools/client-runtime/remote-desktop/session";
-import type { RemoteDesktopQuality, RemoteDesktopSource } from "@t3tools/contracts";
+import type { RemoteDesktopQuality, RemoteDesktopSource } from "@t3tools/contracts/remoteDesktop";
 import { useGT, useMessages } from "gt-react";
 import {
   AppWindowIcon,

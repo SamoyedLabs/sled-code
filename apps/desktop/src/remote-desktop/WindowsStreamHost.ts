@@ -8,7 +8,7 @@ import {
   RemoteDesktopNativeResult,
   type RemoteDesktopNativeEvent,
   type RemoteDesktopNativeRequest,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/remoteDesktop";
 import * as Schema from "effect/Schema";
 import { desktopFingerprint } from "@t3tools/client-runtime/remote-desktop/rtc";
 import {

@@ -1,4 +1,4 @@
-import { OPENBOT_MAX_FILE_BYTES } from "@t3tools/contracts";
+import { OPENBOT_MAX_FILE_BYTES } from "@t3tools/contracts/openbotFiles";
 import * as Crypto from "expo-crypto";
 import { Directory, File, Paths } from "expo-file-system";
 import { chooseBotFile, type BotFilePicker } from "../settings/useBotFileUpload";

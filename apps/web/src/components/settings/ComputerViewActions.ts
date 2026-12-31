@@ -1,10 +1,10 @@
 import { useContext } from "react";
 import { RegistryContext, useAtomValue } from "@effect/atom-react";
-import type { EnvironmentId } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { computerViewerUrl } from "@t3tools/client-runtime/openbot/presentation";
 import { runAtomCommand } from "@t3tools/client-runtime/state/runtime";
 import * as Effect from "effect/Effect";
-import { AtomRegistry } from "effect/reactivity";
+import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { openbot } from "../../state/openbot";
 export function useComputerViewActions(environmentId: EnvironmentId, hostId: string) {
   const registry = useContext(RegistryContext);

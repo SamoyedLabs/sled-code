@@ -9,7 +9,7 @@ import {
   OpenbotUpstreamFailureReason,
   OpenbotStagedRuntime as StagedSchema,
   type OpenbotStagedRuntime,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/openbotUpstream";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as DateTime from "effect/DateTime";

@@ -1,6 +1,6 @@
 import { createNotificationProjectIcons } from "@t3tools/client-runtime/state/notification-project-icons";
 import * as Base64 from "effect/encoding/Base64";
-import { Atom } from "effect/reactivity";
+import * as Atom from "effect/reactivity/Atom";
 import { Platform } from "nitro-ui-core";
 
 import { onAppStateChange } from "../../platform/deviceSignals.ts";

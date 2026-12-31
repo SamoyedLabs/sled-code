@@ -1,11 +1,11 @@
 import { PINNED_SETTINGS } from "@t3tools/contracts/openbot-settings";
 import {
-  OpenbotChannelPage,
-  OpenbotBrowserDisplay,
   OpenbotReadRequest,
   OpenbotWriteRequest,
   OpenbotAdminRequest,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/openbotApi";
+import { OpenbotBrowserDisplay } from "@t3tools/contracts/openbotBrowser";
+import { OpenbotChannelPage } from "@t3tools/contracts/openbotChannels";
 import * as Schema from "effect/Schema";
 
 const decodeRead = Schema.decodeUnknownSync(OpenbotReadRequest);

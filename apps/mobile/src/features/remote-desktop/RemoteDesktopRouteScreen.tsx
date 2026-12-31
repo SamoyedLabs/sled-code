@@ -1,5 +1,5 @@
 import type { StaticScreenProps } from "@react-navigation/native";
-import type { EnvironmentId } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { useGT } from "gt-react-native";
 import { Platform, View } from "react-native";
 import { AppText } from "../../components/ui/AppText";

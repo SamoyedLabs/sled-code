@@ -1,6 +1,6 @@
 // Openbot 0.60.0 / 0c7753fa: route-browser.ts and browser-view-gateway.ts.
 // This adapter is server-only. Neither the upstream path nor token crosses the Sled wire.
-import type { OpenbotBrowserViewFeatures } from "@t3tools/contracts";
+import type { OpenbotBrowserViewFeatures } from "@t3tools/contracts/openbotBrowser";
 import { createBrowserSessionPool, type BrowserPeer } from "./BrowserSessionPool.ts";
 export interface BrowserSession {
   create(
@@ -67,7 +67,7 @@ export class BrowserFrameDelivery {
   }
 }
 
-import type { BrowserViewInput } from "@t3tools/contracts";
+import type { BrowserViewInput } from "@t3tools/contracts/openbotBrowserWire";
 /** Only controls actually forwarded by this viewer are released. No host clipboard access. */
 export class BrowserHeldInput {
   readonly #keys = new Map<string, Extract<BrowserViewInput, { type: "key" }>>();

@@ -1,4 +1,5 @@
-import type { OpenbotAgent, OpenbotChannel } from "@t3tools/contracts";
+import type { OpenbotAgent } from "@t3tools/contracts/openbot";
+import type { OpenbotChannel } from "@t3tools/contracts/openbotChannels";
 import { T, useGT } from "gt-react";
 import { BotAvatar } from "./avatar/BotAvatar";
 

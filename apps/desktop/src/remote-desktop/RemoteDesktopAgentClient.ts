@@ -6,7 +6,10 @@ import * as NodeNet from "node:net";
 import * as NodeOS from "node:os";
 import * as NodePath from "node:path";
 import { app, BrowserWindow } from "electron";
-import { DesktopRemoteDesktopState, type DesktopRemoteDesktopCommand } from "@t3tools/contracts";
+import {
+  DesktopRemoteDesktopState,
+  type DesktopRemoteDesktopCommand,
+} from "@t3tools/contracts/desktopRemoteDesktopSettings";
 import * as Schema from "effect/Schema";
 
 export const remoteDesktopAgentProxy = () =>

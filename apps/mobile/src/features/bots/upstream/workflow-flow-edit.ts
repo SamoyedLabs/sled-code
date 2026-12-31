@@ -1,4 +1,4 @@
-import type { OpenbotWorkflowGraph as WorkflowGraph } from "@t3tools/contracts";
+import type { OpenbotWorkflowGraph as WorkflowGraph } from "@t3tools/contracts/openbotWorkflows";
 import { workflowPorts } from "@t3tools/client-runtime/openbot/presentation";
 import type { GraphPlace } from "./workflow-flow-tree";
 

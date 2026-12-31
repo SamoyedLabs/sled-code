@@ -1,4 +1,4 @@
-import type { EnvironmentId } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { MessagingOrchestrators } from "./BotMessagingOrchestrators";
 import { AppState, View } from "react-native";
 import { Button } from "../../components/ui/Button";

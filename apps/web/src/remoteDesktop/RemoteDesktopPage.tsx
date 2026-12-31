@@ -1,5 +1,5 @@
 import { RegistryContext, useAtomRefresh, useAtomValue } from "@effect/atom-react";
-import { AsyncResult } from "effect/reactivity";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { formatRelativeTimeSentence, openedAgo } from "@t3tools/client-runtime/relative-time";
 import { desktopSetupCopy } from "@t3tools/client-runtime/remote-desktop/copy";
 import { Link } from "@tanstack/react-router";

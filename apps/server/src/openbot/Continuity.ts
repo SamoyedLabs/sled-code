@@ -1,10 +1,7 @@
 import * as PubSub from "effect/PubSub";
 import * as Scheduler from "../scheduling/Scheduler.ts";
-import {
-  AuthSessionId,
-  type OpenbotChange,
-  type OpenbotAttentionSnapshot,
-} from "@t3tools/contracts";
+import type { OpenbotChange, OpenbotAttentionSnapshot } from "@t3tools/contracts/openbotEvents";
+import { AuthSessionId } from "@t3tools/contracts/baseSchemas";
 import {
   OpenbotNotification,
   type OpenbotContinuityCommand,

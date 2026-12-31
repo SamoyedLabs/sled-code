@@ -15,7 +15,8 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { useId, useLayoutEffect, useRef, useState } from "react";
-import type { OpenbotAgent, OpenbotChannelSummary } from "@t3tools/contracts";
+import type { OpenbotAgent } from "@t3tools/contracts/openbot";
+import type { OpenbotChannelSummary } from "@t3tools/contracts/openbotChannels";
 import { SourceAgentAvatar } from "../../SourceAgentAvatar";
 import { observeResize } from "../../../../lib/observeResize";
 import { normalizedSearchText, matchParts, snippetAround } from "./global-search-text";

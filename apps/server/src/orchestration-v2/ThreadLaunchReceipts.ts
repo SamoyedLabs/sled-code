@@ -1,9 +1,6 @@
-import {
-  CommandId,
-  ThreadId,
-  type OrchestrationV2ThreadShell,
-  type ThreadLaunchReceipt,
-} from "@t3tools/contracts";
+import type { ThreadLaunchReceipt } from "@t3tools/contracts/threadLaunchReceipt";
+import { CommandId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import type { OrchestrationV2ThreadShell } from "@t3tools/contracts/orchestrationV2";
 import * as KeyedLock from "@t3tools/shared/KeyedLock";
 import * as Context from "effect/Context";
 import * as Digest from "effect/crypto/Digest";

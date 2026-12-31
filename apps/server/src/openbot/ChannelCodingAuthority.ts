@@ -1,5 +1,7 @@
-import { Context, Effect, Schema } from "effect";
-import type { OpenbotChannelCodingBinding } from "@t3tools/contracts";
+import * as Context from "effect/Context";
+import * as Effect from "effect/Effect";
+import * as Schema from "effect/Schema";
+import type { OpenbotChannelCodingBinding } from "@t3tools/contracts/openbotCoding";
 import type { Authority } from "./RemoteCoding.ts";
 
 export class ChannelCodingIdentityError extends Schema.TaggedError<ChannelCodingIdentityError>()(

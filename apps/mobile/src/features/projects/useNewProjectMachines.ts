@@ -9,7 +9,7 @@ import {
   newProjectMachinesFrom,
   resolveNewProjectMachine,
 } from "@t3tools/client-runtime/state/new-project-machines";
-import type { EnvironmentId } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { useNavigation } from "@react-navigation/native";
 import { useMessages } from "gt-react-native";
 import { useContext, useState } from "react";

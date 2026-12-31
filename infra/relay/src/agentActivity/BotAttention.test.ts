@@ -2,7 +2,8 @@
 import * as NodeCrypto from "node:crypto";
 import * as NodeCryptoLayer from "@effect/platform-node/NodeCrypto";
 import * as NodeSqliteClient from "@t3tools/shared/nodeSqliteClient";
-import { EnvironmentId, type OpenbotNotification } from "@t3tools/contracts";
+import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { OpenbotNotification } from "@t3tools/contracts/openbot-continuity";
 import { signRelayJwt } from "@t3tools/shared/relayJwt";
 import { expect, it } from "@effect/vitest";
 import * as DateTime from "effect/DateTime";
@@ -78,6 +79,7 @@ it.effect(
         cloudMintPublicKey: keys.publicKey,
         managedEndpointBaseDomain: undefined,
         managedEndpointNamespace: undefined,
+        managedEndpointConnectorTokenKey: Redacted.make("authored-connector-token-key"),
         relayIssuer: "https://relay.test",
         apns: {
           teamId: "team",
@@ -89,18 +91,32 @@ it.effect(
       }),
       Layer.mock(Replay.DpopProofReplay)({ consume: () => Effect.sync(() => replayAllowed) }),
       Layer.mock(Links.EnvironmentLinks)({
-        listDeliveryUsersForEnvironment: () =>
+        getForUser: ({ userId, environmentId }) =>
           Effect.sync(() =>
-            linked
-              ? [
-                  { userId: "operator", notificationsEnabled: true, liveActivitiesEnabled: true },
-                  {
-                    userId: "other-linked-owner",
-                    notificationsEnabled: true,
-                    liveActivitiesEnabled: true,
+            linked && (userId === "operator" || userId === "other-linked-owner")
+              ? {
+                  environmentId: EnvironmentId.make(environmentId),
+                  label: environmentId,
+                  endpoint: {
+                    httpBaseUrl: "https://env.test",
+                    wsBaseUrl: "wss://env.test",
+                    providerKind: "cloudflare_tunnel",
                   },
-                ]
-              : [],
+                  environmentPublicKey: keys.publicKey,
+                  linkedAt: "2026-11-04T18:00:00Z",
+                }
+              : null,
+          ),
+        listDeliveryPreferences: ({ userId, environmentIds }) =>
+          Effect.sync(() =>
+            linked && (userId === "operator" || userId === "other-linked-owner")
+              ? new Map(
+                  environmentIds.map((environmentId) => [
+                    environmentId,
+                    { notificationsEnabled: true, liveActivitiesEnabled: true },
+                  ]),
+                )
+              : new Map(),
           ),
       }),
       Layer.mock(Devices.LiveActivities)({

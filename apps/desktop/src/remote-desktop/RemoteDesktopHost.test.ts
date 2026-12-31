@@ -4,7 +4,7 @@ import * as NodeStream from "node:stream";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import * as Electron from "electron";
 import { bindDesktopFiles } from "@t3tools/client-runtime/remote-desktop/files";
-import type { RemoteDesktopNativeEvent } from "@t3tools/contracts";
+import type { RemoteDesktopNativeEvent } from "@t3tools/contracts/remoteDesktop";
 
 const { getDisplays, getSources } = vi.hoisted(() => ({
   getDisplays: vi.fn<() => Array<{ id: number; bounds: Electron.Rectangle }>>(),

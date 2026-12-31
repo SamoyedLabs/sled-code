@@ -1,4 +1,4 @@
-import type { BrowserViewInput } from "@t3tools/contracts";
+import type { BrowserViewInput } from "@t3tools/contracts/openbotBrowserWire";
 
 export function browserTextInput(
   text: string,

@@ -7,7 +7,6 @@ import {
   type SettingsActions,
 } from "@t3tools/client-runtime/openbot/settings";
 import type { OpenbotSettingsRequest } from "@t3tools/contracts/openbot-settings";
-import type { Json } from "effect/Schema";
 import { useStableCallback } from "../../../../hooks/useStableCallback";
 import {
   SettingsCard,
@@ -64,7 +63,7 @@ function useSetting<T>(
   const [busy, setBusy] = useState(false);
   const lock = useRef(false);
   const run = useStableCallback(
-    async (next: OpenbotSettingsRequest["operation"], parameters: Json) => {
+    async (next: OpenbotSettingsRequest["operation"], parameters: Schema.Json) => {
       if (lock.current) return;
       const request = settingRequest(next, parameters);
       if (!request || !actions.can(request)) {

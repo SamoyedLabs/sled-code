@@ -1,4 +1,4 @@
-import type { OpenbotQueueDelivery } from "@t3tools/contracts";
+import type { OpenbotQueueDelivery } from "@t3tools/contracts/openbotConversation";
 
 type Identity = { readonly deliveryId: string; readonly editId: string };
 export type BotQueueEdit =

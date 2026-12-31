@@ -1,4 +1,5 @@
-import { WS_METHODS, type OpenbotHostReadInput } from "@t3tools/contracts";
+import type { OpenbotHostReadInput } from "@t3tools/contracts/openbot";
+import { WS_METHODS } from "@t3tools/contracts/rpc";
 import { request } from "../../rpc/client.ts";
 
 export const readHostStatus = () => request(WS_METHODS.openbotStatus, {});
@@ -6,10 +7,10 @@ export const readRuntimeStatus = () => request(WS_METHODS.openbotUpstreamStatus,
 export const readMaintenanceStatus = () => request(WS_METHODS.openbotMaintenanceStatus, {});
 export const listAgents = () => request(WS_METHODS.openbotListAgents, {});
 
-import type { OpenbotReadRequest } from "@t3tools/contracts";
+import type { OpenbotReadRequest } from "@t3tools/contracts/openbotApi";
 export const read = (input: OpenbotReadRequest) => request(WS_METHODS.openbotRead, input);
 
-import type { OpenbotCodingListInput } from "@t3tools/contracts";
+import type { OpenbotCodingListInput } from "@t3tools/contracts/openbotCoding";
 export const codingTasks = (input: OpenbotCodingListInput) =>
   request(WS_METHODS.openbotCodingList, input);
 
@@ -23,7 +24,7 @@ import type {
   OpenbotFileScope,
   OpenbotWorkspaceListInput,
   OpenbotConversationFileSearchInput,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/openbotFiles";
 export const listWorkspaceFiles = (input: OpenbotWorkspaceListInput) =>
   request(WS_METHODS.openbotFilesListWorkspace, input);
 export const searchConversationFiles = (input: OpenbotConversationFileSearchInput) =>
@@ -31,7 +32,7 @@ export const searchConversationFiles = (input: OpenbotConversationFileSearchInpu
 export const listFileDrafts = (input: OpenbotFileScope) =>
   request(WS_METHODS.openbotFilesListDrafts, input);
 
-import type { OpenbotCodingPolicyScope } from "@t3tools/contracts";
+import type { OpenbotCodingPolicyScope } from "@t3tools/contracts/openbotCodingPolicy";
 export const readCodingPolicy = (input: OpenbotCodingPolicyScope) =>
   request(WS_METHODS.openbotCodingPolicyGet, input);
 

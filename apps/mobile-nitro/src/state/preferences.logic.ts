@@ -2,6 +2,8 @@ import {
   DEFAULT_THREAD_SWIPES,
   ThreadSwipePreferences,
 } from "@t3tools/client-runtime/state/thread-list";
+import { ModelOptionMemory } from "@t3tools/client-runtime/model-option-memory";
+import { ReviewPromptHistory } from "@t3tools/client-runtime/app-store";
 import { HostPressureDismissal } from "@t3tools/client-runtime/host-pressure-dismissals";
 import {
   PullRequestListControls,
@@ -14,23 +16,24 @@ import {
   readDesktopPreferences,
 } from "@t3tools/client-runtime/remote-desktop/preferences";
 import { readSearchQueryHistory } from "@t3tools/client-runtime/search-query-history";
+import { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
+import { IssueInvolvement, IssueListSort, IssueListState } from "@t3tools/contracts/issue";
+import { ModelSelection } from "@t3tools/contracts/modelSelection";
+import { PullRequestMergeMethod } from "@t3tools/contracts/pullRequest";
 import {
-  EnvironmentId,
-  IssueInvolvement,
-  IssueListSort,
-  IssueListState,
-  ProjectId,
-  PullRequestMergeMethod,
+  DiffColorScheme,
   SidebarProjectGroupingMode,
-} from "@t3tools/contracts";
-import { ToolCallVisibility } from "@t3tools/contracts/settings";
+  ToolCallVisibility,
+} from "@t3tools/contracts/settings";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import {
   MOBILE_THEME_IDS,
   type MobileThemeId,
+  readSavedMobileThemes,
   resolveMobileThemeIds,
 } from "@t3tools/shared/mobileTheme";
+import type { ThemeDefinition } from "@t3tools/shared/themePalettes";
 
 import { NAVIGATION_TAB_ORDER, type NavigationTab } from "../navigation/navigationTabs.ts";
 
@@ -166,8 +169,11 @@ export function resolveCodeSurfaceMetrics(codeFontSize: number): ResolvedCodeSur
 export const ThemePreference = Schema.Literals(["auto", "light", "dark"]);
 export type ThemePreference = typeof ThemePreference.Type;
 
-/** apps/mobile's color themes, including Android Material You. */
-export const ThemeId = Schema.Literals(MOBILE_THEME_IDS);
+/** apps/mobile's color themes, including Android Material You and those added on this device. */
+export const ThemeId = Schema.Union([
+  Schema.Literals(MOBILE_THEME_IDS),
+  Schema.TemplateLiteral(["custom:", Schema.String]),
+]);
 export type ThemeId = MobileThemeId;
 
 export const MobileFontId = Schema.Literals(["system", "dm-sans"]);
@@ -255,6 +261,12 @@ const Preferences = Schema.Struct({
   theme: ThemePreference,
   lightThemeId: ThemeId,
   darkThemeId: ThemeId,
+  /** Themes added on this device; the theme ids name them as `custom:<id>`. */
+  customThemes: Schema.Array(
+    Schema.declare(
+      (value): value is ThemeDefinition => typeof value === "object" && value !== null,
+    ),
+  ),
   toolCallVisibility: ToolCallVisibility,
   /** `null` follows the platform default (`system` on iOS, `dm-sans` on Android). */
   fontId: Schema.NullOr(MobileFontId),
@@ -263,6 +275,9 @@ const Preferences = Schema.Struct({
   /** `null` derives from `baseFontSize`. */
   codeFontSize: Schema.NullOr(Schema.Number),
   codeWordBreak: Schema.Boolean,
+  diffIgnoreWhitespace: Schema.Boolean,
+  diffFilesCollapsed: Schema.Boolean,
+  diffColorScheme: DiffColorScheme,
   /** `null` derives from `baseFontSize`. */
   terminalFontSize: Schema.NullOr(Schema.Number),
   followUpBehavior: FollowUpBehavior,
@@ -275,15 +290,21 @@ const Preferences = Schema.Struct({
   remoteDesktop: DesktopPreferences,
   pullRequestListFilters: PullRequestListPreferences,
   pullRequestMergeMethod: Schema.NullOr(PullRequestMergeMethod),
+  pullRequestNewestFirst: Schema.Boolean,
   pullRequestSavedViews: Schema.Array(PullRequestSavedView),
   issueSavedViews: Schema.Array(IssueSavedView),
-  sidebarThreadGroupTint: Schema.Boolean,
   workingShelfEnabled: Schema.Boolean,
   boringSidebarEnabled: Schema.Boolean,
-  /** Set once the Labs page's unstable-features warning is accepted. */
+  foldBackgroundUpdates: Schema.Boolean,
+  /** Set once the Labs page's experimental-features notice is dismissed. */
   labsWarningAccepted: Schema.Boolean,
+  /** Shows the hidden Labs section. Typing its phrase into settings search sets this. */
+  hiddenSettingsUnlocked: Schema.Boolean,
   useLastProjectForNewThreads: Schema.Boolean,
   lastThreadProject: Schema.NullOr(ThreadProjectRef),
+  /** The model and options last picked for a new chat, which the next one starts on. */
+  lastModelSelection: Schema.NullOr(ModelSelection),
+  modelOptionMemory: ModelOptionMemory,
   navigationTabOrder: Schema.Array(NavigationTabSchema),
   hiddenNavigationTabs: Schema.Array(NavigationTabSchema),
   threadSwipes: ThreadSwipePreferences,
@@ -303,6 +324,10 @@ const Preferences = Schema.Struct({
   workflowQuestionKind: Schema.NullOr(Schema.String),
   /** Dismissed host pressure notices, per environment and pressure kind. */
   hostPressureDismissals: Schema.Array(HostPressureDismissal),
+  /** The store release whose update notice was closed. */
+  dismissedStoreUpdate: Schema.NullOr(Schema.String),
+  openedWrapped2026: Schema.Boolean,
+  reviewPrompt: Schema.NullOr(ReviewPromptHistory),
   /** Per-environment watermark of T3 Connect devices already noticed on this phone. */
   connectDevicesSeenThrough: Schema.Record(Schema.String, Schema.Number),
   /** apps/mobile's preferred microphone priority list. */
@@ -330,12 +355,16 @@ export const DEFAULT_PREFERENCES: Preferences = {
   theme: "auto",
   lightThemeId: "t3-code",
   darkThemeId: "t3-code",
+  customThemes: [],
   toolCallVisibility: "showAll",
   fontId: null,
   monoFontId: "system",
   baseFontSize: DEFAULT_BASE_FONT_SIZE,
   codeFontSize: null,
   codeWordBreak: false,
+  diffIgnoreWhitespace: false,
+  diffFilesCollapsed: false,
+  diffColorScheme: "red-green",
   terminalFontSize: null,
   followUpBehavior: "steer",
   reviewDefaultSection: "branch-range",
@@ -346,14 +375,18 @@ export const DEFAULT_PREFERENCES: Preferences = {
   remoteDesktop: defaultDesktopPreferences,
   pullRequestListFilters: { environmentId: null, controls: {} },
   pullRequestMergeMethod: null,
+  pullRequestNewestFirst: true,
   pullRequestSavedViews: [],
   issueSavedViews: [],
-  sidebarThreadGroupTint: false,
   workingShelfEnabled: true,
   boringSidebarEnabled: false,
+  foldBackgroundUpdates: false,
   labsWarningAccepted: false,
+  hiddenSettingsUnlocked: false,
   useLastProjectForNewThreads: true,
   lastThreadProject: null,
+  lastModelSelection: null,
+  modelOptionMemory: {},
   navigationTabOrder: [],
   hiddenNavigationTabs: [],
   threadSwipes: DEFAULT_THREAD_SWIPES,
@@ -368,6 +401,9 @@ export const DEFAULT_PREFERENCES: Preferences = {
   connectOnboardingOptOutAccounts: [],
   workflowQuestionKind: null,
   hostPressureDismissals: [],
+  dismissedStoreUpdate: null,
+  openedWrapped2026: false,
+  reviewPrompt: null,
   connectDevicesSeenThrough: {},
   microphones: [],
   dictationEnabled: true,
@@ -456,7 +492,8 @@ export function decodePreferences(raw: string | undefined): Preferences {
     typeof rawCodeSize === "number" && Number.isFinite(rawCodeSize)
       ? normalizeCodeFontSize(rawCodeSize)
       : null;
-  const themeIds = resolveMobileThemeIds(record);
+  const customThemes = readSavedMobileThemes(record.customThemes);
+  const themeIds = resolveMobileThemeIds({ ...record, customThemes });
   return {
     language: stringOr(record.language, DEFAULT_PREFERENCES.language),
     // Preferences carried over from apps/mobile name the mode `themeMode`, with "system" for "auto".
@@ -467,6 +504,7 @@ export function decodePreferences(raw: string | undefined): Preferences {
     ),
     lightThemeId: themeIds.light,
     darkThemeId: themeIds.dark,
+    customThemes,
     toolCallVisibility: fieldOr(
       ToolCallVisibility,
       record.toolCallVisibility,
@@ -479,6 +517,16 @@ export function decodePreferences(raw: string | undefined): Preferences {
     ),
     codeFontSize,
     codeWordBreak: boolOr(record.codeWordBreak, DEFAULT_PREFERENCES.codeWordBreak),
+    diffIgnoreWhitespace: boolOr(
+      record.diffIgnoreWhitespace,
+      DEFAULT_PREFERENCES.diffIgnoreWhitespace,
+    ),
+    diffFilesCollapsed: boolOr(record.diffFilesCollapsed, DEFAULT_PREFERENCES.diffFilesCollapsed),
+    diffColorScheme: fieldOr(
+      DiffColorScheme,
+      record.diffColorScheme,
+      DEFAULT_PREFERENCES.diffColorScheme,
+    ),
     terminalFontSize,
     followUpBehavior: fieldOr(
       FollowUpBehavior,
@@ -517,6 +565,10 @@ export function decodePreferences(raw: string | undefined): Preferences {
       record.pullRequestMergeMethod,
       DEFAULT_PREFERENCES.pullRequestMergeMethod,
     ),
+    pullRequestNewestFirst: boolOr(
+      record.pullRequestNewestFirst,
+      DEFAULT_PREFERENCES.pullRequestNewestFirst,
+    ),
     // One unreadable view drops only itself, as apps/mobile's decoder does.
     pullRequestSavedViews:
       Array.isArray(record.pullRequestSavedViews) && record.pullRequestSavedViews.length > 0
@@ -526,10 +578,6 @@ export function decodePreferences(raw: string | undefined): Preferences {
       Array.isArray(record.issueSavedViews) && record.issueSavedViews.length > 0
         ? record.issueSavedViews.filter(cachedSchemaIs(IssueSavedView))
         : DEFAULT_PREFERENCES.issueSavedViews,
-    sidebarThreadGroupTint: boolOr(
-      record.sidebarThreadGroupTint,
-      DEFAULT_PREFERENCES.sidebarThreadGroupTint,
-    ),
     workingShelfEnabled: boolOr(
       record.workingShelfEnabled,
       DEFAULT_PREFERENCES.workingShelfEnabled,
@@ -538,9 +586,17 @@ export function decodePreferences(raw: string | undefined): Preferences {
       record.boringSidebarEnabled,
       DEFAULT_PREFERENCES.boringSidebarEnabled,
     ),
+    foldBackgroundUpdates: boolOr(
+      record.foldBackgroundUpdates,
+      DEFAULT_PREFERENCES.foldBackgroundUpdates,
+    ),
     labsWarningAccepted: boolOr(
       record.labsWarningAccepted,
       DEFAULT_PREFERENCES.labsWarningAccepted,
+    ),
+    hiddenSettingsUnlocked: boolOr(
+      record.hiddenSettingsUnlocked,
+      DEFAULT_PREFERENCES.hiddenSettingsUnlocked,
     ),
     useLastProjectForNewThreads: boolOr(
       record.useLastProjectForNewThreads,
@@ -550,6 +606,16 @@ export function decodePreferences(raw: string | undefined): Preferences {
       ThreadProjectRef,
       record.lastThreadProject,
       DEFAULT_PREFERENCES.lastThreadProject,
+    ),
+    lastModelSelection: nullableFieldOr(
+      ModelSelection,
+      record.lastModelSelection,
+      DEFAULT_PREFERENCES.lastModelSelection,
+    ),
+    modelOptionMemory: fieldOr(
+      ModelOptionMemory,
+      record.modelOptionMemory,
+      DEFAULT_PREFERENCES.modelOptionMemory,
     ),
     navigationTabOrder: decodeNavigationTabs(record.navigationTabOrder),
     hiddenNavigationTabs: decodeNavigationTabs(record.hiddenNavigationTabs),
@@ -595,6 +661,17 @@ export function decodePreferences(raw: string | undefined): Preferences {
       Array.isArray(record.hostPressureDismissals) && record.hostPressureDismissals.length > 0
         ? record.hostPressureDismissals.filter(cachedSchemaIs(HostPressureDismissal))
         : DEFAULT_PREFERENCES.hostPressureDismissals,
+    dismissedStoreUpdate: nullableFieldOr(
+      Schema.String,
+      record.dismissedStoreUpdate,
+      DEFAULT_PREFERENCES.dismissedStoreUpdate,
+    ),
+    openedWrapped2026: boolOr(record.openedWrapped2026, DEFAULT_PREFERENCES.openedWrapped2026),
+    reviewPrompt: nullableFieldOr(
+      ReviewPromptHistory,
+      record.reviewPrompt,
+      DEFAULT_PREFERENCES.reviewPrompt,
+    ),
     connectDevicesSeenThrough:
       typeof record.connectDevicesSeenThrough === "object" &&
       record.connectDevicesSeenThrough !== null &&

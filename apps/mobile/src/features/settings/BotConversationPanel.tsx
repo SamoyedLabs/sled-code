@@ -9,7 +9,7 @@ import { BotResponseBlock } from "./BotResponseBlock";
 import { useState } from "react";
 import { View } from "react-native";
 import * as Crypto from "expo-crypto";
-import type { EnvironmentId } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import {
   botMessageSectionLabel,
   botMessageSections,

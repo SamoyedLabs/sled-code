@@ -1,12 +1,9 @@
 import { useAtomValue } from "@effect/atom-react";
 import { settingsCapabilities } from "@t3tools/client-runtime/openbot/settings";
 import { botConversationSnapshot, channelPage } from "@t3tools/client-runtime/openbot/presentation";
-import {
-  OPENBOT_CHANNEL_UPLOAD_RECOVERY_CAPABILITY,
-  type EnvironmentId,
-  type OpenbotAdminRequest,
-  type OpenbotWriteRequest,
-} from "@t3tools/contracts";
+import type { OpenbotAdminRequest, OpenbotWriteRequest } from "@t3tools/contracts/openbotApi";
+import { OPENBOT_CHANNEL_UPLOAD_RECOVERY_CAPABILITY } from "@t3tools/contracts/openbotFiles";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { useEffect, useEffectEvent, useLayoutEffect, useRef } from "react";
 import { useAppForeground } from "../../lib/appState";
 import { useEnvironments } from "../../state/environments";

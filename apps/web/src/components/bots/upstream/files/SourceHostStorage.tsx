@@ -3,11 +3,9 @@ import { useContext, useEffect, useEffectEvent, useRef, useState, type ReactNode
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import * as Result from "effect/Result";
-import {
-  OpenbotAgentList,
-  type EnvironmentId,
-  type OpenbotMaterializedFile,
-} from "@t3tools/contracts";
+import { OpenbotAgentList } from "@t3tools/contracts/openbot";
+import type { OpenbotMaterializedFile } from "@t3tools/contracts/openbotFiles";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { providerAdminRequest } from "@t3tools/client-runtime/openbot/presentation";
 import { settlePromise, squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
 import { resolveAssetUrl } from "@t3tools/client-runtime/state/assets";

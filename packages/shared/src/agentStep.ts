@@ -1,4 +1,4 @@
-import type { OrchestrationV2TurnItem } from "@t3tools/contracts";
+import type { OrchestrationV2TurnItem } from "@t3tools/contracts/orchestrationV2";
 
 import { resolveT3McpSummaryAction, type T3McpToolSummaryAction } from "./t3McpToolPresentation.ts";
 

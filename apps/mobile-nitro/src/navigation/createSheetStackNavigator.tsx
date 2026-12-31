@@ -48,6 +48,8 @@ export interface SheetStackNavigationOptions extends Omit<StackNavigationOptions
   readonly presentation?: Presentation;
   /** A sheet's heights as fractions of the largest, smallest first; 1 is full height. */
   readonly sheetDetents?: readonly number[];
+  /** On Android, the sheet is only as tall as its page when that is shorter. */
+  readonly sheetFitsContent?: boolean;
 }
 
 type NavigatorProps = DefaultNavigatorOptions<
@@ -76,6 +78,7 @@ interface ModalHostProps extends SharedViewProps {
   readonly presentation: string;
   readonly detents: number[];
   readonly dismissDisabled: boolean;
+  readonly fitsContent: boolean;
   readonly onDismiss: () => void;
 }
 
@@ -95,6 +98,9 @@ const ModalHost = registerView("ModalScreen", (props) => props.modal, {
   },
   dismissDisabled: (view, disabled) => {
     view.dismissDisabled = disabled;
+  },
+  fitsContent: (view, fitsContent) => {
+    view.fitsContent = fitsContent;
   },
   onDismiss: (view, listener) => {
     view.setOnDismiss(listener);
@@ -176,6 +182,7 @@ function SheetStackNavigator(props: NavigatorProps) {
             key={root.key}
             presentation={options.presentation ?? "formSheet"}
             detents={options.sheetDetents ?? []}
+            fitsContent={options.sheetFitsContent === true}
             onDismiss={() => dismissGroup(root.key)}
           >
             {stackOf(routes)}
@@ -218,6 +225,7 @@ export function PresentedGroup(props: {
   readonly detents: readonly number[];
   /** Keeps a sheet up through swipes and its close button. */
   readonly dismissDisabled?: boolean;
+  readonly fitsContent?: boolean;
   readonly onDismiss: () => void;
   readonly children: ReactNode;
 }) {
@@ -232,6 +240,7 @@ export function PresentedGroup(props: {
       presentation={props.presentation}
       detents={[...props.detents]}
       dismissDisabled={props.dismissDisabled ?? false}
+      fitsContent={props.fitsContent === true}
       onDismiss={props.onDismiss}
       layout={{ position: "absolute", top: 0, left: 0, width: size.width, height: size.height }}
     >

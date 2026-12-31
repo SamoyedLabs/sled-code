@@ -1,6 +1,9 @@
 import * as Schema from "effect/Schema";
 import * as Result from "effect/Result";
-import { OpenbotComputerCapabilities, OpenbotComputerSetup } from "@t3tools/contracts";
+import {
+  OpenbotComputerCapabilities,
+  OpenbotComputerSetup,
+} from "@t3tools/contracts/openbotComputer";
 import { mSource, msg } from "gt-i18n";
 const decodeCapabilities = Schema.decodeUnknownResult(OpenbotComputerCapabilities);
 const decodeSetup = Schema.decodeUnknownResult(OpenbotComputerSetup);

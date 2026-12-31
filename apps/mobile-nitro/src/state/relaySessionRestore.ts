@@ -1,6 +1,6 @@
 import { type ConnectionCatalogEntry, hasRelayRoute } from "@t3tools/client-runtime/connection";
 import { managedRelaySessionAtom, setManagedRelaySession } from "@t3tools/client-runtime/relay";
-import { Atom } from "effect/reactivity";
+import * as Atom from "effect/reactivity/Atom";
 
 import { t3Platform } from "../platform/native.ts";
 import { markPerf } from "../platform/startupTrace.ts";

@@ -14,7 +14,7 @@ import {
   Upload,
   UserRound,
 } from "lucide-react";
-import type { OpenbotVaultSave, OpenbotVaultState } from "@t3tools/contracts";
+import type { OpenbotVaultSave, OpenbotVaultState } from "@t3tools/contracts/openbotVault";
 import { SettingsSection, SettingsSearch, SourceButton } from "../settings/SettingsParts";
 import { MenuPopup } from "../OpenbotMenu";
 import { OpenbotSlidingTabs } from "../OpenbotSlidingTabs";

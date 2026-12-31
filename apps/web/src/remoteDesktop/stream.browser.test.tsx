@@ -1,6 +1,6 @@
 import { createBrowserDesktopTransport } from "@t3tools/client-runtime/remote-desktop/browser";
 import { bindDesktopFiles } from "@t3tools/client-runtime/remote-desktop/files";
-import { RemoteDesktopStartInput } from "@t3tools/contracts";
+import { RemoteDesktopStartInput } from "@t3tools/contracts/remoteDesktop";
 import * as Schema from "effect/Schema";
 import { expect, it } from "vite-plus/test";
 import { render } from "../../test/render";

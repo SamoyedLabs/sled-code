@@ -1,12 +1,12 @@
 import { useAtomValue } from "@effect/atom-react";
 import { sha256 } from "@noble/hashes/sha256";
 import { bytesToHex, utf8ToBytes } from "@noble/hashes/utils";
-import { OpenbotSettingsAdminRequest, type EnvironmentId } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import { OpenbotSettingsAdminRequest } from "@t3tools/contracts/openbot-settings";
 import { botConversationPage, channelPage } from "@t3tools/client-runtime/openbot/presentation";
 import { settingsCapabilities } from "@t3tools/client-runtime/openbot/settings";
 import { squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
 import * as Schema from "effect/Schema";
-import type { Json } from "effect/Schema";
 import * as Option from "effect/Option";
 import * as Crypto from "expo-crypto";
 import Storage from "expo-sqlite/kv-store";
@@ -229,7 +229,7 @@ export function useBotRosterOrganization({ environmentId, hostId, online, cacheS
     online && (kind === "agent" ? canReadBot === true : canReadGroup === true);
   const mutate = async (
     operation: typeof OpenbotSettingsAdminRequest.Type.operation,
-    parameters: Json,
+    parameters: Schema.Json,
   ) => {
     const active = Option.getOrNull(appAtomRegistry.get(connection));
     const input = Option.getOrNull(decodeAdminRequest({ operation, parameters }));
@@ -451,7 +451,7 @@ export function useBotRosterOrganization({ environmentId, hostId, online, cacheS
           }));
         }
       }),
-    editSection: (action: Json) =>
+    editSection: (action: Schema.Json) =>
       run(async () => {
         if (!syncSections || !sectionPermission) return;
         await mutate("settings.sidebar-folders.actions", action);

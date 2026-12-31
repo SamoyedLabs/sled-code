@@ -1,8 +1,9 @@
-import { AsyncResult } from "effect/reactivity";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { RegistryContext, useAtomValue } from "@effect/atom-react";
 import { useContext, useEffect, useEffectEvent, useRef, useState } from "react";
 import * as Schema from "effect/Schema";
-import type { EnvironmentId, OpenbotAdminRequest } from "@t3tools/contracts";
+import type { OpenbotAdminRequest } from "@t3tools/contracts/openbotApi";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
 import { SourceHostMcpEnvironment } from "./SourceHostMcpEnvironment";
 import { settingsCapabilities } from "@t3tools/client-runtime/openbot/settings";

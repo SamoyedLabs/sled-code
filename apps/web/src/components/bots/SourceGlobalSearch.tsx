@@ -1,12 +1,10 @@
 import { useRef } from "react";
 import * as Schema from "effect/Schema";
-import {
-  OpenbotConversationSearchPage,
-  OpenbotConversationFilePage,
-  type EnvironmentId,
-  type OpenbotAgent,
-  type OpenbotChannelSummary,
-} from "@t3tools/contracts";
+import type { OpenbotAgent } from "@t3tools/contracts/openbot";
+import type { OpenbotChannelSummary } from "@t3tools/contracts/openbotChannels";
+import { OpenbotConversationSearchPage } from "@t3tools/contracts/openbotConversation";
+import { OpenbotConversationFilePage } from "@t3tools/contracts/openbotFiles";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { useBotRoutineIndex } from "./useBotRoutineIndex";
 import { openbot } from "../../state/openbot";
 import { useAtomQueryRunner } from "../../state/use-atom-query-runner";

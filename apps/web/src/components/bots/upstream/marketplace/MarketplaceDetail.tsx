@@ -38,7 +38,7 @@ import {
   type InstalledSkill,
 } from "./marketplace-model";
 import type { OpenbotSettingsRequest } from "@t3tools/contracts/openbot-settings";
-import type { Json } from "effect/Schema";
+import type * as Schema from "effect/Schema";
 import { T, Var, useGT } from "gt-react";
 
 export function MarketplaceDetail({
@@ -290,9 +290,12 @@ function SkillDetailPage({
   const have = model.agents.filter((agent) =>
     installed[agent.id]?.some((skill) => skill.skillId === listing.id),
   );
-  const request = (operation: OpenbotSettingsRequest["operation"], parameters: Json) =>
+  const request = (operation: OpenbotSettingsRequest["operation"], parameters: Schema.Json) =>
     settingRequest(operation, parameters);
-  const execute = async (operation: OpenbotSettingsRequest["operation"], parameters: Json) => {
+  const execute = async (
+    operation: OpenbotSettingsRequest["operation"],
+    parameters: Schema.Json,
+  ) => {
     const next = request(operation, parameters);
     if (!next || !model.actions.can(next))
       throw new Error("You need permission to change skills on this host.");
@@ -320,7 +323,10 @@ function SkillDetailPage({
   useEffect(() => {
     if (listing.id) void read();
   }, [listing.id, read]);
-  const mutate = async (operation: OpenbotSettingsRequest["operation"], parameters: Json) => {
+  const mutate = async (
+    operation: OpenbotSettingsRequest["operation"],
+    parameters: Schema.Json,
+  ) => {
     if (lock.current) return;
     lock.current = true;
     setBusy(true);

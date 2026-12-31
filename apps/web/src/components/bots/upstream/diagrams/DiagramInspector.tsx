@@ -1,7 +1,9 @@
 import { runStatusText } from "@t3tools/client-runtime/openbot/presentation";
 /* oxlint-disable shadcn/no-unknown-classes -- Pinned DiagramInspector and routine visualization styles. */
 import { useEffect, useId, useRef, useState, type CSSProperties } from "react";
-import type { EnvironmentId, OpenbotAgent, OpenbotRoutineFlowCanvas } from "@t3tools/contracts";
+import type { OpenbotAgent } from "@t3tools/contracts/openbot";
+import type { OpenbotRoutineFlowCanvas } from "@t3tools/contracts/openbotRoutineFlows";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { ChevronLeft, ChevronRight, Copy, Check } from "lucide-react";
 import { SourceAgentAvatar } from "../../SourceAgentAvatar";
 import { SourceButton } from "../settings/SettingsParts";

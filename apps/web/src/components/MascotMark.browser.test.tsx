@@ -1,6 +1,7 @@
 import { RegistryContext } from "@effect/atom-react";
 import type { MascotActivity } from "@t3tools/client-runtime/state/mascot-activity";
-import { Atom, AtomRegistry } from "effect/reactivity";
+import * as Atom from "effect/reactivity/Atom";
+import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { StrictMode } from "react";
 import { expect, it, vi } from "vite-plus/test";
 

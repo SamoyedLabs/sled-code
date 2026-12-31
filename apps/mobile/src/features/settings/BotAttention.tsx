@@ -1,11 +1,9 @@
 import { useAtomValue } from "@effect/atom-react";
 import { useState } from "react";
 import { View } from "react-native";
-import type {
-  EnvironmentId,
-  OpenbotAdminRequest,
-  OpenbotAttentionRequest,
-} from "@t3tools/contracts";
+import type { OpenbotAdminRequest } from "@t3tools/contracts/openbotApi";
+import type { OpenbotAttentionRequest } from "@t3tools/contracts/openbotEvents";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { promptAnswerRequest } from "@t3tools/client-runtime/openbot/presentation";
 import { atomCommandFailureMessage } from "@t3tools/client-runtime/state/runtime";
 import { AppText as Text, AppTextInput } from "../../components/ui/AppText";

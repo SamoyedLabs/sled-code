@@ -8,16 +8,15 @@ import {
   OPENBOT_CHANNEL_UPLOAD_RECOVERY_CAPABILITY,
   OpenbotOriginalUploadIdentity,
 } from "../../../../packages/contracts/src/openbotFiles.ts";
+import { OpenbotChannel, OpenbotChannelPage } from "@t3tools/contracts/openbotChannels";
 import {
-  OpenbotChannel,
-  OpenbotChannelPage,
   OpenbotFileSummary,
   OpenbotWorkspaceDirectory,
   OpenbotConversationFilePage,
   OpenbotFileScope,
   type OpenbotFileTarget,
   type OpenbotFileMaterializeInput,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/openbotFiles";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";

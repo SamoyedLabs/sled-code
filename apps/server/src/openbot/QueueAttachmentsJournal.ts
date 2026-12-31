@@ -6,7 +6,7 @@ import {
   QueueAttachmentEdit,
   QueueAttachmentReceipt,
 } from "@t3tools/contracts/openbot-queue-attachments";
-import { OpenbotOriginalUploadIdentity, OpenbotFilesError } from "@t3tools/contracts";
+import { OpenbotOriginalUploadIdentity, OpenbotFilesError } from "@t3tools/contracts/openbotFiles";
 const fail = () => new OpenbotFilesError({ operation: "send", reason: "conflict" });
 const encodeBatch = Schema.encodeEffect(
   Schema.fromJsonString(

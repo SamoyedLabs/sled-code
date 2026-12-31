@@ -1,4 +1,5 @@
-import type { EnvironmentId, OpenbotWorkflowGraph } from "@t3tools/contracts";
+import type { OpenbotWorkflowGraph } from "@t3tools/contracts/openbotWorkflows";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import {
   channelScheduleDraft,
   channelScheduleParse,

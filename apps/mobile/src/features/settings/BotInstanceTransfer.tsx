@@ -1,5 +1,6 @@
 import { useAtomValue } from "@effect/atom-react";
-import { AuthFilesystemReadScope, type EnvironmentId } from "@t3tools/contracts";
+import { AuthFilesystemReadScope } from "@t3tools/contracts/auth";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { settingsCapabilities } from "@t3tools/client-runtime/openbot/settings";
 import { File } from "expo-file-system";
 import { useEffect, useEffectEvent, useRef, useState } from "react";

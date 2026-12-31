@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import type { EnvironmentId } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { runStatusText } from "@t3tools/client-runtime/openbot/presentation";
 import { ChevronRightIcon } from "lucide-react";
 import { useGT } from "gt-react";

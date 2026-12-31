@@ -4,9 +4,9 @@ import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import {
   OpenbotVaultImportResult,
-  type EnvironmentId,
   type OpenbotVaultRequest,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/openbotVault";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
 import { settingsCapabilities } from "@t3tools/client-runtime/openbot/settings";
 import { useEnvironmentQuery } from "../../state/query";

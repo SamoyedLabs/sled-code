@@ -1,10 +1,9 @@
-import {
-  AuthMcpClientAccess,
-  AuthSessionId,
-  IsoDateTime,
-  type OpenbotSledToolsConnectInput,
-  type OpenbotSledToolsStatus,
-} from "@t3tools/contracts";
+import type {
+  OpenbotSledToolsConnectInput,
+  OpenbotSledToolsStatus,
+} from "@t3tools/contracts/openbotSledTools";
+import { AuthMcpClientAccess } from "@t3tools/contracts/auth";
+import { AuthSessionId, IsoDateTime } from "@t3tools/contracts/baseSchemas";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";

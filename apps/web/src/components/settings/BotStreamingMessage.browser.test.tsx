@@ -1,5 +1,5 @@
 import { Activity, StrictMode } from "react";
-import { EnvironmentId } from "@t3tools/contracts";
+import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { expect, it, vi } from "vite-plus/test";
 import { act, fakeTimers, render } from "../../../test/render";
 import { BotStreamingMessage } from "./BotStreamingMessage";

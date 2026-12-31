@@ -3,11 +3,8 @@ import { useAtomValue } from "@effect/atom-react";
 import * as Schema from "effect/Schema";
 import * as Result from "effect/Result";
 import { DownloadIcon, FileTextIcon } from "lucide-react";
-import {
-  OpenbotFileSummary,
-  type EnvironmentId,
-  type OpenbotMaterializedFile,
-} from "@t3tools/contracts";
+import { OpenbotFileSummary, type OpenbotMaterializedFile } from "@t3tools/contracts/openbotFiles";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { formatAttachmentSize } from "@t3tools/client-runtime/state/attachments";
 import { resolveAssetUrl } from "@t3tools/client-runtime/state/assets";
 import { settlePromise, squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";

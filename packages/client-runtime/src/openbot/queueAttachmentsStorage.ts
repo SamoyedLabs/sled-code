@@ -4,7 +4,7 @@ import {
   QueueAttachmentEdit,
   QueueAttachmentReceipt,
 } from "@t3tools/contracts/openbot-queue-attachments";
-import { OpenbotOriginalUploadIdentity } from "@t3tools/contracts";
+import { OpenbotOriginalUploadIdentity } from "@t3tools/contracts/openbotFiles";
 import type { QueueAttachmentScope, QueueAttachmentState } from "./queueAttachments.ts";
 const State = Schema.Struct({
   scope: Schema.Struct({ ...QueueAttachmentTarget.fields, principal: Schema.String }),

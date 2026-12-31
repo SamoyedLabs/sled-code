@@ -364,7 +364,6 @@ export function OpenbotProviderModelPicker(props: OpenbotProviderModelPickerProp
   const changeOpen = (next: boolean) => {
     if (props.disabled || foreign) return;
     if (next) {
-      // oxlint-disable-next-line react/purity -- onOpenChange is an event callback; opening refreshes the quota clock.
       setNow(Date.now());
       setOpenedKeys(entries.filter(usable).map((entry) => entry.key));
       setSelectedRail(activeKey);

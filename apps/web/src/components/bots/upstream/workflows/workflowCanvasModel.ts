@@ -1,4 +1,4 @@
-import type { OpenbotWorkflowGraph } from "@t3tools/contracts";
+import type { OpenbotWorkflowGraph } from "@t3tools/contracts/openbotWorkflows";
 import { ERASER_RADIUS, touches, type Box, type WfnPoint } from "./workflowInk";
 export type Graph = OpenbotWorkflowGraph;
 export type CanvasNode = Graph["nodes"][number];

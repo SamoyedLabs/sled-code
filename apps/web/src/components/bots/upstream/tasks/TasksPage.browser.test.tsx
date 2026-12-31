@@ -2,7 +2,8 @@ vi.mock("../../../../hooks/useSettings", () => ({
   useEnvironmentIdentificationMode: () => "none",
 }));
 import { createContext } from "react";
-import { EnvironmentId, type OpenbotDraftFile } from "@t3tools/contracts";
+import type { OpenbotDraftFile } from "@t3tools/contracts/openbotFiles";
+import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { expect, it, vi } from "vite-plus/test";
 import { render, act } from "../../../../../test/render";
 import { TasksPage } from "./TasksPage";

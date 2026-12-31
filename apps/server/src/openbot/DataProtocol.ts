@@ -5,14 +5,16 @@ import * as Layer from "effect/Layer";
 import {
   OpenbotSharedTables,
   OpenbotHostedSites,
+  OpenbotDataReadRequest,
+  OpenbotDataAdminRequest,
+} from "@t3tools/contracts/openbotData";
+import {
   OpenbotLibraryFiles,
   OpenbotLibraryFolders,
   OPENBOT_LIBRARY_ROUTES,
-  OpenbotDataReadRequest,
-  OpenbotDataAdminRequest,
   OpenbotLibraryReadRequest,
   OpenbotLibraryAdminRequest,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/openbotLibrary";
 
 type Request =
   | OpenbotDataReadRequest

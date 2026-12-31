@@ -5,10 +5,10 @@ import {
   OPENBOT_LIBRARY_STORAGE_CAPABILITY,
   OpenbotLibraryFiles,
   OpenbotLibraryFolders,
-  type EnvironmentId,
   type OpenbotLibraryAction,
   type OpenbotLibraryFile,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/openbotLibrary";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { settingsCapabilities } from "@t3tools/client-runtime/openbot/settings";
 import { randomUUID } from "expo-crypto";
 import * as Schema from "effect/Schema";

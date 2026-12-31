@@ -1,4 +1,4 @@
-import type { EnvironmentId } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import * as Crypto from "expo-crypto";
 import { Button } from "../../components/ui/Button";
 import * as Dialog from "../../components/ui/Dialog";

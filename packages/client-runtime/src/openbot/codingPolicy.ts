@@ -1,11 +1,10 @@
 import {
   OpenbotCodingPolicyDefaults,
   OpenbotCodingPolicyState,
-  type EnvironmentId,
-  type ServerProvider,
-  type RuntimeMode,
-  type ProviderInteractionMode,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/openbotCodingPolicy";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { RuntimeMode, ProviderInteractionMode } from "@t3tools/contracts/providerPolicy";
+import type { ServerProvider } from "@t3tools/contracts/server";
 import * as Schema from "effect/Schema";
 import * as Result from "effect/Result";
 

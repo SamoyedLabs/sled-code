@@ -1,11 +1,11 @@
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { useAtomValue } from "@effect/atom-react";
-import type { EnvironmentId } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import type {
   OpenbotVaultItem,
   OpenbotVaultRequest,
   OpenbotVaultVersion,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/openbotVault";
 import {
   vaultFields,
   vaultPrivateFields,

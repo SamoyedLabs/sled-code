@@ -1,6 +1,6 @@
 import { useGT } from "gt-react";
 import { useEffect, useState } from "react";
-import type { DesktopRemoteDesktopCommand } from "@t3tools/contracts";
+import type { DesktopRemoteDesktopCommand } from "@t3tools/contracts/desktopRemoteDesktopSettings";
 import { useEnvironmentQuery } from "~/state/query";
 import { desktopRemoteDesktopAtom, refreshRemoteDesktop } from "~/state/desktopRemoteDesktop";
 import { Button } from "../ui/button";

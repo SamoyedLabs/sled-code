@@ -8,7 +8,7 @@ import {
   OpenbotDirectReadState,
   type OpenbotPerson,
   type OpenbotDirectThread,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/openbotDirect";
 
 export const decodePeople = Schema.decodeUnknownOption(OpenbotPeople);
 export const decodeSelf = Schema.decodeUnknownOption(OpenbotDirectSelf);

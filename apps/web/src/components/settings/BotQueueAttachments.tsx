@@ -5,7 +5,7 @@ import {
   type QueueAttachmentState,
   type QueueAttachmentPorts,
 } from "@t3tools/client-runtime/openbot/queue-attachments";
-import type { OpenbotOriginalUploadIdentity } from "@t3tools/contracts";
+import type { OpenbotOriginalUploadIdentity } from "@t3tools/contracts/openbotFiles";
 import { Button } from "../ui/button";
 import { T, Var, useGT } from "gt-react";
 type Props = {

@@ -1,4 +1,4 @@
-import type { ProjectIconColor } from "@t3tools/contracts";
+import type { ProjectIconColor } from "@t3tools/contracts/project";
 import { projectMonogram, projectMonogramColor } from "@t3tools/shared/projectMonogram";
 
 export interface ProjectIdentity {

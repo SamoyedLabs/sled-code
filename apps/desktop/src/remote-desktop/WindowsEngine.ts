@@ -1,6 +1,9 @@
 // oxlint-disable effecttsgo/global-date, effecttsgo/global-timers -- The Electron host owns the native engine and lease outside an Effect runtime.
 import { utilityProcess } from "electron";
-import type { RemoteDesktopConnectivity, RemoteDesktopQuality } from "@t3tools/contracts";
+import type {
+  RemoteDesktopConnectivity,
+  RemoteDesktopQuality,
+} from "@t3tools/contracts/remoteDesktop";
 import type { DesktopFilesChannel } from "@t3tools/client-runtime/remote-desktop/files";
 import { bindWindowsFiles } from "./WindowsFileChannel.ts";
 import type { WindowsCapture, WindowsMedia, WindowsMediaEvents } from "./WindowsMedia.ts";

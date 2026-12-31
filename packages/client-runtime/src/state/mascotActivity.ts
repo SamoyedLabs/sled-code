@@ -1,7 +1,8 @@
 import { msg } from "gt-i18n";
-import type { EnvironmentId, RunId } from "@t3tools/contracts";
+import type { EnvironmentId, RunId } from "@t3tools/contracts/baseSchemas";
 import * as Option from "effect/Option";
-import { AsyncResult, Atom } from "effect/reactivity";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
+import * as Atom from "effect/reactivity/Atom";
 
 import type { SupervisorConnectionState } from "../connection/model.ts";
 import { enabledEnvironmentIds, type EnvironmentCatalogState } from "./connections.ts";

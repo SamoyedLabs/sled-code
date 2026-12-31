@@ -14,7 +14,7 @@ import * as Integration from "./Integration.ts";
 import * as ManagedHost from "./ManagedHost.ts";
 import { zip } from "./fixtures/zip.ts";
 import * as TeamClient from "./TeamClient.ts";
-import type { OpenbotStagedRuntime } from "@t3tools/contracts";
+import type { OpenbotStagedRuntime } from "@t3tools/contracts/openbotUpstream";
 
 const executable = "OpenBot.app/Contents/MacOS/OpenBot";
 const fixture = Effect.fn("test.runtimeInstallFixture")(function* (

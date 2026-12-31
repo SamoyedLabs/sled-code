@@ -1,5 +1,5 @@
 import { expect, it } from "vite-plus/test";
-import type { OpenbotChannelMessage } from "@t3tools/contracts";
+import type { OpenbotChannelMessage } from "@t3tools/contracts/openbotChannels";
 import { groupDayMarker, projectGroupCommentary } from "./group-conversation";
 
 function entry(

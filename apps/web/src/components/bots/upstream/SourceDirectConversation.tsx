@@ -1,7 +1,11 @@
 import { useSourceChatVirtualizer } from "./conversation/useSourceChatVirtualizer";
 /* oxlint-disable shadcn/no-unknown-classes -- Faithful DirectConversation DOM and source styles are in People.css. */
 import { useLayoutEffect, useRef, useState } from "react";
-import type { OpenbotPerson, OpenbotDirectMessage, OpenbotDirectPage } from "@t3tools/contracts";
+import type {
+  OpenbotPerson,
+  OpenbotDirectMessage,
+  OpenbotDirectPage,
+} from "@t3tools/contracts/openbotDirect";
 import { LockIcon, ArrowDownIcon } from "lucide-react";
 import { SourcePersonAvatar } from "./SourcePersonAvatar";
 import { personName } from "./directModel";

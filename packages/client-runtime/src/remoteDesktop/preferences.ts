@@ -1,4 +1,4 @@
-import { RemoteDesktopQuality, RemoteDesktopSource } from "@t3tools/contracts";
+import { RemoteDesktopQuality, RemoteDesktopSource } from "@t3tools/contracts/remoteDesktop";
 import * as Schema from "effect/Schema";
 
 /** How this device last used Sled Stream. */

@@ -199,7 +199,7 @@ export function createIncomingBotSharePorts(input: {
     cancelUpload: input.cancelUpload,
     upload: async (sourceId, identity) => {
       assertCurrent();
-      const { EnvironmentId } = await import("@t3tools/contracts");
+      const { EnvironmentId } = await import("@t3tools/contracts/baseSchemas");
       return uploadIncomingBotShare({
         share: await read(),
         sourceId,

@@ -1,6 +1,6 @@
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
-import { OpenbotBrowserDisplay, OpenbotBrowserTab } from "@t3tools/contracts";
+import { OpenbotBrowserDisplay, OpenbotBrowserTab } from "@t3tools/contracts/openbotBrowser";
 
 const Id = Schema.String.check(Schema.isMinLength(1), Schema.isMaxLength(128));
 const display = Schema.Struct({

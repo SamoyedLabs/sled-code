@@ -4,7 +4,8 @@ import { createContext, useContext, useRef, useState, type ReactNode } from "rea
 import { useAtomValue, RegistryContext } from "@effect/atom-react";
 import * as Schema from "effect/Schema";
 import * as Result from "effect/Result";
-import { type EnvironmentId, OpenbotAdminRequest } from "@t3tools/contracts";
+import { OpenbotAdminRequest } from "@t3tools/contracts/openbotApi";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { openbot } from "../../state/openbot";
 import { useAtomCommand } from "../../state/use-atom-command";
 import { useEnvironmentQuery } from "../../state/query";

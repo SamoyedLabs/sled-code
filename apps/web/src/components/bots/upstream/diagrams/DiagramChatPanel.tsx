@@ -1,6 +1,7 @@
 /* oxlint-disable shadcn/no-unknown-classes -- Original DiagramChatPanel selectors come from diagrams.css. */
 import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent } from "react";
-import type { EnvironmentId, OpenbotAgent } from "@t3tools/contracts";
+import type { OpenbotAgent } from "@t3tools/contracts/openbot";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { ArrowUp, Minimize2 } from "lucide-react";
 import { SourceAgentAvatar } from "../../SourceAgentAvatar";
 import { SourceButton } from "../settings/SettingsParts";

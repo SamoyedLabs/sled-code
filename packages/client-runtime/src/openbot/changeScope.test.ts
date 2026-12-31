@@ -1,6 +1,6 @@
 import { expect, it } from "@effect/vitest";
 import { changeScopeForRead, changeToken } from "./changeScope.ts";
-import type { OpenbotChange } from "@t3tools/contracts";
+import type { OpenbotChange } from "@t3tools/contracts/openbotEvents";
 
 it("retains resource and target invalidations across replaced frames without refreshing unrelated readers", () => {
   const task = changeScopeForRead({ operation: "task.read", agentId: "a", taskId: "task-a" });

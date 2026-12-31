@@ -1,9 +1,5 @@
-import {
-  AuthSessionId,
-  AuthSettingsWriteScope,
-  sessionGrantsScope,
-  type ThreadId,
-} from "@t3tools/contracts";
+import { AuthSettingsWriteScope, sessionGrantsScope } from "@t3tools/contracts/auth";
+import { AuthSessionId, type ThreadId } from "@t3tools/contracts/baseSchemas";
 import {
   OpenbotChannelGrantCommand,
   type OpenbotChannelGrant,
@@ -22,7 +18,7 @@ import * as RemoteCoding from "./RemoteCoding.ts";
 import * as Integration from "./Integration.ts";
 import { TeamClientError } from "./TeamClient.ts";
 import * as SledTools from "./SledTools.ts";
-import { OpenbotCodingPolicyDefaults } from "@t3tools/contracts";
+import { OpenbotCodingPolicyDefaults } from "@t3tools/contracts/openbotCodingPolicy";
 export class ChannelGrantError extends Schema.TaggedError<ChannelGrantError>()(
   "ChannelGrantError",
   {

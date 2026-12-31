@@ -1,6 +1,6 @@
 /* oxlint-disable shadcn/no-unknown-classes -- Exact scoped OpenBot source selectors. */
 import type { ReactNode } from "react";
-import type { EnvironmentId } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { useOpenbotProviderData } from "./useOpenbotProviderData";
 import { Tooltip, TooltipTrigger, TooltipPopup } from "../OpenbotTooltip";
 import { AccountUsageDetails } from "./AccountUsageDetails";

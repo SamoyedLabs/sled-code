@@ -1,4 +1,4 @@
-import type { Json } from "effect/Schema";
+import type * as Schema from "effect/Schema";
 import { settingRecord, settingRequest } from "./settings.ts";
 import type { OpenbotSettingsRequest } from "@t3tools/contracts/openbot-settings";
 import { mSource, msg } from "gt-i18n";
@@ -19,7 +19,7 @@ export type SettingSection = {
 export function settingsAdvanced(
   agentId: string | undefined,
   capabilities: readonly string[],
-  values: Readonly<Record<string, Json>>,
+  values: Readonly<Record<string, Schema.Json>>,
   drafts: Readonly<Record<string, string>>,
 ): readonly SettingSection[] {
   const sections: SettingSection[] = [];
@@ -29,7 +29,7 @@ export function settingsAdvanced(
     id: string,
     label: string,
     operation: OpenbotSettingsRequest["operation"],
-    parameters: Json,
+    parameters: Schema.Json,
     confirm = false,
   ): SettingControl => ({
     id,
@@ -46,11 +46,11 @@ export function settingsAdvanced(
     value: drafts[key] ?? "",
   });
   const text = (id: string, label: string): SettingControl => ({ id, kind: "text", label });
-  const rows = (input: unknown): readonly Record<string, Json>[] =>
+  const rows = (input: unknown): readonly Record<string, Schema.Json>[] =>
     Array.isArray(input) ? input.map(settingRecord) : [];
   if (has("storage") || has("storage-disk")) {
     const controls: SettingControl[] = [];
-    const bytes = (value: Json | undefined) =>
+    const bytes = (value: Schema.Json | undefined) =>
       typeof value === "number" ? `${(value / (1024 * 1024)).toFixed(1)} MiB` : "unknown";
     if (has("storage-disk")) {
       controls.push(button("disk", "Read host disk space", "settings.storage.disk", {}));
@@ -405,7 +405,7 @@ export function settingsAdvanced(
         }),
       );
     const deliveries = rows(history.deliveries);
-    const latestByNode = new Map<string, Record<string, Json>>();
+    const latestByNode = new Map<string, Record<string, Schema.Json>>();
     for (const delivery of deliveries)
       if (typeof delivery.nodeId === "string") {
         const previous = latestByNode.get(delivery.nodeId);
@@ -539,7 +539,7 @@ export function settingsAdvanced(
       input("backupAccount", "Provider account ID (optional)"),
     ];
     if (data.backupModels !== undefined) {
-      const choice: Record<string, Json> = {
+      const choice: Record<string, Schema.Json> = {
         provider: drafts.backupProvider ?? "",
         model: drafts.backupModel ?? "",
       };

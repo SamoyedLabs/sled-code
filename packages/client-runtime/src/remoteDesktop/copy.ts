@@ -1,4 +1,4 @@
-import type { RemoteDesktopQuality } from "@t3tools/contracts";
+import type { RemoteDesktopQuality } from "@t3tools/contracts/remoteDesktop";
 import { msg } from "gt-i18n";
 import type { DesktopSetup } from "./commands.ts";
 import type { DesktopFileResult } from "./files.ts";

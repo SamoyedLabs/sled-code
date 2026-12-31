@@ -1,14 +1,15 @@
+import type {
+  OpenbotBrowserViewCommand,
+  OpenbotBrowserViewerGrant,
+  OpenbotBrowserViewFeatures,
+} from "@t3tools/contracts/openbotBrowser";
 import {
-  AuthPreviewOperateScope,
-  AuthSettingsWriteScope,
-  AuthSessionId,
-  type OpenbotBrowserViewCommand,
-  type OpenbotBrowserViewerGrant,
   decodeBrowserViewFrame,
   browserViewInputForHost,
   decodeBrowserViewHostMessage,
-  type OpenbotBrowserViewFeatures,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/openbotBrowserWire";
+import { AuthPreviewOperateScope, AuthSettingsWriteScope } from "@t3tools/contracts/auth";
+import { AuthSessionId } from "@t3tools/contracts/baseSchemas";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import * as Clock from "effect/Clock";
 import * as Context from "effect/Context";
@@ -26,7 +27,7 @@ import * as SessionStore from "../auth/SessionStore.ts";
 import * as AuthSessions from "../persistence/AuthSessions.ts";
 import * as Integration from "./Integration.ts";
 import * as TeamClient from "./TeamClient.ts";
-import { decodeOpenbotBrowserViewerInput } from "@t3tools/contracts";
+import { decodeOpenbotBrowserViewerInput } from "@t3tools/contracts/openbotBrowser";
 import { BrowserFrameDelivery, BrowserHeldInput } from "./BrowserProtocol.ts";
 import { BrowserViews } from "./BrowserViews.ts";
 

@@ -42,6 +42,9 @@ final class HybridModalScreen: HybridModalScreenSpec {
     didSet { container.setDismissDisabled(dismissDisabled) }
   }
 
+  /// Only Android sheets shrink to their content.
+  var fitsContent = false
+
   private var needsSheetUpdate = false
 
   override init() throws {

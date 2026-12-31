@@ -133,3 +133,18 @@ private struct LiveCardOpenIsland: View {
     }
   }
 }
+
+/// widgetURL covers the whole card, so each row links to its own thread.
+struct AgentActivityRowLink<Content: View>: View {
+  let row: AgentActivityRow
+  @ViewBuilder let content: Content
+
+  var body: some View {
+    if let url = WidgetAppGroup.deepLinkURL(from: row.deepLink) {
+      Link(destination: url) { content }
+        .buttonStyle(.plain)
+    } else {
+      content
+    }
+  }
+}

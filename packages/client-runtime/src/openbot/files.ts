@@ -1,12 +1,13 @@
-import {
-  WS_METHODS,
-  type EnvironmentId,
-  type OpenbotConversationFileSearchInput,
-  type OpenbotFileScope,
-  type OpenbotWorkspaceListInput,
-} from "@t3tools/contracts";
+import type {
+  OpenbotConversationFileSearchInput,
+  OpenbotFileScope,
+  OpenbotWorkspaceListInput,
+} from "@t3tools/contracts/openbotFiles";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import { WS_METHODS } from "@t3tools/contracts/rpc";
 import * as Effect from "effect/Effect";
-import type { Atom, AtomRegistry } from "effect/reactivity";
+import type * as Atom from "effect/reactivity/Atom";
+import type * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import type * as EnvironmentRegistry from "../connection/registry.ts";
 import {
   fileContext,

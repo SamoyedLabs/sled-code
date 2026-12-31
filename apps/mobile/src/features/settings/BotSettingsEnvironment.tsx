@@ -1,6 +1,6 @@
 import { useContext } from "react";
 import { RegistryContext, useAtomValue } from "@effect/atom-react";
-import type { EnvironmentId } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { settingIsRead, settingsCapabilities } from "@t3tools/client-runtime/openbot/settings";
 import { openbot } from "../../state/openbot";
 import { useEnvironmentQuery } from "../../state/query";

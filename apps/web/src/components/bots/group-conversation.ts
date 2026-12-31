@@ -1,4 +1,4 @@
-import type { OpenbotChannelMessage, OpenbotChannelTask } from "@t3tools/contracts";
+import type { OpenbotChannelMessage, OpenbotChannelTask } from "@t3tools/contracts/openbotChannels";
 
 export function groupWorkerIds(
   tasks: readonly OpenbotChannelTask[],

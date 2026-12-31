@@ -2,7 +2,8 @@
 /* oxlint-disable shadcn/no-unknown-classes -- Source diagram and settings field selectors. */
 import { useState } from "react";
 import { settlePromise, squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
-import type { EnvironmentId, OpenbotRoutineFlowCanvas } from "@t3tools/contracts";
+import type { OpenbotRoutineFlowCanvas } from "@t3tools/contracts/openbotRoutineFlows";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { Plus, X, Copy } from "lucide-react";
 import { SourceButton } from "../settings/SettingsParts";
 import { useSourceSettingsAdmin } from "../settings/useSourceSettingsAdmin";

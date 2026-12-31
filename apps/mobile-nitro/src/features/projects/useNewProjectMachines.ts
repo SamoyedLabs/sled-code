@@ -9,7 +9,7 @@ import {
   newProjectMachinesFrom,
   resolveNewProjectMachine,
 } from "@t3tools/client-runtime/state/new-project-machines";
-import type { EnvironmentId } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { useState } from "react";
 
 import { useMessages } from "../../i18n/messages.ts";

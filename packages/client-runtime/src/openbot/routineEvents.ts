@@ -3,10 +3,10 @@ import * as Schema from "effect/Schema";
 import * as Result from "effect/Result";
 import {
   OpenbotEventRoutineInput,
-  OpenbotRoutineFlowCanvas,
   OpenbotRoutineTriggerInput,
   type OpenbotEventAdminRequest,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/openbotEvents";
+import { OpenbotRoutineFlowCanvas } from "@t3tools/contracts/openbotRoutineFlows";
 import { mSource, msg } from "gt-i18n";
 
 const decodeInput = Schema.decodeUnknownResult(OpenbotEventRoutineInput);

@@ -1,4 +1,4 @@
-import type { EnvironmentId } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import {
   AttachmentTransferError,
   runAttachmentUploadCycle,
@@ -10,7 +10,7 @@ import { appAtomRegistry } from "../../state/atom-registry";
 import { attachmentEnvironment } from "../../state/attachments";
 import { environmentSession } from "../../state/session";
 import { beginForegroundHandoff } from "../../lib/foreground-handoff";
-import type { OpenbotOriginalUploadIdentity } from "@t3tools/contracts";
+import type { OpenbotOriginalUploadIdentity } from "@t3tools/contracts/openbotFiles";
 export async function pickQueueAttachment(
   environmentId: EnvironmentId,
   target: Pick<OpenbotOriginalUploadIdentity, "hostId" | "agentId" | "threadId" | "taskId">,

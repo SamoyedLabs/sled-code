@@ -8,7 +8,11 @@ import {
   type CSSProperties,
   type PointerEvent,
 } from "react";
-import type { EnvironmentId, OpenbotWorkflowGraph, OpenbotWorkflowStep } from "@t3tools/contracts";
+import type {
+  OpenbotWorkflowGraph,
+  OpenbotWorkflowStep,
+} from "@t3tools/contracts/openbotWorkflows";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import {
   workflowDraft,
   workflowEditable,

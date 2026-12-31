@@ -3,7 +3,7 @@ import { Button } from "../../components/ui/Button";
 import { AppText as Text } from "../../components/ui/AppText";
 import type { BotConnectionPanelProps as PanelProps } from "./useBotConnections";
 import { useState } from "react";
-import type { OpenbotAdminRequest } from "@t3tools/contracts";
+import type { OpenbotAdminRequest } from "@t3tools/contracts/openbotApi";
 import {
   botMcpRequest,
   botMcpPatchRequest,

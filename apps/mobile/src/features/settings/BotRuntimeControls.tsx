@@ -1,7 +1,8 @@
 import { useRef, useState } from "react";
 import { View } from "react-native";
 import { useAtomValue } from "@effect/atom-react";
-import type { EnvironmentId, OpenbotUpstreamInstallInput } from "@t3tools/contracts";
+import type { OpenbotUpstreamInstallInput } from "@t3tools/contracts/openbotUpstream";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { atomCommandFailureMessage, settlePromise } from "@t3tools/client-runtime/state/runtime";
 import { openbot } from "../../state/openbot";
 import { useEnvironmentQuery } from "../../state/query";

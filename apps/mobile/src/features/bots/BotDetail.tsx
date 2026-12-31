@@ -7,7 +7,8 @@ import {
   taskViews,
 } from "@t3tools/client-runtime/openbot/presentation";
 import { squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
-import type { EnvironmentId, OpenbotAdminRequest, OpenbotWriteRequest } from "@t3tools/contracts";
+import type { OpenbotAdminRequest, OpenbotWriteRequest } from "@t3tools/contracts/openbotApi";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { randomUUID } from "expo-crypto";
 import { T, useGT, useMessages } from "gt-react-native";
 import { useRef, useState } from "react";

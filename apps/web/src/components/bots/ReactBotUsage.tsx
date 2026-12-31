@@ -1,7 +1,7 @@
 /* oxlint-disable shadcn/no-unknown-classes -- Pinned OpenBot Usage panel/report DOM and styles. */
 import { useRef, useState } from "react";
 import * as Result from "effect/Result";
-import type { EnvironmentId } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { workflowAgents } from "@t3tools/client-runtime/openbot/presentation";
 import { ArrowLeftIcon, RefreshCwIcon } from "lucide-react";
 import { SourceUsageDetails } from "./SourceProviderEnvironment";

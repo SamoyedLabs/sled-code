@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import { useAtomValue } from "@effect/atom-react";
-import type { EnvironmentId, OpenbotRoutineFlowCommand } from "@t3tools/contracts";
+import type { OpenbotRoutineFlowCommand } from "@t3tools/contracts/openbotRoutineFlows";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import {
   channelList,
   workflowAgents,

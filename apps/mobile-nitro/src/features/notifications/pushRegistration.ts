@@ -1,7 +1,7 @@
 import { ManagedRelay } from "@t3tools/client-runtime/relay";
 import { createRuntimeCommand, runAtomCommand } from "@t3tools/client-runtime/state/runtime";
 import { resolveThreadAlertKinds } from "@t3tools/client-runtime/state/thread-alert-kinds";
-import type { EnvironmentId, ThreadId } from "@t3tools/contracts";
+import type { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import {
   RELAY_LIVE_CARD_VERSION,
   type RelayAgentActivitySnapshotResponse,
@@ -13,7 +13,7 @@ import {
 import { buildAgentAwarenessDeepLink } from "@t3tools/shared/agentAwareness";
 import { clip } from "@t3tools/shared/liveActivityCard";
 import * as Effect from "effect/Effect";
-import { Atom } from "effect/reactivity";
+import * as Atom from "effect/reactivity/Atom";
 import { Platform } from "nitro-ui-core";
 
 import { loadDeviceId, loadOrCreateDeviceId } from "../../connection/backgroundActivity.ts";

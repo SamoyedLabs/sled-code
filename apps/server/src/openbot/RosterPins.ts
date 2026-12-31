@@ -1,4 +1,4 @@
-import { OpenbotError } from "@t3tools/contracts";
+import { OpenbotError } from "@t3tools/contracts/openbot";
 import type { OpenbotSettingsRequest } from "@t3tools/contracts/openbot-settings";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";

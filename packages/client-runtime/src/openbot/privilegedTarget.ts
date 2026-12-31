@@ -1,4 +1,7 @@
-import type { OpenbotConversationMessage, OpenbotConversationSnapshot } from "@t3tools/contracts";
+import type {
+  OpenbotConversationMessage,
+  OpenbotConversationSnapshot,
+} from "@t3tools/contracts/openbotConversation";
 import {
   normalizeConversationUiBlock,
   isSecretFormField,

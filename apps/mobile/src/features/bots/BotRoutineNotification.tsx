@@ -1,4 +1,4 @@
-import type { EnvironmentId } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { notificationRoutineRuns } from "@t3tools/client-runtime/openbot/presentation";
 import { useEnvironmentQuery } from "../../state/query";
 import { openbot } from "../../state/openbot";

@@ -1,5 +1,5 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
-import { OpenbotNotificationTarget } from "@t3tools/contracts";
+import { OpenbotNotificationTarget } from "@t3tools/contracts/openbot-continuity";
 import { parseBotNotificationDeepLink } from "@t3tools/shared/agentAwareness";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";

@@ -1,4 +1,4 @@
-import type { OpenbotBrowserViewerGrant } from "@t3tools/contracts";
+import type { OpenbotBrowserViewerGrant } from "@t3tools/contracts/openbotBrowser";
 import { withDeviceHubQuery, type DeviceHubAccess } from "../device/hubAccess.ts";
 
 type DrawFrame = { readonly uri: string; readonly sequence: number };

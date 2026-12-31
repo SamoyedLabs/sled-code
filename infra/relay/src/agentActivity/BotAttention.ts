@@ -94,12 +94,23 @@ const make = Effect.fn("BotAttention.make")(function* (sql: SqlClient.Base) {
           }))
         )
           return yield* new BotAttentionError({ reason: "authority" });
-        const users = yield* links.listDeliveryUsersForEnvironment({
-          environmentId: input.environmentId,
-          environmentPublicKey: input.environmentPublicKey,
-        });
+        const [link, deliveryPreferences] = yield* Effect.all(
+          [
+            links.getForUser({
+              userId: proof.recipientUserId,
+              environmentId: input.environmentId,
+            }),
+            links.listDeliveryPreferences({
+              userId: proof.recipientUserId,
+              environmentIds: [input.environmentId],
+            }),
+          ],
+          { concurrency: 2 },
+        );
         if (
-          !users.some((user) => user.userId === proof.recipientUserId && user.notificationsEnabled)
+          link === null ||
+          link.environmentPublicKey !== input.environmentPublicKey ||
+          deliveryPreferences.get(input.environmentId)?.notificationsEnabled !== true
         )
           return { outcome: "recipient-revoked" as const };
         const targets = yield* devices.listTargets({ userId: proof.recipientUserId });

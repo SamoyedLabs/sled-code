@@ -1,5 +1,5 @@
 import { expect, it } from "vite-plus/test";
-import type { OpenbotChannelSummary } from "@t3tools/contracts";
+import type { OpenbotChannelSummary } from "@t3tools/contracts/openbotChannels";
 import {
   sidebarFolderAncestors,
   sidebarFolderParents,

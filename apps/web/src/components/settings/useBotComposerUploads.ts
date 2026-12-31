@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useAtomValue } from "@effect/atom-react";
-import { OpenbotFileSummary, type EnvironmentId } from "@t3tools/contracts";
+import { OpenbotFileSummary } from "@t3tools/contracts/openbotFiles";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import * as Schema from "effect/Schema";
 import { openbot } from "../../state/openbot";
 import { randomUUID } from "../../lib/utils";

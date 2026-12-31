@@ -1,5 +1,6 @@
 import { useGT, useMessages } from "gt-react";
-import type { DeviceServiceState, ScopedThreadRef } from "@t3tools/contracts";
+import type { DeviceServiceState } from "@t3tools/contracts/device";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import { scopedThreadKey } from "@t3tools/client-runtime/environment";
 import { Columns2, Grid2X2, Plus, Minimize2, ChevronLeft, ChevronRight, X } from "lucide-react";
 import { useState } from "react";

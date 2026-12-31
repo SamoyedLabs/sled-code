@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { View } from "react-native";
 import { useAtomValue } from "@effect/atom-react";
-import type { EnvironmentId, OpenbotContinuityCommand } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { OpenbotContinuityCommand } from "@t3tools/contracts/openbot-continuity";
 import { atomCommandFailureMessage } from "@t3tools/client-runtime/state/runtime";
 import { useGT } from "gt-react-native";
 import { AppText as Text } from "../../components/ui/AppText";

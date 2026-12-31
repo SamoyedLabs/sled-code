@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import * as Schema from "effect/Schema";
 import * as Option from "effect/Option";
 import { Copy, RefreshCw, X } from "lucide-react";
-import type { EnvironmentId } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import {
   atomCommandFailureMessage,
   settlePromise,

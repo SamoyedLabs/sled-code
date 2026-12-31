@@ -1,4 +1,8 @@
-import type { OpenbotDraftFile, OpenbotFileScope, OpenbotFileTarget } from "@t3tools/contracts";
+import type {
+  OpenbotDraftFile,
+  OpenbotFileScope,
+  OpenbotFileTarget,
+} from "@t3tools/contracts/openbotFiles";
 import {
   normalizeConversationUiBlock,
   isSecretFormField,

@@ -2,14 +2,14 @@ import { useEffect, useRef, useState } from "react";
 import * as Clipboard from "expo-clipboard";
 import { Image } from "expo-image";
 import * as Base64 from "effect/encoding/Base64";
+import type { OpenbotBrowserViewFeatures } from "@t3tools/contracts/openbotBrowser";
 import {
   decodeBrowserViewFrame,
   decodeBrowserViewHostMessage,
   type BrowserViewInput,
-  type OpenbotBrowserViewFeatures,
   type BrowserViewContextMenu,
   type BrowserViewCursor,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/openbotBrowserWire";
 import { AppState, ScrollView, View, type GestureResponderEvent } from "react-native";
 import { AppText, AppTextInput } from "../../components/ui/AppText";
 import { Button } from "../../components/ui/Button";

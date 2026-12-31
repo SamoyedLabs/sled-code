@@ -1,6 +1,6 @@
 import * as Effect from "effect/Effect";
 import { randomUUID } from "../../lib/utils";
-import type { EnvironmentId } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import {
   AttachmentTransferError,
   runAttachmentUploadCycle,
@@ -9,7 +9,7 @@ import { resolveAssetUrl } from "@t3tools/client-runtime/state/assets";
 import { appAtomRegistry } from "../../rpc/atomRegistry";
 import { attachmentEnvironment } from "../../state/attachments";
 import { readPreparedConnection } from "../../state/session";
-import type { OpenbotOriginalUploadIdentity } from "@t3tools/contracts";
+import type { OpenbotOriginalUploadIdentity } from "@t3tools/contracts/openbotFiles";
 export async function pickQueueAttachment(
   environmentId: EnvironmentId,
   file: File,

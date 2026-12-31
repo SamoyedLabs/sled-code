@@ -11,7 +11,7 @@ import {
   RemoteDesktopSession,
   type DesktopSource,
 } from "@t3tools/client-runtime/remote-desktop/session";
-import type { EnvironmentId } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { DesktopStreamView } from "app-t3uikit";
 import { msg } from "gt-i18n";
 import { useNavigation, useRoute } from "nitro-ui-navigation";

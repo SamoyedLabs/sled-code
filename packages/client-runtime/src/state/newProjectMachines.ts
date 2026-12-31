@@ -1,12 +1,10 @@
 // oxlint-disable effecttsgo/global-timers, effecttsgo/global-date -- Atom reads are synchronous and age snapshots by the wall clock.
-import type {
-  EnvironmentId,
-  HostResourcesSnapshot,
-  ServerConfig,
-  ServerProvider,
-} from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { HostResourcesSnapshot } from "@t3tools/contracts/resourceTelemetry";
+import type { ServerConfig, ServerProvider } from "@t3tools/contracts/server";
 import { formatBytes } from "@t3tools/shared/formatBytes";
-import { AsyncResult, Atom } from "effect/reactivity";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
+import * as Atom from "effect/reactivity/Atom";
 import { type M, msg, mSource } from "gt-i18n";
 
 import {

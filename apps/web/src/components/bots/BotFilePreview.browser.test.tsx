@@ -1,6 +1,6 @@
 /* oxlint-disable shadcn/no-unknown-classes -- This mounts the original scoped preview styles. */
 import { useRef, useState } from "react";
-import { EnvironmentId } from "@t3tools/contracts";
+import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { expect, it, vi } from "vite-plus/test";
 import { page } from "vite-plus/test/browser";
 import { render } from "../../../test/render";

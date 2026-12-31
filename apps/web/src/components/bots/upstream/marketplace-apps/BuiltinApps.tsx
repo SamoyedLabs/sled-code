@@ -2,7 +2,8 @@ import { DiscordAccess } from "./DiscordAccess";
 /* oxlint-disable shadcn/no-unknown-classes -- Source GitHubConnectorPanel, ChannelPage/ChannelParts and Slack/Telegram panels. */
 import { Dialog } from "@base-ui/react/dialog";
 import { useEffect, useEffectEvent, useState, type ReactNode } from "react";
-import type { EnvironmentId, OpenbotAdminRequest } from "@t3tools/contracts";
+import type { OpenbotAdminRequest } from "@t3tools/contracts/openbotApi";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import {
   botConnectionAgents,
   botConnectionUrl,

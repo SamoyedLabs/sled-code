@@ -1,6 +1,6 @@
 import { ComputerView } from "./ComputerView";
 import { RegistryContext, useAtomValue } from "@effect/atom-react";
-import type { EnvironmentId } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { useContext, useEffect, useState } from "react";
 import { DesktopScreen } from "~/remoteDesktop/DesktopScreen";
 import { remoteDesktopCommands } from "~/remoteDesktop/commands";

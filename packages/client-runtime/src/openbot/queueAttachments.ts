@@ -5,7 +5,7 @@ import type {
   QueueAttachmentReceipt,
   QueueAttachmentTarget,
 } from "@t3tools/contracts/openbot-queue-attachments";
-import type { OpenbotOriginalUploadIdentity } from "@t3tools/contracts";
+import type { OpenbotOriginalUploadIdentity } from "@t3tools/contracts/openbotFiles";
 export type QueueAttachmentScope = QueueAttachmentTarget & { readonly principal: string };
 export type QueueAttachmentState = {
   readonly scope: QueueAttachmentScope;

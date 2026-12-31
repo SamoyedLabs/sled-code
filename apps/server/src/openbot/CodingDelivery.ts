@@ -1,4 +1,6 @@
-import { ThreadId, type OpenbotCodingOrigin, type OpenbotChange } from "@t3tools/contracts";
+import type { OpenbotCodingOrigin } from "@t3tools/contracts/openbotCoding";
+import type { OpenbotChange } from "@t3tools/contracts/openbotEvents";
+import { ThreadId } from "@t3tools/contracts/baseSchemas";
 import { delegatedTaskProgress } from "@t3tools/provider-core/server/subagentProjection";
 import * as Context from "effect/Context";
 import * as Digest from "effect/crypto/Digest";

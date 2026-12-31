@@ -3,7 +3,7 @@ import { Dialog } from "@base-ui/react/dialog";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { settlePromise, squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
 import { Eye, EyeOff, X } from "lucide-react";
-import type { OpenbotVaultSave } from "@t3tools/contracts";
+import type { OpenbotVaultSave } from "@t3tools/contracts/openbotVault";
 import { SourceButton } from "../settings/SettingsParts";
 import { VaultArtwork } from "./VaultArtwork";
 import {

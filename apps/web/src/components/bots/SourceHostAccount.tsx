@@ -1,7 +1,7 @@
 /* oxlint-disable shadcn/no-unknown-classes -- Pinned AccountLogin structure, artwork, OTP and source styles. */
 import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, Lock } from "lucide-react";
-import type { EnvironmentId } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { settingRequest } from "@t3tools/client-runtime/openbot/settings";
 import { settlePromise, squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
 import { readPreparedConnection, usePreparedConnection } from "../../state/session";

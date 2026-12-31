@@ -1,4 +1,4 @@
-import { ProjectIconColor } from "@t3tools/contracts";
+import { ProjectIconColor } from "@t3tools/contracts/project";
 import { countGraphemes } from "unicode-segmenter/grapheme";
 
 // One ideograph or syllable block already reads as a compact mark; two look bulky.

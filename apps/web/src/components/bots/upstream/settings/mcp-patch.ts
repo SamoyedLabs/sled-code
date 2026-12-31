@@ -1,5 +1,5 @@
 import * as Schema from "effect/Schema";
-import { OpenbotMcpPatch } from "@t3tools/contracts";
+import { OpenbotMcpPatch } from "@t3tools/contracts/openbotApi";
 import { normalizeMcpConfig, type McpServerConfig } from "./mcp-model";
 const decodePatch = Schema.decodeUnknownSync(OpenbotMcpPatch);
 export function retainedMcpPatch(config: McpServerConfig, baseline: McpServerConfig) {

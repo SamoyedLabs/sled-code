@@ -1,6 +1,6 @@
 import { useRef, useLayoutEffect, type ComponentProps } from "react";
 import { useAtomValue } from "@effect/atom-react";
-import { AsyncResult } from "effect/reactivity";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { privilegedTarget } from "@t3tools/client-runtime/openbot/privileged-target";
 import type { PrivilegedResponseScope } from "@t3tools/client-runtime/openbot/privileged-response";
 import { openbot } from "../../state/openbot";

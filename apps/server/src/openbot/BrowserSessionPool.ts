@@ -2,13 +2,13 @@
 import * as NodeEvents from "node:events";
 import * as NodeCrypto from "node:crypto";
 import { WebSocket, type RawData } from "@effect/platform-node/NodeWS";
+import type { OpenbotBrowserViewFeatures } from "@t3tools/contracts/openbotBrowser";
 import {
   decodeBrowserViewFrame,
   decodeBrowserViewInput,
   decodeBrowserViewHostMessage,
-  type OpenbotBrowserViewFeatures,
   type BrowserViewInput,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/openbotBrowserWire";
 import type { BrowserSession } from "./BrowserProtocol.ts";
 
 export interface BrowserPeer extends NodeJS.EventEmitter {

@@ -1,4 +1,4 @@
-import type { OpenbotPerson } from "@t3tools/contracts";
+import type { OpenbotPerson } from "@t3tools/contracts/openbotDirect";
 import { BotAvatar } from "../avatar/BotAvatar";
 export function SourcePersonAvatar({
   member,

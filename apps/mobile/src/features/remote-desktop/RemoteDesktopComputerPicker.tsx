@@ -1,10 +1,8 @@
 import { useAtomValue } from "@effect/atom-react";
-import {
-  resolveEnvironmentMachineKind,
-  type EnvironmentId,
-  type EnvironmentMachineKind,
-  type RemoteDesktopQuality,
-} from "@t3tools/contracts";
+import type { RemoteDesktopQuality } from "@t3tools/contracts/remoteDesktop";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { EnvironmentMachineKind } from "@t3tools/contracts/environment";
+import { resolveEnvironmentMachineKind } from "@t3tools/contracts/server";
 import Storage from "expo-sqlite/kv-store";
 import { desktopGestures, desktopQualities } from "@t3tools/client-runtime/remote-desktop/copy";
 import { useGT, useMessages } from "gt-react-native";

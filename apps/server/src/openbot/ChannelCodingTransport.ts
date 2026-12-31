@@ -1,4 +1,7 @@
-import { OpenbotChannelCodingBinding, type OpenbotChannelCodingReceipt } from "@t3tools/contracts";
+import {
+  OpenbotChannelCodingBinding,
+  type OpenbotChannelCodingReceipt,
+} from "@t3tools/contracts/openbotCoding";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 import type { TeamClientError } from "./TeamClient.ts";

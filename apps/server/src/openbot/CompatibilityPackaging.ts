@@ -9,7 +9,7 @@ import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Schema from "effect/Schema";
-import type { OpenbotCompatibilityIdentity } from "@t3tools/contracts";
+import type { OpenbotCompatibilityIdentity } from "@t3tools/contracts/openbotMaintenance";
 
 export class PackagingError extends Schema.TaggedError<PackagingError>()("OpenbotPackagingError", {
   cause: Schema.Defect(),

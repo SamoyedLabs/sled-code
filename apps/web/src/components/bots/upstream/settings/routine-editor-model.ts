@@ -1,5 +1,5 @@
 import * as Schema from "effect/Schema";
-import { OpenbotEventRoutineInput } from "@t3tools/contracts";
+import { OpenbotEventRoutineInput } from "@t3tools/contracts/openbotEvents";
 import {
   routineScheduleFromDraft,
   routineScheduleToDraft,

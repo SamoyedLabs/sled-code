@@ -2,7 +2,6 @@
 import { msg } from "gt-i18n";
 import {
   RemoteDesktopError,
-  type EnvironmentId,
   type RemoteDesktopAnswer,
   type RemoteDesktopConnectivity,
   type RemoteDesktopLease,
@@ -12,7 +11,8 @@ import {
   type RemoteDesktopQuality,
   type RemoteDesktopStatus,
   type RemoteDesktopSource,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/remoteDesktop";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import * as Schema from "effect/Schema";
 import type { DesktopFileProgress, DesktopFileResult } from "./files.ts";
 import { findDesktopSource } from "./preferences.ts";

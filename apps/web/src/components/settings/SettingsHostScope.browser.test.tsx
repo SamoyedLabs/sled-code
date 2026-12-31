@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { expect, it, vi } from "vite-plus/test";
-import { DEFAULT_SERVER_SETTINGS, EnvironmentId } from "@t3tools/contracts";
+import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import { DEFAULT_SERVER_SETTINGS } from "@t3tools/contracts/settings";
 import { render } from "../../../test/render";
 import { useSettingsScope } from "./SettingsScopeContext";
 import { Route } from "../../routes/_chat.settings";
