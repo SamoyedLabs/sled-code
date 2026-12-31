@@ -609,6 +609,36 @@ export const layer = McpToolAccess.toLayer(ThreadToolkit, {
       return { sequence: result.sequence };
     }),
   ),
+  t3_lead_thread: writesThread((input) =>
+    Effect.gen(function* () {
+      const { threads, projection, caller } = yield* readThread(input.threadId);
+      const { id, lineage } = projection.thread;
+      if (caller === undefined || caller.lead == null) {
+        return yield* new OrchestratorMcpFailure({
+          code: "capability_denied",
+          message: "Only a lead can take over or give back threads.",
+        });
+      }
+      if (input.action === "give_back" && lineage.parentThreadId !== caller.id) {
+        return yield* new OrchestratorMcpFailure({
+          code: "invalid_request",
+          message: "You do not run this thread, so you cannot give it back.",
+        });
+      }
+      const result = yield* threads
+        .dispatch({
+          type: "thread.lead.assign",
+          commandId: yield* newCommandId(),
+          threadId: id,
+          byLead: true,
+          ...(input.action === "take_over"
+            ? { leadThreadId: caller.id }
+            : { leadThreadId: null, expectedLeadThreadId: caller.id }),
+        })
+        .pipe(Effect.mapError(dispatchFailure));
+      return { sequence: result.sequence };
+    }),
+  ),
   t3_thread_group: writesThread((input) =>
     Effect.gen(function* () {
       yield* threadGroupsOn;

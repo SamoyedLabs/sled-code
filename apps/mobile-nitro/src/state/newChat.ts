@@ -92,6 +92,8 @@ export type NewChatDraft = {
   readonly repositories: ReadonlyArray<string> | null;
   /** A pull request the thread starts from, in its own worktree at the PR's head. */
   readonly pullRequestReference?: string;
+  /** `/lead` armed this draft: its thread starts as a lead. */
+  readonly lead?: boolean;
   /** The group the thread joins; it stays when the draft moves to another project. */
   readonly group?: ThreadGroup;
 };
@@ -495,6 +497,9 @@ export async function startNewChat(input: {
     return { failure: mNow(msg("Choose a project first.")) };
   }
   const environmentId = draft.environmentId;
+  // Read live: a `/lead` in this same send armed it after the last render.
+  const current = appAtomRegistry.get(newChatDraftAtom);
+  const lead = (current?.threadId === draft.threadId ? current : draft).lead === true;
   const project = appAtomRegistry.get(
     environmentProjects.projectAtom({ environmentId, projectId: draft.projectId }),
   );
@@ -558,6 +563,7 @@ export async function startNewChat(input: {
     ...(workspaceMode === "worktree" && draft.repositories !== null
       ? { repositories: draft.repositories }
       : {}),
+    ...(lead && config?.settings.leadsEnabled !== false ? { lead: true } : {}),
     createdAt: new Date().toISOString(),
   }).catch((error: unknown) => {
     chips.restore();

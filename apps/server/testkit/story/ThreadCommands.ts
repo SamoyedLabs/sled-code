@@ -173,6 +173,7 @@ export const Thread = {
       readonly interactionMode?: ProviderInteractionMode;
       readonly branch?: string;
       readonly worktreePath?: string;
+      readonly lead?: boolean;
       readonly importedNativeThread?: Extract<
         OrchestrationV2Command,
         { type: "thread.create" }
@@ -194,6 +195,7 @@ export const Thread = {
         interactionMode: options.interactionMode ?? "default",
         branch: options.branch ?? null,
         worktreePath: options.worktreePath ?? null,
+        ...(options.lead === undefined ? {} : { lead: options.lead }),
         ...(options.importedNativeThread === undefined
           ? {}
           : { importedNativeThread: options.importedNativeThread }),
@@ -745,6 +747,44 @@ export const Thread = {
       }),
   }),
 
+  /** What the pull request watch reactor records after it read the host. */
+  prNews: (
+    threadId: ThreadId,
+    number: number,
+    text: string,
+    options: { readonly outcome: "failed" | "updated"; readonly checksPending: boolean },
+  ): CommandBuilder => ({
+    _tag: "CommandBuilder",
+    label: `prNews (#${number}: ${text})`,
+    threadId,
+    build: (ctx, tid) =>
+      projectionOf(ctx.orchestrator, tid).pipe(
+        Effect.flatMap(({ thread }) => {
+          const watch = thread.pullRequests?.find((link) => link.number === number)?.watch;
+          return orFail(watch, `prNews: #${number} is not watched on ${tid}`);
+        }),
+        Effect.map((watch) => ({
+          type: "thread.pull-request-watch.sync" as const,
+          commandId: ctx.nextCommandId("pr-news"),
+          threadId: tid,
+          host: "github.com",
+          repository: "pingdotgg/t3code",
+          number,
+          startedAt: watch.startedAt,
+          watch: { ...watch, checksPending: options.checksPending },
+          wake: {
+            messageId: ctx.nextMessageId("pr-news"),
+            text,
+            notification: {
+              source: { kind: "monitor" as const },
+              outcome: options.outcome,
+              summary: text,
+            },
+          },
+        })),
+      ),
+  }),
+
   unwatchPr: (threadId: ThreadId, number: number): CommandBuilder => ({
     _tag: "CommandBuilder",
     label: `unwatchPr (#${number})`,
@@ -850,6 +890,114 @@ export const Thread = {
         ...(options.sideChat === undefined ? {} : { sideChat: options.sideChat }),
         createdBy: "user",
         creationSource: "web",
+      }),
+  }),
+
+  /** What a lead's `message_user` call does with its `question`. */
+  askUser: (
+    threadId: ThreadId,
+    question: string,
+    choices: ReadonlyArray<string>,
+  ): CommandBuilder => ({
+    _tag: "CommandBuilder",
+    label: `lead_question.record ${quote(question)}`,
+    threadId,
+    build: Effect.fnUntraced(function* (ctx, tid) {
+      const runId = yield* orFail(
+        activeRunId(yield* projectionOf(ctx.orchestrator, tid)),
+        "a lead asks from a running turn",
+      );
+      return {
+        type: "lead_question.record" as const,
+        commandId: ctx.nextCommandId("ask-user"),
+        threadId: tid,
+        runId,
+        question,
+        choices,
+      };
+    }),
+  }),
+
+  /** What a lead's `user_status_update` call does. */
+  setStatus: (threadId: ThreadId, status: string): CommandBuilder => ({
+    _tag: "CommandBuilder",
+    label: `lead_status.record ${quote(status)}`,
+    threadId,
+    build: Effect.fnUntraced(function* (ctx, tid) {
+      const runId = yield* orFail(
+        activeRunId(yield* projectionOf(ctx.orchestrator, tid)),
+        "a lead sets its status from a running turn",
+      );
+      return {
+        type: "lead_status.record" as const,
+        commandId: ctx.nextCommandId("set-status"),
+        threadId: tid,
+        runId,
+        status,
+      };
+    }),
+  }),
+
+  /** Answers the thread's open question. */
+  answer: (threadId: ThreadId, answer: string): CommandBuilder => ({
+    _tag: "CommandBuilder",
+    label: `answer ${quote(answer)}`,
+    threadId,
+    build: Effect.fnUntraced(function* (ctx, tid) {
+      const projection = yield* projectionOf(ctx.orchestrator, tid);
+      const request = yield* orFail(
+        projection.runtimeRequests.find((candidate) => candidate.status === "pending"),
+        "an open question to answer",
+      );
+      return {
+        type: "runtime-request.respond" as const,
+        commandId: ctx.nextCommandId("answer"),
+        threadId: tid,
+        requestId: request.id,
+        answers: { question: answer },
+        createdBy: "user" as const,
+        creationSource: "web" as const,
+      };
+    }),
+  }),
+
+  lead: (threadId: ThreadId, lead: boolean): CommandBuilder => ({
+    _tag: "CommandBuilder",
+    label: `thread.lead.set (${String(lead)})`,
+    threadId,
+    build: (ctx, tid) =>
+      Effect.succeed({
+        type: "thread.lead.set",
+        commandId: ctx.nextCommandId("lead"),
+        threadId: tid,
+        lead,
+      }),
+  }),
+
+  moveToLead: (threadId: ThreadId, leadThreadId: ThreadId): CommandBuilder => ({
+    _tag: "CommandBuilder",
+    label: `thread.lead.assign (${threadId} → ${leadThreadId})`,
+    threadId,
+    peerId: leadThreadId,
+    build: (ctx, tid, lead) =>
+      Effect.succeed({
+        type: "thread.lead.assign",
+        commandId: ctx.nextCommandId("move-to-lead"),
+        threadId: tid,
+        leadThreadId: lead,
+      }),
+  }),
+
+  removeFromLead: (threadId: ThreadId): CommandBuilder => ({
+    _tag: "CommandBuilder",
+    label: "thread.lead.assign (none)",
+    threadId,
+    build: (ctx, tid) =>
+      Effect.succeed({
+        type: "thread.lead.assign",
+        commandId: ctx.nextCommandId("remove-from-lead"),
+        threadId: tid,
+        leadThreadId: null,
       }),
   }),
 

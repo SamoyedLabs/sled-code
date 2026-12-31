@@ -95,6 +95,7 @@ import {
   PinOffIcon,
   PlugIcon,
   ScaleIcon,
+  ShipWheelIcon,
   SquarePenIcon,
   TextSearchIcon,
   PlusIcon,
@@ -549,7 +550,6 @@ function OpenCommandPaletteDialog(props: {
   const isActionsOnly = deferredQuery.startsWith(">");
   const [highlight] = useState(createPaletteHighlight);
   const setHighlightedItemValue = (value: string | null) => highlight.setState({ value });
-  const [highlightedByKeyboard, setHighlightedByKeyboard] = useState(false);
   const [interactedSearchQuery, setInteractedSearchQuery] = useState<string | null>(null);
   const resultListRef = useRef<LegendListRef | null>(null);
   // A pushed view drops the typed highlight until the user moves it again.
@@ -1785,6 +1785,31 @@ function OpenCommandPaletteDialog(props: {
             defaultProjectRef,
             handleNewThread: (ref) => handleNewThread(readNewThreadProjectRef(ref)),
           });
+        },
+      });
+    }
+
+    if (
+      activeProjectTitle &&
+      contextualProjectRef !== null &&
+      serverConfigs.get(contextualProjectRef.environmentId)?.settings.leadsEnabled
+    ) {
+      actionItems.push({
+        kind: "action",
+        value: "action:new-lead",
+        searchTerms: ["new lead", "orchestrate", "delegate", "agents", "threads"],
+        title: (
+          <T>
+            New lead in{" "}
+            <bdi className="font-semibold">
+              <Var>{activeProjectTitle}</Var>
+            </bdi>
+          </T>
+        ),
+        searchTitle: gt`New lead in ${{ project: activeProjectTitle }}`,
+        icon: <ShipWheelIcon className={ITEM_ICON_CLASS} />,
+        run: async () => {
+          await handleNewThread(readNewThreadProjectRef(contextualProjectRef), { lead: true });
         },
       });
     }
@@ -3894,11 +3919,10 @@ function OpenCommandPaletteDialog(props: {
           : gt`Add`;
   const addShortcutLabel = hasHighlightedBrowseItem ? `${submitModifierLabel} Enter` : "Enter";
   // The pointer often rests on a row while the name is typed; Enter still creates then.
-  const hasHighlightedNewProjectRow = useStore(
+  const hasHighlightedNewProjectItem = useStore(
     highlight,
-    ({ value }) => newProjectFlow !== null && value !== null,
+    ({ value, byKeyboard }) => newProjectFlow !== null && value !== null && byKeyboard,
   );
-  const hasHighlightedNewProjectItem = hasHighlightedNewProjectRow && highlightedByKeyboard;
   const isPublishToggleHighlighted = useStore(
     highlight,
     ({ value }) => newProjectFlow !== null && value === newProjectPublishToggleValue,
@@ -4510,7 +4534,7 @@ function OpenCommandPaletteDialog(props: {
         highlightClearedRef.current = false;
         highlightItem(typeof value === "string" ? value : null);
         if (eventDetails.reason !== "none") {
-          setHighlightedByKeyboard(eventDetails.reason === "keyboard");
+          highlight.setState({ byKeyboard: eventDetails.reason === "keyboard" });
         }
         if (eventDetails.reason === "keyboard" || eventDetails.reason === "pointer") {
           markSearchInteracted();
@@ -4576,7 +4600,7 @@ function OpenCommandPaletteDialog(props: {
             if (!highlightClearedRef.current) return;
             highlightClearedRef.current = false;
             highlightItem(value);
-            setHighlightedByKeyboard(false);
+            highlight.setState({ byKeyboard: false });
             markSearchInteracted();
           }}
           {...(addProjectCloneFlow?.step === "repository"

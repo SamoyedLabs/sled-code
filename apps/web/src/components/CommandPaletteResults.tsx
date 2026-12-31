@@ -33,7 +33,8 @@ import { SearchMatchHintLine, ThreadSearchMatchExcerpt } from "./ThreadSearchMat
 import { PickerRowContent } from "./ui/picker-row-content";
 
 /** Kept outside React state so moving the highlight renders two rows, not the whole palette. */
-export const createPaletteHighlight = () => createStore(() => ({ value: null as string | null }));
+export const createPaletteHighlight = () =>
+  createStore(() => ({ value: null as string | null, byKeyboard: false }));
 
 type PaletteHighlight = ReturnType<typeof createPaletteHighlight>;
 

@@ -74,18 +74,27 @@ export function SettingsLabsRouteScreen() {
         )}
         {/* First, so opening Labs with the search phrase shows it without scrolling. */}
         {hiddenSettingsVisible(hiddenSettings) ? (
-          <View className="gap-3">
-            <SettingsSection title={m(hiddenSettingsTitle)}>
-              <SettingsSwitchRow
-                icon="text.bubble"
-                label={gt`Fold background updates`}
-                value={hiddenSettings.foldBackgroundUpdates}
-                onValueChange={(value) => void savePreferences({ foldBackgroundUpdates: value })}
-              />
-            </SettingsSection>
-            <Text className="px-2 text-sm text-foreground-muted">
-              {gt`Collapse short subagent and PR updates once a newer reply arrives.`}
-            </Text>
+          <>
+            <View className="gap-3">
+              <SettingsSection title={m(hiddenSettingsTitle)}>
+                <SettingsSwitchRow
+                  icon="text.bubble"
+                  label={gt`Fold background updates`}
+                  value={hiddenSettings.foldBackgroundUpdates}
+                  onValueChange={(value) => void savePreferences({ foldBackgroundUpdates: value })}
+                />
+              </SettingsSection>
+              <Text className="px-2 text-sm text-foreground-muted">
+                {gt`Collapse short subagent and PR updates once a newer reply arrives.`}
+              </Text>
+            </View>
+            <MachineBetaSection
+              heading={`${m(hiddenSettingsTitle)}: ${gt`T3 Leads`}`}
+              icon="square.stack.3d.up"
+              capability="leads"
+              setting="leadsEnabled"
+              description={gt`Let one thread run your other threads for you.`}
+            />
             {hiddenSettingInUse(hiddenSettings) ? null : (
               <Button
                 label={gt`Hide again`}
@@ -93,7 +102,7 @@ export function SettingsLabsRouteScreen() {
                 onPress={() => void savePreferences({ hiddenSettingsUnlocked: false })}
               />
             )}
-          </View>
+          </>
         ) : null}
         <MachineBetaSection
           title={gt`Thread groups`}
@@ -381,19 +390,23 @@ export function NewThreadSettingsSection() {
 type MachineBetaSetting =
   | "deleteOldToolCalls"
   | "threadGroupsEnabled"
+  | "leadsEnabled"
   | "backgroundCompactionEnabled";
 
 /** One switch per connected machine that offers the beta, since each machine's own setting decides. */
 function MachineBetaSection({
   title,
+  heading,
   icon,
   capability,
   setting,
   description,
 }: {
-  readonly title: string;
+  /** What the section turns on, shown as "Beta: title". */
+  readonly title?: string;
+  readonly heading?: string;
   readonly icon: ComponentProps<typeof SettingsSwitchRow>["icon"];
-  readonly capability?: "deleteOldToolCalls" | "threadGroups";
+  readonly capability?: "deleteOldToolCalls" | "threadGroups" | "leads";
   readonly setting: MachineBetaSetting;
   readonly description: string;
 }) {
@@ -414,7 +427,7 @@ function MachineBetaSection({
   if (supported.length === 0) return null;
   return (
     <View className="gap-3">
-      <SettingsSection title={gt`Beta: ${{ feature: title }}`}>
+      <SettingsSection title={heading ?? gt`Beta: ${{ feature: title }}`}>
         {supported.map((environment) => {
           const policy = environment.serverConfig?.managedPolicy;
           const managed = isManagedSettingPath(policy, setting);

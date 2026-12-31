@@ -153,7 +153,7 @@ export const OrchestratorMcpTarget = Schema.Struct({
   projectId: Schema.optional(
     ProjectId.annotate({
       description:
-        "With `environmentId`: its project to run in. Default: the one with this project's repository, else no project (an empty scratch folder; not with `isolation: 'worktree'`).",
+        "Project to run in. Default: this one, or the one with its repository in `environmentId` (else no project remotely; not with `isolation: 'worktree'`).",
     }),
   ),
 });
@@ -210,13 +210,13 @@ export const OrchestratorMcpDelegateTaskInput = Schema.Struct({
   isolation: Schema.optional(
     Schema.Literals(["shared", "worktree"]).annotate({
       description:
-        "'shared' (default): parent checkout. 'worktree': new prepared checkout, from the parent commit locally (or the remote project's default branch with `target.environmentId`) unless `baseRef` is set. Uncommitted edits stay out.",
+        "'shared' (default): parent checkout. 'worktree': new prepared checkout, from the parent commit locally (another project or `target.environmentId`: its default branch) unless `baseRef` is set. Uncommitted edits stay out.",
     }),
   ),
   baseRef: Schema.optional(
     GitRefName.annotate({
       description:
-        "With `isolation: 'worktree'`: base branch, remote ref (e.g. `origin/main`), tag, or commit. Default: parent commit locally, or the peer project's default branch remotely.",
+        "With `isolation: 'worktree'`: base branch, remote ref (e.g. `origin/main`), tag, or commit. Default: parent commit locally, or the target project's default branch in another project or remotely.",
     }),
   ),
   branch: Schema.optional(

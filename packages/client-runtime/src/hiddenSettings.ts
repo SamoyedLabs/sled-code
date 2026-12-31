@@ -13,11 +13,13 @@ export function isHiddenSettingsPhrase(query: string): boolean {
 export interface HiddenSettingsState {
   readonly hiddenSettingsUnlocked: boolean;
   readonly foldBackgroundUpdates: boolean;
+  /** On for any connected environment. Each decides for itself. */
+  readonly leadsEnabled: boolean;
 }
 
 /** True while a hidden setting is on. The section then stays, so there is a way to turn it off. */
 export function hiddenSettingInUse(settings: HiddenSettingsState): boolean {
-  return settings.foldBackgroundUpdates;
+  return settings.foldBackgroundUpdates || settings.leadsEnabled;
 }
 
 export function hiddenSettingsVisible(settings: HiddenSettingsState): boolean {

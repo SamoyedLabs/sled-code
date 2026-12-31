@@ -27,6 +27,7 @@ import { GroupedSection } from "../../ui/Grouped.tsx";
 import { Icon } from "../../ui/Icon.tsx";
 import { Pressable } from "../../ui/Pressable.tsx";
 import { useTheme } from "../../ui/theme.ts";
+import { useHiddenSettingsState } from "./useHiddenSettings.ts";
 import { ActionRow, Note, SettingsPage, ToggleRow } from "./controls.tsx";
 
 interface LabsEnvironment {
@@ -38,6 +39,7 @@ interface LabsEnvironment {
 type MachineBetaSetting =
   | "deleteOldToolCalls"
   | "threadGroupsEnabled"
+  | "leadsEnabled"
   | "backgroundCompactionEnabled";
 
 const updateSettings = (environmentId: EnvironmentId, patch: ServerSettingsPatch) =>
@@ -78,7 +80,7 @@ export function LabsScreen() {
     <SettingsPage>
       {preferencesLoaded && !noticeDismissed ? <LabsNotice key="labs-notice" /> : null}
       {/* First, so opening Labs with the search phrase shows it without scrolling. */}
-      <HiddenSettingsSection key="hidden" />
+      <HiddenSettingsSection key="hidden" environments={environments} />
       {threadGroups.length === 0 ? null : (
         <GroupedSection
           key="groups"
@@ -131,28 +133,44 @@ export function LabsScreen() {
   );
 }
 
-function HiddenSettingsSection() {
+function HiddenSettingsSection(props: { readonly environments: ReadonlyArray<LabsEnvironment> }) {
   const m = useMessages();
   const preferences = useAtomValue(preferencesAtom);
-  if (!hiddenSettingsVisible(preferences)) return null;
+  const hiddenSettings = useHiddenSettingsState();
+  if (!hiddenSettingsVisible(hiddenSettings)) return null;
+  const leads = props.environments.filter(
+    (entry) => entry.config.environment.capabilities.leads === true,
+  );
   return (
-    <GroupedSection
-      title={m(hiddenSettingsTitle)}
-      footer={m(msg("Collapse short subagent and PR updates once a newer reply arrives."))}
-    >
-      <ToggleRow
-        title={m(msg("Fold background updates"))}
-        value={preferences.foldBackgroundUpdates}
-        onChange={(foldBackgroundUpdates) => void savePreferences({ foldBackgroundUpdates })}
-      />
-      {hiddenSettingInUse(preferences) ? null : (
-        <ActionRow
-          icon="eye.slash"
-          title={m(msg("Hide again"))}
-          onPress={() => void savePreferences({ hiddenSettingsUnlocked: false })}
+    <>
+      <GroupedSection
+        title={m(hiddenSettingsTitle)}
+        footer={m(msg("Collapse short subagent and PR updates once a newer reply arrives."))}
+      >
+        <ToggleRow
+          title={m(msg("Fold background updates"))}
+          value={preferences.foldBackgroundUpdates}
+          onChange={(foldBackgroundUpdates) => void savePreferences({ foldBackgroundUpdates })}
         />
+        {hiddenSettingInUse(hiddenSettings) ? null : (
+          <ActionRow
+            icon="eye.slash"
+            title={m(msg("Hide again"))}
+            onPress={() => void savePreferences({ hiddenSettingsUnlocked: false })}
+          />
+        )}
+      </GroupedSection>
+      {leads.length === 0 ? null : (
+        <GroupedSection
+          title={`${m(hiddenSettingsTitle)}: ${m(msg("T3 Leads"))}`}
+          footer={m(msg("Let one thread run your other threads for you."))}
+        >
+          {leads.map((entry) => (
+            <MachineBetaRow key={entry.environmentId} environment={entry} setting="leadsEnabled" />
+          ))}
+        </GroupedSection>
       )}
-    </GroupedSection>
+    </>
   );
 }
 

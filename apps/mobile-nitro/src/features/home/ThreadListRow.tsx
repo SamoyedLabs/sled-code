@@ -1,3 +1,5 @@
+import { useAtomValue } from "@effect/atom-react";
+import * as Atom from "effect/reactivity/Atom";
 import { MACHINE_SYMBOLS } from "@t3tools/client-runtime/machine-symbols";
 import { toServerClock } from "@t3tools/client-runtime/clock";
 import { issueChoiceLabels } from "@t3tools/client-runtime/issue-presentation";
@@ -82,7 +84,11 @@ import { projectEnvironment } from "../../state/projects.ts";
 import { appAtomRegistry } from "../../state/registry.ts";
 import { serverEnvironment } from "../../state/server.ts";
 import { environmentServerConfigsAtom, useNowAfter } from "../../state/threadList.ts";
-import { environmentThreadShells, warmThread } from "../../state/threads.ts";
+import {
+  environmentThreadShells,
+  leadRequestThreadsAtom,
+  warmThread,
+} from "../../state/threads.ts";
 import { TABULAR_FONT } from "../../ui/fonts.ts";
 import { type MenuEntry, ContextMenu } from "../../ui/ContextMenu.tsx";
 import { Icon, preloadIcons } from "../../ui/Icon.tsx";
@@ -104,6 +110,18 @@ import {
   joinThreadGroup,
   removeThreadFromGroup,
 } from "./threadGroupActions.ts";
+import {
+  leadMenuState,
+  leadMoveMenu,
+  leadOfMenu,
+  leadRowLine,
+  leadRowStatus,
+  leadsFor,
+  leadWork,
+  type LeadWorker,
+  withLeadRequests,
+} from "@t3tools/client-runtime/state/lead";
+import { moveThreadToLead, setThreadLead } from "../thread/threadLeadActions.ts";
 import { threadPrBadge } from "./threadPrBadge.ts";
 import { rememberActiveThreadSearch } from "./threadSearchHistory.ts";
 import {
@@ -278,6 +296,8 @@ const SUB_ROW_FLUSH_LAYOUT = {
 };
 const SEARCH_INSET_LAYOUT = { marginTop: 4, paddingLeft: TITLE_INSET } as const;
 const SEARCH_FLUSH_LAYOUT = { marginTop: 4, paddingLeft: 0 } as const;
+const LEAD_INSET_LAYOUT = { ...SEARCH_INSET_LAYOUT, flexDirection: "row", gap: 8 } as const;
+const LEAD_FLUSH_LAYOUT = { ...SEARCH_FLUSH_LAYOUT, flexDirection: "row", gap: 8 } as const;
 const PROVIDER_NAME_LAYOUT = { marginLeft: 6, maxWidth: 140 } as const;
 const DIVIDER_LAYOUT = { height: 1, marginLeft: 20 } as const;
 const SELECTION_WRAP_LAYOUT = {
@@ -578,26 +598,46 @@ function preloadRowIcons(theme: Theme, tone: ThreadRowTone) {
   ]);
 }
 
+const NO_THREADS: ReadonlyArray<EnvironmentThreadShell> = [];
+const NO_REQUEST_THREADS_ATOM = Atom.make(NO_THREADS);
+const NO_LEAD_WORKERS: ReadonlyArray<LeadWorker> = [];
+const NO_LEAD_WORKERS_ATOM = Atom.make(NO_LEAD_WORKERS);
+
 type StatusThread = Parameters<typeof resolveThreadListRowStatus>[0] &
-  Pick<EnvironmentThreadShell, "goal" | "runtime" | "titleRegeneration">;
+  Pick<
+    EnvironmentThreadShell,
+    "lead" | "goal" | "latestUserMessageAt" | "runtime" | "titleRegeneration"
+  >;
 
 /** What a card shows of its thread's state; the list row and the Thread rows preview share it. */
 function threadCardStatus(
   thread: StatusThread,
   wokeAt: string | null,
-  { selected, syncing = false, multiSelected }: CardContext,
+  {
+    selected,
+    syncing = false,
+    multiSelected,
+    leadNeeds = NO_THREADS,
+    leadWorkers = NO_LEAD_WORKERS,
+  }: CardContext,
 ) {
-  const status = resolveThreadListRowStatus(thread);
+  const ownStatus = resolveThreadListRowStatus(withLeadRequests(thread, leadNeeds));
+  const { status, workingSince } = thread.lead
+    ? leadRowStatus(ownStatus, thread, leadWork(leadWorkers, leadNeeds))
+    : { status: ownStatus, workingSince: null };
   const isUnread = status === "ready" && threadHasUnseenCompletion(thread);
   const showsWoke = status === "ready" && wokeAt !== null;
   const busy = status === "preparing" || status === "working" || status === "waiting";
-  const recede = shouldRecedeThreadListRow({
-    status,
-    isUnread,
-    isWoke: showsWoke,
-    isActive: false,
-    isSelected: selected,
-  });
+  // A lead's line is there to be read while its threads work.
+  const recede =
+    !thread.lead &&
+    shouldRecedeThreadListRow({
+      status,
+      isUnread,
+      isWoke: showsWoke,
+      isActive: false,
+      isSelected: selected,
+    });
   return {
     status,
     showsWoke,
@@ -611,7 +651,7 @@ function threadCardStatus(
       ? null
       : status === "waiting"
         ? (thread.latestRun?.completedAt ?? null)
-        : resolveThreadWorkingStartedAt(thread),
+        : (workingSince ?? resolveThreadWorkingStartedAt(thread)),
     showsTimer: busy,
     muteTitle:
       status === "ready" &&
@@ -620,7 +660,7 @@ function threadCardStatus(
       !syncing &&
       thread.titleRegeneration == null,
     // The card dims while its thread is busy.
-    fade: busy && !selected,
+    fade: busy && !selected && !thread.lead,
     // Busy rows already fade, and rows that ask for something stay clear.
     syncDimmed: syncing && status === "ready",
   };
@@ -743,7 +783,13 @@ type CardContext = Pick<
   | "rowLayout"
   | "selected"
   | "syncing"
-> & { readonly multiSelected?: boolean };
+> & {
+  readonly multiSelected?: boolean;
+  /** The threads a lead runs that need the user. */
+  readonly leadNeeds?: ReadonlyArray<EnvironmentThreadShell>;
+  /** The threads a lead has at work. */
+  readonly leadWorkers?: ReadonlyArray<LeadWorker>;
+};
 
 type ThreadPrBadge = NonNullable<ReturnType<typeof threadPrBadge>>;
 
@@ -794,6 +840,37 @@ function threadCardProvider(thread: EnvironmentThreadShell, context: CardContext
 }
 
 const SLIM_ISSUES_TOKEN = { id: "issues", form: null, key: "issues" } as const;
+
+function renderLeadLine(
+  { thread, context }: Pick<ThreadCardProps, "thread" | "context">,
+  layout: typeof LEAD_FLUSH_LAYOUT | typeof LEAD_INSET_LAYOUT,
+  tone: ThreadRowTone,
+  m: MessageResolver,
+) {
+  const line = leadRowLine(thread, context.leadNeeds ?? NO_THREADS, m);
+  if (line === null) return null;
+  return (
+    <View layout={layout}>
+      <Text
+        fontSize={13}
+        color={tone.time}
+        numberOfLines={1}
+        iosRenderer="core-text"
+        layout={FLEX_ONE_LAYOUT}
+      >
+        {line.text}
+      </Text>
+      {line.working > 0 ? (
+        <View layout={ROW_CENTER_LAYOUT}>
+          <Icon name="robot" size={12} color={tone.tertiary} />
+          <Text fontSize={13} color={tone.tertiary} layout={MARGIN_LEFT_4_LAYOUT}>
+            {String(line.working)}
+          </Text>
+        </View>
+      ) : null}
+    </View>
+  );
+}
 
 /** Only the issue fields are read; a slim row draws everything else itself. */
 function slimIssuesContent(
@@ -899,7 +976,8 @@ export function threadCardLines(props: ThreadCardProps, theme: Theme, m: Message
         environmentLabel: context.environmentLabel,
         environmentMachine: context.machine,
         agents: provider,
-        subagents: thread.runningSubagentCount ?? 0,
+        // A lead's own line counts its threads.
+        subagents: thread.lead ? 0 : (thread.runningSubagentCount ?? 0),
         timeLabel: props.timeLabel,
       }}
       status={
@@ -962,8 +1040,10 @@ export function threadCardLines(props: ThreadCardProps, theme: Theme, m: Message
       }
       error={threadCardError(thread, card.status, theme, tone)}
       belowTitle={
-        context.searchMatch === undefined ? undefined : (
-          <View layout={project === null ? SEARCH_FLUSH_LAYOUT : SEARCH_INSET_LAYOUT}>
+        context.searchMatch === undefined ? (
+          renderLeadLine(props, LEAD_FLUSH_LAYOUT, tone, m)
+        ) : (
+          <View layout={SEARCH_FLUSH_LAYOUT}>
             <SearchMatchExcerpt
               match={context.searchMatch}
               query={context.searchQuery}
@@ -1125,7 +1205,9 @@ function defaultThreadCard(
           })}
         </View>
       </View>
-      {context.searchMatch === undefined ? null : (
+      {context.searchMatch === undefined ? (
+        renderLeadLine(props, project === null ? LEAD_FLUSH_LAYOUT : LEAD_INSET_LAYOUT, tone, m)
+      ) : (
         <View layout={project === null ? SEARCH_FLUSH_LAYOUT : SEARCH_INSET_LAYOUT}>
           <SearchMatchExcerpt
             match={context.searchMatch}
@@ -1288,8 +1370,22 @@ function ThreadListRowView(props: ThreadRowData) {
   const m = useMessages();
   const navigation = useNavigation<StackNavigationProp<DetailRoutes>>();
   const splitRole = useSplitRole();
-  const { item, context } = props;
+  const { item } = props;
   const { thread, variant } = item.item;
+  const leadNeeds = useAtomValue(
+    thread.lead
+      ? leadRequestThreadsAtom({ environmentId: thread.environmentId, threadId: thread.id })
+      : NO_REQUEST_THREADS_ATOM,
+  );
+  const leadWorkers = useAtomValue(
+    thread.lead
+      ? environmentThreadShells.leadWorkersAtom({
+          environmentId: thread.environmentId,
+          threadId: thread.id,
+        })
+      : NO_LEAD_WORKERS_ATOM,
+  );
+  const context = thread.lead ? { ...props.context, leadNeeds, leadWorkers } : props.context;
   const snoozedRow = item.item.snoozed;
   const project = context.project;
   const canOperate = context.canOperate;
@@ -1407,6 +1503,13 @@ function ThreadListRowView(props: ThreadRowData) {
       case "mark-unread":
         Actions.markThreadUnread(thread);
         return;
+      case "make-lead":
+      case "end-lead":
+        void setThreadLead(
+          { environmentId: thread.environmentId, threadId: thread.id },
+          id === "make-lead",
+        );
+        return;
       case "share-guest":
         navigation.push("ThreadGuestShare", {
           environmentId: thread.environmentId,
@@ -1454,6 +1557,14 @@ function ThreadListRowView(props: ThreadRowData) {
         return Actions.chooseCustomSnooze().then((snoozedUntil) =>
           snoozedUntil === undefined ? false : Actions.snoozeThread(thread, snoozedUntil),
         );
+    }
+    const lead = leadOfMenu(id, appAtomRegistry.get(environmentThreadShells.listedLeadsAtom));
+    if (lead) {
+      void moveThreadToLead(
+        { environmentId: thread.environmentId, threadId: thread.id },
+        { to: lead.id },
+      );
+      return;
     }
     if (id.startsWith("group:join:")) {
       const groupId = id.slice("group:join:".length);
@@ -1528,6 +1639,14 @@ function ThreadListRowView(props: ThreadRowData) {
         project?.isScratch === true &&
         config?.environment.capabilities.threadProjectFromScratch === true,
       canGroupThreads,
+      lead: leadMenuState(thread, config?.settings.leadsEnabled === true),
+      leadMove:
+        canOperate && config?.settings.leadsEnabled === true
+          ? leadMoveMenu(
+              leadsFor([thread], appAtomRegistry.get(environmentThreadShells.listedLeadsAtom)),
+              m,
+            )
+          : null,
       threadGroups,
       resolve: m,
     });
@@ -1989,7 +2108,7 @@ const SWIPE_BUTTONS = {
   },
 } as const;
 
-function prColor(theme: Theme, pr: NonNullable<ReturnType<typeof threadPrBadge>>) {
+export function prColor(theme: Theme, pr: NonNullable<ReturnType<typeof threadPrBadge>>) {
   if (pr.state === null || pr.isDraft) return theme.muted;
   return pr.state === "open" ? theme.online : pr.state === "closed" ? theme.closed : theme.merged;
 }
@@ -2010,6 +2129,9 @@ function threadRowMenu(input: {
   readonly canContinueElsewhere: boolean;
   readonly canTurnIntoProject: boolean;
   readonly canGroupThreads: boolean;
+  /** True offers ending the role, false offers taking it. */
+  readonly lead: boolean | undefined;
+  readonly leadMove: ReturnType<typeof leadMoveMenu>;
   readonly threadGroups: ReadonlyArray<ThreadGroup>;
   readonly resolve: MessageResolver;
 }): MenuEntry[] {
@@ -2102,6 +2224,25 @@ function threadRowMenu(input: {
           },
         ]
       : []),
+    ...(input.leadMove === null
+      ? []
+      : [
+          {
+            id: input.leadMove.id,
+            title: input.leadMove.title,
+            image: "square.stack.3d.up",
+            ...(input.leadMove.choices.length === 0 ? {} : { subactions: input.leadMove.choices }),
+          },
+        ]),
+    ...(input.lead === undefined
+      ? []
+      : [
+          {
+            id: input.lead ? "end-lead" : "make-lead",
+            title: input.lead ? m(msg("Stop being lead")) : m(msg("Make lead")),
+            image: "square.stack.3d.up",
+          },
+        ]),
   ];
   const groupMenuItems: RowMenuAction[] = (() => {
     if (!input.canGroupThreads) return [];

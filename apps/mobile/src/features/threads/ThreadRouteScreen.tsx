@@ -1451,6 +1451,7 @@ function ThreadRouteContent(
           branch: null,
           worktreePath: null,
           startFromOrigin: false,
+          ...(selectedThread.lead ? { lead: true } : {}),
         },
         m,
       ),
