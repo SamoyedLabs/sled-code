@@ -21,7 +21,7 @@ typedef struct {
     MonitorTarget target;
     uint8_t guid[16];
     uint32_t heartbeat_ms;
-    uint32_t width, height, refresh;
+    uint32_t width, height, refresh, scale;
     bool attached;
 } Monitor;
 

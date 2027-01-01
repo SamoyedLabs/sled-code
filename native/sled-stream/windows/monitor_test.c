@@ -1,4 +1,5 @@
 #include "monitor.h"
+#include "scale.h"
 #include "text.h"
 #include <assert.h>
 
@@ -67,4 +68,13 @@ int main(void) {
     assert(!remove_monitor(&m) && m.attached);
     fake.failure = 0;
     assert(remove_monitor(&m) && remove_monitor(&m) && fake.removals == 1);
+    assert(scale_percent_for_step(0, 0) == 100 && scale_percent_for_step(0, 1) == 125);
+    assert(scale_percent_for_step(-2, 0) == 150 && scale_percent_for_step(-2, 2) == 200);
+    assert(scale_percent_for_step(0, -1) == 0 && scale_percent_for_step(0, SCALE_STEP_COUNT) == 0);
+    assert(scale_step_for_percent(0, 5, 125) == 1 && scale_step_for_percent(-2, 4, 200) == 2);
+    assert(scale_step_for_percent(-2, 4, 196) == 1 && scale_step_for_percent(0, 3, 500) == 3);
+    assert(scale_bounce_step(0, 1, 5) == 0 && scale_bounce_step(0, 0, 5) == 1);
+    assert(scale_bounce_step(0, 0, 0) == 0);
+    assert(scale_dpi(100) == 96 && scale_dpi(125) == 120 && scale_dpi(175) == 168 && scale_dpi(200) == 192);
+    assert(scale_dpi(0) == 0);
 }

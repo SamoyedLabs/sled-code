@@ -5,6 +5,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include "monitor.h"
+#include "scale.h"
 
 // While a viewer uses the virtual display, it is the PC's only display. This file turns the real
 // monitors off and puts everything back. Nothing is saved to Windows' display database, so signing
@@ -28,12 +29,16 @@ typedef struct {
 
 typedef struct {
     Layout layout;
+    unsigned scale[MAX_PATHS];
     POINT cursor;
     RECT work[MAX_PATHS]; // Taskbars come back seconds after their monitors.
     unsigned areas;
     unsigned windows;
     SavedWindow window[MAX_WINDOWS]; // Front to back. Last, so that only the used part is sent.
 } Desktop;
+
+static unsigned get_scale(const DISPLAYCONFIG_PATH_SOURCE_INFO *source);
+static unsigned set_scale(const DISPLAYCONFIG_PATH_SOURCE_INFO *source, unsigned percent);
 
 static bool read_layout(Layout *l) {
     l->paths = MAX_PATHS;
@@ -107,10 +112,22 @@ static bool same_areas(const Desktop *d) {
 
 static bool save_desktop(Desktop *d) {
     d->windows = d->areas = 0;
+    memset(d->scale, 0, sizeof d->scale);
     EnumDisplayMonitors(NULL, NULL, save_area, (LPARAM)d);
     GetCursorPos(&d->cursor);
     EnumWindows(save_window, (LPARAM)d);
-    return read_layout(&d->layout) && d->layout.paths;
+    if (!read_layout(&d->layout) || !d->layout.paths) return false;
+    for (UINT32 i = 0; i < d->layout.paths; i++)
+        d->scale[i] = get_scale(&d->layout.path[i].sourceInfo);
+    return true;
+}
+
+static unsigned primary_scale(const Desktop *d) {
+    for (UINT32 i = 0; i < d->layout.paths; i++) {
+        const DISPLAYCONFIG_SOURCE_MODE *mode = source_mode(&d->layout, i);
+        if (mode && !mode->position.x && !mode->position.y) return d->scale[i];
+    }
+    return 0;
 }
 
 static bool still_open(const SavedWindow *w) {
@@ -205,12 +222,181 @@ static void restore_layout(Layout *l) {
         SetDisplayConfig(0, NULL, 0, NULL, SDC_APPLY | SDC_TOPOLOGY_EXTEND);
 }
 
+static bool wait_taskbar_dpi(unsigned percent, DWORD timeout_ms, const RECT *before_rect) {
+    unsigned want = scale_dpi(percent);
+    if (!want) return false;
+    bool expect_resize = before_rect && !IsRectEmpty(before_rect) &&
+        (before_rect->right - before_rect->left) > 8 && (before_rect->bottom - before_rect->top) > 8;
+    ULONGLONG start = GetTickCount64(), matched = 0;
+    for (;; Sleep(25)) {
+        ULONGLONG now = GetTickCount64();
+        HWND taskbar = FindWindowW(L"Shell_TrayWnd", NULL);
+        RECT rect = {0};
+        if (taskbar && GetDpiForWindow(taskbar) == want && GetWindowRect(taskbar, &rect)) {
+            if (!expect_resize || !EqualRect(&rect, before_rect)) {
+                if (!matched) matched = now;
+                if (!before_rect || now - matched >= 250) return true;
+            }
+        } else {
+            matched = 0;
+        }
+        if (now - start >= timeout_ms) return matched != 0;
+    }
+}
+
+static void restore_scales(const Desktop *d) {
+    Layout current;
+    if (!read_layout(&current)) return;
+    for (UINT32 i = 0; i < current.paths; i++) {
+        const DISPLAYCONFIG_PATH_TARGET_INFO *u = &current.path[i].targetInfo;
+        const DISPLAYCONFIG_SOURCE_MODE *r = source_mode(&current, i);
+        for (UINT32 j = 0; j < d->layout.paths; j++) {
+            const DISPLAYCONFIG_SOURCE_MODE *s = source_mode(&d->layout, j);
+            if (!d->scale[j] || d->layout.path[j].targetInfo.id != u->id) continue;
+            if (r && s && memcmp(s, r, sizeof *s)) continue;
+            set_scale(&current.path[i].sourceInfo, d->scale[j]);
+            break;
+        }
+    }
+}
+
+// Reset the active virtual display's cached scale back to the saved primary scale before
+// restoring the real monitors so subsequent sessions start without a cross-DPI jump.
+static void reset_primary_scale_before_restore(const Desktop *before) {
+    unsigned target = primary_scale(before);
+    if (!target) return;
+    Layout current;
+    if (!read_layout(&current)) return;
+    for (UINT32 i = 0; i < current.paths; i++) {
+        const DISPLAYCONFIG_SOURCE_MODE *mode = source_mode(&current, i);
+        if (!mode || mode->position.x || mode->position.y) continue;
+        set_scale(&current.path[i].sourceInfo, target);
+        return;
+    }
+}
+
+// Fallback when pre-restore scale matching could not run (e.g. crash recovery or clamped range):
+// toggle the restored primary display's scale through an adjacent step so XAML re-syncs its DPI.
+static void bounce_primary_scale(void) {
+    Layout current;
+    if (!read_layout(&current)) return;
+    for (UINT32 i = 0; i < current.paths; i++) {
+        const DISPLAYCONFIG_SOURCE_MODE *mode = source_mode(&current, i);
+        if (!mode || mode->position.x || mode->position.y) continue;
+        struct { DISPLAYCONFIG_DEVICE_INFO_HEADER header; INT32 min, current, max; } get = {0};
+        struct { DISPLAYCONFIG_DEVICE_INFO_HEADER header; INT32 step; } set = {0};
+        get.header.type = (DISPLAYCONFIG_DEVICE_INFO_TYPE)-3;
+        get.header.size = sizeof get;
+        get.header.adapterId = current.path[i].sourceInfo.adapterId;
+        get.header.id = current.path[i].sourceInfo.id;
+        if (DisplayConfigGetDeviceInfo(&get.header)) return;
+        INT32 alt = scale_bounce_step(get.min, get.current, get.max);
+        if (alt == get.current) return;
+        unsigned orig_pct = scale_percent_for_step(get.min, get.current);
+        unsigned alt_pct = scale_percent_for_step(get.min, alt);
+        if (!orig_pct || !alt_pct) return;
+        RECT before_rect = {0};
+        HWND taskbar = FindWindowW(L"Shell_TrayWnd", NULL);
+        if (taskbar) GetWindowRect(taskbar, &before_rect);
+        set.header = get.header;
+        set.header.type = (DISPLAYCONFIG_DEVICE_INFO_TYPE)-4;
+        set.header.size = sizeof set;
+        set.step = alt;
+        if (DisplayConfigSetDeviceInfo(&set.header)) return;
+        wait_taskbar_dpi(alt_pct, 4000, &before_rect);
+        if (taskbar) GetWindowRect(taskbar, &before_rect);
+        set.step = get.current;
+        DisplayConfigSetDeviceInfo(&set.header);
+        wait_taskbar_dpi(orig_pct, 4000, &before_rect);
+        return;
+    }
+}
+
+static void nudge_taskbar_bridge(HWND taskbar) {
+    HWND bridge = FindWindowExW(taskbar, NULL, L"Windows.UI.Composition.DesktopWindowContentBridge", NULL);
+    RECT rect = {0};
+    if (!bridge || !GetClientRect(taskbar, &rect)) return;
+    int width = rect.right - rect.left;
+    int height = rect.bottom - rect.top;
+    if (width <= 8 || height <= 8) return;
+    UINT flags = SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE;
+    SetWindowPos(bridge, NULL, 0, 0, width - 1, height, flags);
+    Sleep(200);
+    SetWindowPos(bridge, NULL, 0, 0, width, height, flags);
+}
+
+static bool taskbar_needs_refresh(HWND taskbar) {
+    RECT tb = {0}, start = {0}, rebar = {0};
+    if (!GetWindowRect(taskbar, &tb)) return false;
+    int tb_w = tb.right - tb.left, tb_h = tb.bottom - tb.top;
+    if (tb_w <= 8 || tb_h <= 8) return false;
+    HWND start_btn = FindWindowExW(taskbar, NULL, L"Start", NULL);
+    if (!start_btn || !GetWindowRect(start_btn, &start)) return false;
+    if (tb_w >= tb_h ? (start.bottom - start.top != tb_h) : (start.right - start.left != tb_w))
+        return true;
+    if (start.left < tb.left || start.right > tb.right) return true;
+    HWND rb = FindWindowExW(taskbar, NULL, L"ReBarWindow32", NULL);
+    if (rb && GetWindowRect(rb, &rebar) && (rebar.left < tb.left || rebar.right > tb.right))
+        return true;
+    return false;
+}
+
+static BOOL CALLBACK refresh_secondary_taskbar(HWND window, LPARAM unused) {
+    (void)unused;
+    WCHAR name[32];
+    if (IsWindowVisible(window) && GetClassNameW(window, name, 32) &&
+        !wcscmp(name, L"Shell_SecondaryTrayWnd"))
+        nudge_taskbar_bridge(window);
+    return TRUE;
+}
+
+// Windows 11's XAML taskbar (DesktopWindowContentBridge) can keep the previous display's width
+// and DPI scale after SetDisplayConfig switches primary monitors. A 1px bridge resize forces XAML
+// to re-read the taskbar's current DPI and re-layout cleanly.
+static void refresh_taskbars(void) {
+    HWND taskbar = FindWindowW(L"Shell_TrayWnd", NULL);
+    if (taskbar) nudge_taskbar_bridge(taskbar);
+    EnumWindows(refresh_secondary_taskbar, 0);
+}
+
+static DWORD WINAPI refresh_taskbars_thread(void *unused) {
+    (void)unused;
+    refresh_taskbars();
+    return 0;
+}
+
+static HANDLE start_taskbar_refresh(void) {
+    return CreateThread(NULL, 0, refresh_taskbars_thread, NULL, 0, NULL);
+}
+
+static bool wait_taskbar_synced(HWND taskbar, DWORD timeout_ms) {
+    ULONGLONG start = GetTickCount64();
+    for (;; Sleep(50)) {
+        if (!taskbar_needs_refresh(taskbar)) return true;
+        if (GetTickCount64() - start >= timeout_ms) return false;
+    }
+}
+
+static bool taskbar_ready_for(unsigned width, unsigned height, unsigned percent) {
+    HWND taskbar = FindWindowW(L"Shell_TrayWnd", NULL);
+    RECT rect = {0};
+    if (!taskbar || !GetWindowRect(taskbar, &rect)) return false;
+    if (rect.left < 0 || rect.top < 0 || rect.right > (LONG)width || rect.bottom > (LONG)height)
+        return false;
+    if ((rect.right - rect.left) != (LONG)width && (rect.bottom - rect.top) != (LONG)height)
+        return false;
+    unsigned want = scale_dpi(percent);
+    return !want || GetDpiForWindow(taskbar) == want;
+}
+
 // Windows puts most windows back itself, including snapped ones, once its taskbars have returned.
 // Moving them earlier only competes with it, so fix what is still wrong after it has stopped.
 // Returns when nothing has needed fixing for `quiet` milliseconds.
 static bool restore_desktop(Desktop *d, DWORD quiet) {
     ULONGLONG start = GetTickCount64(), tried = 0, changed = 0;
     unsigned wrong = 0, rounds = 0;
+    bool refreshed_taskbars = false;
+    bool bounced_scale = false;
     for (;; Sleep(50)) {
         ULONGLONG now = GetTickCount64();
         Layout current;
@@ -221,15 +407,30 @@ static bool restore_desktop(Desktop *d, DWORD quiet) {
                 tried = GetTickCount64();
             }
             changed = 0;
+            refreshed_taskbars = false;
             continue;
         }
         if (!changed) {
+            restore_scales(d);
             SetCursorPos(d->cursor.x, d->cursor.y);
-            changed = now;
+            changed = GetTickCount64();
         }
         if (now - start < 30000 && !same_areas(d)) {
             changed = now;
             continue;
+        }
+        if (!refreshed_taskbars) {
+            refresh_taskbars();
+            HWND taskbar = FindWindowW(L"Shell_TrayWnd", NULL);
+            if (taskbar && !wait_taskbar_synced(taskbar, 1200)) {
+                refresh_taskbars();
+                if (!wait_taskbar_synced(taskbar, 1200) && !bounced_scale) {
+                    bounce_primary_scale();
+                    refresh_taskbars();
+                    bounced_scale = true;
+                }
+            }
+            refreshed_taskbars = true;
         }
         unsigned count = 0;
         for (unsigned i = 0; i < d->windows; i++)
@@ -253,27 +454,35 @@ static bool restore_desktop(Desktop *d, DWORD quiet) {
     return true;
 }
 
+static unsigned get_scale(const DISPLAYCONFIG_PATH_SOURCE_INFO *source) {
+    struct { DISPLAYCONFIG_DEVICE_INFO_HEADER header; INT32 min, current, max; } get = {0};
+    get.header.type = (DISPLAYCONFIG_DEVICE_INFO_TYPE)-3;
+    get.header.size = sizeof get;
+    get.header.adapterId = source->adapterId;
+    get.header.id = source->id;
+    if (DisplayConfigGetDeviceInfo(&get.header)) return 0;
+    return scale_percent_for_step(get.min, get.current);
+}
+
 // Undocumented, but the only way to set one display's scale; Windows' own Settings app uses it.
 // The steps count from the scale Windows recommends for that display.
-static void set_scale(const DISPLAYCONFIG_PATH_SOURCE_INFO *source, unsigned percent) {
-    static const unsigned steps[] = { 100, 125, 150, 175, 200, 225, 250, 300, 350, 400, 450, 500 };
+static unsigned set_scale(const DISPLAYCONFIG_PATH_SOURCE_INFO *source, unsigned percent) {
     struct { DISPLAYCONFIG_DEVICE_INFO_HEADER header; INT32 min, current, max; } get = {0};
     struct { DISPLAYCONFIG_DEVICE_INFO_HEADER header; INT32 step; } set = {0};
     get.header.type = (DISPLAYCONFIG_DEVICE_INFO_TYPE)-3;
     get.header.size = sizeof get;
     get.header.adapterId = source->adapterId;
     get.header.id = source->id;
-    if (DisplayConfigGetDeviceInfo(&get.header)) return;
-    INT32 step = 0;
-    while (step < 11 && steps[step + 1] <= percent) step++;
-    step += get.min;
-    if (step > get.max) step = get.max;
-    if (step == get.current) return;
-    set.header = get.header;
-    set.header.type = (DISPLAYCONFIG_DEVICE_INFO_TYPE)-4;
-    set.header.size = sizeof set;
-    set.step = step;
-    DisplayConfigSetDeviceInfo(&set.header);
+    if (DisplayConfigGetDeviceInfo(&get.header)) return 0;
+    INT32 step = scale_step_for_percent(get.min, get.max, percent);
+    if (step != get.current) {
+        set.header = get.header;
+        set.header.type = (DISPLAYCONFIG_DEVICE_INFO_TYPE)-4;
+        set.header.size = sizeof set;
+        set.step = step;
+        if (DisplayConfigSetDeviceInfo(&set.header)) return 0;
+    }
+    return scale_percent_for_step(get.min, step);
 }
 
 // The app keeps this line, in case both the helper and its guardian are ended.
@@ -318,7 +527,7 @@ static void want_refresh(DISPLAYCONFIG_PATH_TARGET_INFO *target, const Monitor *
 // Windows draws nothing on a display for seconds after changing it, but goes on drawing on one that
 // only loses its neighbours, so this shows the desktop a second sooner. Fails until Windows has
 // noticed the display.
-static bool lead(const Monitor *m, unsigned percent) {
+static bool lead(Monitor *m, unsigned percent) {
     Layout l;
     if (!read_layout(&l)) return false;
     for (UINT32 i = 0; i < l.paths; i++) {
@@ -340,7 +549,8 @@ static bool lead(const Monitor *m, unsigned percent) {
         for (i = 0; i < l.paths; i++) {
             if (!is_target(&l.path[i], m->target) || !(mode = (DISPLAYCONFIG_SOURCE_MODE *)source_mode(&l, i)) ||
                 mode->position.x || mode->position.y || mode->width != m->width || mode->height != m->height) continue;
-            set_scale(&l.path[i].sourceInfo, percent);
+            unsigned applied = set_scale(&l.path[i].sourceInfo, percent);
+            if (applied) m->scale = applied;
             // The app can start capturing. The same line follows once the real monitors are off.
             printf("0 0 %u %u\n", m->width, m->height);
             fflush(stdout);
@@ -351,7 +561,7 @@ static bool lead(const Monitor *m, unsigned percent) {
 }
 
 // Makes the virtual display the only active one. Fails until Windows has noticed the display.
-static bool use_only(const Monitor *m, unsigned percent, UINT32 flags) {
+static bool use_only(Monitor *m, unsigned percent, UINT32 flags) {
     Layout l;
     if (!read_layout(&l)) return false;
     for (UINT32 i = 0; i < l.paths; i++) {
@@ -368,13 +578,17 @@ static bool use_only(const Monitor *m, unsigned percent, UINT32 flags) {
         want_refresh(&path.targetInfo, m);
         if (SetDisplayConfig(1, &path, 1, &mode, SDC_APPLY | SDC_USE_SUPPLIED_DISPLAY_CONFIG | flags) ||
             !isolated(m)) return false;
-        if (percent) set_scale(&path.sourceInfo, percent);
+        if (percent) {
+            unsigned applied = set_scale(&path.sourceInfo, percent);
+            m->scale = applied ? applied : percent;
+        }
         return true;
     }
     return false;
 }
 
-static bool isolate(const Monitor *m, unsigned percent) {
+static bool isolate(Monitor *m, unsigned percent) {
+    if (percent) m->scale = percent;
     ULONGLONG start = GetTickCount64();
     while (percent && !lead(m, percent) && GetTickCount64() - start < 6000) Sleep(5);
     for (; GetTickCount64() - start < 6000; Sleep(20))
@@ -390,6 +604,7 @@ static void adapt_display(Monitor *m, unsigned width, unsigned height, unsigned 
     next.width = width;
     next.height = height;
     next.refresh = refresh;
+    next.scale = percent;
     if (use_only(&next, percent, 0)) *m = next;
     else use_only(m, percent, SDC_ALLOW_CHANGES);
 }
@@ -460,6 +675,7 @@ static int guard(bool detached, char **argv, Monitor *m) {
         memcpy(m->guid, id, sizeof id);
         m->attached = true;
     }
+    reset_primary_scale_before_restore(&before);
     restore_layout(&before.layout);
     remove_monitor(m);
     return restore_desktop(&before, 1000) ? 0 : 1;
