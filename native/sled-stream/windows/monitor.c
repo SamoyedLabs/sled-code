@@ -167,11 +167,12 @@ static DWORD WINAPI fill_inbox(void *inbox) {
 // The control pipe is inherited. EOF releases all held input and any owned display.
 static int serve(HANDLE parent, Monitor *m, HANDLE guardian, const WCHAR *device, HWND window, DWORD pid) {
     Controls controls = {0};
-    ULONGLONG start = GetTickCount64(), ping = start, check = 0;
-    bool announced = false;
+    ULONGLONG start = GetTickCount64(), ping = start, check = 0, taskbar_ready_at = 0, next_nudge = 0;
+    bool announced = false, taskbar_refreshed = false;
+    HANDLE taskbar_thread = NULL;
     DWORD baseline = 0;
     char line[2 * MAX_CLIP_BYTES + 19];
-    unsigned used = 0, width, height, refresh, percent, repairs = 0;
+    unsigned used = 0, width, height, refresh, percent, repairs = 0, taskbar_nudges = 0;
     int result = 5;
     WINDOWPLACEMENT original = {0};
     static Inbox inbox;
@@ -189,8 +190,33 @@ static int serve(HANDLE parent, Monitor *m, HANDLE guardian, const WCHAR *device
         }
         if (now >= check) {
             if (guardian && !tell_guardian(guardian, m->guid)) { result = 8; break; }
-            // Windows turns the real monitors on again whenever any display is plugged in or out.
-            if (m->attached && !isolated(m) && (repairs++ == 20 || !isolate(m, 0))) break;
+            if (m->attached && !isolated(m)) {
+                if (repairs++ == 20 || !isolate(m, m->scale)) break;
+                taskbar_refreshed = false;
+                taskbar_nudges = 0;
+                taskbar_ready_at = 0;
+                next_nudge = 0;
+            }
+            if (taskbar_thread && WaitForSingleObject(taskbar_thread, 0) == WAIT_OBJECT_0) {
+                CloseHandle(taskbar_thread);
+                taskbar_thread = NULL;
+                next_nudge = now + 500;
+            }
+            if (m->attached && !taskbar_thread && taskbar_nudges < 8) {
+                if (taskbar_ready_for(m->width, m->height, m->scale)) {
+                    if (!taskbar_ready_at) taskbar_ready_at = now;
+                    HWND taskbar = FindWindowW(L"Shell_TrayWnd", NULL);
+                    if (now - taskbar_ready_at >= 1000 && now >= next_nudge &&
+                        (!taskbar_refreshed || (taskbar && taskbar_needs_refresh(taskbar)))) {
+                        taskbar_thread = start_taskbar_refresh();
+                        taskbar_refreshed = true;
+                        taskbar_nudges++;
+                        next_nudge = now + 1000;
+                    }
+                } else {
+                    taskbar_ready_at = 0;
+                }
+            }
             RECT rect;
             WCHAR name[CCHDEVICENAME] = {0};
             if (window) {
@@ -225,6 +251,10 @@ static int serve(HANDLE parent, Monitor *m, HANDLE guardian, const WCHAR *device
                     release_all(&controls);
                     adapt_display(m, width, height, refresh, percent);
                     announced = false;
+                    taskbar_refreshed = false;
+                    taskbar_nudges = 0;
+                    taskbar_ready_at = 0;
+                    next_nudge = 0;
                     start = GetTickCount64();
                     check = 0;
                 } else if (sscanf(line, "resize %5u %5u", &width, &height) == 2) {
@@ -248,6 +278,10 @@ static int serve(HANDLE parent, Monitor *m, HANDLE guardian, const WCHAR *device
         SetEvent(inbox.emptied);
     }
 done:
+    if (taskbar_thread) {
+        WaitForSingleObject(taskbar_thread, 1000);
+        CloseHandle(taskbar_thread);
+    }
     release_all(&controls);
     DWORD owner = 0;
     if (original.length && GetWindowThreadProcessId(window, &owner) && owner == pid) {
@@ -272,7 +306,10 @@ int main(int argc, char **argv) {
         Layout now;
         // With the monitors already back, the windows are the user's to move again.
         bool restore = read_desktop(&saved) && !(read_layout(&now) && same_layout(&saved.layout, &now));
-        if (restore) restore_layout(&saved.layout);
+        if (restore) {
+            reset_primary_scale_before_restore(&saved);
+            restore_layout(&saved.layout);
+        }
         m.driver = open_driver();
         memcpy(m.guid, r.guid, sizeof m.guid);
         m.attached = true;
@@ -319,6 +356,7 @@ int main(int argc, char **argv) {
         printf("ended\n");
         fflush(stdout);
         // Before the virtual display goes, so that there is always a display.
+        reset_primary_scale_before_restore(&before);
         restore_layout(&before.layout);
         if (!remove_monitor(&m)) result = 7;
         if (!restore_desktop(&before, 500)) result = 10;
